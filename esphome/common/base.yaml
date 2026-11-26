@@ -22,7 +22,13 @@ api:
 
 ota:
   - platform: esphome
+    # Umstellung Passwort → Verschlüsselung (Noise mit dem API-Schlüssel, spart Flash/RAM).
+    # Schritt 1 (dieser Stand): jedes Gerät einmal flashen – Passwort wird nur noch für den
+    #   Übergang beim Hochladen benutzt, nicht mehr in die Firmware gebaut.
+    # Schritt 2: wenn ALLE Geräte geflasht sind, "password" und "allow_plaintext_upload" löschen.
     password: !secret ota_password
+    encryption:
+      allow_plaintext_upload: true
 
 safe_mode: 
 
