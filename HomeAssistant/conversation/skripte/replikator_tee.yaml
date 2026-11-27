@@ -11,9 +11,7 @@ description: >-
 fields:
   sorte:
     name: Sorte
-    description: >-
-      Teesorte, z. B. Earl Grey, Schwarztee, Grüntee, Sencha, Weißer Tee, Oolong, Darjeeling,
-      Rooibos, Kräutertee, Pfefferminz, Kamille, Früchtetee
+    description: Teesorte so, wie sie genannt wurde (z. B. Earl Grey, Grüntee, Pfefferminz)
     example: Earl Grey
     required: true
     selector:
@@ -45,6 +43,8 @@ sequence:
       # Gesprochene Sorte → Profil der BRU. Eigene Profile (z. B. earl_grey) haben Vorrang.
       wunsch: "{{ (sorte | default('')) | lower | trim }}"
       eigen: "{{ wunsch | replace(' ', '_') | replace('-', '_') }}"
+      # Schreibweisen der Spracherkennung zusammenführen
+      kurz: "{{ wunsch | replace(' ', '') | replace('-', '') }}"
       zuordnung:
         earl grey: black
         schwarztee: black
@@ -70,6 +70,7 @@ sequence:
       profil: >-
         {% if eigen in profile %}{{ eigen }}
         {% elif zuordnung.get(wunsch, '') in profile %}{{ zuordnung.get(wunsch) }}
+        {% elif kurz in ['earlgrey', 'earlgray'] and 'black' in profile %}black
         {% else %}{% endif %}
   # 1) Erreichbar?
   - if:
