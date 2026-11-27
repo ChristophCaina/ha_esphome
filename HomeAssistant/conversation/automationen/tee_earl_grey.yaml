@@ -6,9 +6,9 @@ triggers:
   - trigger: conversation
     command:
       # {sorte} nimmt die gesprochene Sorte auf („Tee Pfefferminz heiß“) – Satzzeichen ignoriert HA ohnehin
-      - "[Computer] Tee {sorte} [(heiß|heißt|heiss)]"
+      - "Tee {sorte} [(heiß|heißt|heiss)]"
       # Klassiker auch ohne „Tee“ – STT macht aus „heiß“ gern „heißt“
-      - "[Computer] (Earl Grey|Earl Gray|Earlgrey) (heiß|heißt|heiss)"
+      - "(Earl Grey|Earl Gray|Earlgrey) (heiß|heißt|heiss)"
 actions:
   - action: script.replikator_tee
     data:
