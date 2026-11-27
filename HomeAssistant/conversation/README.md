@@ -7,8 +7,8 @@ Die Dateien werden **nicht automatisch** geladen – Inhalte bei Bedarf in HA ü
 |---|---|---|
 | `anweisungen.txt` | Rolle + Glossar (Replikatoren, Shuttles …) für das Feld „Anweisungen“ des Gemini-Agenten | fertig |
 | `skripte/wettervorhersage.yaml` | Werkzeug: Vorhersage für morgen / die nächsten Tage | fertig (Wetter-Entität prüfen) |
-| `skripte/replikator_tee.yaml` | Werkzeug: Tee an der BRU, mit Status | Vorlage – Entitäten anpassen |
-| `skripte/replikator_kaffee.yaml` | Werkzeug: Kaffee am Siemens-Vollautomaten, mit Status | Vorlage – Entitäten anpassen |
+| `skripte/replikator_tee.yaml` | Werkzeug: Tee an der BRU M2 (bru.brew, Profile, Rückfrage) | fertig für BRU M2 Küche |
+| `skripte/replikator_kaffee.yaml` | Werkzeug: Kaffee am Siemens EQ (HomeConnect Alt, einschalten, Rückfrage) | fertig – Füllstand-Helfer prüfen |
 | `skripte/hauptschirm.yaml` | Werkzeug: Titel/Text/Bild auf der Enterprise-Konsole | vorbereitet – braucht Konsolen-Update |
 | `automationen/tee_earl_grey.yaml` | „Tee, Earl Grey, heiß“ als fester lokaler Satz (ohne Gemini, schnell) | braucht `replikator_tee` |
 

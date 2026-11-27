@@ -1,25 +1,35 @@
-# Skript „Replikator Tee“ – BRU Maker One über bru-ha-bt
-# VORLAGE: Entitäten mit „ANPASSEN“ an deine BRU-Integration anpassen.
+# Skript „Replikator Tee“ – BRU M2 (Küche) über die BRU-Integration (ChristophCaina/bru-ha-bt)
+# Startet über die Aktion bru.brew (Teeprofil + optional Temperatur/Wassermenge).
 # Liefert einen nüchternen Status zurück; Gemini übersetzt ihn per Glossar in Star-Trek-Sprache.
 alias: Replikator Tee
 description: >-
   Bereitet an der Teemaschine (BRU) einen Tee zu. Nutze das bei Bitten wie
-  „Tee, Earl Grey, heiß“. Liefert den Status zurück (bestaetigung_noetig, gestartet, aus,
-  wasser_leer). Bei bestaetigung_noetig kurz nachfragen und nach einem Ja erneut mit
-  bestaetigt: true aufrufen. Nie nur die Maschine einschalten.
+  „Tee, Earl Grey, heiß“, „einen Grüntee bitte“ oder „Pfefferminztee“.
+  Liefert den Status zurück (bestaetigung_noetig, gestartet, aus, beschaeftigt, wasser_leer,
+  tasse_fehlt, nicht_bereit, unbekannter_tee). Bei bestaetigung_noetig kurz nachfragen und nach
+  einem Ja erneut mit bestaetigt: true aufrufen. Nie nur die Maschine einschalten.
 fields:
   sorte:
     name: Sorte
-    description: Gewünschte Teesorte, z. B. Earl Grey, Grüntee, Pfefferminz
+    description: >-
+      Teesorte, z. B. Earl Grey, Schwarztee, Grüntee, Sencha, Weißer Tee, Oolong, Darjeeling,
+      Rooibos, Kräutertee, Pfefferminz, Kamille, Früchtetee
     example: Earl Grey
+    required: true
     selector:
       text: {}
   temperatur:
     name: Temperatur
-    description: heiß, warm oder eine Temperatur in Grad
-    example: heiß
+    description: >-
+      Optional, nur wenn ausdrücklich genannt: Temperatur in °C (45–98).
+      Ohne Angabe gilt die Temperatur des Teeprofils.
     selector:
-      text: {}
+      number: {min: 45, max: 98, unit_of_measurement: "°C"}
+  wassermenge:
+    name: Wassermenge
+    description: Optional, nur wenn genannt (z. B. „große Tasse“ = 300 ml, „kleine Tasse“ = 150 ml)
+    selector:
+      number: {min: 50, max: 350, step: 25, unit_of_measurement: ml}
   bestaetigt:
     name: Bestätigt
     description: >-
@@ -28,25 +38,80 @@ fields:
     selector:
       boolean: {}
 sequence:
+  - variables:
+      tee_select: select.kuche_bru_m2_a0278a97_tee
+      status: "{{ states('sensor.kuche_bru_m2_a0278a97_status') }}"
+      profile: "{{ state_attr(tee_select, 'options') or [] }}"
+      # Gesprochene Sorte → Profil der BRU. Eigene Profile (z. B. earl_grey) haben Vorrang.
+      wunsch: "{{ (sorte | default('')) | lower | trim }}"
+      eigen: "{{ wunsch | replace(' ', '_') | replace('-', '_') }}"
+      zuordnung:
+        earl grey: black
+        schwarztee: black
+        schwarz: black
+        english breakfast: black
+        assam: black
+        grüntee: green
+        grün: green
+        sencha: sencha
+        weißer tee: white
+        weiß: white
+        oolong: oolong
+        darjeeling: darjeeling
+        rooibos: rooibos
+        kräutertee: herbal
+        pfefferminz: herbal
+        pfefferminztee: herbal
+        minze: herbal
+        kamille: herbal
+        kamillentee: herbal
+        früchtetee: fruit
+        früchte: fruit
+      profil: >-
+        {% if eigen in profile %}{{ eigen }}
+        {% elif zuordnung.get(wunsch, '') in profile %}{{ zuordnung.get(wunsch) }}
+        {% else %}{% endif %}
   # 1) Erreichbar?
   - if:
       - condition: template
-        value_template: "{{ not is_state('binary_sensor.bru_verfuegbar', 'on') }}"   # ANPASSEN
+        value_template: "{{ status in ['unavailable', 'unknown', 'standby'] }}"
     then:
       - variables:
           ergebnis: {status: aus}
       - stop: ""
         response_variable: ergebnis
-  # 2) Wasser?
+  # 2) Sorte bekannt?
   - if:
       - condition: template
-        value_template: "{{ is_state('binary_sensor.bru_wassertank_leer', 'on') }}"   # ANPASSEN
+        value_template: "{{ profil | trim == '' }}"
     then:
       - variables:
-          ergebnis: {status: wasser_leer}
+          ergebnis:
+            status: unbekannter_tee
+            sorte: "{{ sorte }}"
+            bekannte_profile: "{{ profile | reject('eq', 'manual') | list }}"
       - stop: ""
         response_variable: ergebnis
-  # 3) Rückfrage: ohne Bestätigung nur Zusammenfassung zurückgeben
+  # 3) Bereit? (Wasser, Tasse, Deckel, läuft schon etwas)
+  - if:
+      - condition: template
+        value_template: >-
+          {{ is_state('binary_sensor.kuche_bru_m2_a0278a97_bruht', 'on')
+             or status in ['add_water', 'place_cup', 'remove_cup', 'close_lid', 'open_lid',
+                           'insert_chamber', 'no_nozzle', 'error', 'descaling',
+                           'place_descaling_adapter', 'firmware_update'] }}
+    then:
+      - variables:
+          ergebnis:
+            status: >-
+              {% if is_state('binary_sensor.kuche_bru_m2_a0278a97_bruht', 'on') %}beschaeftigt
+              {% elif status == 'add_water' %}wasser_leer
+              {% elif status == 'place_cup' %}tasse_fehlt
+              {% else %}nicht_bereit{% endif %}
+            grund: "{{ states('sensor.kuche_bru_m2_a0278a97_status') }}"
+      - stop: ""
+        response_variable: ergebnis
+  # 4) Rückfrage: ohne Bestätigung nur Zusammenfassung zurückgeben
   - if:
       - condition: template
         value_template: "{{ not (bestaetigt | default(false)) }}"
@@ -54,21 +119,23 @@ sequence:
       - variables:
           ergebnis:
             status: bestaetigung_noetig
-            sorte: "{{ sorte | default('Tee') }}"
-            temperatur: "{{ temperatur | default('heiß') }}"
+            sorte: "{{ sorte }}"
+            profil: "{{ profil | trim }}"
+            temperatur: "{{ temperatur | default('Profil') }}"
       - stop: ""
         response_variable: ergebnis
-  # 4) Brühen starten
-  #    Die BRU wählt Sorte/Temperatur über Rezept bzw. Kapsel – falls die Integration
-  #    Rezepte als Auswahl anbietet, hier vorher setzen (select.select_option).
-  - action: button.press                         # ANPASSEN: Brüh-Aktion der BRU-Integration
-    target:
-      entity_id: button.bru_bruehen              # ANPASSEN
+  # 5) Brühen starten
+  - action: bru.brew
+    data: >-
+      {% set d = {'device_id': device_id(tee_select), 'tea': profil | trim} %}
+      {% if temperatur is defined and temperatur %}{% set d = dict(d, temperature=temperatur | int) %}{% endif %}
+      {% if wassermenge is defined and wassermenge %}{% set d = dict(d, water=wassermenge | int) %}{% endif %}
+      {{ d }}
   - variables:
       ergebnis:
         status: gestartet
-        sorte: "{{ sorte | default('Tee') }}"
-        temperatur: "{{ temperatur | default('heiß') }}"
+        sorte: "{{ sorte }}"
+        profil: "{{ profil | trim }}"
   - stop: ""
     response_variable: ergebnis
 mode: single
