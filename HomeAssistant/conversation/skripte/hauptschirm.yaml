@@ -5,7 +5,8 @@ alias: Hauptschirm
 description: >-
   Zeigt Informationen auf dem Hauptschirm der Enterprise-Konsole an.
   Nutze das, wenn du über eine Person, ein Schiff, einen Planeten oder ein Ereignis sprichst.
-  Bei Personen kein Porträt, sondern ein Bild ihres bekanntesten Schiffs, Orts oder Ereignisses.
+  Nimm ein passendes Bild aus der Bibliothek, wenn es eins gibt. Für ein KI-Bild bei Personen kein Porträt,
+  sondern ihr bekanntestes Schiff, ihren Ort oder ihr Ereignis.
 fields:
   titel:
     name: Titel
@@ -26,7 +27,7 @@ fields:
       Passendes Bild aus der Bibliothek, falls vorhanden – sonst leer lassen
     selector:
       select:
-        options: ["", phoenix, enterprise_d, vulkan, erde]   # ANPASSEN: Dateien in /config/www/lcars/
+        options: ["", james-t-kirk.jpg, zefram_cochrane.jpg]   # ANPASSEN: Dateinamen in /config/www/lcars/ (PNG/JPEG)
   bildbeschreibung:
     name: Bildbeschreibung
     description: >-
@@ -52,7 +53,7 @@ sequence:
         data:
           titel: "{{ titel }}"
           inhalt: "{{ text }}"
-          bild_url: "/local/lcars/{{ bild }}.png"   # Bibliothek liegt in /config/www/lcars/ (ohne Anmeldung abrufbar)
+          bild_url: "/local/lcars/{{ bild }}"   # Bibliothek liegt in /config/www/lcars/ (ohne Anmeldung abrufbar)
     # 3) … oder KI-Bild
     else:
       - if:
