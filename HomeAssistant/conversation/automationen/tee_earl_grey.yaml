@@ -11,11 +11,13 @@ actions:
   - action: script.replikator_tee
     data:
       sorte: Earl Grey
-      temperatur: heiß
       bestaetigt: true          # fester Satz = eindeutiger Befehl, keine Rückfrage
     response_variable: tee
   - set_conversation_response: >-
       {% if tee.status == 'gestartet' %}Earl Grey, heiß. Replikation läuft.
       {% elif tee.status == 'wasser_leer' %}Rohstoffreservoir des Replikators erschöpft – der Wassertank ist leer.
+      {% elif tee.status == 'tasse_fehlt' %}Bitte eine Tasse in den Replikator stellen.
+      {% elif tee.status == 'beschaeftigt' %}Der Replikator ist bereits in Betrieb.
+      {% elif tee.status == 'nicht_bereit' %}Replikator nicht bereit: {{ tee.grund }}.
       {% else %}Replikator zurzeit außer Betrieb.{% endif %}
 mode: single
