@@ -1,0 +1,72 @@
+# Skript „Replikator Kaffee“ – Siemens-Kaffeevollautomat über HomeConnect Alt
+# VORLAGE: Entitäten / Programm-Schlüssel mit „ANPASSEN“ prüfen.
+# Bohnen leer / Tropfschale voll: deine input_boolean-Helfer für die Einweg-Ereignisse.
+alias: Replikator Kaffee
+description: >-
+  Bereitet am Kaffeevollautomaten ein Getränk zu. Nutze das bei Bitten wie
+  „Kaffee, schwarz“, „Espresso“ oder „Cappuccino“.
+  Liefert den Status zurück (gestartet, aus, bohnen_leer, tropfschale_voll, unbekanntes_getraenk).
+fields:
+  getraenk:
+    name: Getränk
+    description: Kaffee, Espresso, Cappuccino, Latte Macchiato oder Milchkaffee
+    example: Kaffee
+    required: true
+    selector:
+      select:
+        options: [Kaffee, Espresso, Cappuccino, Latte Macchiato, Milchkaffee]
+sequence:
+  - variables:
+      programme:   # ANPASSEN, falls deine Maschine andere Schlüssel meldet
+        Kaffee: ConsumerProducts.CoffeeMaker.Program.Beverage.Coffee
+        Espresso: ConsumerProducts.CoffeeMaker.Program.Beverage.Espresso
+        Cappuccino: ConsumerProducts.CoffeeMaker.Program.Beverage.Cappuccino
+        Latte Macchiato: ConsumerProducts.CoffeeMaker.Program.Beverage.LatteMacchiato
+        Milchkaffee: ConsumerProducts.CoffeeMaker.Program.Beverage.CaffeLatte
+      programm: "{{ programme.get(getraenk, '') }}"
+  - if:
+      - condition: template
+        value_template: "{{ programm == '' }}"
+    then:
+      - variables:
+          ergebnis: {status: unbekanntes_getraenk}
+      - stop: ""
+        response_variable: ergebnis
+  - if:
+      - condition: template
+        value_template: "{{ states('sensor.kaffeemaschine_betriebszustand') in ['unavailable', 'unknown', 'Off'] }}"   # ANPASSEN
+    then:
+      - variables:
+          ergebnis: {status: aus}
+      - stop: ""
+        response_variable: ergebnis
+  - if:
+      - condition: state
+        entity_id: input_boolean.kaffee_bohnen_leer          # ANPASSEN: dein Helfer
+        state: "on"
+    then:
+      - variables:
+          ergebnis: {status: bohnen_leer}
+      - stop: ""
+        response_variable: ergebnis
+  - if:
+      - condition: state
+        entity_id: input_boolean.kaffee_tropfschale_voll     # ANPASSEN: dein Helfer
+        state: "on"
+    then:
+      - variables:
+          ergebnis: {status: tropfschale_voll}
+      - stop: ""
+        response_variable: ergebnis
+  - action: home_connect_alt.start_program                     # ANPASSEN: Aktion deiner Integration
+    data:
+      device_id: DEINE_GERAETE_ID                              # ANPASSEN
+      program_key: "{{ programm }}"
+  - variables:
+      ergebnis:
+        status: gestartet
+        getraenk: "{{ getraenk }}"
+  - stop: ""
+    response_variable: ergebnis
+mode: single
+icon: mdi:coffee-maker

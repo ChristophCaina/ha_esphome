@@ -1,0 +1,20 @@
+# Automation „Tee, Earl Grey, heiß“ – fester lokaler Satz, läuft ohne Gemini (schnell)
+# Voraussetzung: Skript „Replikator Tee“ (script.replikator_tee) und in der Pipeline
+# „Befehle lokal bevorzugen“ eingeschaltet.
+alias: "Sprache: Tee, Earl Grey, heiß"
+triggers:
+  - trigger: conversation
+    command:
+      - "Tee[,] Earl Grey[,] heiß"
+      - "[Computer[,]] Tee[,] Earl Grey[,] heiß"
+actions:
+  - action: script.replikator_tee
+    data:
+      sorte: Earl Grey
+      temperatur: heiß
+    response_variable: tee
+  - set_conversation_response: >-
+      {% if tee.status == 'gestartet' %}Earl Grey, heiß. Replikation läuft.
+      {% elif tee.status == 'wasser_leer' %}Rohstoffreservoir des Replikators erschöpft – der Wassertank ist leer.
+      {% else %}Replikator zurzeit außer Betrieb.{% endif %}
+mode: single

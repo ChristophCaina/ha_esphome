@@ -1,0 +1,54 @@
+# Skript „Replikator Tee“ – BRU Maker One über bru-ha-bt
+# VORLAGE: Entitäten mit „ANPASSEN“ an deine BRU-Integration anpassen.
+# Liefert einen nüchternen Status zurück; Gemini übersetzt ihn per Glossar in Star-Trek-Sprache.
+alias: Replikator Tee
+description: >-
+  Bereitet an der Teemaschine (BRU) einen Tee zu. Nutze das bei Bitten wie
+  „Tee, Earl Grey, heiß“. Liefert den Status zurück (gestartet, aus, wasser_leer).
+fields:
+  sorte:
+    name: Sorte
+    description: Gewünschte Teesorte, z. B. Earl Grey, Grüntee, Pfefferminz
+    example: Earl Grey
+    selector:
+      text: {}
+  temperatur:
+    name: Temperatur
+    description: heiß, warm oder eine Temperatur in Grad
+    example: heiß
+    selector:
+      text: {}
+sequence:
+  # 1) Erreichbar?
+  - if:
+      - condition: template
+        value_template: "{{ not is_state('binary_sensor.bru_verfuegbar', 'on') }}"   # ANPASSEN
+    then:
+      - variables:
+          ergebnis: {status: aus}
+      - stop: ""
+        response_variable: ergebnis
+  # 2) Wasser?
+  - if:
+      - condition: template
+        value_template: "{{ is_state('binary_sensor.bru_wassertank_leer', 'on') }}"   # ANPASSEN
+    then:
+      - variables:
+          ergebnis: {status: wasser_leer}
+      - stop: ""
+        response_variable: ergebnis
+  # 3) Brühen starten
+  #    Die BRU wählt Sorte/Temperatur über Rezept bzw. Kapsel – falls die Integration
+  #    Rezepte als Auswahl anbietet, hier vorher setzen (select.select_option).
+  - action: button.press                         # ANPASSEN: Brüh-Aktion der BRU-Integration
+    target:
+      entity_id: button.bru_bruehen              # ANPASSEN
+  - variables:
+      ergebnis:
+        status: gestartet
+        sorte: "{{ sorte | default('Tee') }}"
+        temperatur: "{{ temperatur | default('heiß') }}"
+  - stop: ""
+    response_variable: ergebnis
+mode: single
+icon: mdi:tea

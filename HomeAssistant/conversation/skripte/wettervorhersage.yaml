@@ -1,0 +1,19 @@
+# Skript „Wettervorhersage“ – Werkzeug für den Schiffscomputer (Gemini)
+# Einfügen: Einstellungen → Automationen & Szenen → Skripte → Neues Skript → YAML bearbeiten
+# Danach für Assist freigeben (Einstellungen → Sprachassistenten → Entitäten freigeben).
+# Die Beschreibung ist wichtig: daran erkennt Gemini, wann es das Skript benutzen soll.
+alias: Wettervorhersage
+description: >-
+  Liefert die tägliche Wettervorhersage für die nächsten Tage.
+  Nutze das bei Fragen nach dem Wetter morgen oder in den kommenden Tagen.
+sequence:
+  - action: weather.get_forecasts
+    target:
+      entity_id: weather.forecast_home   # ANPASSEN: deine Wetter-Entität
+    data:
+      type: daily
+    response_variable: vorhersage
+  - stop: ""
+    response_variable: vorhersage
+mode: single
+icon: mdi:weather-partly-cloudy
