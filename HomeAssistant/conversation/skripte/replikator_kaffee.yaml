@@ -5,7 +5,9 @@ alias: Replikator Kaffee
 description: >-
   Bereitet am Kaffeevollautomaten ein Getränk zu. Nutze das bei Bitten wie
   „Kaffee, schwarz“, „Espresso“ oder „Cappuccino“.
-  Liefert den Status zurück (gestartet, aus, bohnen_leer, tropfschale_voll, unbekanntes_getraenk).
+  Liefert den Status zurück (bestaetigung_noetig, gestartet, aus, bohnen_leer, tropfschale_voll,
+  unbekanntes_getraenk). Bei bestaetigung_noetig kurz nachfragen und nach einem Ja erneut mit
+  bestaetigt: true aufrufen. Fehlt das Getränk, vorher nachfragen. Nie nur die Maschine einschalten.
 fields:
   getraenk:
     name: Getränk
@@ -15,6 +17,13 @@ fields:
     selector:
       select:
         options: [Kaffee, Espresso, Cappuccino, Latte Macchiato, Milchkaffee]
+  bestaetigt:
+    name: Bestätigt
+    description: >-
+      Nur auf true setzen, nachdem der Captain die Zubereitung ausdrücklich bestätigt hat
+      (z. B. „ja“, „bestätigt“). Beim ersten Aufruf weglassen oder false.
+    selector:
+      boolean: {}
 sequence:
   - variables:
       programme:   # ANPASSEN, falls deine Maschine andere Schlüssel meldet
@@ -56,6 +65,17 @@ sequence:
     then:
       - variables:
           ergebnis: {status: tropfschale_voll}
+      - stop: ""
+        response_variable: ergebnis
+  # Rückfrage: ohne Bestätigung nur Zusammenfassung zurückgeben
+  - if:
+      - condition: template
+        value_template: "{{ not (bestaetigt | default(false)) }}"
+    then:
+      - variables:
+          ergebnis:
+            status: bestaetigung_noetig
+            getraenk: "{{ getraenk }}"
       - stop: ""
         response_variable: ergebnis
   - action: home_connect_alt.start_program                     # ANPASSEN: Aktion deiner Integration

@@ -12,6 +12,7 @@ actions:
     data:
       sorte: Earl Grey
       temperatur: heiß
+      bestaetigt: true          # fester Satz = eindeutiger Befehl, keine Rückfrage
     response_variable: tee
   - set_conversation_response: >-
       {% if tee.status == 'gestartet' %}Earl Grey, heiß. Replikation läuft.

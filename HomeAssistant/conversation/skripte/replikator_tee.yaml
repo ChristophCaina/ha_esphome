@@ -4,7 +4,9 @@
 alias: Replikator Tee
 description: >-
   Bereitet an der Teemaschine (BRU) einen Tee zu. Nutze das bei Bitten wie
-  „Tee, Earl Grey, heiß“. Liefert den Status zurück (gestartet, aus, wasser_leer).
+  „Tee, Earl Grey, heiß“. Liefert den Status zurück (bestaetigung_noetig, gestartet, aus,
+  wasser_leer). Bei bestaetigung_noetig kurz nachfragen und nach einem Ja erneut mit
+  bestaetigt: true aufrufen. Nie nur die Maschine einschalten.
 fields:
   sorte:
     name: Sorte
@@ -18,6 +20,13 @@ fields:
     example: heiß
     selector:
       text: {}
+  bestaetigt:
+    name: Bestätigt
+    description: >-
+      Nur auf true setzen, nachdem der Captain die Zubereitung ausdrücklich bestätigt hat
+      (z. B. „ja“, „bestätigt“). Beim ersten Aufruf weglassen oder false.
+    selector:
+      boolean: {}
 sequence:
   # 1) Erreichbar?
   - if:
@@ -37,7 +46,19 @@ sequence:
           ergebnis: {status: wasser_leer}
       - stop: ""
         response_variable: ergebnis
-  # 3) Brühen starten
+  # 3) Rückfrage: ohne Bestätigung nur Zusammenfassung zurückgeben
+  - if:
+      - condition: template
+        value_template: "{{ not (bestaetigt | default(false)) }}"
+    then:
+      - variables:
+          ergebnis:
+            status: bestaetigung_noetig
+            sorte: "{{ sorte | default('Tee') }}"
+            temperatur: "{{ temperatur | default('heiß') }}"
+      - stop: ""
+        response_variable: ergebnis
+  # 4) Brühen starten
   #    Die BRU wählt Sorte/Temperatur über Rezept bzw. Kapsel – falls die Integration
   #    Rezepte als Auswahl anbietet, hier vorher setzen (select.select_option).
   - action: button.press                         # ANPASSEN: Brüh-Aktion der BRU-Integration
