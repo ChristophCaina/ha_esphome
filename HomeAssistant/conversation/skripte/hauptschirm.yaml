@@ -32,7 +32,7 @@ fields:
     name: Bildbeschreibung
     description: >-
       Nur wenn kein Bibliotheksbild passt: kurze Beschreibung für ein KI-Bild
-      (Star-Trek-Stil, Querformat 4:3, keine Schrift im Bild)
+      (wird im Comic-Stil gezeichnet, Querformat 4:3, keine Schrift im Bild)
     selector:
       text: {}
 sequence:
@@ -65,7 +65,7 @@ sequence:
               task_name: hauptschirm
               entity_id: ai_task.google_ai_task
               instructions: >-
-                {{ bildbeschreibung }}. Star-Trek-Stil, Querformat 4:3, keine Schrift im Bild.
+                {{ bildbeschreibung }}. Comic-Stil im Star-Trek-Look, kräftige Farben, Querformat 4:3, keine Schrift im Bild.
             response_variable: bild_ki
             continue_on_error: true     # sonst bliebe „BILD WIRD BERECHNET“ stehen
           - action: esphome.enterprise_lcars_hauptschirm
