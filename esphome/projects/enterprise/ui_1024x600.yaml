@@ -346,6 +346,15 @@ switch:
     optimistic: true
     restore_mode: RESTORE_DEFAULT_ON
 
+time:
+  - id: !extend ha_time
+    on_time:
+      - seconds: 0
+        then:
+          - script.execute: standby_uhr_setzen
+    on_time_sync:
+      - script.execute: standby_uhr_setzen
+
 script:
   # ---- Töne ----
   # Effekt abspielen. Läuft schon einer, wird er erst sauber beendet: mehrere play_media direkt
@@ -782,6 +791,30 @@ script:
             - delay: 50ms
 
   # ---- Seiten ----
+  # Standby: Uhrzeit setzen (jede Minute und nach dem Zeitabgleich)
+  - id: standby_uhr_setzen
+    then:
+      - lambda: |-
+          if (id(standby_uhr) == nullptr) return;   // beim Start vor LVGL
+          auto jetzt = id(ha_time).now();
+          char b[8];
+          if (jetzt.is_valid()) snprintf(b, sizeof(b), "%02d:%02d", jetzt.hour, jetzt.minute);
+          else snprintf(b, sizeof(b), "--:--");
+          lv_label_set_text(id(standby_uhr), b);
+      - script.execute: standby_balken_einpassen
+  # Standby: unteren Balken zwischen Status (links) und Uhr (rechts) einpassen
+  - id: standby_balken_einpassen
+    then:
+      - lambda: |-
+          if (id(standby_balken) == nullptr) return;
+          lv_obj_update_layout(id(standby_status));
+          lv_obj_update_layout(id(standby_uhr));
+          int links = lv_obj_get_x(id(standby_status)) + lv_obj_get_width(id(standby_status)) + 8;
+          if (links < 217) links = 217;
+          // Uhr hängt rechtsbündig an x 944 (align TOP_RIGHT, x -80): ihre linke Kante ist das Balkenende
+          int rechts = lv_obj_get_x(id(standby_uhr)) - 10;
+          lv_obj_set_x(id(standby_balken), links);
+          lv_obj_set_width(id(standby_balken), rechts > links ? rechts - links : 0);
   - id: standby_zeigen
     then:
       - lvgl.page.show: page_standby
@@ -1810,6 +1843,7 @@ lvgl:
       scrollable: false
       on_load:
         - script.execute: nav_aktualisieren
+        - script.execute: standby_uhr_setzen
       widgets:
         # oben: Pille, Balken, Titel, Pille (26 hoch)
         - obj: {x: 54, y: 55, width: 26, height: 26, radius: 13, bg_color: "${s_lila}", border_width: 0}
@@ -1827,7 +1861,9 @@ lvgl:
         - obj: {x: 54, y: 527, width: 26, height: 26, radius: 13, bg_color: "${s_rot}", border_width: 0}
         - obj: {x: 67, y: 527, width: 13, height: 26, bg_color: "${s_rot}", styles: lcars_block}
         - label: {id: standby_status, x: 88, y: 518, text: "STANDING  BY", text_font: lcars_b30, text_letter_space: -2, text_color: "${s_text}"}
-        - obj: {id: standby_balken, x: 217, y: 527, width: 727, height: 26, bg_color: "${s_gelb}", styles: lcars_block}
+        - obj: {id: standby_balken, x: 217, y: 527, width: 620, height: 26, bg_color: "${s_gelb}", styles: lcars_block}
+        # Uhr rechts, Gegenstück zum Status links; der Balken füllt den Platz dazwischen
+        - label: {id: standby_uhr, align: TOP_RIGHT, x: -80, y: 518, text: "--:--", text_font: lcars_b30, text_letter_space: -2, text_color: "${s_text}"}
         - obj: {x: 950, y: 527, width: 26, height: 26, radius: 13, bg_color: "0x9394FB", border_width: 0}
         - obj: {x: 950, y: 527, width: 13, height: 26, bg_color: "0x9394FB", styles: lcars_block}
         # ganze Fläche antippbar
