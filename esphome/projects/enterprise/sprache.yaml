@@ -215,6 +215,8 @@ micro_wake_word:
   # Modell und Arbeitsspeicher ins interne RAM statt PSRAM: schnellere Erkennung neben LVGL und Audio.
   # Reicht der Platz nicht, warnt das Log („Could not allocate … internal RAM“) und es läuft wie bisher.
   prefer_internal_ram: true
+  # Erkennung auf Kern 1, getrennt vom Main Loop mit LVGL (Standard -1 = ohne festen Kern)
+  task_core: 1
   models:
     - model: ${wake_word_model}
       id: ww_computer
