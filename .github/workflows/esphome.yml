@@ -43,7 +43,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  ESPHOME_VERSION: "2026.11.1"     # wie auf dem Remote-Build-Server
+  ESPHOME_VERSION: "2026.12.0b2"   # vorübergehend Beta, vor dem Merge von #89 auf 2026.12.0 setzen
 
 jobs:
   # ---- schnell: YAML-Fehler und versehentlich eingecheckte Geheimnisse ----------
