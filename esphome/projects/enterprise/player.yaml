@@ -17,6 +17,9 @@
 substitutions:
   volume_min: "0.5"
   volume_max: "0.8"
+  # Lautstärke für Durchsagen, Effekte und TTS, wenn gerade nichts spielt (Regler 0–100 %);
+  # danach gilt wieder die eingestellte Lautstärke
+  durchsage_lautstaerke: "60%"
 
 # Nach dem Start gespeicherte Lautstärke noch einmal aktiv setzen,
 # damit Codec und Regler in HA sicher übereinstimmen
@@ -98,6 +101,7 @@ media_player:
     # (wie offizielle Box3-Firmware: 0.5–0.8; 100 % übersteuert sonst den Lautsprecher)
     volume_min: ${volume_min}
     volume_max: ${volume_max}
+    announcement_volume: ${durchsage_lautstaerke}
     announcement_pipeline:
       speaker: resampling_speaker
       format: FLAC

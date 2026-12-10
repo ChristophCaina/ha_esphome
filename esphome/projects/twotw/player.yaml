@@ -9,6 +9,9 @@
 substitutions:
   volume_min: "0.0"
   volume_max: "1.0"
+  # Lautstärke für Durchsagen und TTS, wenn gerade nichts spielt (Regler 0–100 %);
+  # danach gilt wieder die eingestellte Lautstärke
+  durchsage_lautstaerke: "60%"
 
 speaker:
   - platform: mixer
@@ -68,6 +71,7 @@ media_player:
     volume_initial: 0.6
     volume_min: ${volume_min}
     volume_max: ${volume_max}
+    announcement_volume: ${durchsage_lautstaerke}
     announcement_pipeline:
       speaker: resampling_speaker
       format: FLAC
