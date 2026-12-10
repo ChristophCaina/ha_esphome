@@ -56,6 +56,7 @@ packages:
   sprache: !include projects/enterprise/sprache.yaml
   timer: !include projects/enterprise/timer.yaml
   ui: !include projects/enterprise/ui_1024x600.yaml
+  bt_ui: !include projects/enterprise/bt_ui_1024x600.yaml   # Reiter AUDIO, nur mit Bluetooth-Brücke
   lights: !include projects/enterprise/lights.yaml
   licht_ausgaenge: !include projects/enterprise/outputs_dummy.yaml
   startsequenz: !include projects/enterprise/startsequenz.yaml
