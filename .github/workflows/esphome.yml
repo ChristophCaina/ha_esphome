@@ -34,7 +34,8 @@ on:
         default: true
 
 concurrency:
-  group: esphome-${{ github.ref }}
+  # Label-Ereignisse in eigener Gruppe, sonst bricht ein neues Label die laufende Prüfung ab
+  group: esphome-${{ github.ref }}-${{ github.event.action == 'labeled' && 'label' || 'pruefen' }}
   cancel-in-progress: true
 
 env:
