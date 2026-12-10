@@ -1,0 +1,44 @@
+# ============================================================================
+#  Freigabe: ein PR darf erst gemergt werden, wenn er auf dem Gerät getestet ist.
+#   * Label „getestet“ fehlt        → Prüfung „Freigabe“ rot
+#   * Label „getestet“ gesetzt      → grün
+#   * neuer Push auf den PR         → Label wird entfernt, erneut testen
+#  Hinweis: Im privaten Repo ohne GitHub Pro kann GitHub den Merge-Knopf nicht
+#  sperren – das rote ✗ ist die Erinnerung.
+# ============================================================================
+name: Freigabe
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, ready_for_review, labeled, unlabeled]
+
+concurrency:
+  group: freigabe-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  pull-requests: write
+
+jobs:
+  freigabe:
+    name: Freigabe (getestet)
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Label „getestet“ prüfen
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AKTION: ${{ github.event.action }}
+          GETESTET: ${{ contains(github.event.pull_request.labels.*.name, 'getestet') }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          if [ "$AKTION" = "synchronize" ] && [ "$GETESTET" = "true" ]; then
+            gh pr edit "$PR" --repo "$GITHUB_REPOSITORY" --remove-label getestet
+            echo "::error::Neuer Stand seit dem Test – bitte erneut testen und „getestet“ setzen"
+            exit 1
+          fi
+          if [ "$GETESTET" != "true" ]; then
+            echo "::error::Noch nicht getestet – nach dem Test das Label „getestet“ setzen"
+            exit 1
+          fi
+          echo "Getestet ✓"
