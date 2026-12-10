@@ -120,11 +120,7 @@ script:
       - lambda: |-
           if (id(standby_status) == nullptr) return;   // beim Start vor LVGL
           lv_label_set_text(id(standby_status), id(dnd_switch).state ? "NICHT  STÖREN" : "STANDING  BY");
-          lv_obj_update_layout(id(standby_status));
-          int x = lv_obj_get_x(id(standby_status)) + lv_obj_get_width(id(standby_status)) + 8;
-          if (x < 217) x = 217;
-          lv_obj_set_x(id(standby_balken), x);
-          lv_obj_set_width(id(standby_balken), 944 - x);
+      - script.execute: standby_balken_einpassen   # Balken zwischen Status und Uhr (ui_1024x600.yaml)
   # DnD-Zustand auf das Mikrofon anwenden (Töne und Anwesenheit fragen dnd_switch selbst ab)
   - id: dnd_apply
     mode: queued
