@@ -1,0 +1,51 @@
+# Skript „Torpedosalve“ – Werkzeug für den Schiffscomputer (Assist)
+# Braucht die ESPHome-Aktion `torpedo_salve` (enterprise/torpedos.yaml).
+# Für „Wie viele Torpedos haben wir?“: die Entität „Torpedovorrat“
+# (number.enterprise_crowpanel_torpedovorrat – ANPASSEN, falls anders) für Assist freigeben.
+alias: Torpedosalve
+description: >-
+  Feuert Photonentorpedos der Enterprise ab. Nutze das, wenn Torpedos abgefeuert werden sollen,
+  z. B. „Torpedo abfeuern“, „Drei Torpedos achtern“, „Volle Salve vorn“.
+  Gibt den verbleibenden Torpedovorrat zurück.
+fields:
+  rampe:
+    name: Rampe
+    description: Torpedorampe vorn oder achtern (Standard vorn)
+    default: vorn
+    selector:
+      select:
+        options: [vorn, achtern]
+  anzahl:
+    name: Anzahl
+    description: >-
+      Anzahl Torpedos in der Salve (1–9). 0 oder leer = an der Konsole eingestellte Salve.
+      „Volle Salve“ = 9.
+    default: 0
+    selector:
+      number: {min: 0, max: 9, step: 1}
+sequence:
+  - variables:
+      vorrat_entity: number.enterprise_crowpanel_torpedovorrat     # ANPASSEN (Entitäts-ID in HA nachsehen)
+      vorher: "{{ states(vorrat_entity) | int(0) }}"
+  - if:
+      - condition: template
+        value_template: "{{ vorher < 1 }}"
+    then:
+      - variables:
+          ergebnis: {status: keine_torpedos, vorrat: 0}
+      - stop: Keine Torpedos mehr
+        response_variable: ergebnis
+  - action: esphome.enterprise_crowpanel_torpedo_salve   # Box3: enterprise_lcars_torpedo_salve
+    data:
+      rampe: "{{ rampe | default('vorn') }}"
+      anzahl: "{{ anzahl | default(0) | int(0) }}"
+  - variables:
+      ergebnis:
+        status: abgefeuert
+        rampe: "{{ rampe | default('vorn') }}"
+        vorrat_vorher: "{{ vorher }}"
+        hinweis: Vorrat sinkt pro Torpedo um 1; aktueller Wert in der Entität Torpedovorrat
+  - stop: Salve abgefeuert
+    response_variable: ergebnis
+mode: single
+icon: mdi:rocket-launch

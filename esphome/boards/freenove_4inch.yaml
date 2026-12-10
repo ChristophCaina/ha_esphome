@@ -1,0 +1,134 @@
+# ============================================================================
+#  Board-Paket: Freenove ESP32-S3 4" Display (baugleich LCDWIKI ES3C40P)
+#  ESP32-S3, 16 MB Flash, 8 MB PSRAM, 4" IPS 320×480 ST7796S (SPI), Touch FT6336U,
+#  Audio ES8311 (DAC + Mikrofon-ADC) + Verstärker FM8002E, MicroSD, RGB-LED
+#
+#  Pins laut LCDWIKI „4.0inch ES3C40P Arduino Demo Instructions“ – am echten Board prüfen.
+#  Mit PRÜFEN markierte Werte (Drehung, Spiegelung, Farbinvertierung) beim ersten Start anpassen.
+#
+#  IDs für Projekte: fn_lcd, fn_touch, backlight, bus_a, i2s_bus, es8311_dac,
+#                    i2s_speaker, resampling_speaker, fn_mic, speaker_enable
+#  Frei für eigene Erweiterungen (I/O-Port): IO2 (ADC), IO3, IO14, IO21;
+#  I²C-Port = Touch-/Codec-Bus (IO16/IO15) -> PCA9685 usw. an bus_a
+# ============================================================================
+substitutions:
+  mic_id: fn_mic            # für projects/enterprise/console.yaml (Aufwachwort, Sprache)
+  # Mikro + Lautsprecher am selben I²S-Bus (Vollduplex) -> gleiche Rate (16 kHz fürs Aufwachwort)
+  audio_rate: "16000"
+
+packages:
+  i2c: !include
+    file: ../common/i2c.yaml
+    vars:
+      i2c_id: bus_a
+      i2c_sda_pin: GPIO16
+      i2c_scl_pin: GPIO15
+      i2c_frequency: 400kHz
+  i2s: !include
+    file: ../common/i2s.yaml
+    vars:
+      i2s_lrclk_pin: GPIO7
+      i2s_bclk_pin: GPIO5
+  audio: !include
+    file: ../common/audio/es8311.yaml
+    vars:
+      i2c_id: bus_a
+      i2s_mclk_pin: GPIO4
+      i2s_dout_pin: GPIO6
+      full_duplex: "true"
+
+esp32:
+  variant: esp32s3
+  flash_size: 16MB
+  cpu_frequency: 240MHz
+  framework:
+    type: esp-idf
+    sdkconfig_options:
+      CONFIG_ESP32S3_DATA_CACHE_64KB: "y"
+      CONFIG_ESP32S3_DATA_CACHE_LINE_64B: "y"
+
+psram:
+  mode: octal               # PRÜFEN: 8 MB PSRAM (N16R8 -> octal)
+  speed: 80MHz
+
+# ---- Display + Touch -------------------------------------------------------
+spi:
+  - id: spi_bus
+    clk_pin: GPIO12
+    mosi_pin: GPIO11
+    miso_pin: GPIO13
+
+display:
+  - platform: mipi_spi
+    id: fn_lcd
+    model: ST7796
+    spi_id: spi_bus
+    cs_pin: GPIO10
+    dc_pin:
+      number: GPIO46
+      ignore_strapping_warning: true
+    # Reset hängt am Chip-Reset (CHIP_PU) -> kein reset_pin
+    invert_colors: true     # PRÜFEN: IPS-Panels brauchen meist Invertierung
+    color_order: bgr        # PRÜFEN: Rot/Blau vertauscht? -> rgb
+    # Querformat 480×320 (Panel ist hochkant 320×480). LVGL verträgt kein „rotation“,
+    # daher per transform – PRÜFEN: Bild gespiegelt/kopfüber? mirror_x/mirror_y umschalten
+    dimensions:             # nach dem Drehen (swap_xy) gezählt
+      width: 480
+      height: 320
+    transform:
+      swap_xy: true
+      mirror_x: true
+      mirror_y: true
+    data_rate: 40MHz
+    update_interval: never
+    auto_clear_enabled: false
+
+touchscreen:
+  - platform: ft63x6
+    id: fn_touch
+    i2c_id: bus_a
+    interrupt_pin: GPIO17
+    reset_pin: GPIO18
+    transform:              # PRÜFEN: passend zur Display-Drehung
+      swap_xy: true
+      mirror_x: false
+      mirror_y: true
+
+output:
+  - platform: ledc
+    pin:
+      number: GPIO45
+      ignore_strapping_warning: true
+    id: backlight_output
+
+light:
+  - platform: monochromatic
+    id: backlight
+    name: "Display-Beleuchtung"
+    output: backlight_output
+    restore_mode: ALWAYS_ON
+    default_transition_length: 250ms
+    entity_category: config
+
+# ---- Audio: Verstärker-Freigabe (low = an) + Mikrofon über den ES8311 ---------
+switch:
+  - platform: gpio
+    id: speaker_enable
+    pin:
+      number: GPIO1
+      inverted: true
+    restore_mode: ALWAYS_ON
+    internal: true
+
+audio_dac:
+  - id: !extend es8311_dac
+    use_microphone: true
+
+microphone:
+  - platform: i2s_audio
+    id: fn_mic
+    i2s_audio_id: i2s_bus
+    i2s_din_pin: GPIO8
+    adc_type: external
+    sample_rate: 16000
+    bits_per_sample: 16bit

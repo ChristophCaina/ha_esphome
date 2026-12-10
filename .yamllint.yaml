@@ -1,0 +1,21 @@
+# yamllint für die ESPHome-/HA-Konfigurationen: nur echte Fehler, keine Stilfragen
+extends: default
+ignore: |
+  esphome/archived/
+  esphome/.esphome/
+rules:
+  line-length: disable
+  document-start: disable
+  truthy: disable            # on:/off: sind in ESPHome/HA normal
+  comments: disable
+  comments-indentation: disable
+  indentation: disable       # ESPHome-Listen sind teils eingerückt, teils nicht
+  braces: disable
+  brackets: disable
+  commas: disable
+  colons: disable
+  empty-lines: disable
+  trailing-spaces: disable
+  new-line-at-end-of-file: disable
+  key-duplicates: enable     # doppelte Schlüssel = stiller Fehler -> melden
+  anchors: enable

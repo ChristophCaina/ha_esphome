@@ -1,0 +1,33 @@
+substitutions:
+  identify_light: statusled     # Standard: Status-LED
+
+globals:
+  - id: identify_was_on
+    type: bool
+
+script:
+  - id: identify_script
+    mode: restart
+    then:
+      - lambda: 'id(identify_was_on) = id(${identify_light}).current_values.is_on();'
+      - light.turn_on:
+          id: ${identify_light}
+          effect: Identify
+      - delay: 4s
+      - if:
+          condition:
+            lambda: 'return id(identify_was_on);'
+          then:
+            - light.turn_on:
+                id: ${identify_light}
+                effect: None      # Effekt aus, vorherige Helligkeit bleibt
+          else:
+            - light.turn_off: ${identify_light}
+
+button:
+  - platform: template
+    name: "Identify"
+    device_class: identify
+    entity_category: config
+    on_press:
+      - script.execute: identify_script

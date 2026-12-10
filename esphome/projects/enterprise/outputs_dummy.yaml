@@ -1,0 +1,34 @@
+# ============================================================================
+#  Enterprise-Licht – Ausgänge ohne Hardware (zum Testen der Abläufe in HA)
+#  Liefert die 27 float-Ausgänge, die projects/enterprise/lights.yaml erwartet.
+#  Die Lichter sind in HA sichtbar und ändern sich, es leuchtet aber nichts.
+#  Für das Modell durch projects/enterprise/outputs_pca9685.yaml ersetzen.
+# ============================================================================
+output:
+  - {platform: template, id: o_win_s1, type: float, write_action: [lambda: "(void) state;"]}
+  - {platform: template, id: o_win_s2, type: float, write_action: [lambda: "(void) state;"]}
+  - {platform: template, id: o_win_s3, type: float, write_action: [lambda: "(void) state;"]}
+  - {platform: template, id: o_win_s4, type: float, write_action: [lambda: "(void) state;"]}
+  - {platform: template, id: o_win_s5, type: float, write_action: [lambda: "(void) state;"]}
+  - {platform: template, id: o_win_s6, type: float, write_action: [lambda: "(void) state;"]}
+  - {platform: template, id: o_bridge, type: float, write_action: [lambda: "(void) state;"]}
+  - {platform: template, id: o_impulse_s, type: float, write_action: [lambda: "(void) state;"]}
+  - {platform: template, id: o_nav_s, type: float, write_action: [lambda: "(void) state;"]}
+  - {platform: template, id: o_navl_s, type: float, write_action: [lambda: "(void) state;"]}
+  - {platform: template, id: o_beacon_top, type: float, write_action: [lambda: "(void) state;"]}
+  - {platform: template, id: o_win_d1, type: float, write_action: [lambda: "(void) state;"]}
+  - {platform: template, id: o_win_d2, type: float, write_action: [lambda: "(void) state;"]}
+  - {platform: template, id: o_win_d3, type: float, write_action: [lambda: "(void) state;"]}
+  - {platform: template, id: o_impulse_d, type: float, write_action: [lambda: "(void) state;"]}
+  - {platform: template, id: o_torpedo_fwd, type: float, write_action: [lambda: "(void) state;"]}
+  - {platform: template, id: o_torpedo_aft, type: float, write_action: [lambda: "(void) state;"]}
+  - {platform: template, id: o_deflector, type: float, write_action: [lambda: "(void) state;"]}
+  - {platform: template, id: o_nav_d, type: float, write_action: [lambda: "(void) state;"]}
+  - {platform: template, id: o_navl_d, type: float, write_action: [lambda: "(void) state;"]}
+  - {platform: template, id: o_beacon_bottom, type: float, write_action: [lambda: "(void) state;"]}
+  - {platform: template, id: o_warp_l, type: float, write_action: [lambda: "(void) state;"]}
+  - {platform: template, id: o_bussard_l, type: float, write_action: [lambda: "(void) state;"]}
+  - {platform: template, id: o_nav_l, type: float, write_action: [lambda: "(void) state;"]}
+  - {platform: template, id: o_warp_r, type: float, write_action: [lambda: "(void) state;"]}
+  - {platform: template, id: o_bussard_r, type: float, write_action: [lambda: "(void) state;"]}
+  - {platform: template, id: o_nav_r, type: float, write_action: [lambda: "(void) state;"]}

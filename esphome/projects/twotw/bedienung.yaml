@@ -1,0 +1,60 @@
+# ============================================================================
+#  TWOTW: Bedienung über die IR-Platine aus dem Denver-TV
+#  Jede Fernbedienung kann den Player steuern. Ablauf:
+#    1. Flashen, Log auf DEBUG, Tasten der Fernbedienung drücken
+#    2. Codes aus dem Log (remote.nec / remote.rc5 / …) unten bei den Tasten eintragen
+#  IR-Empfänger (3-beinig, 38 kHz): Ausgang an ${ir_pin}, VCC 3,3 V (bei 5-V-Typen Pegel prüfen)
+#
+#  Tastenleiste „40KA-KEY“ (7 Taster) folgt, sobald die Belegung gemessen ist
+#  (Widerstandsleiter an einem ADC-Pin oder einzelne Leitungen über PCF8574).
+#
+#  Braucht: twotw_audio, sendspin_group (player.yaml)
+# ============================================================================
+substitutions:
+  ir_pin: GPIO17
+
+remote_receiver:
+  id: ir_empfaenger
+  pin:
+    number: ${ir_pin}
+    inverted: true
+    mode:
+      input: true
+      pullup: true
+  tolerance: 25%
+  dump: all          # Codes im Log anzeigen (Log-Stufe DEBUG); später auf [nec] o. ä. reduzieren
+
+# Tasten der Fernbedienung – Codes nach dem Anlernen eintragen
+# Beispiel für eine NEC-Fernbedienung (Adresse/Befehl aus dem Log übernehmen):
+#
+# binary_sensor:
+#   - platform: remote_receiver
+#     name: "IR Play/Pause"
+#     internal: true
+#     nec: {address: 0x00FF, command: 0x00FF}
+#     on_press:
+#       - media_player.toggle: twotw_audio
+#   - platform: remote_receiver
+#     name: "IR Lauter"
+#     internal: true
+#     nec: {address: 0x00FF, command: 0x00FF}
+#     on_press:
+#       - media_player.volume_up: twotw_audio
+#   - platform: remote_receiver
+#     name: "IR Leiser"
+#     internal: true
+#     nec: {address: 0x00FF, command: 0x00FF}
+#     on_press:
+#       - media_player.volume_down: twotw_audio
+#   - platform: remote_receiver
+#     name: "IR Weiter"
+#     internal: true
+#     nec: {address: 0x00FF, command: 0x00FF}
+#     on_press:
+#       - media_player.next: sendspin_group
+#   - platform: remote_receiver
+#     name: "IR Zurück"
+#     internal: true
+#     nec: {address: 0x00FF, command: 0x00FF}
+#     on_press:
+#       - media_player.previous: sendspin_group

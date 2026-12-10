@@ -1,0 +1,19 @@
+substitutions:
+  name: home-assistant-voice-09b55a
+  friendly_name: Home Assistant Voice
+  comment: ""
+  min_version:
+  ap_fallback_ssid: "VoicePE-Fallback"
+  ip: 192.168.52.184
+
+packages:
+  Nabu Casa.Home Assistant Voice PE: github://esphome/home-assistant-voice-pe/home-assistant-voice.yaml
+  base: !include common/base.yaml
+  wifi: !include common/wifi.yaml
+  webserver: !include common/webserver.yaml
+  dnd: !include common/voice_pe_dnd.yaml   # „Bitte nicht stören“ mit Zeitplan
+
+esp32:
+  framework:
+    advanced:
+      flash_chip: generic   # laut Boot-Log – nur der passende Flash-Treiber im IRAM

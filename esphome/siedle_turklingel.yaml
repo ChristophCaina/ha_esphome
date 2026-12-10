@@ -1,0 +1,76 @@
+substitutions:
+  name: siedletuerklingel
+  friendly_name: Siedle Türklingel
+  comment: Steuerung der Siedle Türsprechanlage
+  ip: 192.168.52.196
+  min_version: 2025.5.0
+  status_led_pin: GPIO21
+  status_led_inverted: true
+
+packages:
+  board: !include boards/xiao_esp32_s3.yaml
+  base: !include common/base.yaml
+  wifi: !include common/wifi.yaml
+  ble: !include common/ble.yaml
+  bru: !include common/bru.yaml       # BRU-Kopplung (für Tests zeitweise auf der Enterprise-Konsole)
+  diag: !include common/diagnostics.yaml
+  web: !include common/webserver.yaml
+  status_led: !include common/statusled_gpio.yaml
+
+logger:
+  hardware_uart: USB_SERIAL_JTAG
+  
+# ---------------------------------------------------------------------------
+# Binary Sensoren
+# ---------------------------------------------------------------------------  
+binary_sensor:
+  - platform: gpio
+    id: tuerklingel
+    name: "Türklingel"
+    icon: mdi:bell-ring
+    pin:
+      number: GPIO1
+      mode:
+        input: true
+        pullup: true
+      inverted: true
+    filters:
+      - delayed_on: 20ms     # Störspitzen ignorieren
+      - delayed_off: 2s      # kurzen 24-V-Peak für HA "verlänger
+
+  - platform: gpio
+    id: etagenruf
+    name: "Etagenruf"
+    icon: mdi:bell-outline
+    pin:
+      number: GPIO3
+      mode:
+        input: true
+        pullup: true
+      inverted: true
+    filters:
+      - delayed_on: 20ms
+      - delayed_off: 2s
+
+# ---------------------------------------------------------------------------
+# Buttons
+# ---------------------------------------------------------------------------          
+button:
+  - platform: template
+    name: "Türöffner"
+    icon: mdi:door-open
+    on_press:
+      - output.turn_on: tueroeffner_output
+      - delay: 500ms
+      - output.turn_off: tueroeffner_output
+
+# ---------------------------------------------------------------------------
+# Outputs
+# ---------------------------------------------------------------------------        
+output:
+  - platform: gpio
+    id: tueroeffner_output
+    pin: GPIO2
+  - platform: gpio
+    id: licht_output
+    pin: GPIO4

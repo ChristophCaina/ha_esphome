@@ -1,0 +1,87 @@
+# ============================================================================
+#  TWOTW-Player: Sprachsatellit
+#  Aufwachwort auf dem Gerät (microWakeWord), danach Home-Assistant-Assist.
+#  Während Musik läuft, hört das Aufwachwort weiter zu; die Musik wird beim Zuhören leiser.
+#  Schalter „Mikro stumm“ (später auch als Kippschalter am Gehäuse).
+#
+#  Braucht: ${mic_id} (Board), twotw_audio (player.yaml)
+#  Liefert: va, mww, mikro_stumm, va_phase (0 Ruhe, 1 hört zu, 2 verarbeitet, 3 antwortet, 4 Fehler)
+# ============================================================================
+substitutions:
+  wake_word_model: okay_nabu        # später eigenes Modell, z. B. „Ulla“
+
+globals:
+  - id: va_phase
+    type: int
+    initial_value: "0"
+
+switch:
+  - platform: template
+    id: mikro_stumm
+    name: "Mikro stumm"
+    icon: mdi:microphone-off
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    on_turn_on:
+      - voice_assistant.stop:
+      - micro_wake_word.stop:
+    on_turn_off:
+      - delay: 300ms
+      - micro_wake_word.start:
+
+micro_wake_word:
+  id: mww
+  microphone: ${mic_id}
+  models:
+    - model: ${wake_word_model}
+  on_wake_word_detected:
+    - voice_assistant.start:
+        wake_word: !lambda return wake_word;
+
+voice_assistant:
+  id: va
+  microphone: ${mic_id}
+  media_player: twotw_audio
+  micro_wake_word: mww
+  noise_suppression_level: 2
+  auto_gain: 31dBFS
+  volume_multiplier: 2.0
+  on_listening:
+    - lambda: id(va_phase) = 1;
+    - mixer_speaker.apply_ducking:
+        id: media_mixer_input
+        decibel_reduction: 20
+        duration: 0.5s
+  on_stt_vad_end:
+    - lambda: id(va_phase) = 2;
+  on_tts_start:
+    - lambda: id(va_phase) = 3;
+  on_error:
+    - lambda: id(va_phase) = 4;
+  on_end:
+    - wait_until:
+        condition:
+          not:
+            media_player.is_announcing: twotw_audio
+        timeout: 30s
+    - lambda: id(va_phase) = 0;
+    - mixer_speaker.apply_ducking:
+        id: media_mixer_input
+        decibel_reduction: 0
+        duration: 1.0s
+    - if:
+        condition:
+          switch.is_off: mikro_stumm
+        then:
+          - micro_wake_word.start:
+
+esphome:
+  on_boot:
+    - priority: -200
+      then:
+        - delay: 2s
+        - if:
+            condition:
+              switch.is_off: mikro_stumm
+            then:
+              - micro_wake_word.start:

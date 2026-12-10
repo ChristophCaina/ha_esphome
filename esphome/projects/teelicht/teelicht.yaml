@@ -1,0 +1,195 @@
+# ---------------------------------------------------------------------------
+# Teelicht-Paket: XIAO nRF52840 + Thread (Sleepy End Device) + Flamme aus
+# zwei LEDs (gelb + orange)
+#
+# Hardware (direkt am Pin, ohne MOSFET – für orange/gelbe LEDs mit ~2 V):
+#   D0 (P0.02) ── 680 Ω ── LED gelb   ── GND     (Flammenspitze)
+#   D1 (P0.03) ── 680 Ω ── LED orange ── GND     (Flammenkern)
+#   Startwert 680 Ω ≈ 2 mA; heller: 470 Ω, nicht unter ~390 Ω gehen.
+#   Für mehr Strom/warmweiße LEDs je LED ein AO3400 (Gate über 100 Ω,
+#   10 kΩ Gate→GND, LED+ über R an BAT+) – an der Config ändert das nichts.
+#   Pogo-Pins Ladestation: 5V-Pin + GND des XIAO, dritter Kontakt (DET) im
+#   Sockel auf GND gebrückt -> Station erkennt „Teelicht steht drauf“
+#
+# In HA gibt es EINE Entität „Kerze“. Die Aufteilung auf die LEDs passiert in
+# der Template-Ausgabe `flamme_out`:
+#   gelb   = volles Flackern (Spitze zuckt, sackt bei Luftzug stark ab)
+#   orange = gedämpftes Flackern (Kern glüht ruhiger weiter)
+#   -> beim Flackern wird die Flamme dunkler UND röter, wie eine echte Kerze
+#
+# Einbinden zusammen mit boards/xiao_nrf52840.yaml und common/base.yaml
+# Erwartet secret: thread_tlv  (erzeugen: python3 tools/thread/thread_tlv.py)
+# Netzwerk-OTA bewusst noch nicht aktiv: Erstflash per USB-C (UF2, Doppel-Reset).
+# Funk-OTA braucht auf dem nRF52 MCUboot statt Adafruit-Bootloader – später.
+# ---------------------------------------------------------------------------
+
+substitutions:
+  pin_gelb: P0.02                   # D0
+  pin_orange: P0.03                 # D1
+  orange_anteil: "0.8"              # Grundhelligkeit Orange relativ zu Gelb (Farbmischung)
+  orange_flacker: "0.35"            # wie stark Orange das Flackern mitmacht (0 = gar nicht, 1 = wie Gelb)
+
+ota: !remove
+
+network:
+  enable_ipv6: true
+
+openthread:
+  id: thread
+  device_type: MTD                  # kein Router -> darf schlafen
+  poll_period: 3s                   # = Reaktionszeit auf HA-Befehle
+  tlv: !secret thread_tlv
+  force_dataset: true
+
+globals:
+  - id: kerze_basis                 # vom Nutzer gewählte Helligkeit (0..1, linear)
+    type: float
+    initial_value: "1.0"
+  - id: flamme                      # aktueller Flackerfaktor (1 = ruhig)
+    type: float
+    initial_value: "1.0"
+
+output:
+  - platform: zephyr_pwm
+    id: pwm_gelb
+    pin: ${pin_gelb}
+    frequency: 5kHz                 # flimmerfrei auch für Handykameras
+  - platform: zephyr_pwm
+    id: pwm_orange
+    pin: ${pin_orange}
+    frequency: 5kHz
+
+  # Verteilt die Helligkeit der Entität „Kerze“ auf beide LEDs.
+  # `state` ist hier linear (gamma_correct: 0 an der Light), = Basis × Flamme.
+  - platform: template
+    id: flamme_out
+    type: float
+    write_action:
+      - lambda: |-
+          const float gamma = 2.8f;
+          float fl = std::max(0.05f, std::min(1.0f, id(flamme)));
+          float basis = std::min(1.0f, state / fl);                  // Helligkeit ohne Flackern
+          float gelb = state;                                        // Spitze: volles Flackern
+          float orange = basis * (1.0f - ${orange_flacker} * (1.0f - fl)) * ${orange_anteil};
+          id(pwm_gelb).set_level(powf(gelb, gamma));
+          id(pwm_orange).set_level(powf(std::min(1.0f, orange), gamma));
+
+light:
+  - platform: monochromatic
+    id: kerze
+    name: Kerze
+    output: flamme_out
+    restore_mode: ALWAYS_OFF
+    default_transition_length: 600ms
+    gamma_correct: 0                # Gamma macht flamme_out pro LED
+
+    on_state:
+      # Nur echte Zustandsänderungen (HA/Taster) kommen hier an – die Effekt-
+      # Aufrufe laufen mit publish=false und lösen on_state nicht aus.
+      - lambda: |-
+          float b = id(kerze).remote_values.get_brightness();
+          if (b > 0.0f) id(kerze_basis) = b;
+          id(flamme) = 1.0f;
+
+    on_turn_on:
+      - script.execute: auto_aus
+      - if:
+          condition:
+            lambda: |-
+              return id(flackern_auto).state && id(kerze).get_effect_name() == "None";
+          then:
+            - light.turn_on:
+                id: kerze
+                effect: Echte Kerze
+    on_turn_off:
+      - script.stop: auto_aus
+
+    effects:
+      - lambda:
+          name: Echte Kerze
+          update_interval: 50ms
+          lambda: |-
+            static float level = 1.0f;   // aktueller Flammenwert (relativ)
+            static float drift = 0.9f;   // langsames „Atmen“ der Flamme
+            static uint8_t boe = 0;      // laufender Luftzug in Ticks
+            if (initial_run) { level = 1.0f; drift = 0.9f; boe = 0; }
+
+            // 1) langsames Wandern zwischen 75 und 100 %
+            drift += (random_float() - 0.5f) * 0.025f;
+            drift = std::max(0.75f, std::min(1.0f, drift));
+
+            // 2) feines Zittern
+            float ziel = drift - random_float() * 0.12f;
+
+            // 3) gelegentlicher Luftzug: 3–10 Ticks deutlich dunkler und unruhig
+            if (boe == 0 && random_float() < 0.01f) boe = 3 + (uint8_t)(random_float() * 8.0f);
+            if (boe > 0) { ziel *= 0.45f + random_float() * 0.3f; boe--; }
+
+            // 4) Trägheit der Flamme
+            level += (ziel - level) * 0.35f;
+
+            id(flamme) = level;
+            auto call = id(kerze).turn_on();
+            call.set_brightness(std::max(0.02f, id(kerze_basis) * level));
+            call.set_transition_length(0);   // Glättung macht Punkt 4
+            call.set_publish(false);         // kein Funkverkehr alle 50 ms!
+            call.set_save(false);
+            call.perform();
+
+      - lambda:
+          name: Ruhige Kerze
+          update_interval: 100ms
+          lambda: |-
+            static float level = 1.0f;
+            if (initial_run) level = 1.0f;
+            float ziel = 0.88f + random_float() * 0.12f;
+            level += (ziel - level) * 0.2f;
+            id(flamme) = level;
+            auto call = id(kerze).turn_on();
+            call.set_brightness(std::max(0.02f, id(kerze_basis) * level));
+            call.set_transition_length(0);
+            call.set_publish(false);
+            call.set_save(false);
+            call.perform();
+
+switch:
+  - platform: template
+    id: flackern_auto
+    name: Beim Einschalten flackern
+    icon: mdi:candle
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    entity_category: config
+
+number:
+  - platform: template
+    id: max_brenndauer
+    name: Max. Brenndauer
+    icon: mdi:timer-sand
+    unit_of_measurement: h
+    min_value: 0                    # 0 = unbegrenzt
+    max_value: 12
+    step: 0.5
+    initial_value: 5
+    optimistic: true
+    restore_value: true
+    entity_category: config
+
+script:
+  - id: auto_aus
+    mode: restart
+    then:
+      - if:
+          condition:
+            lambda: return id(max_brenndauer).state > 0;
+          then:
+            - delay: !lambda return (uint32_t) (id(max_brenndauer).state * 3600000.0f);
+            - light.turn_off: kerze
+
+sensor:
+  # Unterspannungsschutz zusätzlich zur Schutzschaltung des Akkus
+  - id: !extend akku_spannung
+    on_value_range:
+      - below: 3.35
+        then:
+          - light.turn_off: kerze

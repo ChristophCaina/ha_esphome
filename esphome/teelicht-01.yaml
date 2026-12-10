@@ -1,0 +1,10 @@
+substitutions:
+  name: teelicht-01
+  friendly_name: Teelicht 01
+  comment: LED-Teelicht (XIAO nRF52840, Thread)
+  min_version: "2026.7.0"   # OpenThread auf nRF52 erst ab 2026.7
+
+packages:
+  board: !include boards/xiao_nrf52840.yaml
+  base: !include common/base.yaml
+  teelicht: !include projects/teelicht/teelicht.yaml

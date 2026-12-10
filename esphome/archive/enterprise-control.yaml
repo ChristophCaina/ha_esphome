@@ -1,0 +1,23 @@
+#--------------------------------------------------------------------------#
+#          Configuration for Eaglemoss / Fanhome USS Enterprise            #
+#--------------------------------------------------------------------------#
+substitutions:
+  name: enterprise-control
+  friendly_name: Enterprise-Control
+  comment: Controller für das Enterprise-D Modell
+  ip: 192.168.52.197
+  min_version: 2025.10.0
+  status_led_pin: GPIO21
+  status_led_order: RGB
+  i2c_sda_pin: GPIO1
+  i2c_scl_pin: GPIO2
+  
+packages:
+  base: !include common/base.yaml
+  wifi: !include common/wifi.yaml
+  ble: !include common/ble.yaml
+  diag: !include common/diagnostics.yaml
+  web: !include common/webserver.yaml
+  board: !include boards/esp32_s3_zero.yaml
+  status_led: !include common/statusled_rgb.yaml
+  i2c: !include common/i2c.yaml

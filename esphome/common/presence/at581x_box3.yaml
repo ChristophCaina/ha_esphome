@@ -1,0 +1,93 @@
+# ============================================================================
+#  Präsenz – AT581X-Radar (ESP32-S3-Box3 Sensor-Dock, 5,8 GHz)
+#
+#  Schnittstelle zum Rest der Config (bei jedem Präsenz-Paket gleich):
+#    - binary_sensor  id: presence          (an = jemand da)
+#    - ruft script    presence_detected / presence_cleared  (im Gerät definiert)
+#    - substitution   presence_hold        (Nachlaufzeit, Default 30s)
+# ============================================================================
+substitutions:
+  presence_sda: GPIO41
+  presence_scl: GPIO40
+  presence_pin: GPIO21
+  presence_hold: 5s   # nur Entprellung – Dimm-Zeiten stellst du in HA ein
+
+i2c:
+  - id: bus_presence
+    sda: ${presence_sda}
+    scl: ${presence_scl}
+    frequency: 100kHz
+
+at581x:
+  id: presence_radar
+  i2c_id: bus_presence
+
+binary_sensor:
+  - platform: gpio
+    id: presence
+    name: "Präsenz"
+    device_class: occupancy
+    pin: ${presence_pin}
+    filters:
+      - delayed_off: ${presence_hold}
+    on_press:
+      - script.execute: presence_detected
+    on_release:
+      - script.execute: presence_cleared
+
+# Empfindlichkeit – beide Werte werden zusammen ins Radar geschrieben
+#  Schwelle  0…1023 (Default 823): KLEINER = empfindlicher / größere Reichweite
+#  Verstärkung 0…12 (Default 3):    KLEINER = mehr Verstärkung / größere Reichweite
+number:
+  - platform: template
+    id: radar_threshold
+    name: "Radar Schwelle"
+    icon: mdi:radar
+    entity_category: config
+    min_value: 0
+    max_value: 1023
+    step: 1
+    initial_value: 823
+    optimistic: true
+    restore_value: true
+    on_value:
+      - script.execute: radar_apply
+  - platform: template
+    id: radar_gain
+    name: "Radar Verstärkung"
+    icon: mdi:signal-variant
+    entity_category: config
+    mode: box
+    min_value: 0
+    max_value: 12
+    step: 1
+    initial_value: 3
+    optimistic: true
+    restore_value: true
+    on_value:
+      - script.execute: radar_apply
+
+script:
+  - id: radar_apply
+    mode: restart
+    then:
+      - delay: 500ms   # Slider-Gezappel abwarten
+      - at581x.settings:
+          id: presence_radar
+          sensing_distance: !lambda "return (int) id(radar_threshold).state;"
+          stage_gain: !lambda "return (int) id(radar_gain).state;"
+
+# gespeicherte Werte nach dem Start ins Radar schreiben
+esphome:
+  on_boot:
+    - priority: -100
+      then:
+        - delay: 3s
+        - script.execute: radar_apply
+
+# HF-Teil des Radars an/aus (z. B. zum Testen oder nachts)
+switch:
+  - platform: at581x
+    at581x_id: presence_radar
+    name: "Radar HF"
+    entity_category: config

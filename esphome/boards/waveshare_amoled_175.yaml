@@ -1,0 +1,102 @@
+# ============================================================================
+#  Board-Paket: Waveshare ESP32-S3-Touch-AMOLED-1.75 (SKU 31261)
+#  1,75" AMOLED rund 466 × 466 (CO5300, QSPI), Touch CST9217, ES8311 (Lautsprecher)
+#  + ES7210 mit zwei Mikros, 16 MB Flash, 8 MB PSRAM
+#  Pins laut ESPHome-Gerätedatenbank (devices.esphome.io) und Waveshare-Schaltplan.
+#
+#  IDs für Projekte: amoled, amoled_touch, bus_a, i2s_bus, es8311_dac, i2s_speaker,
+#                    resampling_speaker, board_mic
+#
+#  Freie Pins am 8-poligen 2,54-mm-Stecker: IO16, IO17, IO18, RXD (IO44), TXD (IO43),
+#  3V3, GND, VBUS. IO16–IO18 sind ADC2-Pins (analog nur eingeschränkt, solange WLAN läuft).
+#  Weitere: I²C-Pads (SDA/SCL = bus_a).
+#
+#  Noch nicht drin (erst am echten Board prüfen): Akku-/Ladechip AXP2101, RTC PCF85063,
+#  IMU, TF-Karte.
+# ============================================================================
+substitutions:
+  mic_id: board_mic
+  # Mikro + Lautsprecher teilen sich den I²S-Bus (Vollduplex) -> gleiche Rate
+  # (16 kHz wegen Aufwachwort)
+  audio_rate: "16000"
+
+packages:
+  i2c: !include
+    file: ../common/i2c.yaml
+    vars:
+      i2c_id: bus_a
+      i2c_sda_pin: GPIO15
+      i2c_scl_pin: GPIO14
+      i2c_frequency: 100kHz
+  i2s: !include
+    file: ../common/i2s.yaml
+    vars:
+      i2s_lrclk_pin: GPIO45
+      i2s_bclk_pin: GPIO9
+  audio: !include
+    file: ../common/audio/es8311.yaml
+    vars:
+      i2c_id: bus_a
+      i2s_mclk_pin: GPIO42
+      i2s_dout_pin: GPIO8
+      full_duplex: "true"
+
+esp32:
+  variant: esp32s3
+  flash_size: 16MB
+  cpu_frequency: 240MHz
+  framework:
+    type: esp-idf
+    sdkconfig_options:
+      CONFIG_ESP32S3_DATA_CACHE_64KB: "y"
+      CONFIG_ESP32S3_DATA_CACHE_LINE_64B: "y"
+
+psram:
+  mode: octal
+  speed: 80MHz
+
+# ---- Display + Touch -------------------------------------------------------
+spi:
+  - id: display_qspi
+    type: quad
+    clk_pin: GPIO38
+    data_pins: [GPIO4, GPIO5, GPIO6, GPIO7]
+
+display:
+  - platform: mipi_spi
+    id: amoled
+    spi_id: display_qspi
+    model: WAVESHARE-ESP32-S3-TOUCH-AMOLED-1.75   # setzt CS (IO12) und Reset (IO39)
+    update_interval: never
+    auto_clear_enabled: false
+
+touchscreen:
+  - platform: cst9220          # Treiber kennt auch den CST9217
+    id: amoled_touch
+    i2c_id: bus_a
+    interrupt_pin: GPIO11
+    reset_pin: GPIO40
+
+# ---- Audio: Verstärker-Freigabe + Mikrofone --------------------------------
+switch:
+  - platform: gpio
+    id: speaker_enable
+    pin: GPIO46
+    restore_mode: ALWAYS_ON
+    internal: true
+
+audio_adc:
+  - platform: es7210
+    id: es7210_adc
+    i2c_id: bus_a
+    bits_per_sample: 16bit
+    sample_rate: 16000
+
+microphone:
+  - platform: i2s_audio
+    id: board_mic
+    i2s_audio_id: i2s_bus
+    i2s_din_pin: GPIO10
+    adc_type: external
+    sample_rate: 16000
+    bits_per_sample: 16bit

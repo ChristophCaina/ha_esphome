@@ -1,0 +1,11 @@
+# ============================================================================
+#  Board-Paket: Waveshare ESP32-C6-Zero (4 MB Flash, WS2812 an GPIO8)
+#  Status-LED (im Gerät setzen, common/statusled_rgb.yaml):
+#    status_led_pin: GPIO8
+#    status_led_order: RGB
+# ============================================================================
+esp32:
+  variant: esp32c6
+  flash_size: 4MB
+  framework:
+    type: esp-idf

@@ -1,0 +1,129 @@
+substitutions:
+  name: thread-border-router
+  friendly_name: Thread Border Router
+  comment: ESP Based Thread Border Router
+  ip: 192.168.52.190
+  min_version: 2025.10.0
+  status_led_pin: GPIO8
+  status_led_order: RGB
+  # Ladeplatz für ein Teelicht (Pogo-DET-Kontakt, im Teelicht-Sockel auf GND)
+  ladeplatz_pin: GPIO18
+
+# ---------------------------------------------------------------------------
+# Thread-Border-Router auf ESP32-C6-Zero (Waveshare)
+# - nur diese eine Aufgabe (kein BT-Proxy: WLAN, BLE und Thread teilen sich ein Funkteil)
+# - zentral im Haus platzieren, USB-Netzteil
+# - Border Router: WLAN braucht STA, KEIN Fallback-AP / captive_portal erlaubt
+# - Dataset (network_key, pan_id, …) als Secrets; dieselben Werte nutzen alle
+#   ESPHome-Thread-Geräte (Teelichter etc.)
+# - nRF52-Geräte brauchen den Datensatz als TLV-String (secret thread_tlv).
+#   Er wird aus GENAU diesem openthread-Block erzeugt – nach jeder Änderung neu:
+#     python3 tools/thread/thread_tlv.py esphome/thread-border-router.yaml /config/esphome/secrets.yaml
+#
+# Teelicht-Ladestation (ein Platz, Station dauerhaft eingesteckt):
+#   5V-Pin C6-Zero ── PTC ~200 mA ──► Pogo „+“   (Teelicht ~100 mA Ladestrom)
+#   GND            ──────────────────► Pogo „−“
+#   DET ──► 1 kΩ ──► GPIO18 (Pull-up intern), Teelicht brückt DET auf GND
+#   Netzteil: normales USB-Netzteil (C6 + 1 Teelicht < 500 mA)
+#   Ladeschluss regelt der BQ25101 im XIAO selbst – die Station schaltet nichts.
+#   Ob ein Teelicht lädt, meldet das Teelicht selbst über Thread („Lädt“).
+#   Status-LED: Fehler/Warnung (statusled_rgb) haben Vorrang; sonst
+#     orange = Teelicht lädt, grün = voll, aus = Station leer
+# ---------------------------------------------------------------------------
+
+packages:
+  board: !include boards/esp32_c6_zero.yaml
+  base: !include common/base.yaml
+  wifi: !include common/wifi.yaml
+  diag: !include common/diagnostics.yaml
+  web: !include common/webserver.yaml
+  status_led: !include common/statusled_rgb.yaml
+
+network:
+  enable_ipv6: true
+
+wifi:
+  ap: !remove
+
+captive_portal: !remove
+
+openthread:
+  device_type: FTD
+  border_router: {}
+  channel: 15            # anderer Kanal als Zigbee!
+  network_name: CAINA-IOT-THREAD
+  network_key: !secret thread_network_key
+  pan_id: 0x8d77
+  ext_pan_id: 0xb873f5a7effba505
+  pskc: !secret thread_pskc
+  mesh_local_prefix: "fd24:ab59:33eb:0eef::/64"
+  force_dataset: true
+
+text_sensor:
+  - platform: openthread_info
+    role:
+      name: Thread-Rolle
+      entity_category: diagnostic
+    channel:
+      name: Thread-Kanal
+      entity_category: diagnostic
+
+# ---------------------------------------------------------------------------
+# Teelicht-Ladestation
+# ---------------------------------------------------------------------------
+binary_sensor:
+  - platform: gpio
+    id: ladeplatz
+    name: Ladeplatz belegt
+    pin: { number: "${ladeplatz_pin}", inverted: true, mode: { input: true, pullup: true } }
+    filters: [ delayed_on_off: 300ms ]
+
+  # Ladezustand kommt von den Teelichtern (über HA zurückgespiegelt).
+  # Die Station weiß nicht, WELCHES Teelicht draufsteht – es kann ohnehin nur
+  # eins laden, also reicht „irgendeins lädt“. Entity-IDs nach dem ersten
+  # Einbinden prüfen, weitere Teelichter ergänzen und unten in der Lambda
+  # mit aufnehmen.
+  - platform: homeassistant
+    id: laedt_01
+    entity_id: binary_sensor.teelicht_01_ladt
+    internal: true
+  - platform: homeassistant
+    id: laedt_02
+    entity_id: binary_sensor.teelicht_02_ladt
+    internal: true
+
+switch:
+  - platform: template
+    id: ladeanzeige
+    name: Ladeanzeige über Status-LED
+    icon: mdi:battery-charging
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    entity_category: config
+    on_turn_off:
+      - lambda: 'if (id(status_shown) == 0) id(statusled).turn_off().perform();'
+
+interval:
+  - interval: 5s
+    then:
+      - lambda: |-
+          if (!id(ladeanzeige).state) return;
+          if (id(status_shown) != 0) return;     // Fehler/Warnung hat Vorrang
+          bool belegt = id(ladeplatz).state;
+          bool laedt  = id(laedt_01).state || id(laedt_02).state;
+          if (!belegt) {
+            if (id(statusled).remote_values.is_on()) {
+              auto off = id(statusled).turn_off();
+              off.set_publish(false);
+              off.perform();
+            }
+            return;
+          }
+          auto call = id(statusled).turn_on();
+          call.set_effect("None");
+          call.set_brightness(0.25f);
+          if (laedt) call.set_rgb(1.0f, 0.35f, 0.0f);   // orange = lädt
+          else       call.set_rgb(0.0f, 1.0f, 0.0f);    // grün = voll
+          call.set_publish(false);
+          call.set_save(false);
+          call.perform();

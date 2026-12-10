@@ -1,0 +1,57 @@
+debug:
+
+sensor:
+  - platform: wifi_signal
+    id: diag_wlan
+    name: "WLAN-Signal"
+    update_interval: 60s
+    entity_category: "diagnostic"
+
+  - platform: uptime
+    id: diag_laufzeit
+    name: "Laufzeit"
+    entity_category: "diagnostic"
+
+binary_sensor:
+  - platform: status
+    name: "Status"
+    entity_category: "diagnostic"
+
+text_sensor:
+  - platform: wifi_info
+    ip_address:
+      id: diag_ip
+      name: "IP-Adresse"
+      entity_category: "diagnostic"
+    ssid:
+      name: "SSID"
+      entity_category: "diagnostic"
+    bssid:
+      name: "Access Point"        # zeigt, an welchem AP der ESP hängt
+      entity_category: "diagnostic"
+
+  - platform: version
+    id: diag_version
+    name: "ESPHome-Version"
+    entity_category: "diagnostic"
+
+  - platform: debug
+    reset_reason: 
+      name: "ESP Reset Reason"
+    device:
+      name: "Device Info"
+
+button:
+  - platform: restart
+    name: "Neustart"
+    entity_category: "diagnostic"
+
+  - platform: safe_mode
+    id: button_safe_mode
+    name: Safe Mode Boot
+    entity_category: "diagnostic"
+
+  - platform: factory_reset
+    id: factory_reset_btn
+    name: Factory reset
+    entity_category: "diagnostic"

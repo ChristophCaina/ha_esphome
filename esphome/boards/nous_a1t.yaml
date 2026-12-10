@@ -1,0 +1,84 @@
+substitutions:
+  status_led_pin: GPIO13
+  status_led_inverted: true
+
+esp8266:
+  board: esp8285
+  restore_from_flash: true
+  early_pin_init: False
+
+esphome:
+  project:
+    name: "NOUS.Smart-Wifi-Socket"
+    version: "A1T"
+
+wifi:
+  fast_connect: on
+
+binary_sensor:
+  - platform: gpio
+    pin:
+      number: GPIO0
+      mode: INPUT_PULLUP
+      inverted: true
+    id: power_button
+    filters:
+      - delayed_on: 50ms
+    on_press:
+      - switch.toggle: relay
+
+switch:
+  - platform: gpio
+    pin: GPIO14
+    id: relay
+    name: "Switch"
+    device_class: outlet
+    restore_mode: RESTORE_DEFAULT_ON
+    on_turn_on:
+      - light.turn_on: statusled
+    on_turn_off:
+      - light.turn_off: statusled
+
+sensor:
+  - platform: total_daily_energy
+    name: "Electric Consumption [kWh]"
+    power_id: "nous_a1t_watt"
+    filters:
+      # Multiplication factor from W to kW is 0.001
+      - multiply: 0.001
+    unit_of_measurement: kWh
+    icon: mdi:calendar-clock
+
+  - platform: adc
+    pin: VCC
+    name: "VCC Volt"
+    icon: mdi:flash-outline
+
+  - platform: hlw8012
+    sel_pin:
+      number: GPIO12
+      inverted: True
+    cf_pin: GPIO04
+    cf1_pin: GPIO05
+    change_mode_every: 4
+    current_resistor: ${current_res}
+    voltage_divider: ${voltage_div}
+    update_interval: 3s
+
+    current:
+      name: "Ampere"
+      unit_of_measurement: A
+      accuracy_decimals: 3
+      icon: mdi:current-ac
+
+    voltage:
+      name: "Voltage"
+      unit_of_measurement: V
+      accuracy_decimals: 1
+      icon: mdi:flash-outline
+
+    power:
+      name: "Power"
+      id: "nous_a1t_watt"
+      unit_of_measurement: W
+      icon: mdi:gauge

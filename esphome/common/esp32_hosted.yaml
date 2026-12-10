@@ -1,0 +1,20 @@
+# ============================================================================
+#  WLAN/BT über einen Co-Prozessor (SDIO) – z. B. ESP32-P4 + ESP32-C6
+#
+#  Pflicht:  hosted_reset_pin, hosted_cmd_pin, hosted_clk_pin,
+#            hosted_d0_pin … hosted_d3_pin   (je Board verschieden!)
+#  Optional: hosted_variant (Std. ESP32C6)
+#  (active_high ist in ESPHome veraltet und wird ignoriert – daher weggelassen)
+# ============================================================================
+substitutions:
+  hosted_variant: ESP32C6
+
+esp32_hosted:
+  variant: ${hosted_variant}
+  reset_pin: ${hosted_reset_pin}
+  cmd_pin: ${hosted_cmd_pin}
+  clk_pin: ${hosted_clk_pin}
+  d0_pin: ${hosted_d0_pin}
+  d1_pin: ${hosted_d1_pin}
+  d2_pin: ${hosted_d2_pin}
+  d3_pin: ${hosted_d3_pin}

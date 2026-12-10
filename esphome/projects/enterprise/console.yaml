@@ -1,0 +1,700 @@
+# ============================================================================
+#  Enterprise-D – Konsolen-Logik (boardunabhängig)
+#
+#  EINGEFROREN: nur noch für die Box3-Testkonsole (s3_box3display_test.yaml). Neue Funktionen
+#  entstehen in den Paketen der CrowPanel-Konsole (enterprise_control_panel.yaml: sprache,
+#  einstellungen, praesenz, startsequenz, dnd …) und werden hier nicht nachgezogen.
+#
+#  Einstellungen, Präsenz/Display, Effekte (Alarm, Torpedo …), HA-Aktionen, Sprache.
+#  Wird vom Gerät eingebunden (Box3-Testkonsole, Freenove 4"):
+#    packages: console: !include projects/enterprise/console.yaml
+#  Erwartet vom Board: backlight, ${mic_id} (Mikrofon), Media-Player enterprise_audio
+#  (projects/enterprise/player.yaml), eine UI (ui_320x240 / ui_480x320) und lights/display_power.
+# ============================================================================
+substitutions:
+  log_initial_level: INFO   # Log-Stufe nach dem Start (in HA umschaltbar bis log_level)
+  # Alarmstufe Rot: Blinken passend zum Klaxon (an die Audiodatei anpassen)
+  ra_offset: 100ms
+  ra_on: 900ms
+  ra_off: 1050ms
+  ra_max_cycles: "8"     # Sicherung: Alarm blinkt höchstens so oft
+  # Präsenz: Entprellung des Sensors (Dimm-Zeiten sind in HA einstellbar)
+  presence_hold: 5s
+  # Ruhetext der Statuszeile (Energiezustand kommt aus projects/enterprise/display_power.yaml)
+  # Medien-Zustand (WIEDERGABE / PAUSIERT) kommt aus ui/lcars_logic.yaml (Skript media_status)
+  idle_text: 'std::string(id(pwr_state) == 2 ? "KEIN STROM" : (id(pwr_state) == 1 ? "NOTSTROM" : id(med_status_text)))'
+
+# ---------------------------------------------------------------------------
+#  Einstellungen der Konsole
+# ---------------------------------------------------------------------------
+# Log-Stufe zur Laufzeit in HA umschalten („Log-Stufe“, Konfiguration).
+# Kompiliert wird mit log_level (Gerätedatei, z. B. DEBUG) – höher als das geht die Auswahl nicht.
+logger:
+  initial_level: ${log_initial_level}
+
+select:
+  - platform: logger
+    id: log_level_select
+    name: "Log-Stufe"
+
+switch:
+
+  # Präsenz-Steuerung des Displays (aus = Display bleibt immer an)
+  - platform: template
+    id: presence_auto
+    name: "Präsenz-Automatik"
+    icon: mdi:account-eye
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    on_turn_off:
+      - script.stop: presence_cleared
+      - script.execute: display_wake
+
+  # Sprachsteuerung (Aufwachwort) an/aus
+  - platform: template
+    id: voice_enabled
+    name: "Sprachsteuerung"
+    icon: mdi:microphone
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    on_turn_on:
+      - micro_wake_word.start:
+    on_turn_off:
+      - voice_assistant.stop:
+      - micro_wake_word.stop:
+
+  # Hauptschirm-Töne beim Ein-/Ausschalten des Displays
+  - platform: template
+    id: viewscreen_sounds
+    name: "Bildschirm-Töne"
+    icon: mdi:monitor-speaker
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+
+  # Ton beim Einschalten über den HA-Button „Einschalten“ (Präsenz bleibt stumm)
+  - platform: template
+    id: start_sound
+    name: "Startton"
+    icon: mdi:volume-high
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+
+button:
+  - platform: template
+    id: btn_start
+    name: "Einschalten"
+    icon: mdi:power
+    on_press:
+      - script.execute: start_sequence
+
+# Zweistufig: keine Berührung -> nach "Standby nach" Standby-Bild -> niemand da -> nach "Aus nach" dunkel
+number:
+  - platform: template
+    id: display_brightness
+    name: "Display-Helligkeit"
+    icon: mdi:brightness-6
+    unit_of_measurement: "%"
+    min_value: 10
+    max_value: 100
+    step: 5
+    initial_value: 100
+    optimistic: true
+    restore_value: true
+    on_value:
+      - script.execute: brightness_calc
+      - script.execute: brightness_ui
+      - if:
+          condition:
+            and:
+              - light.is_on: backlight
+              - not:
+                  script.is_running: display_flicker
+          then:
+            - light.turn_on:
+                id: backlight
+                brightness: !lambda return id(pwr_level);
+                transition_length: 200ms
+  - platform: template
+    id: display_dim_delay
+    name: "Standby nach"
+    icon: mdi:timer-sand
+    entity_category: config
+    unit_of_measurement: s
+    min_value: 0
+    max_value: 600
+    step: 5
+    initial_value: 30
+    optimistic: true
+    restore_value: true
+  - platform: template
+    id: display_off_delay
+    name: "Aus nach"
+    icon: mdi:timer-outline
+    entity_category: config
+    unit_of_measurement: s
+    min_value: 0
+    max_value: 600
+    step: 10
+    initial_value: 60
+    optimistic: true
+    restore_value: true
+
+# ---------------------------------------------------------------------------
+#  Test-IO "Torpedo-Rampe" – später: Ausgang am PCA9685 / PCF8574
+# ---------------------------------------------------------------------------
+binary_sensor:
+  - platform: template
+    id: torpedo_io
+    name: "Torpedo-Rampe"
+    device_class: light
+
+globals:
+  - id: wake_silent           # Display wecken ohne Hauptschirm-Ton (Präsenz, Startsequenz)
+    type: bool
+    initial_value: "false"
+  - id: last_bridge
+    type: int
+    initial_value: '-1'
+  - id: next_bridge
+    type: int
+  - id: red_alert_active
+    type: bool
+    initial_value: 'false'
+  - id: ra_cycles
+    type: int
+    initial_value: '0'
+  # Sprache: hat Assist eine gesprochene Antwort geliefert?
+  - id: va_had_tts
+    type: bool
+    initial_value: 'false'
+  # Sprache: Lautstärke vor dem Absenken (< 0 = nicht abgesenkt)
+  - id: duck_restore
+    type: float
+    initial_value: '-1.0'
+  # Sprache: aktuelle Phase (wie die offizielle Box3-Firmware)
+  # 0 = bereit, 1 = hört zu, 2 = verarbeitet, 3 = antwortet, 4 = Fehler
+  - id: va_phase
+    type: int
+    initial_value: '0'
+
+# ---------------------------------------------------------------------------
+#  Skripte
+# ---------------------------------------------------------------------------
+script:
+  # Vor jedem Effekt: laufenden Sound sauber stoppen und kurz Ruhe lassen,
+  # sonst rauscht es beim schnellen Wechsel (I2S-Puffer läuft leer weiter)
+  - id: fx_prepare
+    mode: restart
+    then:
+      - if:
+          condition:
+            or:
+              - media_player.is_announcing: enterprise_audio
+              - media_player.is_playing: enterprise_audio
+          then:
+            - media_player.stop:
+                id: enterprise_audio
+                announcement: true
+            - wait_until:
+                condition:
+                  not:
+                    media_player.is_announcing: enterprise_audio
+                timeout: 500ms
+            - delay: 120ms
+
+  - id: stop_red_alert
+    mode: single
+    then:
+      - script.stop: red_alert
+      - media_player.stop:
+          id: enterprise_audio
+          announcement: true
+      - script.execute: {id: ui_set_red, red: false}
+      - lvgl.label.update:
+          id: status_label
+          text: !lambda return ${idle_text};
+      - script.execute: idle_rearm
+
+  # Roter-Alarm-Taste auf dem Display: an/aus
+  - id: red_alert_toggle
+    mode: single
+    then:
+      - if:
+          condition:
+            script.is_running: red_alert
+          then:
+            - script.execute: stop_red_alert
+          else:
+            - script.execute: red_alert
+
+  # Zentrale Anzeige für den Sprachassistenten: Jedes Ereignis setzt nur
+  # va_phase und ruft dieses Skript auf (Muster der offiziellen Box3-Firmware).
+  # Phase != 0 -> Display wecken; Phase 0 -> Dimm-Timer neu starten.
+  - id: ui_update
+    mode: restart
+    then:
+      - script.execute: va_bar_update     # farbiger Balken (ui/lcars_logic.yaml)
+      - if:
+          condition:
+            lambda: return id(va_phase) != 0;
+          then:
+            - script.stop: presence_cleared
+            - script.execute: display_wake
+      - lvgl.label.update:
+          id: status_label
+          text: !lambda |-
+            switch (id(va_phase)) {
+              case 1: return "COMPUTER HÖRT ZU";
+              case 2: return "VERARBEITE ...";
+              case 3: return "ANTWORT";
+              case 4: return "NICHT VERSTANDEN";
+              default: return id(red_alert).is_running() ? "ALARMSTUFE ROT" : ${idle_text};
+            }
+      - if:
+          condition:
+            lambda: return id(va_phase) == 0;
+          then:
+            - script.execute: idle_rearm
+
+  # Nach Berührung/Alarm/Torpedo/Sprache: Standby-Zähler neu starten
+  # (Standby auch bei Anwesenheit; ausgeschaltet wird erst, wenn niemand mehr da ist)
+  - id: idle_rearm
+    mode: restart
+    then:
+      - if:
+          condition:
+            and:
+              - switch.is_on: presence_auto
+              - lambda: return id(va_phase) == 0;
+          then:
+            # presence_cleared wartet selbst, bis ein laufender Alarm vorbei ist
+            - script.execute: presence_cleared
+
+  # --- Präsenz (wird vom Präsenz-Paket aufgerufen) --------------------------
+  - id: presence_detected
+    mode: restart
+    then:
+      # Präsenz weckt nur das Display – ohne Ton, ohne Lichter.
+      # War es dunkel, erscheint das Standby-Bild; erst eine Berührung zeigt die Oberfläche.
+      - script.stop: presence_cleared
+      - if:
+          condition:
+            or:
+              - lvgl.is_paused:
+              - light.is_off: backlight
+          then:
+            - script.execute: standby_show
+      - lambda: id(wake_silent) = true;
+      - script.execute: display_wake
+      - lambda: id(wake_silent) = false;
+      - script.execute: idle_rearm
+      - if:
+          condition:
+            not:
+              script.is_running: red_alert
+          then:
+            - lvgl.label.update:
+                id: status_label
+                text: "PRÄSENZ ERKANNT"
+            - delay: 3s
+            - lvgl.label.update:
+                id: status_label
+                text: !lambda return ${idle_text};
+
+  # --- Einschalten (Button in HA): Display, Lichter, Startton ---------------
+  # Das Haupt-Theme spielt eine HA-Automation (Auslöser: Button „Einschalten“).
+  - id: start_sequence
+    mode: single
+    then:
+      - script.stop: presence_cleared
+      - lambda: id(wake_silent) = true;     # kein Hauptschirm-Ton, der Startton kommt gleich
+      - script.execute: display_wake
+      - lambda: id(wake_silent) = false;
+      - if:
+          condition:
+            not:
+              script.is_running: red_alert
+          then:
+            - lvgl.label.update:
+                id: status_label
+                text: "SYSTEME AKTIVIERT"
+      - if:
+          condition:
+            switch.is_on: start_sound
+          then:
+            - script.execute: fx_prepare
+            - script.wait: fx_prepare
+            - media_player.play_media:
+                id: enterprise_audio
+                media_url: "audio-file://snd_computer_sounds"
+                announcement: true
+      # Energie normal, dann die Modellbeleuchtung (Fenster mit ihrer Einschalt-Kaskade)
+      - select.set: {id: energy_saucer, option: "Normal"}
+      - select.set: {id: energy_drive, option: "Normal"}
+      - select.set: {id: nacelle_l_state, option: "Normal"}
+      - select.set: {id: nacelle_r_state, option: "Normal"}
+      - light.turn_on: l_bridge
+      - light.turn_on: l_nav
+      - light.turn_on: l_navl
+      - light.turn_on: l_beacon
+      - delay: 500ms
+      - light.turn_on: l_impulse
+      - light.turn_on: l_deflector
+      - delay: 500ms
+      - light.turn_on: l_warp_l
+      - light.turn_on: l_warp_r
+      - light.turn_on: l_win_s
+      - light.turn_on: l_win_d
+      - script.execute: ui_sync
+      - delay: 3s
+      - if:
+          condition:
+            not:
+              script.is_running: red_alert
+          then:
+            - lvgl.label.update:
+                id: status_label
+                text: !lambda return ${idle_text};
+      - script.execute: idle_rearm
+
+  - id: presence_cleared
+    mode: restart
+    then:
+      - script.stop: presence_detected
+      # Musik läuft? Display bleibt an (Medienseite), Zähler startet erst danach
+      - wait_until:
+          not:
+            media_player.is_playing: enterprise_audio
+      - delay: !lambda "return id(display_dim_delay).state * 1000;"
+      # Alarm läuft? Oberfläche anlassen, bis er vorbei ist
+      - wait_until:
+          not:
+            script.is_running: red_alert
+      - if:
+          condition:
+            switch.is_on: presence_auto
+          then:
+            # Standby-Bild in voller (eingestellter) Helligkeit statt Dimmen
+            - script.execute: standby_show
+            - light.turn_on:
+                id: backlight
+                brightness: !lambda return id(pwr_level);
+                transition_length: 1s
+            # Ausschalten erst, wenn niemand mehr da ist
+            - wait_until:
+                binary_sensor.is_off: presence
+            - delay: !lambda "return id(display_off_delay).state * 1000;"
+            - if:
+                condition:
+                  and:
+                    - switch.is_on: viewscreen_sounds
+                    - not:
+                        media_player.is_announcing: enterprise_audio
+                then:
+                  - script.execute:
+                      id: viewscreen_fx
+                      screen_on: false
+            - light.turn_off:
+                id: backlight
+                transition_length: 2s
+            - delay: 2s
+            # dunkles Display ignoriert Touches (kein versehentlicher Torpedo)
+            - lvgl.pause:
+
+  - id: viewscreen_fx
+    mode: restart
+    parameters:
+      screen_on: bool
+    then:
+      - script.execute: fx_prepare
+      - script.wait: fx_prepare
+      - if:
+          condition:
+            lambda: return screen_on;
+          then:
+            - media_player.play_media: {id: enterprise_audio, media_url: "audio-file://snd_viewscreen_on", announcement: true}
+          else:
+            - media_player.play_media: {id: enterprise_audio, media_url: "audio-file://snd_viewscreen_off", announcement: true}
+
+  - id: display_wake
+    mode: restart
+    then:
+      # Hauptschirm-Ton nur, wenn das Display wirklich dunkel war und nichts
+      # anderes gerade einen eigenen Sound bringt (Sprache, Alarm, Torpedo)
+      - if:
+          condition:
+            and:
+              - switch.is_on: viewscreen_sounds
+              - lambda: return !id(wake_silent);
+              - or:
+                  - lvgl.is_paused:
+                  - light.is_off: backlight
+              - lambda: return id(va_phase) == 0;
+              - not:
+                  script.is_running: red_alert
+              - not:
+                  script.is_running: fire_torpedo
+              - not:
+                  media_player.is_announcing: enterprise_audio
+              - not:
+                  media_player.is_playing: enterprise_audio
+          then:
+            - script.execute:
+                id: viewscreen_fx
+                screen_on: true
+      - if:
+          condition:
+            lvgl.is_paused:
+          then:
+            - lvgl.resume:
+            - lvgl.widget.redraw:
+      - light.turn_on:
+          id: backlight
+          brightness: !lambda return id(pwr_level);   # gedimmt bei Notstrom
+          transition_length: 300ms
+
+  # Torpedo: eingestellte Salve vorn (Logik in torpedos.yaml)
+  - id: fire_torpedo
+    mode: single
+    then:
+      - script.execute:
+          id: torpedo_salvo
+          rampe: 0
+          anzahl: !lambda return (int) id(torp_fwd_count).state;
+      - script.wait: torpedo_salvo
+
+  - id: play_sound_status
+    parameters:
+      text: string
+    then:
+      - lvgl.label.update:
+          id: status_label
+          text: !lambda 'return text;'
+
+  - id: random_bridge_beep
+    mode: restart
+    then:
+      - lambda: |-
+          int r;
+          do { r = random_uint32() % 4; } while (r == id(last_bridge));
+          id(last_bridge) = r;
+          id(next_bridge) = r;
+      - if:
+          condition:
+            lambda: 'return id(next_bridge) == 0;'
+          then:
+            - script.execute: fx_prepare
+            - script.wait: fx_prepare
+            - media_player.play_media: {id: enterprise_audio, media_url: "audio-file://snd_bridge_button_1", announcement: true}
+      - if:
+          condition:
+            lambda: 'return id(next_bridge) == 1;'
+          then:
+            - script.execute: fx_prepare
+            - script.wait: fx_prepare
+            - media_player.play_media: {id: enterprise_audio, media_url: "audio-file://snd_bridge_button_2", announcement: true}
+      - if:
+          condition:
+            lambda: 'return id(next_bridge) == 2;'
+          then:
+            - script.execute: fx_prepare
+            - script.wait: fx_prepare
+            - media_player.play_media: {id: enterprise_audio, media_url: "audio-file://snd_bridge_button_3", announcement: true}
+      - if:
+          condition:
+            lambda: 'return id(next_bridge) == 3;'
+          then:
+            - script.execute: fx_prepare
+            - script.wait: fx_prepare
+            - media_player.play_media: {id: enterprise_audio, media_url: "audio-file://snd_bridge_button_4", announcement: true}
+
+  - id: red_alert
+    mode: single
+    then:
+      - script.stop: presence_cleared
+      - script.execute: display_wake
+      - lvgl.label.update: {id: status_label, text: "ALARMSTUFE ROT"}
+      - script.execute: fx_prepare
+      - script.wait: fx_prepare
+      - media_player.play_media: {id: enterprise_audio, media_url: "audio-file://snd_red_alert", announcement: true}
+      - delay: ${ra_offset}            # Zeit bis zum ersten Klaxon-Ton
+      - lambda: id(ra_cycles) = 0;
+      - while:
+          condition:
+            or:
+              - and:
+                  - lambda: return id(ra_cycles) < ${ra_max_cycles};
+                  # nur der Klaxon (Ansage-Kanal) zählt – laufende Musik nicht
+                  - media_player.is_announcing: enterprise_audio
+              # Treffer „nach Dauer“: Alarm endet nicht vor dem Flackern (dann ohne Ton weiterblinken)
+              - lambda: return !id(hit_until_alarm).state && id(hit_flicker).is_running();
+          then:
+            - lambda: id(ra_cycles)++;
+            - script.execute: {id: ui_set_red, red: true}
+            - delay: ${ra_on}          # rot, solange der Ton läuft
+            - script.execute: {id: ui_set_red, red: false}
+            - delay: ${ra_off}         # Pause bis zum nächsten Ton
+      - script.execute: {id: ui_set_red, red: false}
+      - lvgl.label.update:
+          id: status_label
+          text: !lambda return ${idle_text};
+      - script.execute: idle_rearm
+
+# Torpedo auch aus HA auslösbar
+# Effekte als HA-Aktionen statt Buttons: esphome.<gerät>_<aktion>
+api:
+  actions:
+    - action: alarm_rot
+      then:
+        - script.execute: red_alert
+    - action: alarm_beenden
+      then:
+        - script.execute: stop_red_alert
+    - action: torpedo
+      then:
+        - script.execute: fire_torpedo
+    - action: warpsprung
+      then:
+        - script.execute: warp_jump
+    - action: treffer
+      then:
+        - script.execute: hit_fx
+
+# ---------------------------------------------------------------------------
+#  Sprache: Aufwachwort auf dem Gerät + Assist
+# ---------------------------------------------------------------------------
+micro_wake_word:
+  id: mww
+  microphone: ${mic_id}
+  models:
+    - model: ${wake_word_model}
+      id: ww_computer
+  on_wake_word_detected:
+    # Display sofort wecken – unabhängig davon, ob HA/Pipeline startet
+    - lambda: id(va_phase) = 1;
+    - script.execute: ui_update
+    - lambda: id(va_had_tts) = false;
+    # Bestätigungston hier statt in voice_assistant.on_wake_word_detected
+    # (das löst bei Aufwachwort auf dem Gerät nicht zuverlässig aus)
+    - if:
+        condition:
+          media_player.is_announcing: enterprise_audio
+        then:
+          # Es läuft ein Effekt (z. B. Alarm) -> leiser statt Piepser, damit das Mikro etwas versteht
+          - lambda: id(duck_restore) = id(enterprise_audio).volume;
+          - media_player.volume_set:
+              id: enterprise_audio
+              volume: 0.15
+        else:
+          # zufälliger Computer-Ton (nie zweimal derselbe hintereinander)
+          - script.execute: random_bridge_beep
+    - voice_assistant.start:
+        wake_word: !lambda return wake_word;
+
+voice_assistant:
+  id: va
+  microphone: ${mic_id}
+  media_player: enterprise_audio
+  micro_wake_word: mww
+  noise_suppression_level: 2
+  auto_gain: 31dBFS
+  volume_multiplier: 2.0
+  on_listening:
+    - lambda: id(va_phase) = 1;
+    - script.execute: ui_update
+  on_stt_vad_end:
+    - lambda: id(va_phase) = 2;
+    - script.execute: ui_update
+  on_stt_end:
+    - logger.log:
+        format: "Assist verstanden: %s"
+        args: ["x.c_str()"]
+  on_tts_start:
+    - lambda: id(va_had_tts) = true;
+    - lambda: id(va_phase) = 3;
+    - script.execute: ui_update
+  on_end:
+    # Lautstärke wiederherstellen, falls abgesenkt
+    - if:
+        condition:
+          lambda: return id(duck_restore) >= 0;
+        then:
+          - media_player.volume_set:
+              id: enterprise_audio
+              volume: !lambda return id(duck_restore);
+          - lambda: id(duck_restore) = -1.0;
+    # Nur bei gesprochener Antwort warten, bis sie fertig ist.
+    # Effekt-Sounds (Alarm!) laufen weiter, das Aufwachwort hört sofort wieder zu.
+    - if:
+        condition:
+          lambda: return id(va_had_tts);
+        then:
+          - wait_until:
+              condition:
+                media_player.is_announcing: enterprise_audio
+              timeout: 0.5s
+          # wie offizielle Box3-Firmware: Ansage UND Lautsprecher fertig
+          - wait_until:
+              and:
+                - not:
+                    media_player.is_announcing: enterprise_audio
+                - not:
+                    speaker.is_playing: i2s_speaker
+    - delay: 300ms
+    - if:
+        condition:
+          switch.is_on: voice_enabled
+        then:
+          - lambda: id(va).set_use_wake_word(false);
+          - micro_wake_word.start:
+    # Fehleranzeige (on_error) nicht sofort überschreiben
+    - if:
+        condition:
+          lambda: return id(va_phase) != 4;
+        then:
+          - lambda: id(va_phase) = 0;
+          - script.execute: ui_update
+  on_error:
+    - lambda: id(va_phase) = 4;
+    - script.execute: ui_update
+    - delay: 1s
+    - lambda: id(va_phase) = 0;
+    - script.execute: ui_update
+  on_client_connected:
+    - if:
+        condition:
+          switch.is_on: voice_enabled
+        then:
+          - micro_wake_word.start:
+  on_client_disconnected:
+    - micro_wake_word.stop:
+
+# ---------------------------------------------------------------------------
+# Bekannte Einschränkung → Entlastung: Während Musik spielt, Aufwachwort pausieren.
+# Spart Rechenzeit für Dekoder/USB. Nach Musik-Ende (3 s) wieder an, falls Sprachsteuerung an ist.
+# ---------------------------------------------------------------------------
+interval:
+  - interval: 1s
+    then:
+      - lambda: |-
+          static uint8_t quiet = 0;
+          auto st = id(enterprise_audio).state;
+          bool music = id(sendspin_group).state == media_player::MEDIA_PLAYER_STATE_PLAYING ||
+                       st == media_player::MEDIA_PLAYER_STATE_PLAYING;
+          bool va_busy = id(va).is_running() || id(va_phase) != 0;
+          if (music) {
+            quiet = 0;
+            if (id(mww).is_running()) {
+              ESP_LOGI("console", "Musik läuft → Aufwachwort pausiert");
+              id(mww).stop();
+            }
+          } else if (quiet < 3) {
+            quiet++;
+          } else if (!id(mww).is_running() && id(voice_enabled).state && !va_busy &&
+                     api::global_api_server->is_connected()) {
+            ESP_LOGI("console", "Musik aus → Aufwachwort wieder an");
+            id(mww).start();
+          }

@@ -1,0 +1,38 @@
+# ============================================================================
+#  TWOTW-Player „The War of the Worlds“ – Waveshare ESP32-S3-Touch-AMOLED-1.75
+#  Musikplayer (Music Assistant/Sendspin, HA) + Sprachsatellit im Steampunk-Rahmen,
+#  dazu die leuchtenden Augen der Martian Handling Machine und eine IR-Fernbedienung.
+#
+#  Entwurf: das Board ist noch nicht da – erst am Gerät testen, dann Schritt für Schritt
+#  weiter (Cover-Bild, Touch-Bedienung, Tastenleiste, Zahnradwerk, „Ulla“-Ton).
+#
+#  Die alte Handling Machine (ESP32 D1 Mini, nur Augen-LED) bleibt als
+#  twotw-martian-handling-machine.yaml unverändert, bis der Player sie ersetzt.
+#
+#  Belegung 8-poliger Stecker:  IO18 Augen (WS2812)  ·  IO17 IR-Empfänger
+#                               IO16 Aufziehschlüssel-Motor (optional)
+#                               RXD/TXD frei (Mikro-Kippschalter / Tastenleiste)
+# ============================================================================
+
+substitutions:
+  name: twotw-player
+  friendly_name: TWOTW Player
+  comment: "The War of the Worlds – Player und Sprachsatellit [board: waveshare-esp32-s3-touch-amoled-1.75]"
+  min_version: "2026.11.0"
+  augen_pin: GPIO18
+  augen_anzahl: "2"
+  ir_pin: GPIO17
+
+packages:
+  base: !include common/base.yaml
+  wifi: !include common/wifi.yaml
+  diag: !include common/diagnostics.yaml
+  board: !include boards/waveshare_amoled_175.yaml
+  player: !include projects/twotw/player.yaml
+  sprache: !include projects/twotw/sprache.yaml
+  augen: !include projects/twotw/augen.yaml
+  bedienung: !include projects/twotw/bedienung.yaml
+  ui: !include projects/twotw/ui_466.yaml
+  # Optional: Aufziehschlüssel dreht sich, solange Musik läuft (Motor an IO16).
+  # Zum Abschalten auskommentieren.
+  schluessel: !include projects/twotw/schluessel.yaml

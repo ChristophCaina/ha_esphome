@@ -1,0 +1,513 @@
+# ============================================================================
+#  LCARS-Oberfläche – gemeinsame Logik für ui_320x240.yaml (Box3) und ui_480x320.yaml
+#  Farbschemata, Alarm-Umfärben, Zustands-Sync, Bildschirm aus, Fensterhelligkeit.
+#  Erwartet in der UI-Datei dieselben Widget-IDs (bg_p1..5, title_p1..5, btn_*,
+#  leg_*, lbl_vol, vol_slider, btn_alarm, med_*) und Bild-IDs (bg_conn, bg_lights, …),
+#  außerdem lvgl: id: lvgl_comp, die Medienseite als 5. Seite (media_page) und
+#  aus projects/enterprise/player.yaml: sendspin_group, ss_title, ss_artist.
+# ============================================================================
+# ---------------------------------------------------------------------------
+#  Farbschema „Operations“ (Seite 2/4, passend zu box3_bg_lights/conn.png)
+#  TNG-Palette: Gold, Pfirsich, Orange, Lavendel; Symbolfelder einheitlich Blau-Lavendel.
+#  Aus-Farben = ~70 % Helligkeit derselben Farbe (Kontrast zu schwarzer Schrift >= 5:1)
+# ---------------------------------------------------------------------------
+substitutions:
+  ops_gold: "0xFFCC66"
+  ops_gold_off: "0xAD8A45"
+  ops_peach: "0xFFCC99"
+  ops_peach_off: "0xAD8A68"
+  ops_orange: "0xFF9966"
+  ops_orange_off: "0xB76E49"
+  ops_lav: "0xCC99CC"
+  ops_lav_off: "0x997299"
+  ops_icon: "0x9999CC"
+  # Alarmstufe Rot: dieselben Rollen in Rottönen (Skript ui_set_red)
+  red_1: "0xFF6666"
+  red_1_off: "0xCC5252"
+  red_2: "0xFF9999"
+  red_2_off: "0xB26B6B"
+  red_3: "0xFF7744"
+  red_3_off: "0xCC5F36"
+  red_4: "0xDD88AA"
+  red_4_off: "0xA5667F"
+  red_icon: "0xFF8C8C"
+  # Schema „Engineering“ (Seite 3)
+  eng_peach: "0xFF9966"
+  eng_peach_off: "0xCC7A51"
+  eng_blue: "0x9999FF"
+  eng_blue_off: "0x7A7ACC"
+  eng_red: "0xCC6666"
+  eng_icon: "0xCC99CC"
+  # Schema „Schiff“ (Seite 4) – reine Aktionstasten, immer hell
+  ship_lav: "0xCC99CC"
+  ship_peach: "0xFFCC99"
+  ship_blue: "0x9999FF"
+  ship_lil: "0xBB99EE"
+  ship_gold: "0xFFCC66"
+  ship_icon: "0x9999CC"
+  # Schema „Kommunikation“ (Seite 5 Medien)
+  comm_blue: "0x9999FF"
+  comm_lav: "0xCC99CC"
+  comm_gold: "0xFFCC66"
+  comm_peach: "0xFFCC99"
+  comm_red: "0xCC6666"
+  media_return_s: "10"
+  page_sound: snd_computer_beep_1   # Klick beim Blättern (Datei aus sounds.yaml)      # Sekunden nach Musikende zurück zur vorherigen Seite
+  media_page_idx: "4"       # Medienseite = 5. Seite (Zählung ab 0)
+
+globals:
+  - id: med_session          # Musik läuft oder pausiert
+    type: bool
+    initial_value: "false"
+  - id: med_sendspin         # Wiedergabe kommt von Music Assistant (Sendspin)
+    type: bool
+    initial_value: "false"
+  - id: med_ss_paused        # Music Assistant hat pausiert (Sendspin: Abspielgeschwindigkeit 0)
+    type: bool
+    initial_value: "false"
+  - id: med_status_text      # Ruhetext der Statuszeile (Medien-Zustand oder Normal)
+    type: std::string
+    initial_value: '"ALLE SYSTEME NORMAL"'
+  - id: med_prev_page        # Seite vor dem automatischen Einblenden (-1 = keine)
+    type: int
+    initial_value: "-1"
+
+# Titel/Interpret kommen per Sendspin (projects/enterprise/player.yaml)
+text_sensor:
+  - id: !extend ss_title
+    on_value:
+      - script.execute: media_text
+  - id: !extend ss_artist
+    on_value:
+      - script.execute: media_text
+
+# Medienseite bei Musikstart automatisch zeigen (in HA abschaltbar)
+switch:
+  - platform: template
+    id: page_click_sound
+    name: "Klick beim Blättern"
+    icon: mdi:gesture-tap
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+  - platform: template
+    id: media_auto_show
+    name: "Medienseite automatisch"
+    icon: mdi:music-box-outline
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+
+script:
+  # ---- Sprachassistent: Balken hinter der Statuszeile ----
+  # 1 hört zu = blau, 2 verarbeitet = gold (pulsiert), 3 Antwort = lavendel, 4 nicht verstanden = rot
+  - id: va_bar_update
+    then:
+      - lambda: |-
+          static const uint32_t col[] = {0x000000, 0x9999FF, 0xFFCC66, 0xCC99CC, 0xFF5555};
+          int p = id(va_phase);
+          if (p >= 1 && p <= 4) {
+            lv_obj_set_style_bg_color(id(va_bar), lv_color_hex(col[p]), LV_PART_MAIN);
+            lv_obj_set_style_bg_opa(id(va_bar), LV_OPA_COVER, LV_PART_MAIN);
+            lv_obj_set_style_border_opa(id(va_bar), LV_OPA_COVER, LV_PART_MAIN);
+          } else {
+            lv_obj_set_style_bg_opa(id(va_bar), LV_OPA_TRANSP, LV_PART_MAIN);
+            lv_obj_set_style_border_opa(id(va_bar), LV_OPA_TRANSP, LV_PART_MAIN);
+          }
+  # ---- Medienseite ----
+  - id: media_text
+    then:
+      - lambda: |-
+          auto ok = [](const std::string &v) { return !v.empty(); };
+          // „…“ (long_mode DOT) greift nur bei fester Höhe – sonst bricht LVGL in die nächste Zeile um.
+          // Höhe einmalig auf genau eine Zeile der jeweiligen Schrift setzen (passt für Box3 und Freenove).
+          static bool one_line = false;
+          if (!one_line) {
+            one_line = true;
+            for (lv_obj_t *l : {id(med_title), id(med_artist)})
+              lv_obj_set_height(l, lv_font_get_line_height(lv_obj_get_style_text_font(l, LV_PART_MAIN)));
+          }
+          // Metadaten nur, solange Music Assistant spielt (sonst veraltet)
+          std::string t = id(med_sendspin) ? id(ss_title).state : "";
+          std::string a = id(med_sendspin) ? id(ss_artist).state : "";
+          lv_label_set_text(id(med_title), ok(t) ? t.c_str() : (id(med_session) ? "AUDIO-STREAM" : "KEIN SIGNAL"));
+          lv_label_set_text(id(med_artist), ok(a) ? a.c_str() : "");
+  # Musik startet: Display wecken, Medienseite zeigen, vorherige Seite merken
+  - id: media_start
+    mode: restart
+    then:
+      - script.stop: media_return
+      - script.execute: media_text
+      - if:
+          condition:
+            switch.is_on: media_auto_show
+          then:
+            - script.execute: user_activity
+            - if:
+                condition:
+                  lambda: return id(lvgl_comp)->get_current_page() != ${media_page_idx};
+                then:
+                  - lambda: id(med_prev_page) = id(lvgl_comp)->get_current_page();
+                  - lvgl.page.show: media_page
+  # Musik beendet: nach media_return_s zurück – nur wenn automatisch eingeblendet
+  # und noch auf der Medienseite (wer selbst weiterblättert, bleibt, wo er ist)
+  - id: media_return
+    mode: restart
+    then:
+      - script.execute: media_text
+      - delay: !lambda return ${media_return_s} * 1000;
+      - if:
+          condition:
+            lambda: return id(med_prev_page) >= 0 && id(lvgl_comp)->get_current_page() == ${media_page_idx};
+          then:
+            - lambda: id(lvgl_comp)->show_page(id(med_prev_page), static_cast<lv_screen_load_anim_t>(0), 0);
+      - lambda: id(med_prev_page) = -1;
+  # rechte Spalten (Fensterregler, EPS-Balken, Datenkaskade) – in beiden UIs mit gleichen IDs
+  # wird von ui_set_red aufgerufen
+  - id: ui_red_extra
+    parameters:
+      red: bool
+    then:
+      - lambda: |-
+          for (lv_obj_t *o : {id(col2_lbl), id(col3_lbl), id(eps_s_lbl), id(eps_d_lbl), id(eps_l_lbl), id(eps_r_lbl),
+                              id(casc_0), id(casc_1), id(casc_2), id(casc_3), id(casc_4), id(casc_5), id(casc_6), id(casc_7)})
+            lv_obj_set_style_text_color(o, lv_color_hex(red ? 0xFF8C8C : 0xFFCC66), LV_STATE_DEFAULT);
+          lv_obj_set_style_bg_color(id(win_slider), lv_color_hex(red ? 0x552222 : 0x554422), LV_PART_MAIN);
+          lv_obj_set_style_bg_color(id(win_slider), lv_color_hex(red ? 0xFF6666 : 0xFFCC66), LV_PART_INDICATOR);
+          lv_obj_set_style_bg_color(id(win_slider), lv_color_hex(red ? 0xFFAAAA : 0xFF9900), LV_PART_KNOB);
+          for (lv_obj_t *o : {id(eps_s), id(eps_d)})
+            lv_obj_set_style_bg_color(o, lv_color_hex(red ? 0xFF7744 : 0xFF9966), LV_PART_INDICATOR);
+          for (lv_obj_t *o : {id(eps_l), id(eps_r)})
+            lv_obj_set_style_bg_color(o, lv_color_hex(red ? 0xDD88AA : 0x9999FF), LV_PART_INDICATOR);
+  # Seitenwechsel über das Design: Seitenzahl-Block = vor, unterer Winkel = zurück
+  - id: page_next
+    then:
+      - lvgl.page.next:
+      - script.execute: user_activity
+      - script.execute: page_click
+  - id: page_prev
+    then:
+      - lvgl.page.previous:
+      - script.execute: user_activity
+      - script.execute: page_click
+  # Kurzer Klick beim Blättern – nur wenn gerade kein Effekt/Sprache läuft
+  # (unterbricht nichts; Musik wird dabei kurz abgesenkt). Ton: Substitution page_sound
+  - id: page_click
+    mode: single
+    then:
+      - if:
+          condition:
+            and:
+              - switch.is_on: page_click_sound
+              - not:
+                  media_player.is_announcing: enterprise_audio
+              - lambda: return id(va_phase) == 0;
+          then:
+            - media_player.play_media:
+                id: enterprise_audio
+                media_url: "audio-file://${page_sound}"
+                announcement: true
+  # Waffenkonsole: Zähler, Salven-Anzeige (9 Felder) und Vorrat (Werte aus torpedos.yaml)
+  - id: wk_update
+    then:
+      - lambda: |-
+          if (id(wk_f_cnt) == nullptr) return;   // Werte kommen beim Start ggf. vor der Oberfläche
+          lv_obj_t *pf[] = {id(wk_f0), id(wk_f1), id(wk_f2), id(wk_f3), id(wk_f4), id(wk_f5), id(wk_f6), id(wk_f7), id(wk_f8)};
+          lv_obj_t *pa[] = {id(wk_a0), id(wk_a1), id(wk_a2), id(wk_a3), id(wk_a4), id(wk_a5), id(wk_a6), id(wk_a7), id(wk_a8)};
+          int nf = (int) id(torp_fwd_count).state, na = (int) id(torp_aft_count).state;
+          for (int i = 0; i < 9; i++) {
+            lv_obj_set_style_bg_color(pf[i], lv_color_hex(i < nf ? 0xFF9900 : 0x333344), LV_PART_MAIN);
+            lv_obj_set_style_bg_color(pa[i], lv_color_hex(i < na ? 0xFF9900 : 0x333344), LV_PART_MAIN);
+          }
+          lv_label_set_text(id(wk_f_cnt), to_string(nf).c_str());
+          lv_label_set_text(id(wk_a_cnt), to_string(na).c_str());
+          int st = (int) id(torp_stock).state;
+          lv_label_set_text(id(wk_stock), ("VORRAT " + to_string(st) + " / ${torp_max}").c_str());
+          lv_obj_set_style_text_color(id(wk_stock), lv_color_hex(st == 0 ? 0xFF5555 : (st < 20 ? 0xFFCC66 : 0x9999FF)), LV_PART_MAIN);
+  # Bedienung (Touch / Home-Taste): Display wecken bzw. aufhellen, Abschalt-Timer neu starten
+  - id: user_activity
+    mode: restart
+    then:
+      - script.execute: standby_hide
+      - if:
+          condition:
+            or:
+              - lvgl.is_paused:
+              - light.is_off: backlight
+              - lambda: return id(backlight).remote_values.get_brightness() < id(pwr_level) - 0.01f;
+          then:
+            - script.execute: display_wake
+      - script.execute: idle_rearm
+  # Standby-Bild (Vollbild auf der obersten Ebene, schluckt die erste Berührung)
+  - id: standby_show
+    then:
+      - lvgl.widget.show: standby_img
+  - id: standby_hide
+    then:
+      - if:
+          condition:
+            lambda: return !lv_obj_has_flag(id(standby_img), LV_OBJ_FLAG_HIDDEN);
+          then:
+            - lvgl.widget.hide: standby_img
+  # Helligkeitsregler an die Einstellung angleichen (Werte kommen beim Start ggf. vor der Oberfläche)
+  - id: brightness_ui
+    then:
+      - lambda: |-
+          if (id(bri_slider) == nullptr || std::isnan(id(display_brightness).state)) return;
+          if (!lv_obj_has_state(id(bri_slider), LV_STATE_PRESSED))
+            lv_slider_set_value(id(bri_slider), (int) id(display_brightness).state, LV_ANIM_OFF);
+  # Alarm-Rot auf allen Seiten: Hintergründe, Doppeltasten, Titel, Legende, Regler, Alarmtaste
+  - id: ui_set_red
+    parameters:
+      red: bool
+    then:
+      - if:
+          condition:
+            lambda: return red;
+          then:
+            - script.execute: standby_hide
+      # Hintergründe: je UI eigenes Skript (Box3/Freenove: rote Bilder, 1024×600: Rot-Filter)
+      - script.execute: {id: ui_bg_red, red: !lambda return red;}
+      - lambda: |-
+          // Doppeltasten: Hauptfläche aus/an + Symbolfeld
+          struct T { lv_obj_t *pill, *ic, *icp; uint32_t on, off, icn, on_r, off_r, icn_r; };
+          const T t[] = {
+            {id(btn_win_s), id(btn_win_s_ic), id(btn_win_s_icp), ${ops_gold}, ${ops_gold_off}, ${ops_icon}, ${red_1}, ${red_1_off}, ${red_icon}},
+            {id(btn_win_d), id(btn_win_d_ic), id(btn_win_d_icp), ${ops_gold}, ${ops_gold_off}, ${ops_icon}, ${red_1}, ${red_1_off}, ${red_icon}},
+            {id(btn_nav), id(btn_nav_ic), id(btn_nav_icp), ${ops_peach}, ${ops_peach_off}, ${ops_icon}, ${red_2}, ${red_2_off}, ${red_icon}},
+            {id(btn_beacon), id(btn_beacon_ic), id(btn_beacon_icp), ${ops_orange}, ${ops_orange_off}, ${ops_icon}, ${red_3}, ${red_3_off}, ${red_icon}},
+            {id(btn_drive), id(btn_drive_ic), id(btn_drive_icp), ${ops_lav}, ${ops_lav_off}, ${ops_gold}, ${red_4}, ${red_4_off}, ${red_icon}},
+            {id(btn_en_s), id(btn_en_s_ic), id(btn_en_s_icp), ${eng_peach}, ${eng_peach_off}, ${eng_icon}, ${red_3}, ${red_3_off}, ${red_icon}},
+            {id(btn_en_d), id(btn_en_d_ic), id(btn_en_d_icp), ${eng_peach}, ${eng_peach_off}, ${eng_icon}, ${red_3}, ${red_3_off}, ${red_icon}},
+            {id(btn_nac_l), id(btn_nac_l_ic), id(btn_nac_l_icp), ${eng_blue}, ${eng_blue_off}, ${eng_peach}, ${red_4}, ${red_4_off}, ${red_icon}},
+            {id(btn_nac_r), id(btn_nac_r_ic), id(btn_nac_r_icp), ${eng_blue}, ${eng_blue_off}, ${eng_peach}, ${red_4}, ${red_4_off}, ${red_icon}},
+            {id(btn_all), id(btn_all_ic), id(btn_all_icp), ${eng_red}, ${eng_red}, ${eng_icon}, ${red_1}, ${red_1_off}, ${red_icon}},
+            {id(btn_tr), id(btn_tr_ic), id(btn_tr_icp), ${ship_lav}, ${ship_lav}, ${ship_icon}, ${red_4}, ${red_4_off}, ${red_icon}},
+            {id(btn_door), id(btn_door_ic), id(btn_door_icp), ${ship_peach}, ${ship_peach}, ${ship_icon}, ${red_2}, ${red_2_off}, ${red_icon}},
+            {id(btn_comp), id(btn_comp_ic), id(btn_comp_icp), ${ship_blue}, ${ship_blue}, ${ship_peach}, ${red_1}, ${red_1_off}, ${red_icon}},
+            {id(btn_beep), id(btn_beep_ic), id(btn_beep_icp), ${ship_lil}, ${ship_lil}, ${ship_icon}, ${red_4}, ${red_4_off}, ${red_icon}},
+            {id(btn_scr), id(btn_scr_ic), id(btn_scr_icp), ${ship_gold}, ${ship_gold}, ${ship_icon}, ${red_3}, ${red_3_off}, ${red_icon}},
+          };
+          for (const auto &b : t) {
+            lv_obj_set_style_bg_color(b.pill, lv_color_hex(red ? b.off_r : b.off), LV_STATE_DEFAULT);
+            lv_obj_set_style_bg_color(b.pill, lv_color_hex(red ? b.on_r : b.on), LV_STATE_CHECKED);
+            lv_obj_set_style_bg_color(b.ic, lv_color_hex(red ? b.icn_r : b.icn), LV_STATE_DEFAULT);
+            lv_obj_set_style_bg_color(b.icp, lv_color_hex(red ? b.icn_r : b.icn), LV_STATE_DEFAULT);
+          }
+          // Titel, Legende, Lautstärke-Beschriftung
+          for (lv_obj_t *o : {id(title_p1), id(title_p2), id(title_p3), id(title_p4), id(title_p5), id(title_p6), id(title_p7)})
+            lv_obj_set_style_text_color(o, lv_color_hex(red ? 0xFF6666 : 0xFF9900), LV_STATE_DEFAULT);
+          for (lv_obj_t *o : {id(leg_i1), id(leg_t1), id(leg_i2), id(leg_t2), id(leg_i3), id(leg_t3), id(leg_i4), id(leg_t4), id(lbl_vol), id(lbl_bri)})
+            lv_obj_set_style_text_color(o, lv_color_hex(red ? 0xFF8C8C : 0xFFCC66), LV_STATE_DEFAULT);
+          // Alarmtaste und Lautstärkeregler
+          lv_obj_set_style_bg_color(id(btn_alarm), lv_color_hex(red ? 0xFF5555 : 0xCC6666), LV_STATE_DEFAULT);
+          lv_obj_set_style_bg_color(id(vol_slider), lv_color_hex(red ? 0x552222 : 0x333355), LV_PART_MAIN);
+          lv_obj_set_style_bg_color(id(vol_slider), lv_color_hex(red ? 0xFF6666 : 0x9999FF), LV_PART_INDICATOR);
+          lv_obj_set_style_bg_color(id(vol_slider), lv_color_hex(red ? 0xFFAAAA : 0xFF9900), LV_PART_KNOB);
+          lv_obj_set_style_bg_color(id(bri_slider), lv_color_hex(red ? 0x552222 : 0x333355), LV_PART_MAIN);
+          lv_obj_set_style_bg_color(id(bri_slider), lv_color_hex(red ? 0xFF6666 : 0xFFCC66), LV_PART_INDICATOR);
+          lv_obj_set_style_bg_color(id(bri_slider), lv_color_hex(red ? 0xFFAAAA : 0xFF9900), LV_PART_KNOB);
+          // Medienseite: Titelbalken, Steuertasten (+ Eckflicken), Texte, Signal, Regler
+          struct M { lv_obj_t *a, *b; uint32_t n, r; };
+          const M m[] = {
+            {id(med_bar), nullptr, ${comm_blue}, ${red_2}},
+            {id(med_prev_bg), id(med_prev_pt), ${comm_lav}, ${red_4}},
+            {id(med_play_bg), nullptr, ${comm_gold}, ${red_1}},
+            {id(med_next_bg), nullptr, ${comm_lav}, ${red_4}},
+            {id(med_stop_bg), id(med_stop_pt), ${comm_red}, ${red_3}},
+          };
+          for (const auto &x : m) {
+            lv_obj_set_style_bg_color(x.a, lv_color_hex(red ? x.r : x.n), LV_STATE_DEFAULT);
+            if (x.b) lv_obj_set_style_bg_color(x.b, lv_color_hex(red ? x.r : x.n), LV_STATE_DEFAULT);
+          }
+          lv_obj_set_style_text_color(id(med_artist), lv_color_hex(red ? 0xFF8C8C : ${comm_gold}), LV_STATE_DEFAULT);
+          lv_obj_set_style_text_color(id(med_state), lv_color_hex(red ? 0xFF8C8C : ${comm_lav}), LV_STATE_DEFAULT);
+          lv_obj_set_style_text_color(id(med_deco), lv_color_hex(red ? 0xFF6666 : ${comm_blue}), LV_STATE_DEFAULT);
+          lv_obj_set_style_text_color(id(med_vol_ic), lv_color_hex(red ? 0xFF8C8C : ${comm_gold}), LV_STATE_DEFAULT);
+          for (lv_obj_t *o : {id(med_sig_0), id(med_sig_1), id(med_sig_2), id(med_sig_3), id(med_sig_4), id(med_sig_5),
+                              id(med_sig_6), id(med_sig_7), id(med_sig_8), id(med_sig_9), id(med_sig_10), id(med_sig_11)})
+            lv_obj_set_style_bg_color(o, lv_color_hex(red ? 0xFF6666 : ${comm_gold}), LV_PART_INDICATOR);
+          lv_obj_set_style_bg_color(id(med_vol), lv_color_hex(red ? 0x552222 : 0x333355), LV_PART_MAIN);
+          lv_obj_set_style_bg_color(id(med_vol), lv_color_hex(red ? 0xFF6666 : ${comm_blue}), LV_PART_INDICATOR);
+          lv_obj_set_style_bg_color(id(med_vol), lv_color_hex(red ? 0xFFAAAA : 0xFF9900), LV_PART_KNOB);
+      # displayabhängige Zusatzelemente (ui_320x240 / ui_480x320)
+      - script.execute: {id: ui_red_extra, red: !lambda return red;}
+  # Seite 4 „Bildschirm aus“: kurz warten (Touch-Freigabe weckt sonst sofort wieder), dann aus
+  - id: display_off_now
+    then:
+      - delay: 400ms
+      - script.stop: presence_cleared
+      - light.turn_off: {id: backlight, transition_length: 1s}
+      - delay: 1s
+      - lvgl.pause:
+  # Fenster lang drücken: Helligkeit 100 -> 50 -> 20 -> 100 %
+  - id: win_cycle
+    parameters:
+      which: int
+    then:
+      - lambda: |-
+          auto *l = which == 0 ? id(l_win_s) : id(l_win_d);
+          float b = l->current_values.get_brightness();
+          float n = !l->current_values.is_on() ? 1.0f : (b > 0.75f ? 0.5f : (b > 0.35f ? 0.2f : 1.0f));
+          auto call = l->turn_on();
+          call.set_brightness(n);
+          call.perform();
+  - id: ui_sync
+    then:
+      - lvgl.widget.update:
+          id: btn_win_s
+          state:
+            checked: !lambda return id(l_win_s)->current_values.is_on();
+      - lvgl.widget.update:
+          id: btn_win_d
+          state:
+            checked: !lambda return id(l_win_d)->current_values.is_on();
+      - lvgl.widget.update:
+          id: btn_nav
+          state:
+            checked: !lambda return id(l_nav)->current_values.is_on();
+      # Texte nur bei Änderung setzen – lv_label_set_text zeichnet sonst jede Sekunde neu
+      - lambda: |-
+          const char *t = id(l_nav)->get_effect_name() != "None" ? "POSITION - BLINKEN" : "POSITION";
+          if (strcmp(lv_label_get_text(id(btn_nav_lbl)), t) != 0) lv_label_set_text(id(btn_nav_lbl), t);
+      - lvgl.widget.update:
+          id: btn_beacon
+          state:
+            checked: !lambda return id(l_beacon)->current_values.is_on();
+      - lvgl.widget.update:
+          id: btn_drive
+          state:
+            checked: !lambda return id(l_impulse)->current_values.is_on();
+      # Maschinenraum: Zustand im Text, hell = Normal
+      - lambda: |-
+          struct E { lv_obj_t *pill, *lbl; select::Select *sel; const char *name; bool nacelle; };
+          static const char *en[] = {"NORMAL", "NOTSTROM", "KEIN STROM"};
+          static const char *na[] = {"NORMAL", "AUSFALL", "AUS"};
+          const E e[] = {
+            {id(btn_en_s), id(btn_en_s_lbl), id(energy_saucer), "UNTERTASSE", false},
+            {id(btn_en_d), id(btn_en_d_lbl), id(energy_drive), "STARDRIVE", false},
+            {id(btn_nac_l), id(btn_nac_l_lbl), id(nacelle_l_state), "GONDEL LINKS", true},
+            {id(btn_nac_r), id(btn_nac_r_lbl), id(nacelle_r_state), "GONDEL RECHTS", true},
+          };
+          for (const auto &x : e) {
+            size_t i = std::min<size_t>(x.sel->active_index().value_or(0), 2);
+            std::string t = ${energy_label_long} ? std::string(x.name) + " - " + (x.nacelle ? na[i] : en[i]) : std::string(x.name);
+            if (t != lv_label_get_text(x.lbl)) lv_label_set_text(x.lbl, t.c_str());
+            if (i == 0) lv_obj_add_state(x.pill, LV_STATE_CHECKED);
+          #if LVGL_VERSION_MAJOR >= 9
+            else lv_obj_remove_state(x.pill, LV_STATE_CHECKED);
+          #else
+            else lv_obj_clear_state(x.pill, LV_STATE_CHECKED);
+          #endif
+          }
+          // reine Aktionstasten immer hell
+          for (lv_obj_t *o : {id(btn_all), id(btn_tr), id(btn_door), id(btn_comp), id(btn_beep), id(btn_scr)})
+            lv_obj_add_state(o, LV_STATE_CHECKED);
+
+# Änderungen aus HA (Lichter/Auswahlfelder) regelmäßig nachziehen
+interval:
+  # „VERARBEITE ...“: goldener Balken pulsiert
+  - interval: 350ms
+    then:
+      - lambda: |-
+          if (id(va_phase) != 2 || id(lvgl_comp)->is_paused()) return;
+          static bool dim = false;
+          dim = !dim;
+          lv_obj_set_style_bg_opa(id(va_bar), dim ? LV_OPA_40 : LV_OPA_COVER, LV_PART_MAIN);
+  # Medien: Musikstart/-ende erkennen (auch bei dunklem Display), Seite aktualisieren
+  - interval: 400ms
+    then:
+      - lambda: |-
+          using namespace media_player;
+          auto st = id(enterprise_audio).state;
+          // Effekte/Sprachantworten (Ansage-Kanal) ändern die Sitzung nicht
+          // Sendspin kennt keinen Player-Zustand „pausiert“ (nur spielt/gestoppt). Die Pause steckt in den
+          // Titeldaten: Abspielgeschwindigkeit 0. Einmalig auf die Metadaten des Hubs hören.
+          static bool cb_registered = false;
+          if (!cb_registered) {
+            cb_registered = true;
+            id(sendspin_hub)->add_metadata_update_callback([](const auto &m) {
+              id(med_ss_paused) = m.progress.has_value() && m.progress.value().playback_speed == 0;
+            });
+          }
+          // Music Assistant (Sendspin) spielt oder pausiert?
+          auto gs = id(sendspin_group).state;
+          bool ss = gs == MEDIA_PLAYER_STATE_PLAYING || gs == MEDIA_PLAYER_STATE_PAUSED || id(med_ss_paused);
+          if (ss != id(med_sendspin)) { id(med_sendspin) = ss; id(media_text).execute(); }
+          if (st != MEDIA_PLAYER_STATE_ANNOUNCING) {
+            bool on = ss || st == MEDIA_PLAYER_STATE_PLAYING || st == MEDIA_PLAYER_STATE_PAUSED;
+            if (on != id(med_session)) {
+              id(med_session) = on;
+              if (on) id(media_start).execute(); else id(media_return).execute();
+            }
+          }
+          bool play = st == MEDIA_PLAYER_STATE_PLAYING ||
+                      (st == MEDIA_PLAYER_STATE_ANNOUNCING && id(med_session));
+          bool pause = st == MEDIA_PLAYER_STATE_PAUSED || ((gs == MEDIA_PLAYER_STATE_PAUSED || id(med_ss_paused)) && !play);
+          // Statuszeile: Medien-Zustand statt „ALLE SYSTEME NORMAL“ (Alarm, Sprache, Energie haben Vorrang)
+          std::string idle = play ? "WIEDERGABE" : (pause ? "WIEDERGABE PAUSIERT" : "ALLE SYSTEME NORMAL");
+          if (idle != id(med_status_text)) {
+            id(med_status_text) = idle;
+            if (id(va_phase) == 0 && !id(red_alert).is_running() && id(pwr_state) == 0)
+              lv_label_set_text(id(status_label), idle.c_str());
+          }
+          if (id(lvgl_comp)->is_paused()) return;
+          // Medienseite nicht sichtbar → nichts zeichnen (spart Rechenzeit während der Musik)
+          if (lv_obj_get_screen(id(med_title)) != lv_scr_act()) return;
+          // Texte nur bei Änderung setzen (gleicher Text würde trotzdem neu gezeichnet)
+          auto set_if = [](lv_obj_t *l, const char *t) { if (strcmp(lv_label_get_text(l), t) != 0) lv_label_set_text(l, t); };
+          set_if(id(med_state), play ? "WIEDERGABE" : (pause ? "PAUSE" : "BEREIT"));
+          set_if(id(med_play_ic), play ? "\U000F03E4" : "\U000F040A");
+          // Signal-Deko: tanzt bei Wiedergabe, sinkt sonst ab
+          static lv_obj_t *sig[] = {id(med_sig_0), id(med_sig_1), id(med_sig_2), id(med_sig_3), id(med_sig_4), id(med_sig_5),
+                                    id(med_sig_6), id(med_sig_7), id(med_sig_8), id(med_sig_9), id(med_sig_10), id(med_sig_11)};
+          for (auto *b : sig) {
+            int v = play ? 15 + random_uint32() % 86 : (pause ? 8 : 0);
+            if (lv_bar_get_value(b) != v) lv_bar_set_value(b, v, LV_ANIM_OFF);  // ohne Animation: weniger Neuzeichnen
+          }
+          if (!lv_obj_has_state(id(med_vol), LV_STATE_PRESSED))
+            lv_slider_set_value(id(med_vol), (int) (id(enterprise_audio).volume * 100), LV_ANIM_OFF);
+  - interval: 1s
+    then:
+      - if:
+          condition:
+            not:
+              lvgl.is_paused:
+          then:
+            - script.execute: ui_sync
+  - interval: 800ms
+    then:
+      - if:
+          condition:
+            not:
+              lvgl.is_paused:
+          then:
+            - lambda: |-
+                lv_obj_t *scr = lv_scr_act();
+                // EPS-Balken: Normal 100 %, Notstrom 35 %, kein Strom / aus 0 %, Gondel-Ausfall flackert
+                // Nur auf der sichtbaren Seite animieren (Animationen zeichnen mehrfach pro Änderung)
+                if (lv_obj_get_screen(id(eps_s)) == scr) {
+                auto lvl = [](select::Select *s, bool nacelle) -> int {
+                  size_t i = s->active_index().value_or(0);
+                  if (i == 0) return 92 + random_uint32() % 9;
+                  if (i == 1) return nacelle ? 20 + random_uint32() % 60 : 30 + random_uint32() % 10;
+                  return 0;
+                };
+                lv_bar_set_value(id(eps_s), lvl(id(energy_saucer), false), LV_ANIM_ON);
+                lv_bar_set_value(id(eps_d), lvl(id(energy_drive), false), LV_ANIM_ON);
+                lv_bar_set_value(id(eps_l), lvl(id(nacelle_l_state), true), LV_ANIM_ON);
+                lv_bar_set_value(id(eps_r), lvl(id(nacelle_r_state), true), LV_ANIM_ON);
+                }
+                // Fensterregler folgt Änderungen aus HA (außer während der Bedienung)
+                if (!lv_obj_has_state(id(win_slider), LV_STATE_PRESSED))
+                  lv_slider_set_value(id(win_slider), (int) (id(l_win_s)->current_values.get_brightness() * 100), LV_ANIM_OFF);
+                // Datenkaskade: eine Zeile pro Takt neu würfeln (nur wenn sichtbar)
+                if (lv_obj_get_screen(id(casc_0)) != scr) return;
+                static uint8_t row = 0;
+                static lv_obj_t *c[] = {id(casc_0), id(casc_1), id(casc_2), id(casc_3), id(casc_4), id(casc_5), id(casc_6), id(casc_7)};
+                char buf[12];
+                if (random_uint32() % 2) snprintf(buf, sizeof(buf), "%02u-%03u", (unsigned) (random_uint32() % 100), (unsigned) (random_uint32() % 1000));
+                else snprintf(buf, sizeof(buf), "%04u", (unsigned) (random_uint32() % 10000));
+                lv_label_set_text(c[row], buf);
+                row = (row + 1) % 8;
+

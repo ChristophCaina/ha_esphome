@@ -1,0 +1,12 @@
+# Zugangsdaten und Build-Artefakte nie ins Repo
+secrets.yaml
+.esphome/
+**/.esphome/
+.pioenvs/
+.piolibdeps/
+__pycache__/
+
+# Star-Trek-Grafiken bleiben lokal in /config/esphome (die CI setzt Platzhalter ein)
+esphome/projects/enterprise/img/tng_logo.svg
+esphome/projects/enterprise/img/standby_wappen.png
+esphome/projects/enterprise/img/ent_blueprint*.png

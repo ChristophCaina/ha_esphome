@@ -1,0 +1,484 @@
+# ============================================================================
+#  Enterprise-D – Sprachsteuerung (Aufwachwort „Computer“ + Home-Assistant-Assist)
+#
+#  Zwei Arten, das Aufwachwort zu erkennen (Schalter „Aufwachwort in HA“):
+#   aus (Standard): auf dem Gerät mit microWakeWord (${wake_word_model}), schnell, das
+#                   Mikrofon sendet erst nach dem Aufwachwort Audio an HA
+#   an:             in Home Assistant mit openWakeWord (z. B. computer_v2 aus
+#                   home-assistant-wakewords-collection); das Gerät sendet dauernd Audio,
+#                   in der Assist-Pipeline muss openWakeWord mit dem Modell gewählt sein
+#
+#  Braucht: timer.yaml (timer_klingelt, timer_stoppen), ${mic_id} (Board), enterprise_audio, sendspin_group, i2s_speaker (Player)
+#           aus der UI: Skripte sprache_anzeige, comp_neu, comp_anfrage_setzen, comp_antwort_setzen,
+#           comp_zurueck, ton_taste, display_an
+#  Töne: scrsearch (verarbeitet), input_ok_3 (ausgeführt ohne Antwort), input_failed (Fehler)
+#  Zustand für die Anzeige: va_phase 0 = Ruhe, 1 = hört zu, 2 = verarbeitet, 3 = antwortet, 4 = Fehler
+#  Während Musik läuft, ist das Aufwachwort auf dem Gerät pausiert (entlastet Decoder/WLAN),
+#  abschaltbar mit „Aufwachwort bei Musik pausieren“.
+# ============================================================================
+substitutions:
+  wake_word_model: https://raw.githubusercontent.com/TaterTotterson/microWakeWords/main/microWakeWords/computer.json
+
+# Töne (lokal in ${snd}, nicht im Repo)
+audio_file:
+  - id: snd_scrsearch            # Computer arbeitet (nach dem Sprechen, bis zur Antwort)
+    file: ${snd}/scrsearch.mp3
+  - id: snd_input_ok_3           # Befehl ausgeführt (nur ohne gesprochene Antwort) / Timer bestätigt
+    file: ${snd}/input_ok_3_clean.mp3
+  - id: snd_input_failed         # Fehler (nichts verstanden, Pipeline-Fehler)
+    file: ${snd}/input_failed_clean.mp3
+
+globals:
+  - id: va_phase
+    type: int
+    initial_value: "0"
+  - id: va_had_tts            # gab es eine gesprochene Antwort? (dann bis zum Ende warten)
+    type: bool
+    initial_value: "false"
+  - id: va_hoert_seit         # millis() beim Start des Zuhörens (für die Zeitgrenze)
+    type: uint32_t
+    initial_value: "0"
+  - id: va_verarbeitet_seit   # millis() beim Start des Verarbeitens (für die Antwort-Wartezeit)
+    type: uint32_t
+    initial_value: "0"
+  - id: va_fehlertext         # Art des englischen Fehlertexts in on_tts_start (0 keiner, 1 überlastet, 2 Fehler)
+    type: uint8_t
+    initial_value: "0"
+  - id: va_aktion             # während der Anfrage kam ein Befehl aus HA (Alarm, Torpedos …): kein Bestätigungston
+    type: bool
+    initial_value: "false"
+  - id: duck_restore          # Lautstärke vor dem Absenken (-1 = nicht abgesenkt)
+    type: float
+    initial_value: "-1.0"
+
+number:
+  # wie lange auf die Antwort von HA (z. B. Gemini) gewartet wird, bevor abgebrochen wird
+  - platform: template
+    id: antwort_wartezeit
+    name: "Wartezeit auf Antwort"
+    icon: mdi:timer-sand
+    entity_category: config
+    unit_of_measurement: s
+    min_value: 10
+    max_value: 120
+    step: 5
+    initial_value: 30
+    optimistic: true
+    restore_value: true
+
+switch:
+  - platform: template
+    id: voice_enabled
+    name: "Sprachsteuerung"
+    icon: mdi:microphone
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    on_turn_on:
+      - script.execute: sprache_starten
+      - script.execute: mikro_anzeige
+    on_turn_off:
+      - voice_assistant.stop:
+      - micro_wake_word.stop:
+      - script.execute: mikro_anzeige
+  - platform: template
+    id: ww_in_ha
+    name: "Aufwachwort in HA"
+    icon: mdi:home-sound-in
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    on_turn_on:
+      - micro_wake_word.stop:
+      - voice_assistant.stop:
+      - delay: 300ms
+      - script.execute: sprache_starten
+    on_turn_off:
+      - voice_assistant.stop:
+      - delay: 300ms
+      - script.execute: sprache_starten
+  # Aus: das Aufwachwort hört auch bei Musik zu (kann bei lauter Musik öfter falsch auslösen)
+  - platform: template
+    id: ww_musik_pause
+    name: "Aufwachwort bei Musik pausieren"
+    icon: mdi:microphone-off
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+
+script:
+  # Zuhören bzw. Verarbeiten von Hand abbrechen (Statusfeld oben, SCHLIESSEN auf COMPUTER)
+  # und Notbremse, wenn „hört zu“ hängen bleibt
+  - id: sprache_abbrechen
+    mode: single
+    then:
+      - voice_assistant.stop:
+      - if:
+          condition:
+            lambda: return id(duck_restore) >= 0;
+          then:
+            - media_player.volume_set:
+                id: enterprise_audio
+                volume: !lambda return id(duck_restore);
+            - lambda: id(duck_restore) = -1.0;
+      - lambda: |-
+          id(va_phase) = 0;
+          id(va_aktion) = false;
+      - script.execute: sprache_anzeige
+      - script.execute: comp_zurueck
+      - wait_until:
+          condition:
+            not: voice_assistant.is_running
+          timeout: 2s
+      - delay: 300ms
+      - if:
+          condition:
+            and:
+              - switch.is_on: voice_enabled
+              - switch.is_off: ww_in_ha
+          then:
+            - micro_wake_word.start:
+  # Sprachanfrage gescheitert: abbrechen, Fehler zeigen, HA Bescheid geben
+  # (eine HA-Automation spielt daraufhin eine deutsche Ansage, siehe HomeAssistant/enterprise/)
+  #   grund "keine_antwort": nach der Wartezeit kam nichts (z. B. Gemini hängt)
+  #   grund "ueberlastet":   HA lieferte eine englische Fehlermeldung von Google (überlastet, Kontingent, …)
+  - id: sprache_fehler
+    mode: single
+    parameters:
+      grund: string
+      text: string
+    then:
+      - logger.log:
+          level: WARN
+          tag: sprache
+          format: "Sprachanfrage gescheitert (%s) – abgebrochen"
+          args: ["grund.c_str()"]
+      - lambda: id(va_phase) = 4;          // vor dem Stoppen, damit on_end die Fehleranzeige stehen lässt
+      - voice_assistant.stop:
+      - media_player.stop:                 # eine schon begonnene (englische) Ansage abbrechen
+          id: enterprise_audio
+          announcement: true
+      - script.execute: {id: comp_antwort_setzen, inhalt: !lambda 'return text;'}
+      - script.execute: sprache_anzeige
+      - script.execute: {id: ton, name: input_failed}
+      - homeassistant.event:
+          event: esphome.enterprise_sprachfehler
+          data:
+            geraet: ${name}
+            grund: !lambda return grund;
+            anfrage: !lambda return std::string(lv_label_get_text(id(comp_anfrage)));
+      - delay: 4s
+      - script.execute: sprache_abbrechen
+  # Befehl aus HA während einer Sprachanfrage: erst ausführen, wenn die Anfrage auf der Konsole
+  # ganz fertig ist (Arbeitston, Antwort, Aufräumen). Sonst unterbrechen sich die Töne gegenseitig.
+  # Aufruf in einer API-Aktion: script.execute: sprache_abwarten, dann script.wait: sprache_abwarten
+  - id: sprache_abwarten
+    mode: parallel
+    then:
+      - lambda: |-
+          if (id(va_phase) != 0) {
+            id(va_aktion) = true;
+            ESP_LOGD("sprache", "Befehl aus HA wartet auf das Ende der Sprachanfrage (Phase %d)", id(va_phase));
+          }
+      - wait_until:
+          condition:
+            lambda: return id(va_phase) == 0;
+          timeout: 30s
+      # auch den Arbeitston („Computer arbeitet“) ausklingen lassen
+      - wait_until:
+          condition:
+            not:
+              media_player.is_announcing: enterprise_audio
+          timeout: 5s
+      - logger.log: {tag: sprache, format: "Befehl aus HA wird ausgeführt"}
+  # Erkennung starten – auf dem Gerät oder in HA, je nach Schalter
+  - id: sprache_starten
+    then:
+      - if:
+          condition:
+            and:
+              - switch.is_on: voice_enabled
+              - api.connected:
+          then:
+            - if:
+                condition:
+                  switch.is_on: ww_in_ha
+                then:
+                  - lambda: id(va).set_use_wake_word(true);
+                  - voice_assistant.start_continuous:
+                else:
+                  - lambda: id(va).set_use_wake_word(false);
+                  - micro_wake_word.start:
+
+micro_wake_word:
+  id: mww
+  microphone: ${mic_id}
+  models:
+    - model: ${wake_word_model}
+      id: ww_computer
+  on_wake_word_detected:
+    # Klingelt ein Timer (timer.yaml): „Computer“ stoppt nur das Klingeln, kein Assist
+    - if:
+        condition:
+          lambda: return id(timer_klingelt);
+        then:
+          - script.execute: timer_stoppen
+          - delay: 300ms
+          - script.execute: {id: ton, name: input_ok_3}
+        else:
+          - lambda: |-
+              id(va_phase) = 1;
+              id(va_had_tts) = false;
+          - script.execute: comp_neu          # COMPUTER-Seite (weckt auch das Display)
+          - script.execute: sprache_anzeige
+          # Läuft gerade ein Effekt (z. B. Alarm): leiser statt Piepser, damit das Mikro etwas versteht
+          - if:
+              condition:
+                media_player.is_announcing: enterprise_audio
+              then:
+                - lambda: id(duck_restore) = id(enterprise_audio).volume;
+                - media_player.volume_set:
+                    id: enterprise_audio
+                    volume: 0.15
+              else:
+                - script.execute: ton_taste
+          # Hängt noch eine alte Sitzung, startet die neue sonst nicht (zeigt „hört zu“, hört aber nicht)
+          - if:
+              condition: voice_assistant.is_running
+              then:
+                - logger.log: {level: WARN, tag: sprache, format: "Alte Assist-Sitzung läuft noch – wird beendet"}
+                - voice_assistant.stop:
+                - wait_until:
+                    condition:
+                      not: voice_assistant.is_running
+                    timeout: 1s
+          - lambda: id(va_hoert_seit) = millis();
+          - voice_assistant.start:
+              wake_word: !lambda return wake_word;
+
+voice_assistant:
+  id: va
+  microphone: ${mic_id}
+  media_player: enterprise_audio
+  micro_wake_word: mww
+  noise_suppression_level: 2
+  auto_gain: 31dBFS
+  volume_multiplier: 2.0
+  on_wake_word_detected:          # nur bei Erkennung in HA (auf dem Gerät: siehe micro_wake_word)
+    - if:
+        condition:
+          switch.is_on: ww_in_ha
+        then:
+          - if:                   # klingelnden Timer stoppen (timer.yaml)
+              condition:
+                lambda: return id(timer_klingelt);
+              then:
+                - script.execute: timer_stoppen
+          - lambda: |-
+              id(va_phase) = 1;
+              id(va_had_tts) = false;
+          - script.execute: comp_neu          # COMPUTER-Seite (weckt auch das Display)
+          - script.execute: sprache_anzeige
+          - script.execute: ton_taste
+  on_listening:
+    - lambda: id(va_phase) = 1;
+    - script.execute: sprache_anzeige
+  on_stt_vad_end:
+    - lambda: |-
+        id(va_phase) = 2;
+        id(va_verarbeitet_seit) = millis();
+    - script.execute: sprache_anzeige
+    - script.execute: {id: ton, name: scrsearch}
+  on_stt_end:
+    - logger.log:
+        format: "Assist verstanden: %s"
+        args: ["x.c_str()"]
+    - script.execute: {id: comp_anfrage_setzen, inhalt: !lambda 'return x;'}
+  on_tts_start:
+    # Englische Fehlertexte aus HA nicht vorlesen, stattdessen Fehler zeigen und die deutsche Ansage aus HA:
+    #   ueberlastet: Google meldet Überlastung oder Kontingent („… experiencing high demand …“)
+    #   fehler:      HA meldet einen internen Fehler („Error: IntentUnexpectedError“, „Unexpected error …“)
+    - lambda: |-
+        std::string t = x;
+        std::transform(t.begin(), t.end(), t.begin(), ::tolower);
+        static const char *const UEBERLASTET[] = {
+            "high demand", "overloaded", "try again later", "resource_exhausted", "resource exhausted",
+            "exceeded your current quota", "problem talking to", "error talking to"};
+        static const char *const FEHLER[] = {"error:", "unexpectederror", "unexpected error"};
+        id(va_fehlertext) = 0;
+        for (const char *m : UEBERLASTET)
+          if (t.find(m) != std::string::npos) id(va_fehlertext) = 1;
+        if (id(va_fehlertext) == 0)
+          for (const char *m : FEHLER)
+            if (t.find(m) != std::string::npos) id(va_fehlertext) = 2;
+    - if:
+        condition:
+          lambda: return id(va_fehlertext) == 1;
+        then:
+          - script.execute:
+              id: sprache_fehler
+              grund: ueberlastet
+              text: "Der Computerkern ist überlastet. Bitte später noch einmal versuchen."
+    - if:
+        condition:
+          lambda: return id(va_fehlertext) == 2;
+        then:
+          - script.execute:
+              id: sprache_fehler
+              grund: fehler
+              text: "Bei der Verarbeitung der Anfrage ist ein Fehler aufgetreten."
+    - if:
+        condition:
+          lambda: return id(va_fehlertext) == 0;
+        then:
+          - lambda: |-
+              id(va_had_tts) = true;
+              id(va_phase) = 3;
+          - script.execute: {id: comp_antwort_setzen, inhalt: !lambda 'return x;'}
+          - script.execute: sprache_anzeige
+  on_end:
+    # Lautstärke wiederherstellen, falls abgesenkt
+    - if:
+        condition:
+          lambda: return id(duck_restore) >= 0;
+        then:
+          - media_player.volume_set:
+              id: enterprise_audio
+              volume: !lambda return id(duck_restore);
+          - lambda: id(duck_restore) = -1.0;
+    # Nur bei gesprochener Antwort warten, bis sie fertig ist (Effekte wie der Alarm laufen weiter)
+    - if:
+        condition:
+          lambda: return id(va_had_tts);
+        then:
+          - wait_until:
+              condition:
+                media_player.is_announcing: enterprise_audio
+              timeout: 0.5s
+          - wait_until:
+              and:
+                - not:
+                    media_player.is_announcing: enterprise_audio
+                - not:
+                    speaker.is_playing: i2s_speaker
+    # Ohne gesprochene Antwort kommt der Befehl aus HA (z. B. alarm_rot) oft erst kurz nach dem
+    # Ende der Anfrage an: etwas warten, damit die Prüfung unten ihn sieht
+    - if:
+        condition:
+          lambda: return !id(va_had_tts) && id(va_phase) >= 2 && id(va_phase) != 4;
+        then:
+          - delay: 600ms
+    # ohne gesprochene Antwort und ohne Fehler: Bestätigungston. Nicht, wenn der Befehl selbst
+    # etwas zeigt oder abspielt (Roter Alarm, Torpedos …): der Ton würde dessen Ton abbrechen,
+    # und der Alarm endet mit dem Ende seines Tons.
+    - if:
+        condition:
+          and:
+            - lambda: |-
+                return !id(va_had_tts) && !id(va_aktion) && id(va_phase) >= 2 && id(va_phase) != 4 &&
+                       id(lvgl_comp)->get_current_page() == ${s_computer};
+            - not:
+                media_player.is_announcing: enterprise_audio
+        then:
+          - script.execute: {id: ton, name: input_ok_3}
+          - delay: 200ms
+          - wait_until:
+              condition:
+                not:
+                  media_player.is_announcing: enterprise_audio
+              timeout: 3s
+    - delay: 300ms
+    # auf dem Gerät: Aufwachwort wieder an (in HA läuft die Pipeline dauerhaft weiter)
+    - if:
+        condition:
+          and:
+            - switch.is_on: voice_enabled
+            - switch.is_off: ww_in_ha
+        then:
+          - micro_wake_word.start:
+    # Fehleranzeige nicht sofort überschreiben
+    - if:
+        condition:
+          lambda: return id(va_phase) != 4;
+        then:
+          - lambda: |-
+              id(va_phase) = 0;
+              id(va_aktion) = false;
+          - script.execute: sprache_anzeige
+    - script.execute: comp_zurueck        # COMPUTER-Seite nach Lesezeit wieder verlassen
+  on_error:
+    # Lautstärke wiederherstellen, falls abgesenkt (sonst bleibt alles leise)
+    - if:
+        condition:
+          lambda: return id(duck_restore) >= 0;
+        then:
+          - media_player.volume_set:
+              id: enterprise_audio
+              volume: !lambda return id(duck_restore);
+          - lambda: id(duck_restore) = -1.0;
+    - lambda: id(va_phase) = 4;
+    - script.execute: sprache_anzeige
+    - script.execute: {id: ton, name: input_failed}
+    - delay: 2s
+    - lambda: id(va_phase) = 0;
+    - script.execute: sprache_anzeige
+    - script.execute: comp_zurueck
+  on_client_connected:
+    - script.execute: sprache_starten
+  on_client_disconnected:
+    - voice_assistant.stop:
+    - micro_wake_word.stop:
+
+# Während Musik läuft: Aufwachwort auf dem Gerät pausieren, 3 s nach dem Ende wieder an
+# (Schalter „Aufwachwort bei Musik pausieren“; aus = es hört immer zu)
+interval:
+  # Notbremse: „hört zu“ länger als 15 s ohne erkannte Sprache -> abbrechen, Aufwachwort wieder an
+  - interval: 1s
+    then:
+      - if:
+          condition:
+            lambda: |-
+              return !id(ww_in_ha).state && id(va_phase) == 1 &&
+                     millis() - id(va_hoert_seit) > 15000;
+          then:
+            - logger.log: {level: WARN, tag: sprache, format: "Zuhören hängt seit 15 s – abgebrochen"}
+            - script.execute: sprache_abbrechen
+  # Antwort bleibt aus (z. B. Gemini hängt): nach der eingestellten Wartezeit abbrechen
+  - interval: 1s
+    then:
+      - if:
+          condition:
+            lambda: |-
+              return id(va_phase) == 2 &&
+                     millis() - id(va_verarbeitet_seit) > id(antwort_wartezeit).state * 1000.0f;
+          then:
+            - script.execute:
+                id: sprache_fehler
+                grund: keine_antwort
+                text: !lambda |-
+                  char t[96];
+                  snprintf(t, sizeof(t), "Keine Antwort vom Computerkern. Anfrage nach %.0f Sekunden abgebrochen.",
+                           id(antwort_wartezeit).state);
+                  return std::string(t);
+  - interval: 1s
+    then:
+      - lambda: |-
+          if (id(ww_in_ha).state) return;      // Erkennung in HA: nichts zu tun
+          static uint8_t quiet = 0;
+          auto st = id(enterprise_audio).state;
+          bool music = id(ww_musik_pause).state &&
+                       (id(sendspin_group).state == media_player::MEDIA_PLAYER_STATE_PLAYING ||
+                        st == media_player::MEDIA_PLAYER_STATE_PLAYING);
+          bool va_busy = id(va).is_running() || id(va_phase) != 0;
+          if (music) {
+            quiet = 0;
+            if (id(mww).is_running()) {
+              ESP_LOGI("sprache", "Musik läuft → Aufwachwort pausiert");
+              id(mww).stop();
+            }
+          } else if (quiet < 3) {
+            quiet++;
+          } else if (!id(mww).is_running() && id(voice_enabled).state && !va_busy &&
+                     api::global_api_server->is_connected()) {
+            ESP_LOGI("sprache", "Musik aus → Aufwachwort wieder an");
+            id(mww).start();
+          }

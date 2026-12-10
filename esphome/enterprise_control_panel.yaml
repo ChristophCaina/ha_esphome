@@ -1,0 +1,132 @@
+# ============================================================================
+#  Enterprise-D – Konsole im Fuß: CrowPanel 9" (ESP32-P4), Neuaufbau in kleinen Schritten
+#  Statt der kompletten Konsole wird die Firmware Stück für Stück aufgebaut,
+#  damit sich zeigt, welcher Teil Abstürze/I²S-Fehler auslöst.
+#  Die alte, komplette Konsole liegt in archived/ui1024_alt/.
+#
+#  Schritt 1: Standby-Bild anzeigen + Haupt-Theme beim Einschalten abspielen
+#  Schritt 2: Touch (gesperrt während des Themes) -> CONN-Seite, von LVGL gezeichnet
+#  Schritt 3: voller Player (projects/enterprise/player.yaml: Mixer, HTTP, Music Assistant/Sendspin),
+#             Medienseite COMM, Töne bei Touch, Display nach 10 min aus
+#  Schritt 4: Sprachsteuerung (projects/enterprise/sprache.yaml): Mikrofon, Aufwachwort „Computer“
+#             auf dem Gerät oder in HA, Assist; Statusfeld oben über allen Seiten
+#  Schritt 5: Timer (projects/enterprise/timer.yaml): Anzeige oben links, Klingeln am Ende
+#  USB-Audio: Musik wahlweise über einen USB-Dongle (projects/enterprise/audio_usb_media.yaml)
+#  Schritt 6: Modell-Lichter (projects/enterprise/lights.yaml) + Startsequenz zum Haupt-Theme
+#             (projects/enterprise/startsequenz.yaml). Ausgänge vorerst ohne Hardware
+#             (outputs_dummy.yaml) – später outputs_pca9685.yaml
+#  Schritt 7: Taktik (projects/enterprise/taktik.yaml): Torpedos, Phaser, Schilde, Treffer;
+#             TAKTIK-Seite, Steuerkreuz auf CONN (Kurs, Geschwindigkeit, ENGAGE)
+#
+#  Gleicher Gerätename wie die Konsole -> OTA/HA-Gerät bleiben gleich.
+#  Nur lokal in /config/esphome (nicht im Repo): ${snd}/main_theme.mp3 und die übrigen Sounds
+# ============================================================================
+
+substitutions:
+  log_level: DEBUG
+  name: enterprise-crowpanel
+  friendly_name: Enterprise-D Konsole
+  comment: "Enterprise-D Konsole 9\" – Neuaufbau [board: elecrow-crowpanel-advanced-p4-9]"
+  snd: projects/enterprise/audio
+  # Lautstärkeregler 0–100 % direkt (die Box3-Werte 0.5–0.8 gelten für deren Codec)
+  volume_min: "0.0"
+  volume_max: "1.0"
+  # Modell-Lichter: nach dem Neustart aus, die Startsequenz schaltet sie ein
+  licht_restore: ALWAYS_OFF
+  fenster_gruppen_intern: "false"     # Fenstergruppen zum Testen in HA zeigen
+  startseq_intern: "false"            # Einstellungen/Tasten der Startsequenz in HA zeigen
+  presence_tx: GPIO34                 # LD2410B an UART3-IN (XH2.54): Sensor-RX
+  presence_rx: GPIO33                 # Sensor-TX
+  presence_hold: 30s
+
+packages:
+  base: !include common/base.yaml
+  wifi: !include common/wifi.yaml
+  diag: !include common/diagnostics.yaml
+  board: !include boards/crowpanel_p4_9.yaml
+  player: !include projects/enterprise/player.yaml
+  # Musik über einen USB-Dongle an der USB-2.0-Buchse (z. B. Jabra Link), automatische Erkennung;
+  # ohne Dongle spielt die Musik über den eingebauten Lautsprecher. Zum Abschalten auskommentieren.
+  usb_media: !include projects/enterprise/audio_usb_media.yaml
+  # Bluetooth-Brücke (klassischer ESP32): Steuerung per UART am Funkmodul-Sockel J7
+  # (TX IO5 = Pin 15, RX IO25 = Pin 17). Reiter AUDIO in den EINSTELLUNGEN.
+  # Der Ton per I²S (audio_bt_bridge.yaml) kommt später – solange spielt die Musik wie bisher.
+  bt: !include projects/enterprise/bt_bruecke.yaml
+  bt_link: !include projects/enterprise/bt_bruecke_uart.yaml
+  sprache: !include projects/enterprise/sprache.yaml
+  timer: !include projects/enterprise/timer.yaml
+  ui: !include projects/enterprise/ui_1024x600.yaml
+  lights: !include projects/enterprise/lights.yaml
+  licht_ausgaenge: !include projects/enterprise/outputs_dummy.yaml
+  startsequenz: !include projects/enterprise/startsequenz.yaml
+  taktik: !include projects/enterprise/taktik.yaml
+  einstellungen: !include projects/enterprise/einstellungen.yaml
+  presence: !include common/presence/ld2410.yaml
+  praesenz: !include projects/enterprise/praesenz.yaml
+  dnd: !include projects/enterprise/dnd.yaml
+  # Bluetooth-Proxy über den ESP32-C6 (esp32_hosted); Bluetooth-Stack im PSRAM (siehe esp32_ble unten)
+  ble: !include common/ble.yaml
+  # BRU-Teemaschine koppeln – nur solange die Konsole zum Testen in der Nähe steht und die
+  # Siedle-Klingel (die das sonst macht) aus ist. Danach diese Zeile wieder entfernen.
+  bru: !include common/bru.yaml
+
+esp32_ble:
+  use_psram: true            # Bluetooth-Speicher im PSRAM, internes RAM bleibt für Audio/Display
+
+esphome:
+  on_boot:
+    - priority: -100          # alles eingerichtet (Display, Lautsprecher, Player)
+      then:
+        - delay: 500ms
+        # Schalter „Startsequenz automatisch starten“ (startsequenz.yaml):
+        #   an:  TNG-Logo, Haupt-Theme + Lichtsequenz, dann Standby (Skript startsequenz in der UI)
+        #   aus: direkt der Standby-Bildschirm
+        - if:
+            condition:
+              switch.is_on: seq_auto
+            then:
+              - script.execute: startsequenz
+            else:
+              - lvgl.page.show:
+                  id: page_standby
+                  animation: FADE_IN
+                  time: 500ms
+
+# ---- Ton -------------------------------------------------------------------
+# Player (enterprise_audio) kommt aus projects/enterprise/player.yaml
+audio_file:
+  - id: main_theme
+    file: ${snd}/main_theme.mp3
+  - id: snd_enterprise_warping_out      # Warpsprung (lights.yaml, warp_jump)
+    file: ${snd}/enterprise_warping_out.mp3
+
+script:
+  # Laufenden Effekt sauber beenden, bevor ein neuer startet (lights.yaml, warp_jump)
+  - id: fx_prepare
+    mode: restart
+    then:
+      - if:
+          condition:
+            or:
+              - media_player.is_announcing: enterprise_audio
+              - media_player.is_playing: enterprise_audio
+          then:
+            - media_player.stop:
+                id: enterprise_audio
+                announcement: true
+            - wait_until:
+                condition:
+                  not:
+                    media_player.is_announcing: enterprise_audio
+                timeout: 500ms
+            - delay: 120ms
+
+button:
+  - platform: template
+    name: "Haupt-Theme abspielen"
+    icon: mdi:music
+    on_press:
+      - media_player.play_media:
+          id: enterprise_audio
+          media_url: "audio-file://main_theme"
+          announcement: true

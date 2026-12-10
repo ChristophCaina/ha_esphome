@@ -1,0 +1,217 @@
+# ============================================================================
+#  Bluetooth-Brücke – Steuerung und Status (gemeinsam für alle Displays)
+#
+#  Die Brücke (klassischer ESP32, tools/bt_bruecke/schritt3_bruecke) meldet über
+#  eine serielle Verbindung ihren Zustand und die gefundenen Audio-Geräte und
+#  nimmt Befehle an (Gerät wählen, vergessen, Liste anfordern).
+#
+#  Braucht eine UART mit der ID bt_uart – je nach Gerät eins von beiden einbinden:
+#    projects/enterprise/bt_bruecke_usb.yaml    Brücke per USB-Kabel am USB-A-Port (Box3)
+#    projects/enterprise/bt_bruecke_uart.yaml   Brücke per 2 Drähten (TX/RX), z. B. CrowPanel J7
+#  Der Ton läuft getrennt per I²S (projects/enterprise/audio_bt_bridge.yaml).
+#
+#  Für die Oberfläche: Globale bt_liste (Namen, je Zeile einer), bt_anzahl,
+#  bt_version (zählt bei jeder Änderung hoch), Skripte bt_waehle / bt_vergessen / bt_liste_holen.
+# ============================================================================
+
+globals:
+  - id: bt_liste            # gefundene Geräte, durch Zeilenumbruch getrennt (für Roller/Dropdown)
+    type: std::string
+    initial_value: '""'
+  - id: bt_liste_neu        # wird beim Empfang aufgebaut, bei "LE" übernommen
+    type: std::string
+    initial_value: '""'
+  - id: bt_anzahl
+    type: int
+    initial_value: "0"
+  - id: bt_anzahl_neu
+    type: int
+    initial_value: "0"
+  - id: bt_version          # Oberfläche aktualisiert sich, wenn sich der Wert ändert
+    type: uint32_t
+    initial_value: "0"
+  - id: bt_zustand          # SUCHE, VERBINDE, VERBUNDEN, GETRENNT ("" = keine Meldung)
+    type: std::string
+    initial_value: '""'
+  - id: bt_letzte_meldung   # millis() der letzten Zeile von der Brücke
+    type: uint32_t
+    initial_value: "0"
+
+text_sensor:
+  - platform: template
+    id: bt_status_text
+    name: "Bluetooth Status"
+    icon: mdi:bluetooth-audio
+  - platform: template
+    id: bt_geraet_text
+    name: "Bluetooth Gerät"
+    icon: mdi:headphones
+  - platform: template
+    id: bt_liste_text
+    name: "Bluetooth gefundene Geräte"
+    icon: mdi:format-list-numbered
+    entity_category: diagnostic
+
+binary_sensor:
+  - platform: template
+    id: bt_verbunden
+    name: "Bluetooth verbunden"
+    icon: mdi:bluetooth-connect
+    device_class: connectivity
+  - platform: template
+    id: bt_bruecke_da
+    name: "Bluetooth-Brücke erreichbar"
+    device_class: connectivity
+    entity_category: diagnostic
+
+number:
+  - platform: template
+    id: bt_nr
+    name: "Bluetooth Gerät Nr."
+    icon: mdi:numeric
+    entity_category: config
+    min_value: 1
+    max_value: 20
+    step: 1
+    initial_value: 1
+    optimistic: true
+  # Lautstärke im Kopfhörer selbst (per Bluetooth-Fernbedienung, wie am Handy).
+  # Folgt auch den Lautstärketasten am Headset.
+  - platform: template
+    id: bt_lautstaerke
+    name: "Bluetooth Lautstärke"
+    icon: mdi:headphones-settings
+    unit_of_measurement: "%"
+    min_value: 0
+    max_value: 100
+    step: 5
+    mode: slider
+    set_action:
+      - lambda: |-
+          char b[16];
+          snprintf(b, sizeof(b), "VOL %d\n", (int) lroundf(x * 127.0f / 100.0f));
+          id(bt_uart).write_str(b);
+
+button:
+  - platform: template
+    name: "Bluetooth: Gerät Nr. verbinden"
+    icon: mdi:bluetooth-connect
+    on_press:
+      - script.execute: {id: bt_waehle, nr: !lambda return (int) id(bt_nr).state;}
+  - platform: template
+    name: "Bluetooth: Gerät vergessen"
+    icon: mdi:bluetooth-off
+    on_press:
+      - script.execute: bt_vergessen
+  - platform: template
+    name: "Bluetooth: Liste anfordern"
+    icon: mdi:refresh
+    entity_category: diagnostic
+    on_press:
+      - script.execute: bt_liste_holen
+  # Zeigt im Log, wie viel Ton per I²S bei der Brücke ankommt (zweimal abfragen = Messzeitraum 3 s)
+  - platform: template
+    name: "Bluetooth: Brücke prüfen"
+    icon: mdi:stethoscope
+    entity_category: diagnostic
+    on_press:
+      - lambda: 'id(bt_uart).write_str("STATUS\n");'
+      - delay: 3s
+      - lambda: 'id(bt_uart).write_str("STATUS\n");'
+
+script:
+  - id: bt_waehle
+    parameters:
+      nr: int               # 1 = erstes Gerät der Liste
+    then:
+      - lambda: |-
+          if (nr < 1 || nr > id(bt_anzahl)) return;
+          char b[24];
+          snprintf(b, sizeof(b), "WAEHLE %d\n", nr);
+          id(bt_uart).write_str(b);
+  - id: bt_vergessen
+    then:
+      - lambda: 'id(bt_uart).write_str("VERGESSEN\n");'
+  - id: bt_liste_holen
+    then:
+      - lambda: 'id(bt_uart).write_str("LISTE\n");'
+
+interval:
+  # Zeilen von der Brücke lesen und auswerten
+  - interval: 50ms
+    then:
+      - lambda: |-
+          static std::string zeile;
+          uint8_t c;
+          while (id(bt_uart).available() && id(bt_uart).read_byte(&c)) {
+            if (c != '\n' && c != '\r') {
+              if (zeile.size() < 96) zeile += (char) c;
+              continue;
+            }
+            if (zeile.size() < 2) { zeile.clear(); continue; }
+            id(bt_letzte_meldung) = millis();
+            auto inhalt = zeile.size() > 3 ? zeile.substr(3) : std::string();
+            bool geaendert = false;
+            if (zeile.rfind("ST:", 0) == 0) {
+              if (id(bt_zustand) != inhalt) {
+                id(bt_zustand) = inhalt;
+                geaendert = true;
+                const char *t = inhalt == "SUCHE"     ? "Suche läuft" :
+                                inhalt == "VERBINDE"  ? "Verbinde ..." :
+                                inhalt == "VERBUNDEN" ? "Verbunden" :
+                                inhalt == "GETRENNT"  ? "Gerät nicht erreichbar" : inhalt.c_str();
+                id(bt_status_text).publish_state(t);
+                id(bt_verbunden).publish_state(inhalt == "VERBUNDEN");
+              }
+            } else if (zeile.rfind("GN:", 0) == 0) {
+              if (id(bt_geraet_text).state != inhalt) {
+                id(bt_geraet_text).publish_state(inhalt);
+                geaendert = true;
+              }
+            } else if (zeile == "LS") {
+              id(bt_liste_neu).clear();
+              id(bt_anzahl_neu) = 0;
+            } else if (zeile.rfind("LG:", 0) == 0) {
+              // LG:<nr>|<rssi>|<name>
+              auto p = inhalt.find('|', inhalt.find('|') + 1);
+              if (p != std::string::npos && id(bt_anzahl_neu) < 20) {
+                if (!id(bt_liste_neu).empty()) id(bt_liste_neu) += '\n';
+                id(bt_liste_neu) += inhalt.substr(p + 1);
+                id(bt_anzahl_neu)++;
+              }
+            } else if (zeile == "LE") {
+              if (id(bt_liste) != id(bt_liste_neu)) {
+                id(bt_liste) = id(bt_liste_neu);
+                id(bt_anzahl) = id(bt_anzahl_neu);
+                std::string t = id(bt_liste);
+                std::replace(t.begin(), t.end(), '\n', ',');
+                id(bt_liste_text).publish_state(t);
+                geaendert = true;
+              }
+            } else if (zeile.rfind("VO:", 0) == 0) {
+              float v = roundf(atoi(inhalt.c_str()) * 100.0f / 127.0f);
+              if (!id(bt_lautstaerke).has_state() || id(bt_lautstaerke).state != v)
+                id(bt_lautstaerke).publish_state(v);
+            } else if (zeile.rfind("AU:", 0) == 0) {
+              ESP_LOGI("bt_bruecke", "Audio: %s", inhalt.c_str());
+            } else {
+              // Klartext der Brücke (z. B. Antwort auf STATUS) im Log zeigen
+              ESP_LOGI("bt_bruecke", "%s", zeile.c_str());
+            }
+            if (geaendert) id(bt_version)++;
+            zeile.clear();
+          }
+  # Brücke gilt als weg, wenn 15 s nichts kommt (sie meldet sich alle 5 s)
+  - interval: 2s
+    then:
+      - lambda: |-
+          bool da = id(bt_letzte_meldung) != 0 && millis() - id(bt_letzte_meldung) < 15000;
+          if (!id(bt_bruecke_da).has_state() || id(bt_bruecke_da).state != da) {
+            id(bt_bruecke_da).publish_state(da);
+            if (!da) {
+              id(bt_zustand) = "";
+              id(bt_status_text).publish_state("Keine Brücke");
+              id(bt_verbunden).publish_state(false);
+            }
+            id(bt_version)++;
+          }

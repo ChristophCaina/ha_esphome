@@ -1,0 +1,14 @@
+substitutions:
+  ap_fallback_ssid: "${name} Fallback"
+
+wifi:
+  ssid: !secret wifi_iot_ssid
+  password: !secret wifi_iot_password
+  min_auth_mode: WPA2
+
+  use_address: ${ip}
+  ap:
+    ssid: ${ap_fallback_ssid}
+    password: !secret fallback_password
+
+captive_portal:

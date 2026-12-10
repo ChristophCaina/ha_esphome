@@ -1,0 +1,120 @@
+# ============================================================================
+#  Board-Paket: ESP32-S3-Box3
+#  Display (ILI9342/mipi_spi), Touch GT911, Backlight, Audio ES8311 (Vollduplex),
+#  Mikrofone ES7210, Verstärker-Freigabe
+#  IDs für Projekte: s3_box_lcd, box_touch, box_home, backlight, bus_a, i2s_bus,
+#                    es8311_dac, i2s_speaker, resampling_speaker, box_mic
+# ============================================================================
+substitutions:
+  mic_id: box_mic          # für projects/enterprise/console.yaml (Aufwachwort, Sprache)
+  # Mikro + Lautsprecher teilen sich den I²S-Bus (Vollduplex) -> gleiche Rate
+  # (16 kHz wegen Aufwachwort; ohne Mikro/Sprache darf es 48000 sein)
+  audio_rate: "16000"
+
+packages:
+  i2c: !include
+    file: ../common/i2c.yaml
+    vars:
+      i2c_id: bus_a
+      i2c_sda_pin: GPIO08
+      i2c_scl_pin: GPIO18
+      i2c_frequency: 100kHz
+  i2s: !include
+    file: ../common/i2s.yaml
+    vars:
+      i2s_lrclk_pin: GPIO45
+      i2s_bclk_pin: GPIO17
+  audio: !include
+    file: ../common/audio/es8311.yaml
+    vars:
+      i2c_id: bus_a
+      i2s_mclk_pin: GPIO2
+      i2s_dout_pin: GPIO15
+      full_duplex: "true"
+
+esp32:
+  board: esp32s3box
+  flash_size: 16MB
+  cpu_frequency: 240MHz
+  framework:
+    type: esp-idf
+    sdkconfig_options:
+      CONFIG_ESP32S3_DATA_CACHE_64KB: "y"
+      CONFIG_ESP32S3_DATA_CACHE_LINE_64B: "y"
+    advanced:
+      flash_chip: gd          # laut Boot-Log (GigaDevice) – nur der passende Treiber im IRAM
+
+psram:
+  mode: octal
+  speed: 80MHz
+
+# ---- Display + Touch -------------------------------------------------------
+spi:
+  - id: spi_bus
+    clk_pin: GPIO7
+    mosi_pin: GPIO6
+
+display:
+  - platform: mipi_spi
+    id: s3_box_lcd
+    model: S3BOX
+    reset_pin:
+      number: GPIO48
+      inverted: true
+    update_interval: never
+    auto_clear_enabled: false
+
+touchscreen:
+  - platform: gt911
+    id: box_touch
+    i2c_id: bus_a
+    interrupt_pin:
+      number: GPIO3
+      ignore_strapping_warning: true
+
+# Touch-Taste (roter Kreis unter dem Display) – Verhalten im Projekt per !extend
+binary_sensor:
+  - platform: gt911
+    id: box_home
+    name: "Home-Taste"
+    icon: mdi:circle-outline
+    gt911_id: box_touch
+    index: 0
+
+output:
+  - platform: ledc
+    pin: GPIO47
+    id: backlight_output
+
+light:
+  - platform: monochromatic
+    id: backlight
+    name: "Display-Beleuchtung"
+    output: backlight_output
+    restore_mode: ALWAYS_ON
+    default_transition_length: 250ms
+    entity_category: config
+
+# ---- Audio: Verstärker-Freigabe + Mikrofone --------------------------------
+switch:
+  - platform: gpio
+    id: speaker_enable
+    pin: GPIO46
+    restore_mode: ALWAYS_ON
+    internal: true
+
+audio_adc:
+  - platform: es7210
+    id: es7210_adc
+    i2c_id: bus_a
+    bits_per_sample: 16bit
+    sample_rate: 16000
+
+microphone:
+  - platform: i2s_audio
+    id: box_mic
+    i2s_audio_id: i2s_bus
+    i2s_din_pin: GPIO16
+    adc_type: external
+    sample_rate: 16000
+    bits_per_sample: 16bit

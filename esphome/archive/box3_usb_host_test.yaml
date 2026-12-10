@@ -1,0 +1,164 @@
+# ============================================================================
+#  TEST: Funktioniert der USB-A-Anschluss am Box3-Dock als USB-Host?
+#  Minimal-Firmware: nur WLAN, Log, usb_host – kein Display, kein Audio.
+#
+#  Ablauf:
+#    1. Diese Datei nach /config/esphome kopieren (Hauptordner, neben secrets.yaml) und per OTA auf die Box3 flashen
+#       (gleicher Name/IP wie die Konsole → ersetzt sie vorübergehend; Display bleibt dunkel).
+#    2. Log öffnen (WLAN), USB-Stick, Tastatur oder Jabra-Dongle ins Dock stecken.
+#    3. Erwartet: [usb_audio] "speaker interface X connected" + Liste der Formate.
+#       Dann in HA den Button "USB Testton" drücken → 1 s Piepton im Headset.
+#    4. Danach wieder die normale Konsole flashen.
+#  Netzteil an der USB-C-Buchse des DOCKS (die liefert die 5 V für USB-A).
+# ============================================================================
+
+substitutions:
+  name: enterprise-lcars          # gleicher Name wie die Konsole → OTA auf dasselbe Gerät
+  friendly_name: Enterprise LCARS
+  comment: "USB-Host-Test [board: esp32-s3-box-3]"
+  ip: enterprise-lcars.local
+  log_level: VERBOSE
+
+packages:
+  base: !include common/base.yaml
+  wifi: !include common/wifi.yaml
+
+esp32:
+  board: esp32s3box
+  flash_size: 16MB
+  cpu_frequency: 240MHz
+  framework:
+    type: esp-idf
+    sdkconfig_options:
+      # ESP-IDF-interne Debug-Logs (USB-Aufzählung, UAC-Treiber) erlauben
+      CONFIG_LOG_MAXIMUM_LEVEL_DEBUG: y
+      # UAC-Treiber: Jabra bietet 5 Abtastraten (Standard merkt sich nur 4 → 48 kHz fehlte)
+      CONFIG_UAC_FREQ_NUM_MAX: "8"
+    components:
+      # Gepatchter UAC-Treiber aus dem Fork (Jabra-Fix), wird beim Build von GitHub geladen
+      - name: espressif/usb_host_uac
+        source: https://github.com/ChristophCaina/esp-usb.git
+        ref: esphome-jabra   # beide Fixes (Upstream #673 + #675), die Upstream-Branches sind getrennt
+        path: host/class/uac/usb_host_uac
+
+esphome:
+  on_boot:
+    priority: 1000
+    then:
+      - lambda: |-
+          esp_log_level_set("*", ESP_LOG_WARN);          // Rest leise
+          esp_log_level_set("uac-host", ESP_LOG_DEBUG);  // USB-Audio-Treiber
+          esp_log_level_set("USBH", ESP_LOG_DEBUG);      // USB-Host-Kern
+          esp_log_level_set("ENUM", ESP_LOG_DEBUG);      // Geräte-Aufzählung
+          esp_log_level_set("HUB", ESP_LOG_DEBUG);
+          esp_log_level_set("USB HOST", ESP_LOG_DEBUG);
+
+psram:
+  mode: octal
+  speed: 80MHz
+
+# USB-Log und USB-Host teilen sich beim S3 denselben USB-Baustein → Log auf UART0
+logger:
+  hardware_uart: UART0
+  logs:
+    # alles Unwichtige leise, damit nur USB im Log steht
+    api: INFO
+    api.service: INFO
+    wifi: INFO
+    sensor: INFO
+    component: INFO
+    scheduler: INFO
+    usb_audio: VERBOSE
+
+# Stufe 1 bestanden: Dock-USB-A ist Host ("Event flags 2" beim Stecken/Ziehen).
+# Stufe 2: USB-Audio-Client – meldet sich der Jabra-Dongle als Soundkarte?
+# Log-Test 3: eingesteckt wurde ein USB-HUB ("External Hubs support disabled")
+# → Hub-Unterstützung an, damit das Audio-Gerät dahinter erkannt wird.
+usb_host:
+  enable_hubs: true
+
+usb_audio:
+  id: usb_audio_hub
+
+speaker:
+  - platform: usb_audio
+    id: usb_test_speaker
+    sample_rate: 48000
+    num_channels: 2
+
+# Testton auf den Dongle (Button in HA / Web)
+button:
+  # Liest die Gerätebeschreibung aller USB-Geräte direkt auf dem ESP aus (statt UsbTreeView am PC)
+  - platform: template
+    name: "USB Deskriptor ausgeben"
+    on_press:
+      - lambda: |-
+          static const char *const T = "usb_desc";
+          usb_host_client_handle_t client;
+          usb_host_client_config_t cfg = {};
+          cfg.is_synchronous = false;
+          cfg.max_num_event_msg = 5;
+          cfg.async.client_event_callback = [](const usb_host_client_event_msg_t *, void *) {};
+          cfg.async.callback_arg = nullptr;
+          if (usb_host_client_register(&cfg, &client) != ESP_OK) { ESP_LOGE(T, "Client-Registrierung fehlgeschlagen"); return; }
+          for (uint8_t addr = 1; addr <= 6; addr++) {
+            usb_device_handle_t dev;
+            if (usb_host_device_open(client, addr, &dev) != ESP_OK) continue;
+            const usb_device_desc_t *dd;
+            usb_host_get_device_descriptor(dev, &dd);
+            ESP_LOGI(T, "=== Adresse %u: VID %04x PID %04x Klasse %u ===", addr, dd->idVendor, dd->idProduct, dd->bDeviceClass);
+            const usb_config_desc_t *cd;
+            if (usb_host_get_active_config_descriptor(dev, &cd) == ESP_OK && cd != nullptr) {
+              const uint8_t *p = (const uint8_t *) cd;
+              int len = cd->wTotalLength;
+              for (int o = 0; o + 2 <= len && p[o] >= 2; o += p[o]) {
+                const uint8_t *d = p + o;
+                switch (d[1]) {
+                  case 0x04: ESP_LOGI(T, "Interface %u alt %u: Klasse %u/%u, %u Endpunkte", d[2], d[3], d[5], d[6], d[4]); break;
+                  case 0x05: ESP_LOGI(T, "  Endpunkt 0x%02x (%s) Attr 0x%02x  wMaxPacketSize=%u  bInterval=%u",
+                                      d[2], (d[2] & 0x80) ? "IN" : "OUT", d[3], d[4] | (d[5] << 8), d[6]); break;
+                  case 0x24:
+                    if (d[2] == 0x02 && d[0] >= 8) {  // Format Type I
+                      char rates[96] = ""; int n = 0;
+                      for (int i = 0; i < d[7] && 8 + 3 * i + 2 < d[0]; i++)
+                        n += snprintf(rates + n, sizeof(rates) - n, "%u ", d[8+3*i] | (d[9+3*i] << 8) | (d[10+3*i] << 16));
+                      ESP_LOGI(T, "  Format: %u Kanäle, %u Byte/Sample, %u bit, Raten: %s", d[4], d[5], d[6], rates);
+                    } else {
+                      ESP_LOGD(T, "  CS-Interface Subtyp %u (%u Byte)", d[2], d[0]);
+                    }
+                    break;
+                  default: ESP_LOGD(T, "  Deskriptor Typ 0x%02x (%u Byte)", d[1], d[0]);
+                }
+              }
+            }
+            usb_host_device_close(client, dev);
+          }
+          usb_host_client_deregister(client);
+
+  - platform: template
+    name: "USB Testton"
+    on_press:
+      # Format festlegen (Standard wäre 16 kHz mono → passt nicht zum USB-Stream, es bleibt still)
+      - lambda: |-
+          id(usb_test_speaker)->set_audio_stream_info(audio::AudioStreamInfo(16, 2, 48000));
+          id(usb_test_speaker)->start();
+      - delay: 300ms
+      # ~1,5 s Ton in 20-ms-Blöcken nachfüttern
+      - repeat:
+          count: 75
+          then:
+            - lambda: |-
+                static std::vector<uint8_t> buf;
+                if (buf.empty()) {
+                  // 20 ms Sinus 450 Hz (9 volle Perioden → nahtlos), 48 kHz, 16 bit, stereo
+                  buf.reserve(960 * 4);
+                  for (int i = 0; i < 960; i++) {
+                    int16_t v = (int16_t)(8000 * sinf(2 * M_PI * 450 * i / 48000.0f));
+                    for (int c = 0; c < 2; c++) { buf.push_back(v & 0xFF); buf.push_back(v >> 8); }
+                  }
+                }
+                size_t n = id(usb_test_speaker)->play(buf.data(), buf.size(), pdMS_TO_TICKS(20));
+                if (n < buf.size()) ESP_LOGD("usb_test", "nur %u/%u Bytes geschrieben", n, buf.size());
+            - delay: 1ms
+      - delay: 300ms
+      - lambda: id(usb_test_speaker)->stop();

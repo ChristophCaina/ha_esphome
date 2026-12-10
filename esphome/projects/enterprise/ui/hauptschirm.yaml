@@ -1,0 +1,113 @@
+# ============================================================================
+#  Enterprise – Hauptschirm (Seite 7): Bild + Titel + Text aus Home Assistant
+#
+#  HA-Aktion:  esphome.<gerät>_hauptschirm
+#    titel:    Überschrift (leer = "HAUPTSCHIRM")
+#    inhalt:   Text rechts neben dem Bild (Zeilenumbruch mit \n)
+#    bild_url: ""        -> nur Text, kein Bild
+#              "pending" -> Platzhalter "BILD WIRD BERECHNET" (KI-Bild läuft noch)
+#              "/local/lcars/x.png" oder "http://…" -> Bild laden (PNG/JPEG)
+#
+#  Die Seite wird eingeblendet, Display geweckt und nach hs_return_s Sekunden
+#  (oder bei Berührung) zur vorherigen Seite zurückgekehrt.
+#  Die Widgets (hs_*) stehen in ui_480x320.yaml / ui_320x240.yaml,
+#  die Bildgröße kommt aus deren Substitutionen hs_img_w / hs_img_h.
+# ============================================================================
+substitutions:
+  ha_url: "http://homeassistant.local:8123"   # ANPASSEN im Gerät, falls .local nicht klappt
+  hs_return_s: "60"            # Sekunden bis zur Rückkehr zur vorherigen Seite
+  hs_page_idx: "6"             # Hauptschirm = 7. Seite (Zählung ab 0, nach TAKTIK)
+
+http_request:
+  timeout: 15s
+
+image:
+  - platform: online_image
+    id: hs_online
+    url: ${ha_url}/local/lcars/leer.png
+    format: AUTO
+    type: RGB565
+    resize: ${hs_img_w}x${hs_img_h}
+    buffer_size: 16384
+    on_download_finished:
+      - lvgl.image.update:
+          id: hs_img
+          src: hs_online
+      - lvgl.widget.show: hs_img
+      - lvgl.label.update: {id: hs_wait, text: ""}
+    on_error:
+      - lvgl.widget.hide: hs_img
+      - lvgl.label.update: {id: hs_wait, text: "KEINE BILDDATEN"}
+
+globals:
+  - id: hs_prev_page         # Seite vor dem Einblenden (-1 = keine)
+    type: int
+    initial_value: "-1"
+
+script:
+  # Hauptschirm einblenden (Display wecken, vorherige Seite merken)
+  - id: hauptschirm_show
+    then:
+      - script.execute: user_activity
+      - if:
+          condition:
+            lambda: return id(lvgl_comp)->get_current_page() != ${hs_page_idx};
+          then:
+            - lambda: id(hs_prev_page) = id(lvgl_comp)->get_current_page();
+            - lvgl.page.show: screen_page
+      - script.execute: hauptschirm_return
+  # nach hs_return_s zurück – nur wenn noch auf dem Hauptschirm
+  - id: hauptschirm_return
+    mode: restart
+    then:
+      - delay: !lambda return ${hs_return_s} * 1000;
+      - script.execute: hauptschirm_close
+  # sofort zurück (Antippen oder Zeitablauf)
+  - id: hauptschirm_close
+    then:
+      - script.stop: hauptschirm_return
+      - if:
+          condition:
+            lambda: return id(hs_prev_page) >= 0 && id(lvgl_comp)->get_current_page() == ${hs_page_idx};
+          then:
+            - lambda: id(lvgl_comp)->show_page(id(hs_prev_page), static_cast<lv_screen_load_anim_t>(0), 0);
+      - lambda: id(hs_prev_page) = -1;
+
+api:
+  actions:
+    - action: hauptschirm
+      variables:
+        titel: string
+        inhalt: string
+        bild_url: string
+      then:
+        - lvgl.label.update:
+            id: hs_title
+            text: !lambda 'return titel.empty() ? std::string("HAUPTSCHIRM") : titel.str();'
+        - lvgl.label.update:
+            id: hs_text
+            text: !lambda return inhalt.str();
+        - if:
+            condition:
+              lambda: return bild_url.empty();
+            then:
+              - lvgl.widget.hide: hs_img
+              - lvgl.label.update: {id: hs_wait, text: "KEINE BILDDATEN"}
+            else:
+              - if:
+                  condition:
+                    lambda: return bild_url == "pending";
+                  then:
+                    - lvgl.widget.hide: hs_img
+                    - lvgl.label.update: {id: hs_wait, text: "BILD WIRD\nBERECHNET ..."}
+                  else:
+                    - lvgl.widget.hide: hs_img
+                    - lvgl.label.update: {id: hs_wait, text: "BILD WIRD\nGELADEN ..."}
+                    - online_image.set_url:
+                        id: hs_online
+                        url: !lambda |-
+                          // API-Texte sind StringRef (ESPHome 2026.11) -> erst in std::string wandeln
+                          std::string u = bild_url.str();
+                          if (u.rfind("http", 0) == 0) return u;
+                          return std::string("${ha_url}") + u;
+        - script.execute: hauptschirm_show

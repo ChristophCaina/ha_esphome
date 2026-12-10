@@ -1,0 +1,39 @@
+# ============================================================================
+#  Enterprise-Licht – Testausgänge für Box3 + Breadboard-Adapter
+#  7 echte PWM-Kanäle (LEDC; der ESP32-S3 hat 8, einer gehört der Hintergrund-
+#  beleuchtung), alle übrigen Kanal-IDs sind stille Platzhalter.
+#  Pins im Gerät per Substitution setzen:
+#    led_win_s1, led_win_s2, led_win_s3, led_win_d1, led_nav, led_beacon, led_warp
+#  LED: GPIO -> Vorwiderstand (220–470 Ω) -> LED -> GND
+# ============================================================================
+output:
+  # --- echte Kanäle -----------------------------------------------------------
+  - {platform: ledc, id: o_win_s1, pin: "${led_win_s1}", frequency: 1000Hz}
+  - {platform: ledc, id: o_win_s2, pin: "${led_win_s2}", frequency: 1000Hz}
+  - {platform: ledc, id: o_win_s3, pin: "${led_win_s3}", frequency: 1000Hz}
+  - {platform: ledc, id: o_win_d1, pin: "${led_win_d1}", frequency: 1000Hz}
+  - {platform: ledc, id: o_nav_s, pin: "${led_nav}", frequency: 1000Hz}
+  - {platform: ledc, id: o_beacon_top, pin: "${led_beacon}", frequency: 1000Hz}
+  - {platform: ledc, id: o_warp_l, pin: "${led_warp}", frequency: 1000Hz}
+
+  # --- Platzhalter (im Test ohne LED) ------------------------------------------
+  - {platform: template, id: o_win_s4, type: float, write_action: []}
+  - {platform: template, id: o_win_s5, type: float, write_action: []}
+  - {platform: template, id: o_win_s6, type: float, write_action: []}
+  - {platform: template, id: o_win_d2, type: float, write_action: []}
+  - {platform: template, id: o_win_d3, type: float, write_action: []}
+  - {platform: template, id: o_bridge, type: float, write_action: []}
+  - {platform: template, id: o_impulse_s, type: float, write_action: []}
+  - {platform: template, id: o_impulse_d, type: float, write_action: []}
+  - {platform: template, id: o_torpedo_fwd, type: float, write_action: []}
+  - {platform: template, id: o_torpedo_aft, type: float, write_action: []}
+  - {platform: template, id: o_deflector, type: float, write_action: []}
+  - {platform: template, id: o_nav_d, type: float, write_action: []}
+  - {platform: template, id: o_beacon_bottom, type: float, write_action: []}
+  - {platform: template, id: o_bussard_l, type: float, write_action: []}
+  - {platform: template, id: o_nav_l, type: float, write_action: []}
+  - {platform: template, id: o_warp_r, type: float, write_action: []}
+  - {platform: template, id: o_bussard_r, type: float, write_action: []}
+  - {platform: template, id: o_nav_r, type: float, write_action: []}
+  - {platform: template, id: o_navl_s, type: float, write_action: []}
+  - {platform: template, id: o_navl_d, type: float, write_action: []}

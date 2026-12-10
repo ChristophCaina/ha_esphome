@@ -1,0 +1,19 @@
+# ============================================================================
+#  Bluetooth-Brücke per USB-Kabel (USB-A-Port, z. B. Box3-Dock)
+#  Die Brücke bekommt darüber Strom und spricht per USB-Seriell (ihr USB-Chip).
+#  Ton weiterhin per I²S-Drähten (audio_bt_bridge.yaml).
+#  Chip auf dem Brücken-Board: CP210X (Aufdruck „CP2102“) oder CH340 – Substitution bt_usb_typ.
+#  Hinweis: Wie beim USB-Dongle läuft das Log dann über UART0 statt USB.
+# ============================================================================
+substitutions:
+  bt_usb_typ: CP210X
+
+logger:
+  hardware_uart: UART0
+
+usb_uart:
+  - type: ${bt_usb_typ}
+    channels:
+      - id: bt_uart
+        baud_rate: 115200
+        buffer_size: 1024

@@ -1,0 +1,9 @@
+# ============================================================================
+#  Board-Paket: ESP32 D1 mini (ESP32-WROOM, blaue LED an GPIO2)
+#  Status-LED (im Gerät setzen, common/statusled_gpio.yaml):
+#    status_led_pin: GPIO2
+# ============================================================================
+esp32:
+  board: esp32dev
+  framework:
+    type: esp-idf

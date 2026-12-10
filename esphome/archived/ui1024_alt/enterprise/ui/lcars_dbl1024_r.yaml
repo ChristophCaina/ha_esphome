@@ -1,0 +1,17 @@
+# ERZEUGT aus lcars_dbl480_r.yaml mit tools/enterprise/make_ui_1024.py (× 1.5) – nicht von Hand ändern.
+# LCARS-Doppeltaste, Symbolfeld RECHTS (310 x 42, für 480×320) – Gegenstück zu lcars_dbl_l.yaml, gleiche vars.
+- button:
+    id: ${pid}
+    styles: lcars_dbl_pill
+    clickable: false
+    x: 0
+    y: 0
+    width: 420
+    bg_color: ${c_off}
+    checked: {bg_color: "${c_on}", text_color: 0x000000}
+    widgets:
+    - label: {id: "${pid}_lbl", align: BOTTOM_LEFT, x: 36, y: -3, text: "${text}"}
+- obj: {styles: lcars_dbl_part, clickable: false, x: 388, y: 0, width: 8, bg_color: 0x000000}
+- obj: {id: "${pid}_ic", styles: lcars_dbl_part, clickable: false, x: 396, y: 0, width: 69, radius: "${ir}", bg_color: "${ic}"}
+- obj: {id: "${pid}_icp", styles: lcars_dbl_part, clickable: false, x: 396, y: 0, width: 34, bg_color: "${ic}"}
+- label: {styles: lcars_dbl_icon, text_font: mdi_24, clickable: false, x: 396, y: 14, width: 69, text: "${icon}"}

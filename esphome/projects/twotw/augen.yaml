@@ -1,0 +1,91 @@
+# ============================================================================
+#  TWOTW: leuchtende Augen der Figur(en)
+#  WS2812-Kette (3 Drähte pro Figur: 5 V, GND, Daten). Effekte aus der alten
+#  Handling Machine (Dead London, charging) + Sprachstatus:
+#    Ruhe = aus/eingestellt, hört zu = grün, verarbeitet = gelb pulsierend,
+#    antwortet = grün, Fehler = kurz rot, Mikro stumm = schwach rot
+#
+#  Substitutions: augen_pin (Std. GPIO18 am 8-poligen Stecker), augen_anzahl (Std. 2)
+#  Braucht: va_phase, mikro_stumm (sprache.yaml)
+# ============================================================================
+substitutions:
+  augen_pin: GPIO18
+  augen_anzahl: "2"
+
+light:
+  - platform: esp32_rmt_led_strip
+    id: augen
+    name: "Augen"
+    icon: mdi:eye
+    pin: ${augen_pin}
+    num_leds: ${augen_anzahl}
+    rgb_order: GRB
+    chipset: WS2812
+    restore_mode: RESTORE_DEFAULT_OFF
+    default_transition_length: 300ms
+    effects:
+      - flicker:
+          name: Dead London
+          alpha: 95%
+          intensity: 50%
+      - strobe:
+          name: charging
+          colors:
+            - state: true
+              brightness: 100%
+              duration: 750ms
+            - state: false
+              duration: 2250ms
+      - pulse:
+          name: Denken
+          transition_length: 400ms
+          update_interval: 400ms
+          min_brightness: 20%
+          max_brightness: 100%
+
+button:
+  - platform: template
+    name: "Modus: Dead London"
+    icon: mdi:city-variant-outline
+    on_press:
+      - light.turn_on:
+          id: augen
+          red: 100%
+          green: 30%
+          blue: 0%
+          effect: Dead London
+      - delay: 10s
+      - light.turn_off: augen
+
+# Sprachstatus auf den Augen
+script:
+  - id: augen_status
+    mode: restart
+    then:
+      - lambda: |-
+          auto call = id(augen).turn_on();
+          switch (id(va_phase)) {
+            case 1: call.set_rgb(0.0, 1.0, 0.2); call.set_brightness(1.0); call.set_effect("None"); break;
+            case 2: call.set_rgb(1.0, 0.7, 0.0); call.set_effect("Denken"); break;
+            case 3: call.set_rgb(0.0, 1.0, 0.2); call.set_brightness(0.8); call.set_effect("None"); break;
+            case 4: call.set_rgb(1.0, 0.0, 0.0); call.set_brightness(1.0); call.set_effect("None"); break;
+            default:
+              if (id(mikro_stumm).state) {
+                call.set_rgb(1.0, 0.0, 0.0); call.set_brightness(0.15); call.set_effect("None");
+              } else {
+                call = id(augen).turn_off();
+              }
+          }
+          call.perform();
+
+interval:
+  - interval: 250ms
+    then:
+      - lambda: |-
+          static int letzte = -1;
+          static bool stumm = false;
+          if (id(va_phase) != letzte || id(mikro_stumm).state != stumm) {
+            letzte = id(va_phase);
+            stumm = id(mikro_stumm).state;
+            id(augen_status).execute();
+          }

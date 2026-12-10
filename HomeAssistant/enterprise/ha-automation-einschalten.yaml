@@ -1,0 +1,30 @@
+# ============================================================================
+#  HA-Automation (Beispiel): Enterprise einschalten → Haupt-Theme abspielen
+#  In HA: Einstellungen → Automationen → Neu → ⋮ → „In YAML bearbeiten“, einfügen.
+#
+#  Anpassen:
+#   - Entitäts-IDs: hängen vom Gerätenamen ab (Box3-Test: enterprise_lcars,
+#     Freenove: enterprise_fuss – oder nach Umbenennung entsprechend)
+#   - media_content_id: Pfad zum Theme im HA-Medienordner
+#   - Ausgang: media_player.<gerät>_sound = Konsole. Deren Musik-Router entscheidet
+#     selbst: USB-Dongle, sonst Ersatzausgang (Box3: interner Lautsprecher,
+#     Freenove: Line-Out). Alternativ hier einen anderen Player eintragen.
+# ============================================================================
+alias: "Enterprise: Einschalten → Theme"
+description: "Startet das Haupt-Theme, wenn in HA „Einschalten“ gedrückt wird"
+mode: single
+triggers:
+  - trigger: state
+    entity_id: button.enterprise_lcars_einschalten
+    not_from:
+      - unavailable
+      - unknown
+actions:
+  # Startton und Lichter-Kaskade abwarten
+  - delay: "00:00:04"
+  - action: media_player.play_media
+    target:
+      entity_id: media_player.enterprise_lcars_sound
+    data:
+      media_content_id: media-source://media_source/local/enterprise/main_theme.mp3
+      media_content_type: music

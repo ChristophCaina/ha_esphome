@@ -1,0 +1,82 @@
+# ============================================================================
+#  Enterprise-Licht – Ausgänge im Modell: 2× PCA9685 am I²C-Bus
+#    pca_saucer (Untertasse, Standard 0x40) und pca_drive (Stardrive/Gondeln, 0x41)
+#  Kanalnummern per Substitution änderbar (ch_*). Ausgänge invertiert, weil die
+#  LEDs an +5 V hängen und der PCA9685 bzw. ein MOSFET gegen Masse schaltet –
+#  bei High-Side-Treibern pca_inverted auf "false" setzen.
+#  Braucht: i2c (common/i2c.yaml); Bus-ID per pca_i2c_id (Box3: bus_a)
+# ============================================================================
+substitutions:
+  pca_saucer_address: "0x40"
+  pca_drive_address: "0x41"
+  pca_frequency: 1000Hz
+  pca_inverted: "true"
+  pca_i2c_id: i2c_bus
+  # Untertasse
+  ch_win_s1: "0"
+  ch_win_s2: "1"
+  ch_win_s3: "2"
+  ch_win_s4: "3"
+  ch_win_s5: "4"
+  ch_win_s6: "5"
+  ch_bridge: "6"
+  ch_impulse_s: "7"
+  ch_nav_s: "8"
+  ch_navl_s: "10"
+  ch_beacon_top: "9"
+  # Stardrive + Hals + Gondeln
+  ch_win_d1: "0"
+  ch_win_d2: "1"
+  ch_win_d3: "2"
+  ch_impulse_d: "3"
+  ch_torpedo_fwd: "4"
+  ch_torpedo_aft: "5"
+  ch_deflector: "6"
+  ch_nav_d: "7"
+  ch_beacon_bottom: "8"
+  ch_warp_l: "9"
+  ch_bussard_l: "10"
+  ch_nav_l: "11"
+  ch_warp_r: "12"
+  ch_bussard_r: "13"
+  ch_nav_r: "14"
+  ch_navl_d: "15"
+
+pca9685:
+  - id: pca_saucer
+    i2c_id: ${pca_i2c_id}
+    address: ${pca_saucer_address}
+    frequency: ${pca_frequency}
+  - id: pca_drive
+    i2c_id: ${pca_i2c_id}
+    address: ${pca_drive_address}
+    frequency: ${pca_frequency}
+
+output:
+  - {platform: pca9685, pca9685_id: pca_saucer, id: o_win_s1, channel: "${ch_win_s1}", inverted: "${pca_inverted}"}
+  - {platform: pca9685, pca9685_id: pca_saucer, id: o_win_s2, channel: "${ch_win_s2}", inverted: "${pca_inverted}"}
+  - {platform: pca9685, pca9685_id: pca_saucer, id: o_win_s3, channel: "${ch_win_s3}", inverted: "${pca_inverted}"}
+  - {platform: pca9685, pca9685_id: pca_saucer, id: o_win_s4, channel: "${ch_win_s4}", inverted: "${pca_inverted}"}
+  - {platform: pca9685, pca9685_id: pca_saucer, id: o_win_s5, channel: "${ch_win_s5}", inverted: "${pca_inverted}"}
+  - {platform: pca9685, pca9685_id: pca_saucer, id: o_win_s6, channel: "${ch_win_s6}", inverted: "${pca_inverted}"}
+  - {platform: pca9685, pca9685_id: pca_saucer, id: o_bridge, channel: "${ch_bridge}", inverted: "${pca_inverted}"}
+  - {platform: pca9685, pca9685_id: pca_saucer, id: o_impulse_s, channel: "${ch_impulse_s}", inverted: "${pca_inverted}"}
+  - {platform: pca9685, pca9685_id: pca_saucer, id: o_nav_s, channel: "${ch_nav_s}", inverted: "${pca_inverted}"}
+  - {platform: pca9685, pca9685_id: pca_saucer, id: o_navl_s, channel: "${ch_navl_s}", inverted: "${pca_inverted}"}
+  - {platform: pca9685, pca9685_id: pca_saucer, id: o_beacon_top, channel: "${ch_beacon_top}", inverted: "${pca_inverted}"}
+  - {platform: pca9685, pca9685_id: pca_drive, id: o_win_d1, channel: "${ch_win_d1}", inverted: "${pca_inverted}"}
+  - {platform: pca9685, pca9685_id: pca_drive, id: o_win_d2, channel: "${ch_win_d2}", inverted: "${pca_inverted}"}
+  - {platform: pca9685, pca9685_id: pca_drive, id: o_win_d3, channel: "${ch_win_d3}", inverted: "${pca_inverted}"}
+  - {platform: pca9685, pca9685_id: pca_drive, id: o_impulse_d, channel: "${ch_impulse_d}", inverted: "${pca_inverted}"}
+  - {platform: pca9685, pca9685_id: pca_drive, id: o_torpedo_fwd, channel: "${ch_torpedo_fwd}", inverted: "${pca_inverted}"}
+  - {platform: pca9685, pca9685_id: pca_drive, id: o_torpedo_aft, channel: "${ch_torpedo_aft}", inverted: "${pca_inverted}"}
+  - {platform: pca9685, pca9685_id: pca_drive, id: o_deflector, channel: "${ch_deflector}", inverted: "${pca_inverted}"}
+  - {platform: pca9685, pca9685_id: pca_drive, id: o_nav_d, channel: "${ch_nav_d}", inverted: "${pca_inverted}"}
+  - {platform: pca9685, pca9685_id: pca_drive, id: o_beacon_bottom, channel: "${ch_beacon_bottom}", inverted: "${pca_inverted}"}
+  - {platform: pca9685, pca9685_id: pca_drive, id: o_warp_l, channel: "${ch_warp_l}", inverted: "${pca_inverted}"}
+  - {platform: pca9685, pca9685_id: pca_drive, id: o_bussard_l, channel: "${ch_bussard_l}", inverted: "${pca_inverted}"}
+  - {platform: pca9685, pca9685_id: pca_drive, id: o_nav_l, channel: "${ch_nav_l}", inverted: "${pca_inverted}"}
+  - {platform: pca9685, pca9685_id: pca_drive, id: o_warp_r, channel: "${ch_warp_r}", inverted: "${pca_inverted}"}
+  - {platform: pca9685, pca9685_id: pca_drive, id: o_bussard_r, channel: "${ch_bussard_r}", inverted: "${pca_inverted}"}
+  - {platform: pca9685, pca9685_id: pca_drive, id: o_nav_r, channel: "${ch_nav_r}", inverted: "${pca_inverted}"}
+  - {platform: pca9685, pca9685_id: pca_drive, id: o_navl_d, channel: "${ch_navl_d}", inverted: "${pca_inverted}"}

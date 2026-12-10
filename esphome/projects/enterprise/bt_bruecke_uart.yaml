@@ -1,0 +1,17 @@
+# ============================================================================
+#  Bluetooth-Brücke per 2 Drähten (TX/RX) – z. B. CrowPanel, Funkmodul-Sockel J7
+#  Standard-Pins für das CrowPanel V1.2 (J7): TX IO5 (Pin 15), RX IO25 (Pin 17).
+#    Display TX ${bt_tx_pin} → Brücke GPIO16 (RX)
+#    Display RX ${bt_rx_pin} ← Brücke GPIO17 (TX)
+#    GND                     — GND
+# ============================================================================
+substitutions:
+  bt_tx_pin: GPIO5
+  bt_rx_pin: GPIO25
+
+uart:
+  - id: bt_uart
+    tx_pin: ${bt_tx_pin}
+    rx_pin: ${bt_rx_pin}
+    baud_rate: 115200
+    rx_buffer_size: 1024

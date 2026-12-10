@@ -1,0 +1,11 @@
+# ============================================================================
+#  Board-Paket: Waveshare ESP32-S3-Zero (4 MB Flash, WS2812 an GPIO21)
+#  Status-LED (im Gerät setzen, common/statusled_rgb.yaml):
+#    status_led_pin: GPIO21
+#    status_led_order: RGB
+# ============================================================================
+esp32:
+  variant: esp32s3
+  flash_size: 4MB
+  framework:
+    type: esp-idf

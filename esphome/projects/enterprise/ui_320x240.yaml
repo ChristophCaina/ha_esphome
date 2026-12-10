@@ -1,0 +1,1016 @@
+# ============================================================================
+#  Enterprise – LCARS-Oberfläche 320 x 240 (Box3)
+#  Erwartet: display s3_box_lcd, touchscreen box_touch, Skripte/Globals der Konsole,
+#  projects/enterprise/lights.yaml und projects/enterprise/display_power.yaml.
+#  Später für das Freenove-Board: projects/enterprise/ui_480x320.yaml
+#
+#  Seiten (jede eine eigene Konsole, Hintergründe aus tools/make_lcars_bg.py):
+#    1 Brücke        – Steuerkreuz (Warp/Antrieb/Torpedo/Treffer), Roter Alarm, Lautstärke
+#    2 Beleuchtung   – Doppeltasten, Schema „Operations“ (Gold)
+#    3 Maschinenraum – Energie/Gondeln, Schema „Engineering“ (Pfirsich/Blau)
+#    4 Schiff        – Transporter, Tür, Computer, Klang, Bildschirm aus (Lavendel)
+#    5 Medien        – Musik-Player, erscheint automatisch bei Musik (Blau)
+#  Doppeltasten: Vorlagen projects/enterprise/ui/lcars_dbl_[l|r].yaml
+#  Alarmstufe Rot färbt alles um: Skript ui_set_red.
+#  Seitenwechsel: Seitenzahl-Block unten rechts = vor, unterer Winkel links = zurück;
+#  zusätzlich rote Touch-Taste (kurz vor, lang zurück).
+# ============================================================================
+substitutions:
+  hs_img_w: "136"        # Hauptschirm-Bild (Seite 6)
+  hs_img_h: "102"
+  energy_label_long: "false"   # Box3: nur Name, Zustand über Farbe + EPS-Balken
+
+packages:
+  # Farben + Skripte – gleich für 320×240 und 480×320
+  logic: !include ui/lcars_logic.yaml
+  # Hauptschirm (Seite 6, HA-Aktion „hauptschirm“)
+  hauptschirm: !include ui/hauptschirm.yaml
+
+touchscreen:
+  - id: !extend box_touch
+    on_release:
+      - script.execute: user_activity
+
+
+
+# Alarm-Rot der Hintergründe (aufgerufen von ui_set_red in ui/lcars_logic.yaml)
+script:
+  - id: ui_bg_red
+    parameters:
+      red: bool
+    then:
+      - if:
+          condition:
+            lambda: return red;
+          then:
+            - lvgl.image.update: {id: bg_p1, src: bg_conn_red}
+            - lvgl.image.update: {id: bg_p2, src: bg_lights_red}
+            - lvgl.image.update: {id: bg_p3, src: bg_energy_red}
+            - lvgl.image.update: {id: bg_p4, src: bg_ship_red}
+            - lvgl.image.update: {id: bg_p5, src: bg_media_red}
+            - lvgl.image.update: {id: bg_p6, src: bg_screen_red}
+            - lvgl.image.update: {id: bg_p7, src: bg_weapons_red}
+            - lvgl.image.update: {id: bg_p8, src: bg_media_red}
+          else:
+            - lvgl.image.update: {id: bg_p1, src: bg_conn}
+            - lvgl.image.update: {id: bg_p2, src: bg_lights}
+            - lvgl.image.update: {id: bg_p3, src: bg_energy}
+            - lvgl.image.update: {id: bg_p4, src: bg_ship}
+            - lvgl.image.update: {id: bg_p5, src: bg_media}
+            - lvgl.image.update: {id: bg_p6, src: bg_screen}
+            - lvgl.image.update: {id: bg_p7, src: bg_weapons}
+            - lvgl.image.update: {id: bg_p8, src: bg_media}
+
+  # Bluetooth-Seite: Zustand, Gerät und Liste aus bt_bruecke.yaml anzeigen
+  - id: bt_ui_box3
+    then:
+      - lambda: |-
+          const std::string &z = id(bt_zustand);
+          const char *text = z == "SUCHE"     ? "SUCHE LÄUFT" :
+                             z == "VERBINDE"  ? "VERBINDE ..." :
+                             z == "VERBUNDEN" ? "VERBUNDEN" :
+                             z == "GETRENNT"  ? "GERÄT NICHT ERREICHBAR" : "KEINE BRÜCKE";
+          uint32_t farbe = z == "VERBUNDEN" ? ${comm_gold} : z.empty() || z == "GETRENNT" ? ${comm_red} : ${comm_lav};
+          lv_label_set_text(id(bt_s_zustand), text);
+          lv_obj_set_style_text_color(id(bt_s_zustand), lv_color_hex(farbe), LV_PART_MAIN);
+          std::string g = id(bt_geraet_text).state;
+          for (auto &c : g) c = toupper((unsigned char) c);
+          lv_label_set_text(id(bt_s_geraet), g.c_str());
+          std::string liste = id(bt_liste).empty() ? "KEINE GERÄTE" : id(bt_liste);
+          for (auto &c : liste) c = toupper((unsigned char) c);
+          lv_roller_set_options(id(bt_s_roller)->obj, liste.c_str(), LV_ROLLER_MODE_NORMAL);
+
+interval:
+  - interval: 500ms
+    then:
+      - lambda: |-
+          static uint32_t gesehen = 0;
+          if (gesehen == id(bt_version)) return;
+          gesehen = id(bt_version);
+          id(bt_ui_box3).execute();
+
+image:
+  # Konsolen-Hintergründe (erzeugt mit tools/enterprise/make_lcars_bg.py), je normal + Alarm
+  - {platform: file, file: projects/enterprise/img/box3_bg_conn.png, id: bg_conn, type: RGB565}
+  - {platform: file, file: projects/enterprise/img/box3_bg_conn_red.png, id: bg_conn_red, type: RGB565}
+  - {platform: file, file: projects/enterprise/img/box3_bg_lights.png, id: bg_lights, type: RGB565}
+  - {platform: file, file: projects/enterprise/img/box3_bg_lights_red.png, id: bg_lights_red, type: RGB565}
+  - {platform: file, file: projects/enterprise/img/box3_bg_energy.png, id: bg_energy, type: RGB565}
+  - {platform: file, file: projects/enterprise/img/box3_bg_energy_red.png, id: bg_energy_red, type: RGB565}
+  - {platform: file, file: projects/enterprise/img/box3_bg_ship.png, id: bg_ship, type: RGB565}
+  - {platform: file, file: projects/enterprise/img/box3_bg_ship_red.png, id: bg_ship_red, type: RGB565}
+  - {platform: file, file: projects/enterprise/img/box3_bg_media.png, id: bg_media, type: RGB565}
+  - {platform: file, file: projects/enterprise/img/box3_bg_media_red.png, id: bg_media_red, type: RGB565}
+  - {platform: file, file: projects/enterprise/img/box3_bg_screen.png, id: bg_screen, type: RGB565}
+  - {platform: file, file: projects/enterprise/img/box3_bg_screen_red.png, id: bg_screen_red, type: RGB565}
+  - {platform: file, file: projects/enterprise/img/box3_bg_weapons.png, id: bg_weapons, type: RGB565}
+  - {platform: file, file: projects/enterprise/img/box3_bg_weapons_red.png, id: bg_weapons_red, type: RGB565}
+  - {platform: file, file: projects/enterprise/img/box3_LCARS_standby.png, id: img_standby, type: RGB565}
+
+# ---------------------------------------------------------------------------
+#  Schriften (LCARS-ähnlich: Antonio)
+# ---------------------------------------------------------------------------
+font:
+  - file: gfonts://Antonio@400
+    id: lcars_20
+    size: 20
+    glyphs: " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[]_|~ÄÖÜabcdefghijklmnopqrstuvwxyzäöüß€àáâãåæçèéêëìíîïñòóôõøùúûýÿÀÁÂÃÅÆÇÈÉÊËÌÍÎÏÑÒÓÔÕØÙÚÛÝ"
+    # Musiktitel können Sonderzeichen enthalten, die Antonio nicht hat
+    ignore_missing_glyphs: true
+  # Symbole (Material Design Icons) für die Doppeltasten/Legende
+  - file:
+      type: web
+      url: https://github.com/Templarian/MaterialDesign-Webfont/raw/v7.4.47/fonts/materialdesignicons-webfont.ttf
+    id: mdi_18
+    size: 18
+    glyphs: ["\U000F11DB", "\U000F06E9", "\U000F0BEA", "\U000F14DF", "\U000F0737", "\U000F072E", "\U000F0731", "\U000F0734", "\U000F140B", "\U000F01FA", "\U000F012D", "\U000F1867", "\U000F181E", "\U000F018D", "\U000F057E", "\U000F0D90", "\U000F04AE", "\U000F04AD", "\U000F040A", "\U000F03E4", "\U000F04DB"]
+  - file: gfonts://Antonio@400
+    id: lcars_14
+    size: 14
+    glyphs: " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[]_|~ÄÖÜabcdefghijklmnopqrstuvwxyzäöüß€àáâãåæçèéêëìíîïñòóôõøùúûýÿÀÁÂÃÅÆÇÈÉÊËÌÍÎÏÑÒÓÔÕØÙÚÛÝ"
+    # Musiktitel können Sonderzeichen enthalten, die Antonio nicht hat
+    ignore_missing_glyphs: true
+
+# ---------------------------------------------------------------------------
+#  LVGL – LCARS-Oberfläche
+# ---------------------------------------------------------------------------
+lvgl:
+  id: lvgl_comp
+  displays: [s3_box_lcd]
+  touchscreens: [box_touch]
+  buffer_size: 25%
+  color_depth: 16
+  page_wrap: true
+  style_definitions:
+    - id: lcars_btn
+      radius: 19
+      border_width: 0
+      shadow_width: 0
+      text_color: 0x000000
+      text_font: lcars_20
+      pad_all: 2
+    - id: hotspot
+      bg_opa: TRANSP
+      border_width: 0
+      shadow_width: 0
+      pad_all: 0
+    - id: page_style
+      bg_opa: TRANSP
+      border_width: 0
+      pad_all: 0
+    # Doppeltaste: Rahmen-obj (klickbar, unsichtbar) + Teile aus den Vorlagen
+    - id: lcars_dbl_box
+      bg_opa: TRANSP
+      border_width: 0
+      shadow_width: 0
+      outline_width: 0
+      radius: 0
+      pad_all: 0
+      width: 200
+      height: 32
+    - id: lcars_dbl_pill
+      radius: 16
+      height: 32
+      border_width: 0
+      shadow_width: 0
+      pad_all: 0
+      text_font: lcars_20
+      text_color: 0x000000
+    - id: lcars_dbl_part
+      height: 32
+      radius: 0
+      border_width: 0
+      shadow_width: 0
+      pad_all: 0
+      bg_opa: COVER
+    - id: lcars_dbl_icon
+      text_font: mdi_18
+      text_color: 0x000000
+      text_align: CENTER
+    - id: conn_hot
+      bg_opa: TRANSP
+      border_width: 0
+      shadow_width: 0
+      radius: 0
+      pad_all: 0
+    - id: conn_leg_i
+      text_font: mdi_18
+      text_color: 0xFFCC66
+    - id: conn_leg_t
+      text_font: lcars_14
+      text_color: 0xFFCC66
+    - id: title_style
+      text_font: lcars_20
+      text_color: 0xFF9900
+      text_align: RIGHT
+
+  # ---- über allen Seiten: Tippflächen, Seitenzahl, Statuszeile ----
+  top_layer:
+    widgets:
+      # unsichtbare Tippflächen auf Balken/Säule (zufälliger Bridge-Sound)
+      - obj: {styles: hotspot, x: 0, y: 0, width: 52, height: 24, on_click: [script.execute: random_bridge_beep]}
+      - obj: {styles: hotspot, x: 0, y: 64, width: 48, height: 46, on_click: [script.execute: random_bridge_beep]}
+      - obj: {styles: hotspot, x: 0, y: 114, width: 48, height: 46, on_click: [script.execute: random_bridge_beep]}
+      - label:
+          id: page_label
+          x: 262
+          y: 216
+          width: 50
+          text_align: RIGHT
+          text_font: lcars_14
+          text_color: 0x000000
+          text: "01"
+      # Sprachassistent: farbiger Balken hinter der Statuszeile (Skript va_bar_update)
+      - obj: {id: va_bar, x: 52, y: 212, width: 154, height: 28, radius: 0, border_width: 3, border_side: RIGHT, border_color: 0x000000, shadow_width: 0, pad_all: 0, bg_color: 0x9999FF, bg_opa: TRANSP, border_opa: TRANSP, clickable: false, scrollable: false}
+      - label:
+          id: status_label
+          x: 56
+          y: 216
+          width: 160
+          text_font: lcars_14
+          text_color: 0x000000
+          text: "ALLE SYSTEME NORMAL"
+      # Seitenwechsel: Seitenzahl-Block = nächste Seite, unterer Winkel = vorherige
+      - obj: {styles: hotspot, x: 260, y: 212, width: 60, height: 28, on_click: [script.execute: page_next]}
+      - obj: {styles: hotspot, x: 0, y: 186, width: 50, height: 54, on_click: [script.execute: page_prev]}
+      # Standby-Bild: bei Bewegung (Display war dunkel) und nach „Standby nach“ ohne Berührung.
+      # Liegt über allem und schluckt die erste Berührung -> dann Oberfläche (user_activity)
+      - image: {id: standby_img, src: img_standby, x: 0, y: 0, hidden: true, clickable: true}
+  pages:
+    # =======================================================================
+    #  Seite 1 – Brücke: Steuerkreuz (Grafik) + unsichtbare Tippflächen
+    #  Geometrie passt zu make_lcars_bg.py (conn): Mitte 142/115, Radius 86, Arm 30
+    # =======================================================================
+    - id: bridge_page
+      styles: page_style
+      scrollable: false
+      on_load:
+        - lvgl.label.update: {id: page_label, text: "01"}
+      widgets:
+        - image: {id: bg_p1, src: bg_conn, x: 0, y: 0}
+        - label: {id: title_p1, styles: title_style, x: 146, y: -4, width: 150, text: "BRÜCKE"}
+        # Torpedo-Anzeige im Kreuzmittelpunkt (unter der Tippfläche)
+        - led: {id: torpedo_led, x: 135, y: 108, width: 14, height: 14, color: 0xFF3300, brightness: 0%}
+        # ▲ Warpsprung
+        - obj: {styles: conn_hot, x: 127, y: 29, width: 30, height: 24, on_click: [script.execute: warp_jump]}
+        # ▼ Antrieb (Warpgondeln + Impuls) an/aus
+        - obj:
+            styles: conn_hot
+            x: 127
+            y: 177
+            width: 30
+            height: 24
+            on_click:
+              - if:
+                  condition:
+                    light.is_on: l_impulse
+                  then:
+                    - light.turn_off: l_impulse
+                    - light.turn_off: l_warp_l
+                    - light.turn_off: l_warp_r
+                  else:
+                    - light.turn_on: l_impulse
+                    - light.turn_on: l_warp_l
+                    - light.turn_on: l_warp_r
+        # ◀ Torpedo, ▶ Treffer, Mitte: Computer-Ton
+        - obj: {styles: conn_hot, x: 56, y: 100, width: 24, height: 30, on_click: [script.execute: fire_torpedo]}
+        - obj: {styles: conn_hot, x: 204, y: 100, width: 24, height: 30, on_click: [script.execute: hit_fx]}
+        - obj: {styles: conn_hot, x: 128, y: 101, width: 28, height: 28, radius: 14, on_click: [script.execute: random_bridge_beep]}
+        # rechte Spalte: Alarm (an/aus), Legende, Lautstärke
+        - button:
+            id: btn_alarm
+            styles: lcars_btn
+            x: 238
+            y: 30
+            width: 76
+            height: 30
+            bg_color: 0xCC6666
+            widgets:
+              - label: {align: CENTER, text_font: lcars_14, text: "ROTER ALARM"}
+            on_click:
+              - script.execute: red_alert_toggle
+        - label: {id: leg_i1, styles: conn_leg_i, text_font: mdi_18, x: 238, y: 66, text: "\U000F0737"}
+        - label: {id: leg_t1, styles: conn_leg_t, x: 260, y: 68, text: "WARP"}
+        - label: {id: leg_i2, styles: conn_leg_i, text_font: mdi_18, x: 238, y: 83, text: "\U000F072E"}
+        - label: {id: leg_t2, styles: conn_leg_t, x: 260, y: 85, text: "ANTRIEB"}
+        - label: {id: leg_i3, styles: conn_leg_i, text_font: mdi_18, x: 238, y: 100, text: "\U000F0731"}
+        - label: {id: leg_t3, styles: conn_leg_t, x: 260, y: 102, text: "TORPEDO"}
+        - label: {id: leg_i4, styles: conn_leg_i, text_font: mdi_18, x: 238, y: 117, text: "\U000F0734"}
+        - label: {id: leg_t4, styles: conn_leg_t, x: 260, y: 119, text: "TREFFER"}
+        - label: {id: lbl_vol, styles: conn_leg_t, x: 238, y: 138, text: "LAUTSTÄRKE"}
+        - slider:
+            id: vol_slider
+            x: 240
+            y: 158
+            width: 70
+            height: 10
+            min_value: 0
+            max_value: 100
+            value: 70
+            bg_color: 0x333355
+            indicator:
+              bg_color: 0x9999FF
+            knob:
+              bg_color: 0xFF9900
+            on_release:
+              - media_player.volume_set:
+                  id: enterprise_audio
+                  volume: !lambda 'return x / 100.0;'
+        - label: {id: lbl_bri, styles: conn_leg_t, x: 238, y: 170, text: "HELLIGKEIT"}
+        - slider:
+            id: bri_slider
+            x: 240
+            y: 190
+            width: 70
+            height: 10
+            min_value: 10
+            max_value: 100
+            value: 100
+            bg_color: 0x333355
+            indicator:
+              bg_color: 0xFFCC66
+            knob:
+              bg_color: 0xFF9900
+            on_release:
+              - number.set:
+                  id: display_brightness
+                  value: !lambda 'return x;'
+
+    # =======================================================================
+    #  Seite 2 – Beleuchtung (Doppeltasten leuchten, wenn an)
+    # =======================================================================
+    - id: lights_page
+      styles: page_style
+      scrollable: false
+      on_load:
+        - lvgl.label.update: {id: page_label, text: "02"}
+        - script.execute: ui_sync
+      widgets:
+        - image: {id: bg_p2, src: bg_lights, x: 0, y: 0}
+        - label: {id: title_p2, styles: title_style, x: 146, y: -2, width: 150, text: "BELEUCHTUNG"}
+        # rechte Spalte: Fensterhelligkeit (beide Sektionen)
+        - label: {id: col2_lbl, styles: conn_leg_t, x: 258, y: 26, width: 58, text_align: CENTER, text: "FENSTER"}
+        - slider:
+            id: win_slider
+            x: 277
+            y: 48
+            width: 20
+            height: 150
+            min_value: 5
+            max_value: 100
+            value: 100
+            bg_color: 0x554422
+            indicator:
+              bg_color: 0xFFCC66
+            knob:
+              bg_color: 0xFF9900
+            on_release:
+              - light.turn_on: {id: l_win_s, brightness: !lambda 'return x / 100.0;'}
+              - light.turn_on: {id: l_win_d, brightness: !lambda 'return x / 100.0;'}
+        # LCARS-Doppeltasten: Tippen = an/aus, lang drücken = Zusatzfunktion
+        - obj:
+            styles: lcars_dbl_box
+            x: 54
+            y: 26
+            scrollable: false
+            on_click:
+              - light.toggle: l_win_s
+            on_long_press:
+              - script.execute: {id: win_cycle, which: 0}
+            widgets: !include
+              file: ui/lcars_dbl_l.yaml
+              vars: {pid: btn_win_s, text: "FENSTER UNTERTASSE", icon: "\U000F11DB", ir: "16", c_off: "${ops_gold_off}", c_on: "${ops_gold}", ic: "${ops_icon}"}
+        - obj:
+            styles: lcars_dbl_box
+            x: 54
+            y: 62
+            scrollable: false
+            on_click:
+              - light.toggle: l_win_d
+            on_long_press:
+              - script.execute: {id: win_cycle, which: 1}
+            widgets: !include
+              file: ui/lcars_dbl_r.yaml
+              vars: {pid: btn_win_d, text: "FENSTER STARDRIVE", icon: "\U000F11DB", ir: "0", c_off: "${ops_gold_off}", c_on: "${ops_gold}", ic: "${ops_icon}"}
+        - obj:
+            styles: lcars_dbl_box
+            x: 54
+            y: 98
+            scrollable: false
+            on_click:
+              - light.toggle: l_nav
+            on_long_press:
+              - light.turn_on:
+                  id: l_nav
+                  effect: !lambda 'return id(l_nav)->get_effect_name() == "Blinken" ? "None" : "Blinken";'
+            widgets: !include
+              file: ui/lcars_dbl_l.yaml
+              vars: {pid: btn_nav, text: "POSITION", icon: "\U000F06E9", ir: "0", c_off: "${ops_peach_off}", c_on: "${ops_peach}", ic: "${ops_icon}"}
+        - obj:
+            styles: lcars_dbl_box
+            x: 54
+            y: 134
+            scrollable: false
+            on_click:
+              - if:
+                  condition:
+                    light.is_on: l_beacon
+                  then:
+                    - light.turn_off: l_beacon
+                  else:
+                    - light.turn_on: {id: l_beacon, effect: "Blitz"}
+            widgets: !include
+              file: ui/lcars_dbl_r.yaml
+              vars: {pid: btn_beacon, text: "BEACONS", icon: "\U000F0BEA", ir: "16", c_off: "${ops_orange_off}", c_on: "${ops_orange}", ic: "${ops_icon}"}
+        - obj:
+            styles: lcars_dbl_box
+            x: 54
+            y: 170
+            scrollable: false
+            on_click:
+              - if:
+                  condition:
+                    light.is_on: l_impulse
+                  then:
+                    - light.turn_off: l_impulse
+                    - light.turn_off: l_deflector
+                  else:
+                    - light.turn_on: l_impulse
+                    - light.turn_on: l_deflector
+            widgets: !include
+              file: ui/lcars_dbl_l.yaml
+              vars: {pid: btn_drive, text: "IMPULS / DEFLEKTOR", icon: "\U000F14DF", ir: "16", c_off: "${ops_lav_off}", c_on: "${ops_lav}", ic: "${ops_gold}"}
+
+    # =======================================================================
+    #  Seite 3 – Maschinenraum: Tippen = nächster Zustand, lang = Normal
+    # =======================================================================
+    - id: energy_page
+      styles: page_style
+      scrollable: false
+      on_load:
+        - lvgl.label.update: {id: page_label, text: "03"}
+        - script.execute: ui_sync
+      widgets:
+        - image: {id: bg_p3, src: bg_energy, x: 0, y: 0}
+        - label: {id: title_p3, styles: title_style, x: 146, y: -4, width: 150, text: "MASCHINENRAUM"}
+        # rechte Spalte: EPS-Leistung je Sektion (U = Untertasse, S = Stardrive, L/R = Gondeln)
+        - label: {id: col3_lbl, styles: conn_leg_t, x: 258, y: 26, width: 58, text_align: CENTER, text: "EPS"}
+        - bar: {id: eps_s, x: 264, y: 46, width: 9, height: 138, min_value: 0, max_value: 100, value: 100, bg_color: 0x332244, indicator: {bg_color: 0xFF9966}}
+        - label: {id: eps_s_lbl, styles: conn_leg_t, x: 260, y: 186, width: 17, text_align: CENTER, text: "U"}
+        - bar: {id: eps_d, x: 276, y: 46, width: 9, height: 138, min_value: 0, max_value: 100, value: 100, bg_color: 0x332244, indicator: {bg_color: 0xFF9966}}
+        - label: {id: eps_d_lbl, styles: conn_leg_t, x: 272, y: 186, width: 17, text_align: CENTER, text: "S"}
+        - bar: {id: eps_l, x: 288, y: 46, width: 9, height: 138, min_value: 0, max_value: 100, value: 100, bg_color: 0x332244, indicator: {bg_color: 0x9999FF}}
+        - label: {id: eps_l_lbl, styles: conn_leg_t, x: 284, y: 186, width: 17, text_align: CENTER, text: "L"}
+        - bar: {id: eps_r, x: 300, y: 46, width: 9, height: 138, min_value: 0, max_value: 100, value: 100, bg_color: 0x332244, indicator: {bg_color: 0x9999FF}}
+        - label: {id: eps_r_lbl, styles: conn_leg_t, x: 296, y: 186, width: 17, text_align: CENTER, text: "R"}
+        - obj:
+            styles: lcars_dbl_box
+            x: 54
+            y: 26
+            scrollable: false
+            on_click:
+              - select.next: {id: energy_saucer, cycle: true}
+              - script.execute: ui_sync
+            on_long_press:
+              - select.set: {id: energy_saucer, option: "Normal"}
+              - script.execute: ui_sync
+            widgets: !include
+              file: ui/lcars_dbl_l.yaml
+              vars: {pid: btn_en_s, text: "UNTERTASSE - NORMAL", icon: "\U000F140B", ir: "16", c_off: "${eng_peach_off}", c_on: "${eng_peach}", ic: "${eng_icon}"}
+        - obj:
+            styles: lcars_dbl_box
+            x: 54
+            y: 62
+            scrollable: false
+            on_click:
+              - select.next: {id: energy_drive, cycle: true}
+              - script.execute: ui_sync
+            on_long_press:
+              - select.set: {id: energy_drive, option: "Normal"}
+              - script.execute: ui_sync
+            widgets: !include
+              file: ui/lcars_dbl_r.yaml
+              vars: {pid: btn_en_d, text: "STARDRIVE - NORMAL", icon: "\U000F140B", ir: "0", c_off: "${eng_peach_off}", c_on: "${eng_peach}", ic: "${eng_icon}"}
+        - obj:
+            styles: lcars_dbl_box
+            x: 54
+            y: 98
+            scrollable: false
+            on_click:
+              - select.next: {id: nacelle_l_state, cycle: true}
+              - script.execute: ui_sync
+            on_long_press:
+              - select.set: {id: nacelle_l_state, option: "Normal"}
+              - script.execute: ui_sync
+            widgets: !include
+              file: ui/lcars_dbl_l.yaml
+              vars: {pid: btn_nac_l, text: "GONDEL LINKS - NORMAL", icon: "\U000F01FA", ir: "0", c_off: "${eng_blue_off}", c_on: "${eng_blue}", ic: "${eng_peach}"}
+        - obj:
+            styles: lcars_dbl_box
+            x: 54
+            y: 134
+            scrollable: false
+            on_click:
+              - select.next: {id: nacelle_r_state, cycle: true}
+              - script.execute: ui_sync
+            on_long_press:
+              - select.set: {id: nacelle_r_state, option: "Normal"}
+              - script.execute: ui_sync
+            widgets: !include
+              file: ui/lcars_dbl_r.yaml
+              vars: {pid: btn_nac_r, text: "GONDEL RECHTS - NORMAL", icon: "\U000F01FA", ir: "16", c_off: "${eng_blue_off}", c_on: "${eng_blue}", ic: "${eng_peach}"}
+        - obj:
+            styles: lcars_dbl_box
+            x: 54
+            y: 170
+            scrollable: false
+            on_click:
+              - select.set: {id: energy_saucer, option: "Normal"}
+              - select.set: {id: energy_drive, option: "Normal"}
+              - select.set: {id: nacelle_l_state, option: "Normal"}
+              - select.set: {id: nacelle_r_state, option: "Normal"}
+              - script.execute: ui_sync
+            widgets: !include
+              file: ui/lcars_dbl_l.yaml
+              vars: {pid: btn_all, text: "ALLE NORMAL", icon: "\U000F012D", ir: "16", c_off: "${eng_red}", c_on: "${eng_red}", ic: "${eng_icon}"}
+
+    # =======================================================================
+    #  Seite 4 – Schiff: Aktionstasten (immer hell)
+    # =======================================================================
+    - id: ship_page
+      styles: page_style
+      scrollable: false
+      on_load:
+        - lvgl.label.update: {id: page_label, text: "04"}
+      widgets:
+        - image: {id: bg_p4, src: bg_ship, x: 0, y: 0}
+        - label: {id: title_p4, styles: title_style, x: 146, y: -4, width: 150, text: "SCHIFF"}
+        # rechte Spalte: Datenkaskade (Deko, läuft durch)
+        - label: {id: casc_0, styles: conn_leg_t, x: 258, y: 26, width: 56, text_align: RIGHT, text: "47-112"}
+        - label: {id: casc_1, styles: conn_leg_t, x: 258, y: 48, width: 56, text_align: RIGHT, text: "0912"}
+        - label: {id: casc_2, styles: conn_leg_t, x: 258, y: 70, width: 56, text_align: RIGHT, text: "3105"}
+        - label: {id: casc_3, styles: conn_leg_t, x: 258, y: 92, width: 56, text_align: RIGHT, text: "88-2"}
+        - label: {id: casc_4, styles: conn_leg_t, x: 258, y: 114, width: 56, text_align: RIGHT, text: "1701"}
+        - label: {id: casc_5, styles: conn_leg_t, x: 258, y: 136, width: 56, text_align: RIGHT, text: "63-07"}
+        - label: {id: casc_6, styles: conn_leg_t, x: 258, y: 158, width: 56, text_align: RIGHT, text: "2409"}
+        - label: {id: casc_7, styles: conn_leg_t, x: 258, y: 180, width: 56, text_align: RIGHT, text: "D-12"}
+        - obj:
+            styles: lcars_dbl_box
+            x: 54
+            y: 26
+            scrollable: false
+            on_click:
+              - script.execute: {id: play_sound_status, text: "ENERGIE"}
+              - script.execute: fx_prepare
+              - script.wait: fx_prepare
+              - media_player.play_media: {id: enterprise_audio, media_url: "audio-file://snd_transporter_ambience", announcement: true}
+            widgets: !include
+              file: ui/lcars_dbl_l.yaml
+              vars: {pid: btn_tr, text: "TRANSPORTER", icon: "\U000F1867", ir: "16", c_off: "${ship_lav}", c_on: "${ship_lav}", ic: "${ship_icon}"}
+        - obj:
+            styles: lcars_dbl_box
+            x: 54
+            y: 62
+            scrollable: false
+            on_click:
+              - script.execute: {id: play_sound_status, text: "TÜR GEÖFFNET"}
+              - script.execute: fx_prepare
+              - script.wait: fx_prepare
+              - media_player.play_media: {id: enterprise_audio, media_url: "audio-file://snd_enterprise_door", announcement: true}
+            widgets: !include
+              file: ui/lcars_dbl_r.yaml
+              vars: {pid: btn_door, text: "TÜR", icon: "\U000F181E", ir: "0", c_off: "${ship_peach}", c_on: "${ship_peach}", ic: "${ship_icon}"}
+        - obj:
+            styles: lcars_dbl_box
+            x: 54
+            y: 98
+            scrollable: false
+            on_click:
+              - script.execute: {id: play_sound_status, text: "COMPUTER BEREIT"}
+              - script.execute: fx_prepare
+              - script.wait: fx_prepare
+              - media_player.play_media: {id: enterprise_audio, media_url: "audio-file://snd_computer_sounds", announcement: true}
+            widgets: !include
+              file: ui/lcars_dbl_l.yaml
+              vars: {pid: btn_comp, text: "COMPUTER", icon: "\U000F018D", ir: "0", c_off: "${ship_blue}", c_on: "${ship_blue}", ic: "${ship_peach}"}
+        - obj:
+            styles: lcars_dbl_box
+            x: 54
+            y: 134
+            scrollable: false
+            on_click:
+              - script.execute: random_bridge_beep
+            widgets: !include
+              file: ui/lcars_dbl_r.yaml
+              vars: {pid: btn_beep, text: "BRÜCKE - KLANG", icon: "\U000F057E", ir: "16", c_off: "${ship_lil}", c_on: "${ship_lil}", ic: "${ship_icon}"}
+        - obj:
+            styles: lcars_dbl_box
+            x: 54
+            y: 170
+            scrollable: false
+            on_click:
+              - script.execute: display_off_now
+            widgets: !include
+              file: ui/lcars_dbl_l.yaml
+              vars: {pid: btn_scr, text: "BILDSCHIRM AUS", icon: "\U000F0D90", ir: "16", c_off: "${ship_gold}", c_on: "${ship_gold}", ic: "${ship_icon}"}
+
+    # =======================================================================
+    #  Seite 5 – Medien: erscheint automatisch, wenn Musik gestreamt wird
+    #  (nicht bei Effekten). Titel/Interpret und Steuerung über Sendspin
+    #  (Music Assistant), bei anderen Streams Play/Pause/Stopp lokal. Logik: ui/lcars_logic.yaml
+    # =======================================================================
+    - id: media_page
+      styles: page_style
+      scrollable: false
+      on_load:
+        - lvgl.label.update: {id: page_label, text: "05"}
+        - script.execute: media_text
+      widgets:
+        - image: {id: bg_p5, src: bg_media, x: 0, y: 0}
+        - label: {id: title_p5, styles: title_style, x: 146, y: -4, width: 150, text: "MEDIEN"}
+        # Titelbalken (Laufschrift bei langen Titeln)
+        - obj:
+            id: med_bar
+            x: 54
+            y: 28
+            width: 260
+            height: 34
+            radius: 17
+            bg_color: ${comm_blue}
+            bg_opa: COVER
+            border_width: 0
+            shadow_width: 0
+            pad_all: 0
+            scrollable: false
+            clickable: false
+            widgets:
+              - label:
+                  id: med_title
+                  align: LEFT_MID
+                  x: 17
+                  width: 226
+                  long_mode: DOT   # kein Lauftext (spart Dauer-Neuzeichnen), zu lang → „…“
+                  text_font: lcars_20
+                  text_color: 0x000000
+                  text: "KEIN SIGNAL"
+        - label:
+            id: med_artist
+            x: 58
+            y: 68
+            width: 256
+            long_mode: DOT   # kein Lauftext (spart Dauer-Neuzeichnen), zu lang → „…“
+            text_font: lcars_20
+            text_color: ${comm_gold}
+            text: ""
+        # Signal-Deko (12 Balken), daneben Zustand
+        - bar: {id: med_sig_0, x: 58, y: 98, width: 8, height: 38, min_value: 0, max_value: 100, value: 0, radius: 0, bg_color: 0x222233, indicator: {bg_color: "${comm_gold}", radius: 0}}
+        - bar: {id: med_sig_1, x: 69, y: 98, width: 8, height: 38, min_value: 0, max_value: 100, value: 0, radius: 0, bg_color: 0x222233, indicator: {bg_color: "${comm_gold}", radius: 0}}
+        - bar: {id: med_sig_2, x: 80, y: 98, width: 8, height: 38, min_value: 0, max_value: 100, value: 0, radius: 0, bg_color: 0x222233, indicator: {bg_color: "${comm_gold}", radius: 0}}
+        - bar: {id: med_sig_3, x: 91, y: 98, width: 8, height: 38, min_value: 0, max_value: 100, value: 0, radius: 0, bg_color: 0x222233, indicator: {bg_color: "${comm_gold}", radius: 0}}
+        - bar: {id: med_sig_4, x: 102, y: 98, width: 8, height: 38, min_value: 0, max_value: 100, value: 0, radius: 0, bg_color: 0x222233, indicator: {bg_color: "${comm_gold}", radius: 0}}
+        - bar: {id: med_sig_5, x: 113, y: 98, width: 8, height: 38, min_value: 0, max_value: 100, value: 0, radius: 0, bg_color: 0x222233, indicator: {bg_color: "${comm_gold}", radius: 0}}
+        - bar: {id: med_sig_6, x: 124, y: 98, width: 8, height: 38, min_value: 0, max_value: 100, value: 0, radius: 0, bg_color: 0x222233, indicator: {bg_color: "${comm_gold}", radius: 0}}
+        - bar: {id: med_sig_7, x: 135, y: 98, width: 8, height: 38, min_value: 0, max_value: 100, value: 0, radius: 0, bg_color: 0x222233, indicator: {bg_color: "${comm_gold}", radius: 0}}
+        - bar: {id: med_sig_8, x: 146, y: 98, width: 8, height: 38, min_value: 0, max_value: 100, value: 0, radius: 0, bg_color: 0x222233, indicator: {bg_color: "${comm_gold}", radius: 0}}
+        - bar: {id: med_sig_9, x: 157, y: 98, width: 8, height: 38, min_value: 0, max_value: 100, value: 0, radius: 0, bg_color: 0x222233, indicator: {bg_color: "${comm_gold}", radius: 0}}
+        - bar: {id: med_sig_10, x: 168, y: 98, width: 8, height: 38, min_value: 0, max_value: 100, value: 0, radius: 0, bg_color: 0x222233, indicator: {bg_color: "${comm_gold}", radius: 0}}
+        - bar: {id: med_sig_11, x: 179, y: 98, width: 8, height: 38, min_value: 0, max_value: 100, value: 0, radius: 0, bg_color: 0x222233, indicator: {bg_color: "${comm_gold}", radius: 0}}
+        - label: {id: med_state, x: 196, y: 98, width: 118, text_align: RIGHT, text_font: lcars_20, text_color: "${comm_lav}", text: "BEREIT"}
+        - label: {id: med_deco, x: 196, y: 120, width: 118, text_align: RIGHT, text_font: lcars_14, text_color: "${comm_blue}", text: "SUBRAUM 47-1701"}
+        # Steuertasten als LCARS-Leiste: Zurück | Play/Pause | Vor | Stopp
+        - obj:
+            x: 54
+            y: 144
+            width: 62
+            height: 34
+            bg_opa: TRANSP
+            border_width: 0
+            shadow_width: 0
+            radius: 0
+            pad_all: 0
+            scrollable: false
+            on_click:
+              - media_player.previous: sendspin_group
+            widgets:
+              - obj: {id: med_prev_bg, x: 0, y: 0, width: 62, height: 34, radius: 17, bg_color: "${comm_lav}", bg_opa: COVER, border_width: 0, shadow_width: 0, pad_all: 0, clickable: false}
+              - obj: {id: med_prev_pt, x: 31, y: 0, width: 31, height: 34, radius: 0, bg_color: "${comm_lav}", bg_opa: COVER, border_width: 0, shadow_width: 0, pad_all: 0, clickable: false}
+              - label: {align: CENTER, text_font: mdi_18, text_color: 0x000000, clickable: false, text: "\U000F04AE"}
+        - obj:
+            x: 120
+            y: 144
+            width: 62
+            height: 34
+            bg_opa: TRANSP
+            border_width: 0
+            shadow_width: 0
+            radius: 0
+            pad_all: 0
+            scrollable: false
+            on_click:
+              - if:
+                  condition:
+                    lambda: return id(med_sendspin);
+                  then:
+                    - media_player.toggle: sendspin_group
+                  else:
+                    - media_player.toggle: enterprise_audio
+            widgets:
+              - obj: {id: med_play_bg, x: 0, y: 0, width: 62, height: 34, radius: 0, bg_color: "${comm_gold}", bg_opa: COVER, border_width: 0, shadow_width: 0, pad_all: 0, clickable: false}
+              - label: {id: med_play_ic, align: CENTER, text_font: mdi_18, text_color: 0x000000, clickable: false, text: "\U000F040A"}
+        - obj:
+            x: 186
+            y: 144
+            width: 62
+            height: 34
+            bg_opa: TRANSP
+            border_width: 0
+            shadow_width: 0
+            radius: 0
+            pad_all: 0
+            scrollable: false
+            on_click:
+              - media_player.next: sendspin_group
+            widgets:
+              - obj: {id: med_next_bg, x: 0, y: 0, width: 62, height: 34, radius: 0, bg_color: "${comm_lav}", bg_opa: COVER, border_width: 0, shadow_width: 0, pad_all: 0, clickable: false}
+              - label: {align: CENTER, text_font: mdi_18, text_color: 0x000000, clickable: false, text: "\U000F04AD"}
+        - obj:
+            x: 252
+            y: 144
+            width: 62
+            height: 34
+            bg_opa: TRANSP
+            border_width: 0
+            shadow_width: 0
+            radius: 0
+            pad_all: 0
+            scrollable: false
+            on_click:
+              - if:
+                  condition:
+                    lambda: return id(med_sendspin);
+                  then:
+                    - media_player.stop: sendspin_group
+                  else:
+                    - media_player.stop: enterprise_audio
+            widgets:
+              - obj: {id: med_stop_bg, x: 0, y: 0, width: 62, height: 34, radius: 17, bg_color: "${comm_red}", bg_opa: COVER, border_width: 0, shadow_width: 0, pad_all: 0, clickable: false}
+              - obj: {id: med_stop_pt, x: 0, y: 0, width: 31, height: 34, radius: 0, bg_color: "${comm_red}", bg_opa: COVER, border_width: 0, shadow_width: 0, pad_all: 0, clickable: false}
+              - label: {align: CENTER, text_font: mdi_18, text_color: 0x000000, clickable: false, text: "\U000F04DB"}
+        # Lautstärke (gleicher Player wie auf Seite 1)
+        - label: {id: med_vol_ic, x: 56, y: 187, text_font: mdi_18, text_color: "${comm_gold}", text: "\U000F057E"}
+        - slider:
+            id: med_vol
+            x: 84
+            y: 192
+            width: 224
+            height: 10
+            min_value: 0
+            max_value: 100
+            value: 70
+            bg_color: 0x333355
+            indicator:
+              bg_color: ${comm_blue}
+            knob:
+              bg_color: 0xFF9900
+            on_release:
+              - media_player.volume_set:
+                  id: enterprise_audio
+                  volume: !lambda 'return x / 100.0;'
+
+
+    # =======================================================================
+    #  Seite 6 – Taktik / Waffenkonsole: Torpedosalven vorn und achtern,
+    #  Anzahl je Salve (1–9) und Vorrat. Logik: torpedos.yaml, Anzeige: ui/lcars_logic.yaml (wk_update)
+    # =======================================================================
+    - id: weapons_page
+      styles: page_style
+      scrollable: false
+      on_load:
+        - lvgl.label.update: {id: page_label, text: "06"}
+        - script.execute: wk_update
+      widgets:
+        - image: {id: bg_p7, src: bg_weapons, x: 0, y: 0}
+        - label: {id: title_p7, styles: title_style, x: 146, y: -4, width: 150, text: "TAKTIK"}
+        # --- TORPEDOS VORN ---
+        - label: {x: 54, y: 24, width: 124, text_font: lcars_14, text_color: "${comm_gold}", text: "TORPEDOS VORN"}
+        - button:
+            id: wk_f_minus
+            styles: lcars_btn
+            x: 54
+            y: 44
+            width: 36
+            height: 32
+            bg_color: ${comm_lav}
+            widgets:
+              - label: {align: CENTER, text: "-"}
+            on_click:
+              - number.decrement: {id: torp_fwd_count, cycle: false}
+        - label: {id: wk_f_cnt, x: 90, y: 48, width: 52, text_align: CENTER, text_font: lcars_20, text_color: "${comm_peach}", text: "1"}
+        - button:
+            id: wk_f_plus
+            styles: lcars_btn
+            x: 142
+            y: 44
+            width: 36
+            height: 32
+            bg_color: ${comm_lav}
+            widgets:
+              - label: {align: CENTER, text: "+"}
+            on_click:
+              - number.increment: {id: torp_fwd_count, cycle: false}
+        - obj: {id: wk_f0, x: 54, y: 84, width: 11, height: 8, radius: 0, bg_color: 0x333344, bg_opa: COVER, border_width: 0, pad_all: 0, clickable: false, scrollable: false}
+        - obj: {id: wk_f1, x: 68, y: 84, width: 11, height: 8, radius: 0, bg_color: 0x333344, bg_opa: COVER, border_width: 0, pad_all: 0, clickable: false, scrollable: false}
+        - obj: {id: wk_f2, x: 82, y: 84, width: 11, height: 8, radius: 0, bg_color: 0x333344, bg_opa: COVER, border_width: 0, pad_all: 0, clickable: false, scrollable: false}
+        - obj: {id: wk_f3, x: 96, y: 84, width: 11, height: 8, radius: 0, bg_color: 0x333344, bg_opa: COVER, border_width: 0, pad_all: 0, clickable: false, scrollable: false}
+        - obj: {id: wk_f4, x: 110, y: 84, width: 11, height: 8, radius: 0, bg_color: 0x333344, bg_opa: COVER, border_width: 0, pad_all: 0, clickable: false, scrollable: false}
+        - obj: {id: wk_f5, x: 124, y: 84, width: 11, height: 8, radius: 0, bg_color: 0x333344, bg_opa: COVER, border_width: 0, pad_all: 0, clickable: false, scrollable: false}
+        - obj: {id: wk_f6, x: 138, y: 84, width: 11, height: 8, radius: 0, bg_color: 0x333344, bg_opa: COVER, border_width: 0, pad_all: 0, clickable: false, scrollable: false}
+        - obj: {id: wk_f7, x: 152, y: 84, width: 11, height: 8, radius: 0, bg_color: 0x333344, bg_opa: COVER, border_width: 0, pad_all: 0, clickable: false, scrollable: false}
+        - obj: {id: wk_f8, x: 166, y: 84, width: 11, height: 8, radius: 0, bg_color: 0x333344, bg_opa: COVER, border_width: 0, pad_all: 0, clickable: false, scrollable: false}
+        - button:
+            id: wk_f_fire
+            styles: lcars_btn
+            x: 54
+            y: 100
+            width: 124
+            height: 36
+            bg_color: 0xCC6666
+            widgets:
+              - label: {align: CENTER, text: "FEUER"}
+            on_click:
+              - script.execute: fire_torpedo
+        # --- TORPEDOS ACHTERN ---
+        - label: {x: 190, y: 24, width: 124, text_font: lcars_14, text_color: "${comm_gold}", text: "TORPEDOS ACHTERN"}
+        - button:
+            id: wk_a_minus
+            styles: lcars_btn
+            x: 190
+            y: 44
+            width: 36
+            height: 32
+            bg_color: ${comm_lav}
+            widgets:
+              - label: {align: CENTER, text: "-"}
+            on_click:
+              - number.decrement: {id: torp_aft_count, cycle: false}
+        - label: {id: wk_a_cnt, x: 226, y: 48, width: 52, text_align: CENTER, text_font: lcars_20, text_color: "${comm_peach}", text: "1"}
+        - button:
+            id: wk_a_plus
+            styles: lcars_btn
+            x: 278
+            y: 44
+            width: 36
+            height: 32
+            bg_color: ${comm_lav}
+            widgets:
+              - label: {align: CENTER, text: "+"}
+            on_click:
+              - number.increment: {id: torp_aft_count, cycle: false}
+        - obj: {id: wk_a0, x: 190, y: 84, width: 11, height: 8, radius: 0, bg_color: 0x333344, bg_opa: COVER, border_width: 0, pad_all: 0, clickable: false, scrollable: false}
+        - obj: {id: wk_a1, x: 204, y: 84, width: 11, height: 8, radius: 0, bg_color: 0x333344, bg_opa: COVER, border_width: 0, pad_all: 0, clickable: false, scrollable: false}
+        - obj: {id: wk_a2, x: 218, y: 84, width: 11, height: 8, radius: 0, bg_color: 0x333344, bg_opa: COVER, border_width: 0, pad_all: 0, clickable: false, scrollable: false}
+        - obj: {id: wk_a3, x: 232, y: 84, width: 11, height: 8, radius: 0, bg_color: 0x333344, bg_opa: COVER, border_width: 0, pad_all: 0, clickable: false, scrollable: false}
+        - obj: {id: wk_a4, x: 246, y: 84, width: 11, height: 8, radius: 0, bg_color: 0x333344, bg_opa: COVER, border_width: 0, pad_all: 0, clickable: false, scrollable: false}
+        - obj: {id: wk_a5, x: 260, y: 84, width: 11, height: 8, radius: 0, bg_color: 0x333344, bg_opa: COVER, border_width: 0, pad_all: 0, clickable: false, scrollable: false}
+        - obj: {id: wk_a6, x: 274, y: 84, width: 11, height: 8, radius: 0, bg_color: 0x333344, bg_opa: COVER, border_width: 0, pad_all: 0, clickable: false, scrollable: false}
+        - obj: {id: wk_a7, x: 288, y: 84, width: 11, height: 8, radius: 0, bg_color: 0x333344, bg_opa: COVER, border_width: 0, pad_all: 0, clickable: false, scrollable: false}
+        - obj: {id: wk_a8, x: 302, y: 84, width: 11, height: 8, radius: 0, bg_color: 0x333344, bg_opa: COVER, border_width: 0, pad_all: 0, clickable: false, scrollable: false}
+        - button:
+            id: wk_a_fire
+            styles: lcars_btn
+            x: 190
+            y: 100
+            width: 124
+            height: 36
+            bg_color: 0xCC6666
+            widgets:
+              - label: {align: CENTER, text: "FEUER"}
+            on_click:
+              - script.execute: {id: torpedo_salvo, rampe: 1, anzahl: !lambda return (int) id(torp_aft_count).state;}
+        # --- Vorrat ---
+        - label: {id: wk_stock, x: 54, y: 150, width: 150, text_font: lcars_14, text_color: "${comm_blue}", text: "VORRAT"}
+        - button:
+            styles: lcars_btn
+            x: 214
+            y: 144
+            width: 100
+            height: 28
+            bg_color: ${comm_blue}
+            widgets:
+              - label: {align: CENTER, text_font: lcars_14, text: "NACHLADEN"}
+            on_long_press:
+              - number.to_max: torp_stock
+
+    # =======================================================================
+    #  Seite 7 – Hauptschirm: wird von Home Assistant befüllt (Aktion „hauptschirm“,
+    #  z. B. durch den Schiffscomputer). Nicht im Blättern (skip), Logik: ui/hauptschirm.yaml
+    # =======================================================================
+    # =======================================================================
+    #  Seite 7 – Bluetooth-Brücke: Gerät wählen, Status (braucht bt_bruecke.yaml)
+    # =======================================================================
+    - id: bt_page
+      styles: page_style
+      scrollable: false
+      on_load:
+        - lvgl.label.update: {id: page_label, text: "07"}
+        - script.execute: bt_liste_holen
+        - script.execute: bt_ui_box3
+      widgets:
+        - image: {id: bg_p8, src: bg_media, x: 0, y: 0}
+        - label: {styles: title_style, x: 146, y: -4, width: 150, text: "BLUETOOTH"}
+        - label: {id: bt_s_zustand, x: 54, y: 24, width: 258, long_mode: DOT, text_font: lcars_20, text_color: "${comm_gold}", text: "KEINE BRÜCKE"}
+        - label: {id: bt_s_geraet, x: 54, y: 48, width: 258, long_mode: DOT, text_font: lcars_14, text_color: "${comm_peach}", text: ""}
+        - roller:
+            id: bt_s_roller
+            x: 54
+            y: 70
+            width: 160
+            height: 102
+            visible_row_count: 4
+            options: ["KEINE GERÄTE"]
+            text_font: lcars_14
+            text_color: ${comm_lav}
+            bg_color: 0x000000
+            border_width: 2
+            border_color: ${comm_blue}
+            radius: 8
+            selected:
+              bg_color: ${comm_blue}
+              text_color: 0x000000
+        - button:
+            styles: lcars_btn
+            x: 220
+            y: 70
+            width: 94
+            height: 30
+            bg_color: ${comm_gold}
+            widgets: [{label: {align: CENTER, text: "VERBINDEN"}}]
+            on_click:
+              - script.execute:
+                  id: bt_waehle
+                  nr: !lambda return lv_roller_get_selected(id(bt_s_roller)->obj) + 1;
+        - button:
+            styles: lcars_btn
+            x: 220
+            y: 106
+            width: 94
+            height: 30
+            bg_color: ${comm_lav}
+            widgets: [{label: {align: CENTER, text: "LISTE"}}]
+            on_click:
+              - script.execute: bt_liste_holen
+        - button:
+            styles: lcars_btn
+            x: 220
+            y: 142
+            width: 94
+            height: 30
+            bg_color: ${comm_red}
+            widgets: [{label: {align: CENTER, text: "VERGESSEN"}}]
+            on_long_press:
+              - script.execute: bt_vergessen
+        - label: {x: 54, y: 180, width: 258, text_font: lcars_14, text_color: "${comm_blue}", text: "VERGESSEN: LANGE DRÜCKEN - DANACH NEUE SUCHE"}
+    - id: screen_page
+      styles: page_style
+      scrollable: false
+      skip: true
+      on_load:
+        - lvgl.label.update: {id: page_label, text: "HS"}
+      widgets:
+        - image: {id: bg_p6, src: bg_screen, x: 0, y: 0}
+        - label: {id: title_p6, styles: title_style, x: 146, y: -4, width: 150, text: "HAUPTSCHIRM"}
+        # Bildfeld (Bild wird auf ${hs_img_w}x${hs_img_h} verkleinert)
+        - obj: {id: hs_frame, x: 52, y: 26, width: 140, height: 106, radius: 0, bg_color: 0x000000, bg_opa: COVER, border_width: 0, pad_all: 0, scrollable: false, clickable: false}  # Rahmen = Klammern im Hintergrund
+        - image: {id: hs_img, src: hs_online, x: 54, y: 28, hidden: true, clickable: false}
+        - label: {id: hs_wait, x: 54, y: 70, width: 136, text_align: CENTER, text_font: lcars_14, text_color: "${comm_lav}", text: "", clickable: false}
+        # Daten rechts
+        - label: {id: hs_title, x: 200, y: 26, width: 104, long_mode: WRAP, text_font: lcars_20, text_color: "${comm_gold}", text: "", clickable: false}
+        - label: {id: hs_text, x: 200, y: 74, width: 104, long_mode: WRAP, text_font: lcars_14, text_color: "${comm_peach}", text: "", clickable: false}
+        - label: {id: hs_deco, x: 54, y: 140, width: 260, text_font: lcars_14, text_color: "${comm_blue}", text: "BIBLIOTHEKSCOMPUTER  -  ZUGRIFF 47", clickable: false}
+        # Antippen: zurück zur vorherigen Seite
+        - obj: {styles: hotspot, x: 50, y: 22, width: 268, height: 150, on_click: [script.execute: hauptschirm_close]}
+
+# Rote Touch-Taste: kurz = Seite vor, lang = Seite zurück; dunkles Display nur wecken
+binary_sensor:
+  - id: !extend box_home
+    on_click:
+      - min_length: 30ms
+        max_length: 600ms
+        then:
+          - if:
+              condition:
+                lvgl.is_paused:
+              then:
+                - script.execute: user_activity      # dunkles Display nur wecken
+              else:
+                - script.execute: page_next
+      - min_length: 600ms
+        max_length: 4s
+        then:
+          - if:
+              condition:
+                lvgl.is_paused:
+              then:
+                - script.execute: user_activity
+              else:
+                - script.execute: page_prev

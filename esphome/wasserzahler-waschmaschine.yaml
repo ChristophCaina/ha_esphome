@@ -1,0 +1,213 @@
+substitutions:
+  name: wasserzahler-waschmaschine
+  friendly_name: Wasserzähler Waschmaschine
+  min_version: 2025.10.0
+  comment: ""
+  ap_fallback_ssid: "Wasserzahler-Waschmaschine"
+  status_led_pin: GPIO2
+  ip: 192.168.52.180
+
+packages:
+  board: !include boards/esp32_d1_mini.yaml
+  base: !include common/base.yaml
+  wifi: !include common/wifi.yaml
+  diag: !include common/diagnostics.yaml
+  web: !include common/webserver.yaml
+  status_led: !include common/statusled_gpio.yaml
+
+globals:
+  - id: zaehlerstand_1
+    type: float
+    restore_value: true
+    initial_value: '0.0'
+  
+  - id: zaehlerstand_2
+    type: float
+    restore_value: true
+    initial_value: '0.0'
+
+  - id: boot_fertig
+    type: bool
+    restore_value: false
+    initial_value: 'false'
+  
+esphome:
+  on_boot:
+    priority: -100        # ← Nach allem anderen
+    then:
+      - delay: 10s         # ← 5 Sekunden warten
+      - globals.set:
+          id: boot_fertig
+          value: 'true'
+      - logger.log: "Boot abgeschlossen - Zähler aktiv"
+
+sensor:
+  # ----------------------------------------------------------
+  # CAINA (GPIO4)
+  # ----------------------------------------------------------
+  - platform: pulse_meter
+    pin:
+      number: GPIO4
+      mode:
+        input: true
+        pullup: true
+    name: "Durchfluss - Caina"
+    id: water_flow_1
+    unit_of_measurement: "L/min"
+    device_class: volume_flow_rate
+    state_class: measurement
+    icon: "mdi:water"
+    accuracy_decimals: 1
+    internal_filter: 10ms
+    internal_filter_mode: PULSE
+    on_value:
+      - if:
+          condition:
+            lambda: "return id(boot_fertig) && x > 0;"  # ← x > 0 prüfen!
+          then:
+            - globals.set:
+                id: zaehlerstand_1
+                value: !lambda "return id(zaehlerstand_1) + 1.0;"
+            # LED kurz aufblinken
+            - light.turn_on:
+                id: statusled
+            - delay: 100ms
+            - light.turn_off:
+                id: statusled
+    total:
+      id: water_total_1
+      internal: true
+
+  - platform: template
+    name: "Zählerstand gesamt (m³) - Caina"
+    id: water_gesamt_1_cubic
+    unit_of_measurement: "m³"
+    device_class: water
+    state_class: total_increasing
+    icon: "mdi:water"
+    accuracy_decimals: 3
+    lambda: |-
+      if (isnan(id(zaehlerstand_1))) return {};
+      return id(zaehlerstand_1) / 1000.0;
+    update_interval: 10s
+
+  - platform: template
+    name: "Zählerstand gesamt (L) - Caina"
+    id: water_total_1_liter
+    unit_of_measurement: "L"
+    device_class: water
+    state_class: total_increasing
+    icon: "mdi:counter"
+    accuracy_decimals: 0
+    lambda: |-
+      if (isnan(id(zaehlerstand_1))) return {};
+      return id(zaehlerstand_1);
+    update_interval: 10s
+
+  # ----------------------------------------------------------
+  # HELLER (GPIO5)
+  # ----------------------------------------------------------
+  - platform: pulse_meter
+    pin:
+      number: GPIO5
+      mode:
+        input: true
+        pullup: true
+    name: "Durchfluss - Heller"
+    id: water_flow_2
+    unit_of_measurement: "L/min"
+    device_class: volume_flow_rate
+    state_class: measurement
+    icon: "mdi:water"
+    accuracy_decimals: 1
+    internal_filter: 10ms
+    internal_filter_mode: PULSE
+    on_value:
+      - if:
+          condition:
+            lambda: "return id(boot_fertig) && x > 0;"  # ← x > 0 prüfen!
+          then:
+            - globals.set:
+                id: zaehlerstand_2
+                value: !lambda "return id(zaehlerstand_2) + 1.0;"
+            # LED kurz aufblinken
+            - light.turn_on:
+                id: statusled
+            - delay: 100ms
+            - light.turn_off:
+                id: statusled
+
+  - platform: template
+    name: "Zählerstand gesamt (m³) - Heller"
+    id: water_gesamt_2_cubic
+    unit_of_measurement: "m³"
+    device_class: water
+    state_class: total_increasing
+    icon: "mdi:water"
+    accuracy_decimals: 3
+    lambda: |-
+      if (isnan(id(zaehlerstand_2))) return {};
+      return id(zaehlerstand_2) / 1000.0;
+    update_interval: 10s
+
+  - platform: template
+    name: "Zählerstand gesamt (L) - Heller"
+    id: water_total_2_liter
+    unit_of_measurement: "L"
+    device_class: water
+    state_class: total_increasing
+    icon: "mdi:counter"
+    accuracy_decimals: 0
+    lambda: |-
+      if (isnan(id(zaehlerstand_2))) return {};
+      return id(zaehlerstand_2);
+    update_interval: 10s
+
+  - platform: debug
+    free:
+      name: "Heap Free"
+    block:
+      name: "Heap Max Block"
+    
+# Startstand des Zählers manuell einstellbar (einmalig beim Setup)
+number:
+  - platform: template
+    name: "Zählerstand setzen (m³) - Caina"
+    id: caina_set
+    min_value: 0
+    max_value: 9999.999
+    step: 0.001
+    unit_of_measurement: "m³"
+    icon: mdi:counter
+    mode: box
+    optimistic: true
+    restore_value: false  # Nicht wiederherstellen!
+    on_value:
+      then:
+        - globals.set:
+            id: zaehlerstand_1
+            value: !lambda "return x * 1000.0;"  # ← m³ → Liter umrechnen
+        - logger.log:
+            format: "Zählerstand für CAINA gesetzt auf %.3f m³ (%.0f L)"
+            args: ['x', 'x * 1000.0']
+
+  - platform: template
+    name: "Zählerstand setzen (m³) - Heller"
+    id: heller_set
+    min_value: 0
+    max_value: 9999.999
+    step: 0.001
+    unit_of_measurement: "m³"
+    icon: mdi:counter
+    mode: box
+    optimistic: true
+    restore_value: false  # Nicht wiederherstellen!
+    on_value:
+      then:
+        - globals.set:
+            id: zaehlerstand_2
+            value: !lambda "return x * 1000.0;"  # ← m³ → Liter umrechnen
+        - logger.log:
+            format: "Zählerstand für HELLER gesetzt auf %.3f m³ (%.0f L)"
+            args: ['x', 'x * 1000.0']            
+            

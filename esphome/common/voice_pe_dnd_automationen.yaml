@@ -1,0 +1,34 @@
+# Beispiel-Automationen für Home Assistant (nicht für ESPHome!)
+# Einfügen unter Einstellungen → Automationen → Neue Automation → YAML bearbeiten.
+# Entitäts-IDs ggf. an dein Gerät anpassen (hier: home-assistant-voice-09b55a).
+
+# „Gute Nacht“ → Bitte nicht stören an
+alias: Voice PE – Gute Nacht
+triggers:
+  - trigger: conversation
+    command:
+      - "Gute Nacht"
+      - "Nachtmodus [an|ein]"
+actions:
+  - action: switch.turn_on
+    target:
+      entity_id: switch.home_assistant_voice_09b55a_bitte_nicht_storen
+  # Antwort wird nicht mehr gesprochen (Gerät ist jetzt stumm) – nur im Verlauf sichtbar
+  - set_conversation_response: "Gute Nacht!"
+mode: single
+
+---
+# „Guten Morgen“ → Bitte nicht stören aus
+# Hinweis: funktioniert nur, wenn „DnD Mikrofon“ auf „Mikrofon bleibt an“ steht.
+alias: Voice PE – Guten Morgen
+triggers:
+  - trigger: conversation
+    command:
+      - "Guten Morgen"
+      - "Nachtmodus aus"
+actions:
+  - action: switch.turn_off
+    target:
+      entity_id: switch.home_assistant_voice_09b55a_bitte_nicht_storen
+  - set_conversation_response: "Guten Morgen!"
+mode: single

@@ -1,0 +1,206 @@
+# ============================================================================
+#  Enterprise-D – Display folgt dem Energiezustand + Treffer-Effekt
+#
+#  Erwartet im Gerät: light 'backlight' (Board), projects/enterprise/lights.yaml
+#  (energy_saucer, energy_drive, hit_flicker), Skripte display_wake,
+#  presence_cleared, idle_rearm, ui_update, viewscreen_fx, fx_prepare,
+#  Schalter viewscreen_sounds.
+#
+#  Zustand (schlechtester der beiden Sektionen):
+#    0 Normal      -> Display normal hell
+#    1 Notstrom    -> kurz heftiges Flackern, dann gedimmt  (auch: eine Sektion ohne Strom)
+#    2 Kein Strom  -> Flackern, dann fast dunkel (bleibt bedienbar)
+#  Zurück zu besser: kurzes Hochfahr-Flackern, dann heller.
+#
+#  Sounds: Platzhalter-Skripte snd_power_down / snd_power_up / snd_hit unten –
+#  dort die eigenen EFX eintragen, sobald sie ausgesucht sind.
+# ============================================================================
+
+substitutions:
+  display_emergency: "0.35"     # Display-Helligkeit bei Notstrom
+  display_nopower: "0.06"       # Display-Helligkeit bei "Kein Strom"
+  power_flicker_down: "1500"    # ms Flackern beim Ausfall
+  power_flicker_up: "700"       # ms Flackern beim Hochfahren
+  # Treffer (Dauer und Alarm-Auslösung nur hier; das Ende ist in HA umschaltbar)
+  hit_duration_s: "2"           # Sekunden Flackern bei "Nach Dauer"
+  hit_until_alarm_mode: RESTORE_DEFAULT_OFF            # Startwert „Treffer: Flackern bis Alarmende“ (in HA umschaltbar)
+  hit_red_alert_mode: RESTORE_DEFAULT_ON                # ALWAYS_OFF = Treffer ohne Alarm
+
+globals:
+  - {id: pwr_state, type: int, initial_value: '-1'}      # -1 = noch nicht ermittelt
+  - {id: pwr_level, type: float, initial_value: '1.0'}   # Ziel-Helligkeit Display (Energie × „Display-Helligkeit“)
+  - {id: pwr_factor, type: float, initial_value: '1.0'}  # Anteil durch Energiezustand (1 / Notstrom / kein Strom)
+  - {id: flicker_end, type: uint32_t, initial_value: '0'}
+
+# Zustand regelmäßig prüfen (entkoppelt von lights.yaml)
+interval:
+  - interval: 500ms
+    then:
+      - lambda: |-
+          int s = id(energy_saucer).active_index().value_or(0);
+          int d = id(energy_drive).active_index().value_or(0);
+          int st = (s == 2 && d == 2) ? 2 : ((s > 0 || d > 0) ? 1 : 0);
+          if (st == id(pwr_state)) return;
+          int old = id(pwr_state);
+          id(pwr_state) = st;
+          id(pwr_factor) = st == 2 ? ${display_nopower} : (st == 1 ? ${display_emergency} : 1.0f);
+          id(brightness_calc).execute();
+          if (old < 0) return;                       // Start: ohne Effekt übernehmen
+          id(power_display_change).execute(st > old);
+
+number:
+  - platform: template
+    id: hit_duration
+    internal: true            # nur per Substitution einstellbar
+    name: "Treffer Dauer"
+    icon: mdi:timer-outline
+    unit_of_measurement: s
+    min_value: 0.5
+    max_value: 10
+    step: 0.5
+    initial_value: ${hit_duration_s}
+    optimistic: true
+    restore_value: false
+
+switch:
+  # an: Flackern läuft, bis der rote Alarm endet
+  # aus: Flackern endet nach „Treffer Dauer“; der Alarm läuft mindestens so lange wie das Flackern
+  - platform: template
+    id: hit_until_alarm
+    name: "Treffer: Flackern bis Alarmende"
+    icon: mdi:flash-alert
+    entity_category: config
+    optimistic: true
+    restore_mode: ${hit_until_alarm_mode}
+
+  - platform: template
+    id: hit_red_alert
+    internal: true            # nur per Substitution einstellbar
+    name: "Treffer löst Alarm aus"
+    icon: mdi:alarm-light
+    optimistic: true
+    restore_mode: ${hit_red_alert_mode}
+
+
+script:
+  # Display flackern lassen, danach auf pwr_level
+  - id: display_flicker
+    mode: restart
+    parameters:
+      dauer_ms: int
+    then:
+      - if:
+          condition:
+            lvgl.is_paused:
+          then:
+            - lvgl.resume:
+            - lvgl.widget.redraw:
+      - lambda: id(flicker_end) = millis() + dauer_ms;
+      - while:
+          condition:
+            lambda: return millis() < id(flicker_end);
+          then:
+            - light.turn_on:
+                id: backlight
+                transition_length: 0s
+                brightness: !lambda |-
+                  uint32_t r = random_uint32() % 100;
+                  return r < 35 ? 0.02f : (r < 60 ? 0.3f : 1.0f);
+            - delay: !lambda return 30 + random_uint32() % 100;
+      - light.turn_on:
+          id: backlight
+          brightness: !lambda return id(pwr_level);
+          transition_length: 400ms
+
+  - id: power_display_change
+    mode: restart
+    parameters:
+      schlechter: bool
+    then:
+      - script.stop: presence_cleared
+      - if:
+          condition:
+            lambda: return schlechter;
+          then:
+            - script.execute: snd_power_down
+            - script.execute: {id: display_flicker, dauer_ms: !lambda "return ${power_flicker_down};"}
+          else:
+            - script.execute: snd_power_up
+            - script.execute: {id: display_flicker, dauer_ms: !lambda "return ${power_flicker_up};"}
+      - script.wait: display_flicker
+      - script.execute: ui_update      # Statuszeile: NOTSTROM / KEIN STROM / normal; danach ggf. wieder dimmen
+
+  # Treffer: Einschlag-Sound, dann Roter Alarm; Display + Modell flackern synchron.
+  # Ende: nach "Treffer Dauer" (Alarm läuft mindestens so lange) oder zusammen mit dem Alarm.
+  - id: hit_fx
+    mode: single
+    then:
+      - script.stop: presence_cleared
+      - script.execute: display_wake
+      - script.execute: snd_hit
+      # erst den Einschlag ausspielen, dann den Klaxon (eine Ansage zur Zeit)
+      - delay: 100ms
+      - wait_until:
+          condition:
+            not:
+              media_player.is_announcing: enterprise_audio
+          timeout: 4s
+      - if:
+          condition:
+            and:
+              - switch.is_on: hit_red_alert
+              - not:
+                  script.is_running: red_alert
+          then:
+            - script.execute: red_alert
+      - lvgl.label.update: {id: status_label, text: "TREFFER!"}
+      - if:
+          condition:
+            lambda: return id(hit_until_alarm).state && id(hit_red_alert).state;
+          then:
+            # bis zum Alarmende flackern (Sicherung: 60 s)
+            - script.execute: {id: hit_flicker, dauer_ms: 60000}
+            - script.execute: {id: display_flicker, dauer_ms: 60000}
+            - delay: 500ms
+            - wait_until:
+                condition:
+                  not:
+                    script.is_running: red_alert
+                timeout: 60s
+            - lambda: |-
+                id(hit_end) = millis();
+                id(flicker_end) = millis();
+          else:
+            - script.execute: {id: hit_flicker, dauer_ms: !lambda "return (int) (id(hit_duration).state * 1000);"}
+            - script.execute: {id: display_flicker, dauer_ms: !lambda "return (int) (id(hit_duration).state * 1000);"}
+      - script.wait: display_flicker
+      - delay: 1s
+      - script.execute: ui_update
+
+  # --- Sound-Platzhalter: hier eigene EFX eintragen ---------------------------
+  # Beispiel:
+  #   - script.execute: fx_prepare
+  #   - script.wait: fx_prepare
+  #   - media_player.play_media: {id: enterprise_audio, media_url: "audio-file://snd_power_failure", announcement: true}
+  - id: snd_power_down
+    then:
+      - logger.log: "Sound Energieausfall: noch keiner hinterlegt"
+  - id: snd_power_up
+    then:
+      # bis es einen eigenen gibt: Hauptschirm-Einschaltton
+      - if:
+          condition:
+            switch.is_on: viewscreen_sounds
+          then:
+            - script.execute: {id: viewscreen_fx, screen_on: true}
+  - id: snd_hit
+    then:
+      - logger.log: "Sound Treffer: noch keiner hinterlegt"
+
+  # Ziel-Helligkeit = Energiezustand × Einstellung „Display-Helligkeit“ (console.yaml)
+  - id: brightness_calc
+    then:
+      - lambda: |-
+          float b = id(display_brightness).state;
+          if (std::isnan(b)) b = 100;
+          id(pwr_level) = id(pwr_factor) * b / 100.0f;

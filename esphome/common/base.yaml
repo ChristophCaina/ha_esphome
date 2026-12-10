@@ -1,0 +1,31 @@
+substitutions:
+  log_level: INFO
+  api_encryption: !secret default_encryption_key
+  ip: ${name}.local
+  comment: ""
+  min_version: "2025.10.0"
+
+esphome:
+  name: ${name}
+  friendly_name: ${friendly_name}
+  comment: ${comment}
+  name_add_mac_suffix: false
+  min_version: ${min_version}  # verhindert Kompilieren mit zu alter Version
+
+logger:
+  level: ${log_level}
+
+api:
+  encryption:
+    key: ${api_encryption}
+  reboot_timeout: 15min   # Neustart, wenn HA so lange nicht erreichbar is
+
+ota:
+  - platform: esphome
+    password: !secret ota_password
+
+safe_mode: 
+
+time:
+  - platform: homeassistant
+    id: ha_time

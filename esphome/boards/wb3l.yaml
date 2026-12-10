@@ -1,0 +1,5 @@
+bk72xx:
+  board: wb3l
+
+wifi:
+  min_auth_mode: !remove

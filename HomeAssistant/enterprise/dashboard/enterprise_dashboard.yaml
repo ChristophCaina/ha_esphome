@@ -1,0 +1,196 @@
+# Erzeugt von tools/enterprise/make_dashboard.py – Prefix: arbeitszimmer_esp32_s3_box_3, Theme: LCARS Default
+title: "Enterprise-D"
+views:
+  - title: "Brücke"
+    path: "bruecke"
+    icon: "mdi:star-shooting"
+    theme: "LCARS Default"
+    cards:
+      - type: "vertical-stack"
+        cards:
+          - type: "markdown"
+            content: "## BRÜCKE"
+          - type: "grid"
+            columns: 2
+            square: false
+            cards:
+              - type: "button"
+                name: "Alarmstufe Rot"
+                icon: "mdi:alarm-light"
+                show_state: false
+                tap_action:
+                  action: "perform-action"
+                  perform_action: "esphome.enterprise_lcars_alarm_rot"
+              - type: "button"
+                name: "Alarm beenden"
+                icon: "mdi:alarm-light-off"
+                show_state: false
+                tap_action:
+                  action: "perform-action"
+                  perform_action: "esphome.enterprise_lcars_alarm_beenden"
+              - type: "button"
+                name: "Treffer"
+                icon: "mdi:flash-alert"
+                show_state: false
+                tap_action:
+                  action: "perform-action"
+                  perform_action: "esphome.enterprise_lcars_treffer"
+              - type: "button"
+                name: "Torpedo abfeuern"
+                icon: "mdi:rocket-launch"
+                show_state: false
+                tap_action:
+                  action: "perform-action"
+                  perform_action: "esphome.enterprise_lcars_torpedo"
+              - type: "button"
+                name: "Warpsprung"
+                icon: "mdi:star-shooting"
+                show_state: false
+                tap_action:
+                  action: "perform-action"
+                  perform_action: "esphome.enterprise_lcars_warpsprung"
+          - type: "entities"
+            entities:
+              - entity: "media_player.arbeitszimmer_esp32_s3_box_3_sound"
+                name: "Bordlautsprecher"
+      - type: "vertical-stack"
+        cards:
+          - type: "markdown"
+            content: "## BELEUCHTUNG"
+          - type: "tile"
+            entity: "light.arbeitszimmer_esp32_s3_box_3_fenster_untertasse"
+            name: "Fenster Untertasse"
+            features:
+              - type: "light-brightness"
+          - type: "tile"
+            entity: "light.arbeitszimmer_esp32_s3_box_3_fenster_stardrive"
+            name: "Fenster Stardrive"
+            features:
+              - type: "light-brightness"
+          - type: "grid"
+            columns: 2
+            square: false
+            cards:
+              - type: "tile"
+                entity: "light.arbeitszimmer_esp32_s3_box_3_positionslichter"
+                name: "Position"
+                icon: "mdi:circle-medium"
+                tap_action:
+                  action: "toggle"
+                icon_tap_action:
+                  action: "toggle"
+              - type: "tile"
+                entity: "light.arbeitszimmer_esp32_s3_box_3_beacons"
+                name: "Beacons"
+                icon: "mdi:alarm-light-outline"
+                tap_action:
+                  action: "toggle"
+                icon_tap_action:
+                  action: "toggle"
+              - type: "tile"
+                entity: "light.arbeitszimmer_esp32_s3_box_3_deflektor"
+                name: "Deflektor"
+                icon: "mdi:satellite-uplink"
+                tap_action:
+                  action: "toggle"
+                icon_tap_action:
+                  action: "toggle"
+              - type: "tile"
+                entity: "light.arbeitszimmer_esp32_s3_box_3_impulsantrieb"
+                name: "Impuls"
+                icon: "mdi:rocket"
+                tap_action:
+                  action: "toggle"
+                icon_tap_action:
+                  action: "toggle"
+              - type: "tile"
+                entity: "light.arbeitszimmer_esp32_s3_box_3_warp_links"
+                name: "Warp L"
+                icon: "mdi:engine"
+                tap_action:
+                  action: "toggle"
+                icon_tap_action:
+                  action: "toggle"
+              - type: "tile"
+                entity: "light.arbeitszimmer_esp32_s3_box_3_warp_rechts"
+                name: "Warp R"
+                icon: "mdi:engine"
+                tap_action:
+                  action: "toggle"
+                icon_tap_action:
+                  action: "toggle"
+      - type: "vertical-stack"
+        cards:
+          - type: "markdown"
+            content: "## ENERGIE · SCHÄDEN"
+          - type: "entities"
+            entities:
+              - entity: "select.arbeitszimmer_esp32_s3_box_3_energie_untertasse"
+                name: "Untertasse"
+              - entity: "select.arbeitszimmer_esp32_s3_box_3_energie_stardrive"
+                name: "Stardrive"
+              - entity: "select.arbeitszimmer_esp32_s3_box_3_warpgondel_links"
+                name: "Gondel links"
+              - entity: "select.arbeitszimmer_esp32_s3_box_3_warpgondel_rechts"
+                name: "Gondel rechts"
+      - type: "vertical-stack"
+        cards:
+          - type: "markdown"
+            content: "## KONSOLE"
+          - type: "entities"
+            entities:
+              - entity: "light.arbeitszimmer_esp32_s3_box_3_display_beleuchtung"
+                name: "Display"
+              - entity: "switch.arbeitszimmer_esp32_s3_box_3_prasenz_automatik"
+                name: "Präsenz-Automatik"
+              - entity: "switch.arbeitszimmer_esp32_s3_box_3_sprachsteuerung"
+                name: "Sprachsteuerung"
+              - entity: "switch.arbeitszimmer_esp32_s3_box_3_bildschirm_tone"
+                name: "Bildschirm-Töne"
+              - entity: "switch.arbeitszimmer_esp32_s3_box_3_begrussungston"
+                name: "Begrüßungston"
+  - title: "Technik"
+    path: "technik"
+    icon: "mdi:cog"
+    theme: "LCARS Default"
+    cards:
+      - type: "vertical-stack"
+        cards:
+          - type: "markdown"
+            content: "## EINSTELLUNGEN"
+          - type: "entities"
+            entities:
+              - entity: "number.arbeitszimmer_esp32_s3_box_3_dimmen_nach"
+                name: "Dimmen nach"
+              - entity: "number.arbeitszimmer_esp32_s3_box_3_helligkeit_gedimmt"
+                name: "Helligkeit gedimmt"
+              - entity: "number.arbeitszimmer_esp32_s3_box_3_aus_nach"
+                name: "Aus nach"
+            title: "Display"
+      - type: "vertical-stack"
+        cards:
+          - type: "markdown"
+            content: "## SYSTEM"
+          - type: "entities"
+            entities:
+              - entity: "binary_sensor.arbeitszimmer_esp32_s3_box_3_status"
+                name: "Status"
+              - entity: "sensor.arbeitszimmer_esp32_s3_box_3_wlan_signal"
+                name: "WLAN-Signal"
+              - entity: "sensor.arbeitszimmer_esp32_s3_box_3_laufzeit"
+                name: "Laufzeit"
+              - entity: "sensor.arbeitszimmer_esp32_s3_box_3_esphome_version"
+                name: "ESPHome"
+          - type: "grid"
+            columns: 1
+            square: false
+            cards:
+              - type: "button"
+                name: "Neustart"
+                icon: "mdi:restart"
+                show_state: false
+                tap_action:
+                  action: "perform-action"
+                  perform_action: "button.press"
+                  target:
+                    entity_id: "button.arbeitszimmer_esp32_s3_box_3_neustart"

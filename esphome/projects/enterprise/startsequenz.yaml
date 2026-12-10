@@ -1,0 +1,229 @@
+# ============================================================================
+#  Enterprise-D – Startsequenz: Modell-Lichter im Takt des Haupt-Themes
+#
+#  Ablauf (Standardzeiten ab Start des Themes, alle in HA einstellbar):
+#      0 s       Positionslichter blinken, dann Beacons (3 s), dann Navigationslichter (6 s)
+#     11–27 s    Fenster Sektion für Sektion aufdimmen (U1–U6 + Brücke, dann S1–S3) auf 80 %
+#     27–35 s    Impulsantrieb + Deflektor aufdimmen
+#     35–43 s    Warpgondeln auf 60 %, Bussards auf 80 %
+#   1:36–1:40    Warp von 60 auf 80 %
+#   1:40–1:43    Warp 100 % (finaler Schlag), danach zurück auf 60 %
+#  Logo: „Logo vor dem Theme“ und „Logo während des Themes“ (Skript startsequenz in der UI)
+#
+#  Zum Testen in HA: Tasten „Startsequenz abspielen“ (Logo + Theme + Licht),
+#  „Lichtsequenz testen“ (Theme + Licht), „Modell-Lichter aus“.
+#  Die Einstellungen später ausblenden: Substitution startseq_intern: "true"
+#
+#  Braucht: projects/enterprise/lights.yaml (+ Ausgänge), enterprise_audio (Player),
+#           audio_file main_theme, aus der UI: startsequenz
+# ============================================================================
+substitutions:
+  startseq_intern: "false"
+
+globals:
+  - id: seq_t0                 # Start des Themes (millis)
+    type: uint32_t
+    initial_value: "0"
+
+switch:
+  # aus: nach dem Einschalten ohne Logo und Theme direkt der Standby-Bildschirm
+  - platform: template
+    id: seq_auto
+    name: "Startsequenz automatisch starten"
+    icon: mdi:movie-open-play-outline
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF   # beim Entwickeln aus; Zustand bleibt nach Neustart erhalten
+  - platform: template
+    id: seq_licht_an
+    name: "Lichter mit Startsequenz"
+    icon: mdi:star-shooting-outline
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+
+button:
+  - platform: template
+    name: "Startsequenz abspielen"
+    icon: mdi:play-circle-outline
+    internal: ${startseq_intern}
+    on_press:
+      - script.stop: licht_sequenz
+      - script.execute: startsequenz
+  - platform: template
+    name: "Lichtsequenz testen"
+    icon: mdi:play-outline
+    internal: ${startseq_intern}
+    on_press:
+      - media_player.play_media:
+          id: enterprise_audio
+          media_url: "audio-file://main_theme"
+          announcement: true
+      - script.execute: licht_sequenz
+  - platform: template
+    name: "Modell-Lichter aus"
+    icon: mdi:lightbulb-group-off-outline
+    internal: ${startseq_intern}
+    on_press:
+      - script.stop: licht_sequenz
+      - script.execute: licht_alle_aus
+
+number:
+  - {platform: template, id: seq_logo_vor, name: "Logo vor dem Theme", icon: mdi:timer-outline, entity_category: config, internal: "${startseq_intern}", unit_of_measurement: s, min_value: 0, max_value: 20, step: 0.5, initial_value: 0, optimistic: true, restore_value: true}
+  - {platform: template, id: seq_logo_waehrend, name: "Logo während des Themes", icon: mdi:timer-outline, entity_category: config, internal: "${startseq_intern}", unit_of_measurement: s, min_value: 0, max_value: 60, step: 0.5, initial_value: 6, optimistic: true, restore_value: true}
+  - {platform: template, id: seq_logo_blende, name: "Überblendung Logo zu Standby", icon: mdi:transition, entity_category: config, internal: "${startseq_intern}", unit_of_measurement: s, min_value: 0.5, max_value: 10, step: 0.5, initial_value: 2, optimistic: true, restore_value: true}
+  - {platform: template, id: seq_position_ab, name: "Sequenz Positionslichter ab", icon: mdi:airplane, entity_category: config, internal: "${startseq_intern}", unit_of_measurement: s, min_value: 0, max_value: 300, step: 0.5, initial_value: 0, optimistic: true, restore_value: true}
+  - {platform: template, id: seq_beacon_ab, name: "Sequenz Beacons ab", icon: mdi:alarm-light-outline, entity_category: config, internal: "${startseq_intern}", unit_of_measurement: s, min_value: 0, max_value: 300, step: 0.5, initial_value: 3, optimistic: true, restore_value: true}
+  - {platform: template, id: seq_navi_ab, name: "Sequenz Navigationslichter ab", icon: mdi:navigation-variant, entity_category: config, internal: "${startseq_intern}", unit_of_measurement: s, min_value: 0, max_value: 300, step: 0.5, initial_value: 6, optimistic: true, restore_value: true}
+  - {platform: template, id: seq_fenster_ab, name: "Sequenz Fenster ab", icon: mdi:window-closed-variant, entity_category: config, internal: "${startseq_intern}", unit_of_measurement: s, min_value: 0, max_value: 300, step: 0.5, initial_value: 11, optimistic: true, restore_value: true}
+  - {platform: template, id: seq_fenster_dauer, name: "Sequenz Fenster Dauer", icon: mdi:timer-sand, entity_category: config, internal: "${startseq_intern}", unit_of_measurement: s, min_value: 1, max_value: 60, step: 0.5, initial_value: 16, optimistic: true, restore_value: true}
+  - {platform: template, id: seq_fenster_blende, name: "Sequenz Fenster Einblendzeit je Sektion", icon: mdi:timer-sand, entity_category: config, internal: "${startseq_intern}", unit_of_measurement: s, min_value: 0.5, max_value: 60, step: 0.5, initial_value: 8, optimistic: true, restore_value: true}
+  - {platform: template, id: seq_fenster_hell, name: "Sequenz Fenster Helligkeit", icon: mdi:brightness-6, entity_category: config, internal: "${startseq_intern}", unit_of_measurement: "%", min_value: 5, max_value: 100, step: 5, initial_value: 80, optimistic: true, restore_value: true}
+  - {platform: template, id: seq_impuls_ab, name: "Sequenz Impuls ab", icon: mdi:rocket-launch-outline, entity_category: config, internal: "${startseq_intern}", unit_of_measurement: s, min_value: 0, max_value: 300, step: 0.5, initial_value: 27, optimistic: true, restore_value: true}
+  - {platform: template, id: seq_impuls_dauer, name: "Sequenz Impuls Dauer", icon: mdi:timer-sand, entity_category: config, internal: "${startseq_intern}", unit_of_measurement: s, min_value: 0, max_value: 60, step: 0.5, initial_value: 8, optimistic: true, restore_value: true}
+  - {platform: template, id: seq_warp_ab, name: "Sequenz Warp ab", icon: mdi:engine-outline, entity_category: config, internal: "${startseq_intern}", unit_of_measurement: s, min_value: 0, max_value: 300, step: 0.5, initial_value: 35, optimistic: true, restore_value: true}
+  - {platform: template, id: seq_warp_dauer, name: "Sequenz Warp Dauer", icon: mdi:timer-sand, entity_category: config, internal: "${startseq_intern}", unit_of_measurement: s, min_value: 0, max_value: 60, step: 0.5, initial_value: 8, optimistic: true, restore_value: true}
+  - {platform: template, id: seq_warp_hell, name: "Sequenz Warp Helligkeit", icon: mdi:brightness-6, entity_category: config, internal: "${startseq_intern}", unit_of_measurement: "%", min_value: 5, max_value: 100, step: 5, initial_value: 60, optimistic: true, restore_value: true}
+  - {platform: template, id: seq_bussard_hell, name: "Sequenz Bussard Helligkeit", icon: mdi:brightness-6, entity_category: config, internal: "${startseq_intern}", unit_of_measurement: "%", min_value: 5, max_value: 100, step: 5, initial_value: 80, optimistic: true, restore_value: true}
+  - {platform: template, id: seq_anstieg_ab, name: "Sequenz Warp Anstieg ab", icon: mdi:trending-up, entity_category: config, internal: "${startseq_intern}", unit_of_measurement: s, min_value: 0, max_value: 300, step: 0.5, initial_value: 96, optimistic: true, restore_value: true}
+  - {platform: template, id: seq_anstieg_hell, name: "Sequenz Warp Anstieg Helligkeit", icon: mdi:brightness-6, entity_category: config, internal: "${startseq_intern}", unit_of_measurement: "%", min_value: 5, max_value: 100, step: 5, initial_value: 80, optimistic: true, restore_value: true}
+  - {platform: template, id: seq_blitz_bei, name: "Sequenz Warp-Blitz bei", icon: mdi:flash-outline, entity_category: config, internal: "${startseq_intern}", unit_of_measurement: s, min_value: 0, max_value: 300, step: 0.1, initial_value: 100, optimistic: true, restore_value: true}
+  - {platform: template, id: seq_blitz_dauer, name: "Sequenz Warp-Blitz Dauer", icon: mdi:timer-sand, entity_category: config, internal: "${startseq_intern}", unit_of_measurement: s, min_value: 0, max_value: 20, step: 0.5, initial_value: 3, optimistic: true, restore_value: true}
+
+script:
+  # Alle Modell-Lichter sofort aus (auch laufende Fenster-Sequenzen)
+  - id: licht_alle_aus
+    then:
+      - lambda: |-
+          id(win_s_seq).stop();
+          id(win_d_seq).stop();
+          for (auto *l : {id(l_nav), id(l_navl), id(l_beacon), id(l_bridge), id(l_impulse), id(l_deflector),
+                          id(l_warp_l), id(l_bussard_l), id(l_warp_r), id(l_bussard_r), id(l_win_s), id(l_win_d)}) {
+            auto c = l->turn_off();
+            c.set_transition_length(0);
+            c.perform();
+          }
+      - delay: 50ms
+      - lambda: |-
+          id(win_s_seq).stop();
+          id(win_d_seq).stop();
+          id(win_s_busy) = false;
+          id(win_d_busy) = false;
+          for (auto *g : {id(g_win_s1), id(g_win_s2), id(g_win_s3), id(g_win_s4), id(g_win_s5), id(g_win_s6),
+                          id(g_win_d1), id(g_win_d2), id(g_win_d3)}) {
+            auto c = g->turn_off();
+            c.set_transition_length(0);
+            c.perform();
+          }
+
+  # Lichtablauf zum Theme – starten, sobald das Theme beginnt
+  - id: licht_sequenz
+    mode: restart
+    then:
+      - lambda: id(seq_t0) = millis();
+      - script.execute: licht_alle_aus
+      - script.wait: licht_alle_aus
+
+      # 1. Positionslichter, Beacons, Navigationslichter fangen an zu blinken
+      - delay: !lambda 'int32_t d = id(seq_t0) + (uint32_t) (id(seq_position_ab).state * 1000) - millis(); return d > 0 ? d : 0;'
+      - light.turn_on: {id: l_nav, effect: "Klassisch"}
+      - delay: !lambda 'int32_t d = id(seq_t0) + (uint32_t) (id(seq_beacon_ab).state * 1000) - millis(); return d > 0 ? d : 0;'
+      - light.turn_on: {id: l_beacon, effect: "Blitz"}
+      - delay: !lambda 'int32_t d = id(seq_t0) + (uint32_t) (id(seq_navi_ab).state * 1000) - millis(); return d > 0 ? d : 0;'
+      - light.turn_on: {id: l_navl, effect: "Klassisch"}
+
+      # 2. Fenster sektionsweise (Untertasse, dann Stardrive), Brücke mit der ersten Sektion
+      - delay: !lambda 'int32_t d = id(seq_t0) + (uint32_t) (id(seq_fenster_ab).state * 1000) - millis(); return d > 0 ? d : 0;'
+      - lambda: |-
+          float lvl = id(seq_fenster_hell).state / 100.0f;
+          id(win_s_level) = lvl; id(win_d_level) = lvl;
+          id(win_s_on) = true;   id(win_d_on) = true;      // Master „an“, Gruppen steuert die Sequenz
+          id(win_s_busy) = true; id(win_d_busy) = true;
+      - light.turn_on:
+          id: l_bridge
+          brightness: !lambda return id(seq_fenster_hell).state / 100.0f;
+          transition_length: 3s
+      # 9 Sektionen nacheinander starten; jede blendet „Einblendzeit je Sektion“ lang ein,
+      # die letzte ist genau nach „Fenster Dauer“ fertig (Versatz = (Dauer - Einblendzeit) / 8)
+      - repeat:
+          count: 9
+          then:
+            - lambda: |-
+                light::LightState *g[] = {id(g_win_s1), id(g_win_s2), id(g_win_s3), id(g_win_s4), id(g_win_s5),
+                                          id(g_win_s6), id(g_win_d1), id(g_win_d2), id(g_win_d3)};
+                float dauer = id(seq_fenster_dauer).state, blende = id(seq_fenster_blende).state;
+                if (blende > dauer) blende = dauer;
+                auto c = g[iteration]->turn_on();
+                c.set_brightness(id(seq_fenster_hell).state / 100.0f);
+                c.set_transition_length((uint32_t) (blende * 1000));
+                c.perform();
+            - if:
+                condition:
+                  lambda: return iteration < 8;
+                then:
+                  - delay: !lambda |-
+                      float dauer = id(seq_fenster_dauer).state, blende = id(seq_fenster_blende).state;
+                      if (blende > dauer) blende = dauer;
+                      return (uint32_t) ((dauer - blende) * 1000 / 8);
+      - delay: !lambda |-
+          float dauer = id(seq_fenster_dauer).state, blende = id(seq_fenster_blende).state;
+          return (uint32_t) ((blende > dauer ? dauer : blende) * 1000);   // letzte Sektion fertig
+      - lambda: |-
+          id(win_s_busy) = false; id(win_d_busy) = false;
+          for (auto *l : {id(l_win_s), id(l_win_d)}) {       // HA-Zustand nachziehen (ändert nichts mehr)
+            auto c = l->turn_on();
+            c.set_brightness(id(seq_fenster_hell).state / 100.0f);
+            c.set_transition_length(0);
+            c.perform();
+          }
+
+      # 3. Impulsantrieb + Deflektor aufdimmen
+      - delay: !lambda 'int32_t d = id(seq_t0) + (uint32_t) (id(seq_impuls_ab).state * 1000) - millis(); return d > 0 ? d : 0;'
+      - lambda: |-
+          for (auto *l : {id(l_impulse), id(l_deflector)}) {
+            auto c = l->turn_on();
+            c.set_brightness(1.0f);
+            c.set_transition_length((uint32_t) (id(seq_impuls_dauer).state * 1000));
+            c.perform();
+          }
+
+      # 4. Warpgondeln + Bussards hochfahren
+      - delay: !lambda 'int32_t d = id(seq_t0) + (uint32_t) (id(seq_warp_ab).state * 1000) - millis(); return d > 0 ? d : 0;'
+      - script.execute: {id: warp_setzen, warp: !lambda 'return id(seq_warp_hell).state;', bussard: !lambda 'return id(seq_bussard_hell).state;', ms: !lambda 'return (int) (id(seq_warp_dauer).state * 1000);'}
+
+      # 5. Warp steigt an (bis zum Blitz)
+      - delay: !lambda 'int32_t d = id(seq_t0) + (uint32_t) (id(seq_anstieg_ab).state * 1000) - millis(); return d > 0 ? d : 0;'
+      - script.execute:
+          id: warp_setzen
+          warp: !lambda 'return id(seq_anstieg_hell).state;'
+          bussard: -1
+          ms: !lambda 'int32_t d = (int32_t) ((id(seq_blitz_bei).state - id(seq_anstieg_ab).state) * 1000); return d > 0 ? d : 0;'
+
+      # 6. Finaler Schlag: Warp 100 %, halten, dann zurück auf die Grundhelligkeit
+      - delay: !lambda 'int32_t d = id(seq_t0) + (uint32_t) (id(seq_blitz_bei).state * 1000) - millis(); return d > 0 ? d : 0;'
+      - script.execute: {id: warp_setzen, warp: 100, bussard: -1, ms: 0}
+      - delay: !lambda 'return (uint32_t) (id(seq_blitz_dauer).state * 1000);'
+      - script.execute: {id: warp_setzen, warp: !lambda 'return id(seq_warp_hell).state;', bussard: -1, ms: 2000}
+
+  # Warp-LEDs (links + rechts) und Bussards setzen; bussard < 0 = Bussards nicht ändern
+  - id: warp_setzen
+    parameters:
+      warp: float
+      bussard: float
+      ms: int
+    then:
+      - lambda: |-
+          for (auto *l : {id(l_warp_l), id(l_warp_r)}) {
+            auto c = l->turn_on();
+            c.set_brightness(warp / 100.0f);
+            c.set_transition_length(ms);
+            c.perform();
+          }
+          if (bussard >= 0) {
+            for (auto *l : {id(l_bussard_l), id(l_bussard_r)}) {    // nach den Gondeln (die schalten sie mit ein)
+              auto c = l->turn_on();
+              c.set_brightness(bussard / 100.0f);
+              c.set_transition_length(ms);
+              c.perform();
+            }
+          }

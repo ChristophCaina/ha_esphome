@@ -1,0 +1,45 @@
+# ============================================================================
+#  Präsenz – HLK-LD2410(B/C) über UART  (Vorlage für den Enterprise-Fuß)
+#  Gleiche Schnittstelle wie at581x_box3.yaml:
+#    binary_sensor id: presence  ->  presence_detected / presence_cleared
+# ============================================================================
+substitutions:
+  presence_tx: GPIO43
+  presence_rx: GPIO44
+  presence_hold: 30s
+
+uart:
+  - id: uart_presence
+    tx_pin: ${presence_tx}
+    rx_pin: ${presence_rx}
+    baud_rate: 256000
+    parity: NONE
+    stop_bits: 1
+
+ld2410:
+  id: presence_radar
+  uart_id: uart_presence
+
+binary_sensor:
+  - platform: ld2410
+    ld2410_id: presence_radar
+    has_target:
+      id: presence
+      name: "Präsenz"
+      filters:
+        - delayed_off: ${presence_hold}
+      on_press:
+        - script.execute: presence_detected
+      on_release:
+        - script.execute: presence_cleared
+    has_moving_target:
+      name: "Präsenz Bewegung"
+    has_still_target:
+      name: "Präsenz still"
+
+sensor:
+  - platform: ld2410
+    ld2410_id: presence_radar
+    detection_distance:
+      id: presence_distance
+      name: "Präsenz Entfernung"

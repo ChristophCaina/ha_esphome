@@ -1,0 +1,276 @@
+# ============================================================================
+#  Enterprise – Effekt-Sounds im Flash
+#  Dateien: ${snd}/<name>.mp3  (Substitution 'snd' im Gerät, z. B. projects/enterprise/audio)
+#  Abspielen: media_player.play_media mit media_url "audio-file://<id>" und announcement: true
+#  Voraussetzung: projects/enterprise/player.yaml (media_player "enterprise_audio") ist ebenfalls eingebunden
+#  Buttons nutzen das Skript 'fx_prepare' (sauberer Wechsel ohne Rauschen)
+# ============================================================================
+audio_file:
+  - id: snd_bridge_button_1
+    file: ${snd}/bridge_button_1.mp3
+  - id: snd_bridge_button_2
+    file: ${snd}/bridge_button_2.mp3
+  - id: snd_bridge_button_3
+    file: ${snd}/bridge_button_3.mp3
+  - id: snd_bridge_button_4
+    file: ${snd}/bridge_button_4.mp3
+  - id: snd_communicator_beep
+    file: ${snd}/communicator_beep.mp3
+  - id: snd_computer_beep_1
+    file: ${snd}/computer_beep_1.mp3
+  - id: snd_computer_beep_2
+    file: ${snd}/computer_beep_2.mp3
+  - id: snd_computer_beep_3
+    file: ${snd}/computer_beep_3.mp3
+  - id: snd_computer_sounds
+    file: ${snd}/computer_sounds.mp3
+  - id: snd_enterprise_button_scan_noise
+    file: ${snd}/enterprise_button_scan_noise.mp3
+  - id: snd_enterprise_cabin_doorbell
+    file: ${snd}/enterprise_cabin_doorbell.mp3
+  - id: snd_enterprise_comm_hail
+    file: ${snd}/enterprise_comm_hail.mp3
+  - id: snd_enterprise_door
+    file: ${snd}/enterprise_door.mp3
+  - id: snd_enterprise_warping_out
+    file: ${snd}/enterprise_warping_out.mp3
+  - id: snd_gavel_bell_from_judge_q
+    file: ${snd}/gavel_bell_from_judge_q.mp3
+  - id: snd_photon_torpedo
+    file: ${snd}/photon_torpedo.mp3
+  - id: snd_probe_beep
+    file: ${snd}/probe_beep.mp3
+  - id: snd_transporter_ambience
+    file: ${snd}/transporter_ambience.mp3
+  - id: snd_red_alert
+    file: ${snd}/red_alert.mp3
+  - id: snd_viewscreen_on
+    file: ${snd}/viewscreen_on.mp3
+  - id: snd_viewscreen_off
+    file: ${snd}/viewscreen_off.mp3
+
+# Einzel-Sound-Buttons: standardmäßig nicht in HA (zum Testen in der Gerätedatei
+# sound_buttons_internal: "false" setzen). Abspielen aus HA über die Aktion „sound_abspielen“.
+substitutions:
+  sound_buttons_internal: "true"
+
+api:
+  actions:
+    # esphome.<gerät>_sound_abspielen  mit  name: photon_torpedo  (Dateiname ohne snd_ und .mp3)
+    - action: sound_abspielen
+      variables:
+        name: string
+      then:
+        - script.execute: fx_prepare
+        - script.wait: fx_prepare
+        - media_player.play_media:
+            id: enterprise_audio
+            media_url: !lambda 'return std::string("audio-file://snd_") + name;'
+            announcement: true
+
+button:
+  - platform: template
+    name: "Sound Bridge Button 1"
+    internal: ${sound_buttons_internal}
+    icon: mdi:volume-high
+    on_press:
+      - script.execute: fx_prepare
+      - script.wait: fx_prepare
+      - media_player.play_media:
+          id: enterprise_audio
+          media_url: "audio-file://snd_bridge_button_1"
+          announcement: true
+  - platform: template
+    name: "Sound Bridge Button 2"
+    internal: ${sound_buttons_internal}
+    icon: mdi:volume-high
+    on_press:
+      - script.execute: fx_prepare
+      - script.wait: fx_prepare
+      - media_player.play_media:
+          id: enterprise_audio
+          media_url: "audio-file://snd_bridge_button_2"
+          announcement: true
+  - platform: template
+    name: "Sound Bridge Button 3"
+    internal: ${sound_buttons_internal}
+    icon: mdi:volume-high
+    on_press:
+      - script.execute: fx_prepare
+      - script.wait: fx_prepare
+      - media_player.play_media:
+          id: enterprise_audio
+          media_url: "audio-file://snd_bridge_button_3"
+          announcement: true
+  - platform: template
+    name: "Sound Bridge Button 4"
+    internal: ${sound_buttons_internal}
+    icon: mdi:volume-high
+    on_press:
+      - script.execute: fx_prepare
+      - script.wait: fx_prepare
+      - media_player.play_media:
+          id: enterprise_audio
+          media_url: "audio-file://snd_bridge_button_4"
+          announcement: true
+  - platform: template
+    name: "Sound Communicator Beep"
+    internal: ${sound_buttons_internal}
+    icon: mdi:volume-high
+    on_press:
+      - script.execute: fx_prepare
+      - script.wait: fx_prepare
+      - media_player.play_media:
+          id: enterprise_audio
+          media_url: "audio-file://snd_communicator_beep"
+          announcement: true
+  - platform: template
+    name: "Sound Computer Beep 1"
+    internal: ${sound_buttons_internal}
+    icon: mdi:volume-high
+    on_press:
+      - script.execute: fx_prepare
+      - script.wait: fx_prepare
+      - media_player.play_media:
+          id: enterprise_audio
+          media_url: "audio-file://snd_computer_beep_1"
+          announcement: true
+  - platform: template
+    name: "Sound Computer Beep 2"
+    internal: ${sound_buttons_internal}
+    icon: mdi:volume-high
+    on_press:
+      - script.execute: fx_prepare
+      - script.wait: fx_prepare
+      - media_player.play_media:
+          id: enterprise_audio
+          media_url: "audio-file://snd_computer_beep_2"
+          announcement: true
+  - platform: template
+    name: "Sound Computer Beep 3"
+    internal: ${sound_buttons_internal}
+    icon: mdi:volume-high
+    on_press:
+      - script.execute: fx_prepare
+      - script.wait: fx_prepare
+      - media_player.play_media:
+          id: enterprise_audio
+          media_url: "audio-file://snd_computer_beep_3"
+          announcement: true
+  - platform: template
+    name: "Sound Computer Sounds"
+    internal: ${sound_buttons_internal}
+    icon: mdi:volume-high
+    on_press:
+      - script.execute: fx_prepare
+      - script.wait: fx_prepare
+      - media_player.play_media:
+          id: enterprise_audio
+          media_url: "audio-file://snd_computer_sounds"
+          announcement: true
+  - platform: template
+    name: "Sound Enterprise Button Scan Noise"
+    internal: ${sound_buttons_internal}
+    icon: mdi:volume-high
+    on_press:
+      - script.execute: fx_prepare
+      - script.wait: fx_prepare
+      - media_player.play_media:
+          id: enterprise_audio
+          media_url: "audio-file://snd_enterprise_button_scan_noise"
+          announcement: true
+  - platform: template
+    name: "Sound Enterprise Cabin Doorbell"
+    internal: ${sound_buttons_internal}
+    icon: mdi:volume-high
+    on_press:
+      - script.execute: fx_prepare
+      - script.wait: fx_prepare
+      - media_player.play_media:
+          id: enterprise_audio
+          media_url: "audio-file://snd_enterprise_cabin_doorbell"
+          announcement: true
+  - platform: template
+    name: "Sound Enterprise Comm Hail"
+    internal: ${sound_buttons_internal}
+    icon: mdi:volume-high
+    on_press:
+      - script.execute: fx_prepare
+      - script.wait: fx_prepare
+      - media_player.play_media:
+          id: enterprise_audio
+          media_url: "audio-file://snd_enterprise_comm_hail"
+          announcement: true
+  - platform: template
+    name: "Sound Enterprise Door"
+    internal: ${sound_buttons_internal}
+    icon: mdi:volume-high
+    on_press:
+      - script.execute: fx_prepare
+      - script.wait: fx_prepare
+      - media_player.play_media:
+          id: enterprise_audio
+          media_url: "audio-file://snd_enterprise_door"
+          announcement: true
+  - platform: template
+    name: "Sound Enterprise Warping Out"
+    internal: ${sound_buttons_internal}
+    icon: mdi:volume-high
+    on_press:
+      - script.execute: fx_prepare
+      - script.wait: fx_prepare
+      - media_player.play_media:
+          id: enterprise_audio
+          media_url: "audio-file://snd_enterprise_warping_out"
+          announcement: true
+  - platform: template
+    name: "Sound Gavel Bell From Judge Q"
+    internal: ${sound_buttons_internal}
+    icon: mdi:volume-high
+    on_press:
+      - script.execute: fx_prepare
+      - script.wait: fx_prepare
+      - media_player.play_media:
+          id: enterprise_audio
+          media_url: "audio-file://snd_gavel_bell_from_judge_q"
+          announcement: true
+  - platform: template
+    name: "Sound Photon Torpedo"
+    internal: ${sound_buttons_internal}
+    icon: mdi:volume-high
+    on_press:
+      - script.execute: fx_prepare
+      - script.wait: fx_prepare
+      - media_player.play_media:
+          id: enterprise_audio
+          media_url: "audio-file://snd_photon_torpedo"
+          announcement: true
+  - platform: template
+    name: "Sound Probe Beep"
+    internal: ${sound_buttons_internal}
+    icon: mdi:volume-high
+    on_press:
+      - script.execute: fx_prepare
+      - script.wait: fx_prepare
+      - media_player.play_media:
+          id: enterprise_audio
+          media_url: "audio-file://snd_probe_beep"
+          announcement: true
+  - platform: template
+    name: "Sound Transporter Ambience"
+    internal: ${sound_buttons_internal}
+    icon: mdi:volume-high
+    on_press:
+      - script.execute: fx_prepare
+      - script.wait: fx_prepare
+      - media_player.play_media:
+          id: enterprise_audio
+          media_url: "audio-file://snd_transporter_ambience"
+          announcement: true
+  - platform: template
+    name: "Sound Stopp"
+    icon: mdi:stop
+    on_press:
+      - media_player.stop:
+          id: enterprise_audio
+          announcement: true

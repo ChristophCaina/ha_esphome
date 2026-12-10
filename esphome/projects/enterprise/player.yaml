@@ -1,0 +1,139 @@
+# ============================================================================
+#  Enterprise – Media Player (Sendspin-Client für Music Assistant)
+#  Aufbau wie beim Voice PE: speaker_source mit Quellen je Kanal.
+#  Effekt-Dateien kommen aus projects/enterprise/sounds.yaml (audio_file, "audio-file://<id>").
+#  Braucht vom Board: i2s_speaker, resampling_speaker, Substitution audio_rate
+#
+#  Music Assistant findet die Konsole über Sendspin selbst (wie den Voice PE),
+#  ohne Umweg über den HA-Provider. Titel/Interpret kommen direkt per Sendspin,
+#  Vor/Zurück/Pause gehen über den Sendspin-Controller zurück an Music Assistant.
+#
+#  Zwei Kanäle über einen Mischer:
+#    Ansage-Kanal (announcement) – Effekte aus dem Flash, Sprachantworten
+#    Medien-Kanal (media)        – Musik/Streams aus HA bzw. Music Assistant
+#  Läuft ein Effekt während Musik, wird die Musik kurz abgesenkt (Ducking).
+#  Nur so lässt sich Musik (is_playing) sauber von Effekten (is_announcing) trennen.
+# ============================================================================
+substitutions:
+  volume_min: "0.5"
+  volume_max: "0.8"
+
+# Nach dem Start gespeicherte Lautstärke noch einmal aktiv setzen,
+# damit Codec und Regler in HA sicher übereinstimmen
+esphome:
+  on_boot:
+    - priority: -100
+      then:
+        - delay: 2s
+        - media_player.volume_set:
+            id: enterprise_audio
+            volume: !lambda return id(enterprise_audio).volume;
+
+# Board-Resampler speist jetzt den Mischer statt direkt den Lautsprecher
+speaker:
+  - platform: mixer
+    id: audio_mixer
+    output_speaker: i2s_speaker
+    num_channels: 1          # Lautsprecher ist mono (channel: left)
+    source_speakers:
+      - id: announcement_mixer_input
+      - id: media_mixer_input
+  # Format explizit, weil die Mischer-Eingänge es erst später erben
+  - id: !extend resampling_speaker
+    output_speaker: announcement_mixer_input
+    num_channels: 1
+    sample_rate: ${audio_rate}
+    bits_per_sample: 16
+  - platform: resampler
+    id: media_resampling_speaker
+    output_speaker: media_mixer_input
+    num_channels: 1
+    sample_rate: ${audio_rate}
+    bits_per_sample: 16
+
+# Sendspin: Verbindung zu Music Assistant
+sendspin:
+  id: sendspin_hub
+  task_stack_in_psram: false   # wie Voice PE: Stack im internen RAM (schneller)
+
+# Quellen: Flash-Dateien, HTTP (TTS, HA-Medien) und Sendspin (Music Assistant)
+media_source:
+  - platform: audio_file
+    id: file_source
+  - platform: audio_http
+    id: http_announcement_source
+    buffer_size: 250000
+  - platform: audio_http
+    id: http_media_source
+    buffer_size: 500000
+  - platform: sendspin
+    id: sendspin_media_source
+    # FLAC bevorzugt: PCM (≈1,5 Mbit/s bei 48 kHz stereo) überfordert das WLAN der Box (Verbindungsabbrüche getestet)
+    codecs: [FLAC, PCM]
+    # Music Assistant liefert direkt in Lautsprecher-Rate -> kein Umrechnen auf dem ESP
+    sample_rate: ${audio_rate}
+
+# Titel/Interpret der laufenden Sendspin-Wiedergabe (für die Medienseite)
+text_sensor:
+  - platform: sendspin
+    type: title
+    id: ss_title
+    name: "Titel"
+    icon: mdi:music
+  - platform: sendspin
+    type: artist
+    id: ss_artist
+    name: "Interpret"
+    icon: mdi:account-music
+
+media_player:
+  # Steuerung der Music-Assistant-Wiedergabe (Vor/Zurück/Pause) – ohne Namen = nicht in HA
+  - platform: sendspin
+    id: sendspin_group
+  - platform: speaker_source
+    id: enterprise_audio
+    name: "Sound"
+    volume_initial: 0.7
+    # Regler 0–100 % auf den sinnvollen Bereich des ES8311 abbilden
+    # (wie offizielle Box3-Firmware: 0.5–0.8; 100 % übersteuert sonst den Lautsprecher)
+    volume_min: ${volume_min}
+    volume_max: ${volume_max}
+    announcement_pipeline:
+      speaker: resampling_speaker
+      format: FLAC
+      num_channels: 1
+      sample_rate: ${audio_rate}
+      sources:
+        - file_source
+        - http_announcement_source
+    media_pipeline:
+      speaker: media_resampling_speaker
+      format: FLAC
+      num_channels: 1
+      sample_rate: ${audio_rate}
+      sources:
+        - http_media_source
+        - sendspin_media_source
+    # Effekt während Musik: Musik um 20 dB absenken, danach wieder hochfahren
+    on_announcement:
+      - mixer_speaker.apply_ducking:
+          id: media_mixer_input
+          decibel_reduction: 20
+          duration: 0.0s
+    on_state:
+      - if:
+          condition:
+            not:
+              media_player.is_announcing: enterprise_audio
+          then:
+            - mixer_speaker.apply_ducking:
+                id: media_mixer_input
+                decibel_reduction: 0
+                duration: 1.0s
+
+# Bekannte Einschränkung: Während Musik läuft, kommt das Wakeword-Mikrofon nicht hinterher
+# ("Not enough free bytes in ring buffer …" im Sekundentakt). Warnungen ausblenden, Fehler bleiben.
+# (Hier statt in console.yaml, damit es nicht mit dem logger-Block der Log-Stufe kollidiert.)
+logger:
+  logs:
+    micro_wake_word: ERROR

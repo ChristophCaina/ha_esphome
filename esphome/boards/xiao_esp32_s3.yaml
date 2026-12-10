@@ -1,0 +1,15 @@
+# ============================================================================
+#  Board-Paket: Seeed XIAO ESP32-S3 (8 MB Flash, 8 MB PSRAM, User-LED GPIO21 low-aktiv)
+#  Status-LED (im Gerät setzen, common/statusled_gpio.yaml):
+#    status_led_pin: GPIO21
+#    status_led_inverted: "true"
+# ============================================================================
+esp32:
+  board: seeed_xiao_esp32s3
+  flash_size: 8MB
+  framework:
+    type: esp-idf
+
+psram:
+  mode: octal
+  speed: 80MHz

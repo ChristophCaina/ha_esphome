@@ -1,0 +1,183 @@
+# ============================================================================
+#  TWOTW-Player: Oberfläche für das runde 466 × 466 AMOLED (erster Entwurf)
+#  - Ruhe: Uhr mit Datum in Messing auf Schwarz (AMOLED: Schwarz = aus).
+#    Gegen Einbrennen wandert die Uhr jede Minute ein paar Pixel.
+#  - Musik: Titel und Interpret, Ring zeigt Wiedergabe/Pause
+#  - Sprache: Ring und Statuszeile zeigen Zuhören/Verarbeiten/Antwort
+#  Cover-Bild, Bedienung per Touch und Mars-Grafik folgen, wenn das Board da ist.
+#
+#  Braucht: amoled, amoled_touch (Board), twotw_audio, ss_title, ss_artist (player.yaml),
+#           va_phase, mikro_stumm (sprache.yaml), ha_time (common/base.yaml)
+# ============================================================================
+substitutions:
+  c_messing: "0xC8A24A"
+  c_kupfer: "0xB86B3C"
+  c_dunkel: "0x3A2A12"
+  c_gruen: "0x4CD964"
+
+font:
+  - file:
+      type: gfonts
+      family: IM Fell English SC
+    id: f_uhr
+    size: 110
+    glyphs: "0123456789:"
+  - file:
+      type: gfonts
+      family: IM Fell English SC
+    id: f_text
+    size: 34
+    glyphsets: [GF_Latin_Core]
+  - file:
+      type: gfonts
+      family: IM Fell English SC
+    id: f_klein
+    size: 26
+    glyphsets: [GF_Latin_Core]
+
+lvgl:
+  displays: [amoled]
+  touchscreens: [amoled_touch]
+  buffer_size: 25%
+  bg_color: 0x000000
+  style_definitions:
+    - id: s_text
+      text_color: ${c_messing}
+      text_align: CENTER
+  pages:
+    - id: seite_haupt
+      bg_color: 0x000000
+      widgets:
+        # Ring am Rand (Messing), zeigt Wiedergabe und Sprache
+        - arc:
+            id: ring
+            align: CENTER
+            width: 456
+            height: 456
+            start_angle: 0
+            end_angle: 360
+            rotation: 0
+            value: 0
+            adjustable: false
+            arc_width: 6
+            arc_color: ${c_dunkel}
+            indicator:
+              arc_width: 6
+              arc_color: ${c_messing}
+            knob:
+              opa: TRANSP
+        - obj:
+            id: box_uhr
+            align: CENTER
+            width: 380
+            height: 200
+            bg_opa: TRANSP
+            border_width: 0
+            pad_all: 0
+            widgets:
+              - label:
+                  id: lbl_uhr
+                  align: TOP_MID
+                  text_font: f_uhr
+                  text_color: ${c_messing}
+                  text: "--:--"
+              - label:
+                  id: lbl_datum
+                  align: BOTTOM_MID
+                  text_font: f_klein
+                  text_color: ${c_kupfer}
+                  text: ""
+        - label:
+            id: lbl_titel
+            align: CENTER
+            y: -30
+            width: 360
+            long_mode: SCROLL_CIRCULAR
+            styles: s_text
+            text_font: f_text
+            text: ""
+            hidden: true
+        - label:
+            id: lbl_interpret
+            align: CENTER
+            y: 25
+            width: 340
+            long_mode: SCROLL_CIRCULAR
+            styles: s_text
+            text_font: f_klein
+            text_color: ${c_kupfer}
+            text: ""
+            hidden: true
+        - label:
+            id: lbl_status
+            align: BOTTOM_MID
+            y: -70
+            styles: s_text
+            text_font: f_klein
+            text: ""
+
+script:
+  - id: ui_aktualisieren
+    mode: restart
+    then:
+      - lambda: |-
+          auto st = id(twotw_audio).state;
+          bool musik = st == media_player::MEDIA_PLAYER_STATE_PLAYING ||
+                       st == media_player::MEDIA_PLAYER_STATE_PAUSED;
+          // Musik: Titel/Interpret statt Uhr
+          if (musik) {
+            lv_obj_add_flag(id(box_uhr), LV_OBJ_FLAG_HIDDEN);
+            lv_obj_remove_flag(id(lbl_titel), LV_OBJ_FLAG_HIDDEN);
+            lv_obj_remove_flag(id(lbl_interpret), LV_OBJ_FLAG_HIDDEN);
+            const std::string &t = id(ss_title).state;
+            const std::string &a = id(ss_artist).state;
+            if (t != lv_label_get_text(id(lbl_titel))) lv_label_set_text(id(lbl_titel), t.c_str());
+            if (a != lv_label_get_text(id(lbl_interpret))) lv_label_set_text(id(lbl_interpret), a.c_str());
+          } else {
+            lv_obj_remove_flag(id(box_uhr), LV_OBJ_FLAG_HIDDEN);
+            lv_obj_add_flag(id(lbl_titel), LV_OBJ_FLAG_HIDDEN);
+            lv_obj_add_flag(id(lbl_interpret), LV_OBJ_FLAG_HIDDEN);
+          }
+          // Statuszeile + Ring
+          const char *status = "";
+          int ring = 0;
+          switch (id(va_phase)) {
+            case 1: status = "Ich höre…"; ring = 100; break;
+            case 2: status = "Einen Moment…"; ring = 60; break;
+            case 3: status = ""; ring = 100; break;
+            case 4: status = "Nicht verstanden"; ring = 0; break;
+            default:
+              if (id(mikro_stumm).state) status = "Mikrofon aus";
+              else if (st == media_player::MEDIA_PLAYER_STATE_PAUSED) status = "Pause";
+              ring = (st == media_player::MEDIA_PLAYER_STATE_PLAYING) ? 100 : 0;
+          }
+          if (strcmp(status, lv_label_get_text(id(lbl_status))) != 0) lv_label_set_text(id(lbl_status), status);
+          lv_arc_set_value(id(ring), ring);
+          lv_obj_set_style_arc_color(id(ring), lv_color_hex(id(va_phase) == 1 ? ${c_gruen} : ${c_messing}),
+                                     LV_PART_INDICATOR);
+
+interval:
+  - interval: 500ms
+    then:
+      - script.execute: ui_aktualisieren
+  # Uhr: jede Minute neu, leicht versetzt gegen Einbrennen
+  - interval: 60s
+    then:
+      - lambda: |-
+          auto now = id(ha_time).now();
+          if (!now.is_valid()) return;
+          lv_label_set_text(id(lbl_uhr), now.strftime("%H:%M").c_str());
+          static const char *TAGE[] = {"Sonntag", "Montag", "Dienstag", "Mittwoch",
+                                       "Donnerstag", "Freitag", "Samstag"};
+          char d[40];
+          snprintf(d, sizeof(d), "%s, %d.%d.", TAGE[now.day_of_week - 1], now.day_of_month, now.month);
+          lv_label_set_text(id(lbl_datum), d);
+          int dx = (now.minute % 5) * 4 - 8, dy = ((now.minute / 5) % 5) * 4 - 8;
+          lv_obj_align(id(box_uhr), LV_ALIGN_CENTER, dx, dy);
+
+time:
+  - id: !extend ha_time
+    on_time_sync:
+      - lambda: |-
+          auto now = id(ha_time).now();
+          if (now.is_valid()) lv_label_set_text(id(lbl_uhr), now.strftime("%H:%M").c_str());

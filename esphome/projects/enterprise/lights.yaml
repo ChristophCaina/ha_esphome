@@ -1,0 +1,757 @@
+# ============================================================================
+#  Enterprise-D – Modellbeleuchtung (Logik, hardwareunabhängig)
+#
+#  Erwartet 27 float-Ausgänge mit festen IDs (siehe unten) – geliefert von
+#    projects/enterprise/outputs_test_ledc.yaml  (Box3 + Breadboard, 7 echte Kanäle)
+#    projects/enterprise/outputs_pca9685.yaml    (Modell, 2× PCA9685)
+#  Braucht außerdem: projects/enterprise/sounds.yaml (snd_enterprise_warping_out) und
+#  das Skript fx_prepare im Gerät (für den Warpsprung-Sound)
+#
+#  Ausgangs-IDs:
+#    Untertasse:  o_win_s1..o_win_s6, o_bridge, o_impulse_s, o_nav_s, o_navl_s, o_beacon_top
+#    Stardrive:   o_win_d1..o_win_d3, o_impulse_d, o_torpedo_fwd, o_torpedo_aft,
+#                 o_deflector, o_nav_d, o_navl_d, o_beacon_bottom
+#    Gondeln:     o_warp_l, o_bussard_l, o_nav_l, o_warp_r, o_bussard_r, o_nav_r
+#
+#  Aufbau:
+#    - Energie je Sektion (Auswahl): Normal / Notstrom / Kein Strom,
+#      Gondeln: Normal / Ausfall (Flackern) / Aus
+#    - Funktionslichter (Positionslichter, Beacons, Impuls …) schreiben alle
+#      zugehörigen Kanäle gleichzeitig -> immer synchron
+#    - Fenster: HA-Licht je Sektion, intern verteilt auf Gruppen;
+#      Ein/Aus wahlweise zufällig nacheinander (überlappend eingeblendet)
+#      oder gleichzeitig
+# ============================================================================
+
+substitutions:
+  # Zustand der HA-Lichter nach dem Neustart (CrowPanel: ALWAYS_OFF, die Startsequenz schaltet ein)
+  licht_restore: RESTORE_DEFAULT_ON
+  # Fenstergruppen in HA verstecken ("false" = zum Testen sichtbar)
+  fenster_gruppen_intern: "true"
+  # Beacon: Blitzlänge / Pause (Referenz: 60–80 ms alle ~1–1,5 s)
+  beacon_on: 70ms
+  beacon_off: 1100ms
+  # Positionslichter-Effekt "Blinken"
+  nav_blink_on: 1000ms
+  nav_blink_off: 1000ms
+  # Gemeinsamer Takt Positions-/Navigationslichter ("Gemeinsam" / "Wechselnd")
+  navpos_takt_ms: "750"
+  # Fenster (in HA nicht sichtbar – hier einstellen)
+  win_mode_default: "Zufällig nacheinander"   # oder "Gleichzeitig"
+  win_fade_ms: "800"                          # Einblendzeit je Gruppe
+  win_gap_min_ms: "150"                       # zufälliger Versatz zur nächsten Gruppe
+  win_gap_max_ms: "400"
+  emergency_level_pct: "5"                    # Fensterhelligkeit bei Notstrom
+
+globals:
+  # Rohwerte der HA-Lichter (0..1) – Energie wird beim Schreiben eingerechnet
+  # Störungs-Faktor für alle Ausgänge (1 = normal); der Treffer-Effekt flackert ihn
+  - {id: fx_mul, type: float, initial_value: '1'}
+  - {id: hit_end, type: uint32_t, initial_value: '0'}
+  - {id: lv_nav, type: float, initial_value: '0'}
+  - {id: lv_navl, type: float, initial_value: '0'}
+  - {id: lv_beacon, type: float, initial_value: '0'}
+  - {id: lv_bridge, type: float, initial_value: '0'}
+  - {id: lv_impulse, type: float, initial_value: '0'}
+  - {id: lv_deflector, type: float, initial_value: '0'}
+  - {id: lv_warp_l, type: float, initial_value: '0'}
+  - {id: lv_bussard_l, type: float, initial_value: '0'}
+  - {id: lv_warp_r, type: float, initial_value: '0'}
+  - {id: lv_bussard_r, type: float, initial_value: '0'}
+  # Fenster: Sollhelligkeit, Zustand, Sequenz läuft
+  - {id: win_s_level, type: float, initial_value: '0'}
+  - {id: win_d_level, type: float, initial_value: '0'}
+  - {id: win_s_on, type: bool, initial_value: 'false'}
+  - {id: win_d_on, type: bool, initial_value: 'false'}
+  - {id: win_s_busy, type: bool, initial_value: 'false'}
+  - {id: win_d_busy, type: bool, initial_value: 'false'}
+  - {id: win_s_order, type: 'std::vector<int>'}
+  - {id: win_d_order, type: 'std::vector<int>'}
+  # Warpsprung: gemerkte Werte
+  - {id: ws_prev, type: 'std::vector<float>'}
+
+# ---------------------------------------------------------------------------
+#  Bedienung / Einstellungen
+# ---------------------------------------------------------------------------
+select:
+  - platform: template
+    id: energy_saucer
+    name: "Energie Untertasse"
+    icon: mdi:flash
+    options: ["Normal", "Notstrom", "Kein Strom"]
+    initial_option: "Normal"
+    optimistic: true
+    restore_value: true
+    on_value:
+      - script.execute: lights_apply
+  - platform: template
+    id: energy_drive
+    name: "Energie Stardrive"
+    icon: mdi:flash
+    options: ["Normal", "Notstrom", "Kein Strom"]
+    initial_option: "Normal"
+    optimistic: true
+    restore_value: true
+    on_value:
+      - script.execute: lights_apply
+  - platform: template
+    id: nacelle_l_state
+    name: "Warpgondel links"
+    icon: mdi:engine
+    options: ["Normal", "Ausfall", "Aus"]
+    initial_option: "Normal"
+    optimistic: true
+    restore_value: true
+    on_value:
+      - script.execute: nacelle_effects
+      - script.execute: lights_apply
+  - platform: template
+    id: nacelle_r_state
+    name: "Warpgondel rechts"
+    icon: mdi:engine
+    options: ["Normal", "Ausfall", "Aus"]
+    initial_option: "Normal"
+    optimistic: true
+    restore_value: true
+    on_value:
+      - script.execute: nacelle_effects
+      - script.execute: lights_apply
+  # Positions- und Navigationslichter zusammen schalten (einzeln geht weiter über die Effekte der Lichter)
+  - platform: template
+    id: navpos_mode
+    name: "Blinkmuster Positions- und Navigationslichter"
+    icon: mdi:car-light-alert
+    options: ["Dauerlicht", "Getrennt", "Gemeinsam", "Wechselnd"]
+    initial_option: "Dauerlicht"
+    optimistic: true
+    restore_value: false      # die Lichter merken sich ihren Effekt selbst
+    on_value:
+      - light.turn_on:
+          id: l_nav
+          effect: !lambda 'static const char *e[] = {"None", "Klassisch", "Gemeinsam", "Wechselnd"}; return e[i];'
+      - light.turn_on:
+          id: l_navl
+          effect: !lambda 'static const char *e[] = {"None", "Klassisch", "Gemeinsam", "Wechselnd"}; return e[i];'
+  - platform: template
+    id: win_mode
+    internal: true            # nur per Substitution einstellbar
+    name: "Fenster Einschaltmodus"
+    icon: mdi:shuffle-variant
+    options: ["Zufällig nacheinander", "Gleichzeitig"]
+    initial_option: "${win_mode_default}"
+    optimistic: true
+    restore_value: false
+
+number:
+  - platform: template
+    id: win_fade
+    internal: true            # nur per Substitution einstellbar
+    name: "Fenster Einblendzeit"
+    icon: mdi:timer-sand
+    unit_of_measurement: ms
+    min_value: 0
+    max_value: 5000
+    step: 50
+    initial_value: ${win_fade_ms}
+    optimistic: true
+    restore_value: false
+  - platform: template
+    id: win_gap_min
+    internal: true            # nur per Substitution einstellbar
+    name: "Fenster Versatz min"
+    icon: mdi:timer-outline
+    unit_of_measurement: ms
+    min_value: 0
+    max_value: 3000
+    step: 10
+    initial_value: ${win_gap_min_ms}
+    optimistic: true
+    restore_value: false
+  - platform: template
+    id: win_gap_max
+    internal: true            # nur per Substitution einstellbar
+    name: "Fenster Versatz max"
+    icon: mdi:timer-outline
+    unit_of_measurement: ms
+    min_value: 0
+    max_value: 3000
+    step: 10
+    initial_value: ${win_gap_max_ms}
+    optimistic: true
+    restore_value: false
+  - platform: template
+    id: emergency_level
+    internal: true            # nur per Substitution einstellbar
+    name: "Notstrom Fensterhelligkeit"
+    icon: mdi:brightness-4
+    unit_of_measurement: "%"
+    min_value: 0
+    max_value: 50
+    step: 1
+    initial_value: ${emergency_level_pct}
+    optimistic: true
+    restore_value: false
+    on_value:
+      - script.execute: lights_apply
+
+# ---------------------------------------------------------------------------
+#  Schreib-Ausgänge der HA-Lichter (rechnen Energie ein, schreiben Kanäle)
+#  Energie-Index: 0 Normal, 1 Notstrom, 2 Kein Strom / Gondel: 0 Normal, 1 Ausfall, 2 Aus
+# ---------------------------------------------------------------------------
+output:
+  - platform: template
+    id: t_nav
+    type: float
+    write_action:
+      - lambda: |-
+          id(lv_nav) = state;
+          id(lights_write_nav).execute();
+  - platform: template
+    id: t_navl
+    type: float
+    write_action:
+      - lambda: |-
+          id(lv_navl) = state;
+          id(lights_write_nav).execute();
+  - platform: template
+    id: t_beacon
+    type: float
+    write_action:
+      - lambda: |-
+          id(lv_beacon) = state;
+          id(lights_write_beacon).execute();
+  - platform: template
+    id: t_bridge
+    type: float
+    write_action:
+      - lambda: |-
+          id(lv_bridge) = state;
+          id(lights_write_misc).execute();
+  - platform: template
+    id: t_impulse
+    type: float
+    write_action:
+      - lambda: |-
+          id(lv_impulse) = state;
+          id(lights_write_misc).execute();
+  - platform: template
+    id: t_deflector
+    type: float
+    write_action:
+      - lambda: |-
+          id(lv_deflector) = state;
+          id(lights_write_misc).execute();
+  - platform: template
+    id: t_warp_l
+    type: float
+    write_action:
+      - lambda: |-
+          id(lv_warp_l) = state;
+          id(lights_write_nacelles).execute();
+  - platform: template
+    id: t_bussard_l
+    type: float
+    write_action:
+      - lambda: |-
+          id(lv_bussard_l) = state;
+          id(lights_write_nacelles).execute();
+  - platform: template
+    id: t_warp_r
+    type: float
+    write_action:
+      - lambda: |-
+          id(lv_warp_r) = state;
+          id(lights_write_nacelles).execute();
+  - platform: template
+    id: t_bussard_r
+    type: float
+    write_action:
+      - lambda: |-
+          id(lv_bussard_r) = state;
+          id(lights_write_nacelles).execute();
+
+  # Fenster-"Master": HA-Licht je Sektion; startet bei Ein/Aus die Sequenz,
+  # sonst (Dimmen) werden alle Gruppen direkt nachgeführt
+  - platform: template
+    id: t_win_s
+    type: float
+    write_action:
+      - lambda: |-
+          bool now = state > 0.001f;
+          id(win_s_level) = state;
+          if (now && !id(win_s_on)) { id(win_s_on) = true;  id(win_s_seq).execute(true); }
+          else if (!now && id(win_s_on)) { id(win_s_on) = false; id(win_s_seq).execute(false); }
+          else if (!id(win_s_busy)) { id(win_s_apply).execute(); }
+  - platform: template
+    id: t_win_d
+    type: float
+    write_action:
+      - lambda: |-
+          bool now = state > 0.001f;
+          id(win_d_level) = state;
+          if (now && !id(win_d_on)) { id(win_d_on) = true;  id(win_d_seq).execute(true); }
+          else if (!now && id(win_d_on)) { id(win_d_on) = false; id(win_d_seq).execute(false); }
+          else if (!id(win_d_busy)) { id(win_d_apply).execute(); }
+
+# ---------------------------------------------------------------------------
+#  Lichter
+# ---------------------------------------------------------------------------
+light:
+  # --- HA: Funktionslichter (synchron über alle Sektionen) ------------------
+  - platform: monochromatic
+    id: l_nav
+    name: "Positionslichter"
+    icon: mdi:airplane
+    output: t_nav
+    restore_mode: ${licht_restore}
+    default_transition_length: 0s
+    effects:
+      - strobe:
+          name: "Blinken"
+          colors:
+            - {state: true, brightness: 100%, duration: "${nav_blink_on}"}
+            - {state: false, duration: "${nav_blink_off}"}
+      # Takt aus dem ersten Arduino-Sketch (Positionslichter 750 ms an / 2250 ms aus)
+      - strobe:
+          name: "Klassisch"
+          colors:
+            - {state: true, brightness: 100%, duration: 750ms}
+            - {state: false, duration: 2250ms}
+      # Gemeinsamer Takt mit den Navigationslichtern (beide Effekte rechnen mit derselben Uhr)
+      - lambda:
+          name: "Gemeinsam"
+          update_interval: 25ms
+          lambda: |-
+            static int last = -1;
+            int on = (millis() / ${navpos_takt_ms}) % 2 == 0;
+            if (on == last) return;
+            last = on;
+            auto c = id(l_nav)->turn_on(); c.set_state(true); c.set_brightness(on ? 1.0f : 0.0f);   // aus = Helligkeit 0, sonst endet der Effekt
+            c.set_transition_length(0); c.set_publish(false); c.set_save(false); c.perform();
+      - lambda:
+          name: "Wechselnd"
+          update_interval: 25ms
+          lambda: |-
+            static int last = -1;
+            int on = (millis() / ${navpos_takt_ms}) % 2 == 0;
+            if (on == last) return;
+            last = on;
+            auto c = id(l_nav)->turn_on(); c.set_state(true); c.set_brightness(on ? 1.0f : 0.0f);   // aus = Helligkeit 0, sonst endet der Effekt
+            c.set_transition_length(0); c.set_publish(false); c.set_save(false); c.perform();
+  - platform: monochromatic
+    id: l_navl
+    name: "Navigationslichter"
+    icon: mdi:navigation-variant
+    output: t_navl
+    restore_mode: ${licht_restore}
+    default_transition_length: 0s
+    effects:
+      - strobe:
+          name: "Blinken"
+          colors:
+            - {state: true, brightness: 100%, duration: "${nav_blink_on}"}
+            - {state: false, duration: "${nav_blink_off}"}
+      # Takt aus dem ersten Arduino-Sketch (Navigationslichter 750 ms an / 750 ms aus)
+      - strobe:
+          name: "Klassisch"
+          colors:
+            - {state: true, brightness: 100%, duration: 750ms}
+            - {state: false, duration: 750ms}
+      # Gemeinsamer Takt mit den Positionslichtern (beide Effekte rechnen mit derselben Uhr)
+      - lambda:
+          name: "Gemeinsam"
+          update_interval: 25ms
+          lambda: |-
+            static int last = -1;
+            int on = (millis() / ${navpos_takt_ms}) % 2 == 0;
+            if (on == last) return;
+            last = on;
+            auto c = id(l_navl)->turn_on(); c.set_state(true); c.set_brightness(on ? 1.0f : 0.0f);   // aus = Helligkeit 0, sonst endet der Effekt
+            c.set_transition_length(0); c.set_publish(false); c.set_save(false); c.perform();
+      - lambda:
+          name: "Wechselnd"
+          update_interval: 25ms
+          lambda: |-
+            static int last = -1;
+            int on = (millis() / ${navpos_takt_ms}) % 2 == 1;
+            if (on == last) return;
+            last = on;
+            auto c = id(l_navl)->turn_on(); c.set_state(true); c.set_brightness(on ? 1.0f : 0.0f);   // aus = Helligkeit 0, sonst endet der Effekt
+            c.set_transition_length(0); c.set_publish(false); c.set_save(false); c.perform();
+  - platform: monochromatic
+    id: l_beacon
+    name: "Beacons"
+    icon: mdi:alarm-light-outline
+    output: t_beacon
+    restore_mode: ${licht_restore}
+    default_transition_length: 0s
+    effects:
+      - strobe:
+          name: "Blitz"
+          colors:
+            - {state: true, brightness: 100%, duration: "${beacon_on}"}
+            - {state: false, duration: "${beacon_off}"}
+      # Takt aus dem ersten Arduino-Sketch (50 ms Blitz, 1,5 s Pause)
+      - strobe:
+          name: "Klassisch"
+          colors:
+            - {state: true, brightness: 100%, duration: 50ms}
+            - {state: false, duration: 1500ms}
+  - platform: monochromatic
+    id: l_bridge
+    name: "Brücke"
+    icon: mdi:ceiling-light
+    output: t_bridge
+    restore_mode: ${licht_restore}
+  - platform: monochromatic
+    id: l_impulse
+    name: "Impulsantrieb"
+    icon: mdi:rocket-launch-outline
+    output: t_impulse
+    restore_mode: ${licht_restore}
+  - platform: monochromatic
+    id: l_deflector
+    name: "Deflektor"
+    icon: mdi:satellite-uplink
+    output: t_deflector
+    restore_mode: ${licht_restore}
+  - platform: monochromatic
+    id: l_warp_l
+    on_turn_on:
+      - light.turn_on: l_bussard_l      # Bussard folgt der Gondel
+    on_turn_off:
+      - light.turn_off: l_bussard_l
+    name: "Warp links"
+    icon: mdi:engine-outline
+    output: t_warp_l
+    restore_mode: ${licht_restore}
+    effects:
+      - flicker: {name: "Ausfall", alpha: 70%, intensity: 40%}
+  - platform: monochromatic
+    id: l_bussard_l
+    name: "Bussard links"
+    icon: mdi:circle-slice-8
+    output: t_bussard_l
+    restore_mode: ${licht_restore}
+    effects:
+      - flicker: {name: "Ausfall", alpha: 70%, intensity: 40%}
+  - platform: monochromatic
+    id: l_warp_r
+    on_turn_on:
+      - light.turn_on: l_bussard_r      # Bussard folgt der Gondel
+    on_turn_off:
+      - light.turn_off: l_bussard_r
+    name: "Warp rechts"
+    icon: mdi:engine-outline
+    output: t_warp_r
+    restore_mode: ${licht_restore}
+    effects:
+      - flicker: {name: "Ausfall", alpha: 70%, intensity: 40%}
+  - platform: monochromatic
+    id: l_bussard_r
+    name: "Bussard rechts"
+    icon: mdi:circle-slice-8
+    output: t_bussard_r
+    restore_mode: ${licht_restore}
+    effects:
+      - flicker: {name: "Ausfall", alpha: 70%, intensity: 40%}
+
+  # Torpedos: direkt (für Effekte/Skripte, z. B. fire_torpedo)
+  - platform: monochromatic
+    id: l_torpedo_fwd
+    name: "Torpedo vorne"
+    icon: mdi:rocket
+    output: o_torpedo_fwd
+    restore_mode: ALWAYS_OFF
+    default_transition_length: 0s
+  - platform: monochromatic
+    id: l_torpedo_aft
+    name: "Torpedo hinten"
+    icon: mdi:rocket
+    output: o_torpedo_aft
+    restore_mode: ALWAYS_OFF
+    default_transition_length: 0s
+
+  # --- HA: Fenster je Sektion (linear, die Gruppen haben die Gamma-Kurve) ---
+  - platform: monochromatic
+    id: l_win_s
+    name: "Fenster Untertasse"
+    icon: mdi:window-closed-variant
+    output: t_win_s
+    gamma_correct: 1.0
+    default_transition_length: 0s
+    restore_mode: ${licht_restore}
+  - platform: monochromatic
+    id: l_win_d
+    name: "Fenster Stardrive"
+    icon: mdi:window-closed-variant
+    output: t_win_d
+    gamma_correct: 1.0
+    default_transition_length: 0s
+    restore_mode: ${licht_restore}
+
+  # --- intern: Fenstergruppen ----------------------------------------------
+  - {platform: monochromatic, id: g_win_s1, name: "Fenster U1", output: o_win_s1, internal: "${fenster_gruppen_intern}", restore_mode: ALWAYS_OFF}
+  - {platform: monochromatic, id: g_win_s2, name: "Fenster U2", output: o_win_s2, internal: "${fenster_gruppen_intern}", restore_mode: ALWAYS_OFF}
+  - {platform: monochromatic, id: g_win_s3, name: "Fenster U3", output: o_win_s3, internal: "${fenster_gruppen_intern}", restore_mode: ALWAYS_OFF}
+  - {platform: monochromatic, id: g_win_s4, name: "Fenster U4", output: o_win_s4, internal: "${fenster_gruppen_intern}", restore_mode: ALWAYS_OFF}
+  - {platform: monochromatic, id: g_win_s5, name: "Fenster U5", output: o_win_s5, internal: "${fenster_gruppen_intern}", restore_mode: ALWAYS_OFF}
+  - {platform: monochromatic, id: g_win_s6, name: "Fenster U6", output: o_win_s6, internal: "${fenster_gruppen_intern}", restore_mode: ALWAYS_OFF}
+  - {platform: monochromatic, id: g_win_d1, name: "Fenster S1", output: o_win_d1, internal: "${fenster_gruppen_intern}", restore_mode: ALWAYS_OFF}
+  - {platform: monochromatic, id: g_win_d2, name: "Fenster S2", output: o_win_d2, internal: "${fenster_gruppen_intern}", restore_mode: ALWAYS_OFF}
+  - {platform: monochromatic, id: g_win_d3, name: "Fenster S3", output: o_win_d3, internal: "${fenster_gruppen_intern}", restore_mode: ALWAYS_OFF}
+
+# ---------------------------------------------------------------------------
+#  Skripte
+# ---------------------------------------------------------------------------
+script:
+  # Alles neu schreiben (nach Energie-/Gondel-Wechsel)
+  - id: lights_apply
+    then:
+      - script.execute: lights_write_nav
+      - script.execute: lights_write_beacon
+      - script.execute: lights_write_misc
+      - script.execute: lights_write_nacelles
+      - if:
+          condition:
+            lambda: return !id(win_s_busy);
+          then:
+            - script.execute: win_s_apply
+      - if:
+          condition:
+            lambda: return !id(win_d_busy);
+          then:
+            - script.execute: win_d_apply
+
+  # Positions- + Navigationslichter: an bei Normal + Notstrom, aus bei Kein Strom / Gondel aus
+  - id: lights_write_nav
+    then:
+      - lambda: |-
+          float v = id(lv_nav) * id(fx_mul);
+          int s = id(energy_saucer).active_index().value_or(0);
+          int d = id(energy_drive).active_index().value_or(0);
+          int l = id(nacelle_l_state).active_index().value_or(0);
+          int r = id(nacelle_r_state).active_index().value_or(0);
+          id(o_nav_s).set_level(s < 2 ? v : 0);
+          id(o_nav_d).set_level(d < 2 ? v : 0);
+          id(o_nav_l).set_level(l < 2 ? v : 0);
+          id(o_nav_r).set_level(r < 2 ? v : 0);
+          float w = id(lv_navl) * id(fx_mul);
+          id(o_navl_s).set_level(s < 2 ? w : 0);
+          id(o_navl_d).set_level(d < 2 ? w : 0);
+
+  - id: lights_write_beacon
+    then:
+      - lambda: |-
+          float v = id(lv_beacon) * id(fx_mul);
+          int s = id(energy_saucer).active_index().value_or(0);
+          int d = id(energy_drive).active_index().value_or(0);
+          id(o_beacon_top).set_level(s < 2 ? v : 0);
+          id(o_beacon_bottom).set_level(d < 2 ? v : 0);
+
+  # Brücke wie Fenster; Impuls/Deflektor nur bei Normal
+  - id: lights_write_misc
+    then:
+      - lambda: |-
+          int s = id(energy_saucer).active_index().value_or(0);
+          int d = id(energy_drive).active_index().value_or(0);
+          float em = id(emergency_level).state / 100.0f;
+          float f = id(fx_mul);
+          id(o_bridge).set_level(f * (s == 0 ? id(lv_bridge) : (s == 1 ? id(lv_bridge) * em : 0)));
+          id(o_impulse_s).set_level(f * (s == 0 ? id(lv_impulse) : 0));
+          id(o_impulse_d).set_level(f * (d == 0 ? id(lv_impulse) : 0));
+          id(o_deflector).set_level(f * (d == 0 ? id(lv_deflector) : 0));
+
+  # Gondeln: Aus -> 0; Ausfall läuft über den Flacker-Effekt der Lichter
+  - id: lights_write_nacelles
+    then:
+      - lambda: |-
+          int l = id(nacelle_l_state).active_index().value_or(0);
+          int r = id(nacelle_r_state).active_index().value_or(0);
+          float f = id(fx_mul);
+          id(o_warp_l).set_level(f * (l < 2 ? id(lv_warp_l) : 0));
+          id(o_bussard_l).set_level(f * (l < 2 ? id(lv_bussard_l) : 0));
+          id(o_warp_r).set_level(f * (r < 2 ? id(lv_warp_r) : 0));
+          id(o_bussard_r).set_level(f * (r < 2 ? id(lv_bussard_r) : 0));
+
+  - id: nacelle_effects
+    then:
+      - lambda: |-
+          struct S { esphome::select::Select *sel; light::LightState *a; light::LightState *b; };
+          S sides[] = {{id(nacelle_l_state), id(l_warp_l), id(l_bussard_l)},
+                       {id(nacelle_r_state), id(l_warp_r), id(l_bussard_r)}};
+          for (auto &x : sides) {
+            bool fail = x.sel->active_index().value_or(0) == 1;
+            for (auto *l : {x.a, x.b}) {
+              if (!l->current_values.is_on()) continue;
+              auto c = l->make_call();
+              c.set_effect(fail ? "Ausfall" : "None");
+              c.perform();
+            }
+          }
+
+  # --- Fenster --------------------------------------------------------------
+  # Sofort auf Sollwert (ohne Sequenz), Energie eingerechnet
+  - id: win_s_apply
+    then:
+      - lambda: |-
+          int s = id(energy_saucer).active_index().value_or(0);
+          float v = !id(win_s_on) ? 0 : (s == 0 ? id(win_s_level) : (s == 1 ? id(win_s_level) * id(emergency_level).state / 100.0f : 0));
+          v *= id(fx_mul);
+          for (auto *g : {id(g_win_s1), id(g_win_s2), id(g_win_s3), id(g_win_s4), id(g_win_s5), id(g_win_s6)}) {
+            auto c = v > 0.001f ? g->turn_on() : g->turn_off();
+            if (v > 0.001f) c.set_brightness(v);
+            c.set_transition_length(0);
+            c.perform();
+          }
+  - id: win_d_apply
+    then:
+      - lambda: |-
+          int d = id(energy_drive).active_index().value_or(0);
+          float v = !id(win_d_on) ? 0 : (d == 0 ? id(win_d_level) : (d == 1 ? id(win_d_level) * id(emergency_level).state / 100.0f : 0));
+          v *= id(fx_mul);
+          for (auto *g : {id(g_win_d1), id(g_win_d2), id(g_win_d3)}) {
+            auto c = v > 0.001f ? g->turn_on() : g->turn_off();
+            if (v > 0.001f) c.set_brightness(v);
+            c.set_transition_length(0);
+            c.perform();
+          }
+
+  # Ein-/Ausschalten: zufällig nacheinander (überlappend) oder gleichzeitig
+  - id: win_s_seq
+    mode: restart
+    parameters:
+      turn_on: bool
+    then:
+      - lambda: |-
+          id(win_s_busy) = true;
+          auto &o = id(win_s_order);
+          o = {0, 1, 2, 3, 4, 5};
+          for (int i = o.size() - 1; i > 0; i--) std::swap(o[i], o[random_uint32() % (i + 1)]);
+      - repeat:
+          count: 6
+          then:
+            - lambda: |-
+                light::LightState *g[] = {id(g_win_s1), id(g_win_s2), id(g_win_s3), id(g_win_s4), id(g_win_s5), id(g_win_s6)};
+                int s = id(energy_saucer).active_index().value_or(0);
+                float v = !turn_on ? 0 : (s == 0 ? id(win_s_level) : (s == 1 ? id(win_s_level) * id(emergency_level).state / 100.0f : 0));
+                auto *l = g[id(win_s_order)[iteration]];
+                auto c = v > 0.001f ? l->turn_on() : l->turn_off();
+                if (v > 0.001f) c.set_brightness(v);
+                c.set_transition_length((uint32_t) id(win_fade).state);
+                c.perform();
+            - if:
+                condition:
+                  lambda: return id(win_mode).active_index().value_or(0) == 0;
+                then:
+                  - delay: !lambda |-
+                      uint32_t a = id(win_gap_min).state, b = id(win_gap_max).state;
+                      return b > a ? a + random_uint32() % (b - a + 1) : a;
+      - delay: !lambda return (uint32_t) id(win_fade).state;
+      - lambda: id(win_s_busy) = false;
+      - script.execute: win_s_apply
+
+  - id: win_d_seq
+    mode: restart
+    parameters:
+      turn_on: bool
+    then:
+      - lambda: |-
+          id(win_d_busy) = true;
+          auto &o = id(win_d_order);
+          o = {0, 1, 2};
+          for (int i = o.size() - 1; i > 0; i--) std::swap(o[i], o[random_uint32() % (i + 1)]);
+      - repeat:
+          count: 3
+          then:
+            - lambda: |-
+                light::LightState *g[] = {id(g_win_d1), id(g_win_d2), id(g_win_d3)};
+                int d = id(energy_drive).active_index().value_or(0);
+                float v = !turn_on ? 0 : (d == 0 ? id(win_d_level) : (d == 1 ? id(win_d_level) * id(emergency_level).state / 100.0f : 0));
+                auto *l = g[id(win_d_order)[iteration]];
+                auto c = v > 0.001f ? l->turn_on() : l->turn_off();
+                if (v > 0.001f) c.set_brightness(v);
+                c.set_transition_length((uint32_t) id(win_fade).state);
+                c.perform();
+            - if:
+                condition:
+                  lambda: return id(win_mode).active_index().value_or(0) == 0;
+                then:
+                  - delay: !lambda |-
+                      uint32_t a = id(win_gap_min).state, b = id(win_gap_max).state;
+                      return b > a ? a + random_uint32() % (b - a + 1) : a;
+      - delay: !lambda return (uint32_t) id(win_fade).state;
+      - lambda: id(win_d_busy) = false;
+      - script.execute: win_d_apply
+
+  # --- Treffer: alle Lichter flackern kurz synchron -------------------------
+  # (Fenster nur, wenn gerade keine Ein-/Ausschalt-Sequenz läuft)
+  - id: hit_flicker
+    mode: restart
+    parameters:
+      dauer_ms: int
+    then:
+      - lambda: id(hit_end) = millis() + dauer_ms;
+      - while:
+          condition:
+            lambda: return millis() < id(hit_end);
+          then:
+            - lambda: |-
+                uint32_t r = random_uint32() % 100;
+                id(fx_mul) = r < 30 ? 0.0f : (r < 55 ? 0.25f : (r < 75 ? 0.6f : 1.0f));
+            - script.execute: lights_apply
+            - delay: !lambda return 30 + random_uint32() % 90;
+      - lambda: id(fx_mul) = 1.0f;
+      - script.execute: lights_apply
+
+  # --- Warpsprung -----------------------------------------------------------
+  # Gondeln + Bussards hochfahren, Impuls dimmen, Blitz + Sound, zurück
+  - id: warp_jump
+    mode: single
+    then:
+      - lambda: |-
+          id(ws_prev) = {
+            id(l_warp_l)->current_values.is_on() ? id(l_warp_l)->current_values.get_brightness() : 0.0f,
+            id(l_warp_r)->current_values.is_on() ? id(l_warp_r)->current_values.get_brightness() : 0.0f,
+            id(l_bussard_l)->current_values.is_on() ? id(l_bussard_l)->current_values.get_brightness() : 0.0f,
+            id(l_bussard_r)->current_values.is_on() ? id(l_bussard_r)->current_values.get_brightness() : 0.0f,
+            id(l_impulse)->current_values.is_on() ? id(l_impulse)->current_values.get_brightness() : 0.0f,
+            id(l_deflector)->current_values.is_on() ? id(l_deflector)->current_values.get_brightness() : 0.0f};
+      - light.turn_on: {id: l_impulse, brightness: 15%, transition_length: 800ms}
+      - light.turn_on: {id: l_warp_l, brightness: 100%, transition_length: 1500ms}
+      - light.turn_on: {id: l_warp_r, brightness: 100%, transition_length: 1500ms}
+      - light.turn_on: {id: l_bussard_l, brightness: 100%, transition_length: 1200ms}
+      - light.turn_on: {id: l_bussard_r, brightness: 100%, transition_length: 1200ms}
+      - script.execute: fx_prepare
+      - script.wait: fx_prepare
+      - media_player.play_media:
+          id: enterprise_audio
+          media_url: "audio-file://snd_enterprise_warping_out"
+          announcement: true
+      - delay: 1500ms
+      # Blitz
+      - light.turn_on: {id: l_deflector, brightness: 100%, transition_length: 0s}
+      - delay: 250ms
+      - lambda: |-
+          auto &p = id(ws_prev);
+          light::LightState *ls[] = {id(l_warp_l), id(l_warp_r), id(l_bussard_l), id(l_bussard_r), id(l_impulse), id(l_deflector)};
+          for (int i = 0; i < 6; i++) {
+            auto c = p[i] > 0.001f ? ls[i]->turn_on() : ls[i]->turn_off();
+            if (p[i] > 0.001f) c.set_brightness(p[i]);
+            c.set_transition_length(2000);
+            c.perform();
+          }
+
+# Beim Start: Beacons blitzen, Gondel-Zustände übernehmen
+esphome:
+  on_boot:
+    - priority: -100
+      then:
+        - delay: 1s
+        - if:
+            condition:
+              light.is_on: l_beacon
+            then:
+              - light.turn_on: {id: l_beacon, effect: "Blitz"}
+        - script.execute: nacelle_effects
+        - script.execute: lights_apply

@@ -1,0 +1,16 @@
+# ============================================================================
+#  I²C-Bus
+#  Pflicht:  i2c_sda_pin, i2c_scl_pin   (als Substitution im Gerät oder per vars)
+#  Optional: i2c_id (Std. i2c_bus), i2c_frequency (Std. 50kHz)
+#  Mehrere Busse: mehrfach per !include mit vars einbinden (je eigene i2c_id)
+# ============================================================================
+substitutions:
+  i2c_id: i2c_bus
+  i2c_frequency: 50kHz
+
+i2c:
+  - id: ${i2c_id}
+    sda: ${i2c_sda_pin}
+    scl: ${i2c_scl_pin}
+    frequency: ${i2c_frequency}
+    scan: true

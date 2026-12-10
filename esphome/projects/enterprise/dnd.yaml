@@ -1,0 +1,177 @@
+# ============================================================================
+#  Enterprise-Konsole – „Bitte nicht stören“ (DnD) mit Zeitplan
+#  Gleiches Muster wie common/voice_pe_dnd.yaml (Voice PE).
+#
+#  Entitäten in HA:
+#    Schalter  „Bitte nicht stören“    – an/aus per Hand, Skript, Automation, Sprachbefehl
+#    Schalter  „DnD Zeitplan“          – Zeitsteuerung an/aus                        (Konfiguration)
+#    Uhrzeit   „DnD Startzeit“ / „DnD Endzeit“ – auch über Mitternacht              (Konfiguration)
+#    Auswahl   „DnD Mikrofon“          – Mikrofon bleibt an / Mikrofon stumm         (Konfiguration)
+#
+#  DnD bewirkt:
+#    - keine Effekt- und Tastentöne (Skript ton). Ausnahme: ein klingelnder Timer.
+#      Antworten auf eine eigene Sprachanfrage bleiben hörbar.
+#    - das Display wacht bei Anwesenheit nicht auf (Antippen weckt es weiterhin)
+#    - Mikrofon je nach „DnD Mikrofon“ (schaltet die Sprachsteuerung aus, danach wieder an)
+#    - auf dem Standby-Bild steht „NICHT STÖREN“ statt „STANDING BY“
+#
+#  Zeitplan: zur Startzeit an, zur Endzeit aus. Eine Handänderung dazwischen bleibt
+#  bis zur nächsten Grenze bestehen. Die Uhr läuft auf dem Gerät (ha_time aus base.yaml).
+# ============================================================================
+
+globals:
+  - id: dnd_muted_mic          # DnD hat die Sprachsteuerung ausgeschaltet (nur dann wieder einschalten)
+    type: bool
+    restore_value: true
+    initial_value: "false"
+
+switch:
+  - platform: template
+    id: dnd_switch
+    name: "Bitte nicht stören"
+    icon: mdi:sleep
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    on_turn_on:
+      - script.execute: dnd_apply
+    on_turn_off:
+      - script.execute: dnd_apply
+
+  - platform: template
+    id: dnd_schedule
+    name: "DnD Zeitplan"
+    icon: mdi:calendar-clock
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    on_turn_on:
+      - script.execute: dnd_schedule_sync
+
+datetime:
+  - platform: template
+    id: dnd_start
+    type: time
+    name: "DnD Startzeit"
+    icon: mdi:clock-start
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    initial_value: "22:00:00"
+    time_id: ha_time
+    on_time:
+      - if:
+          condition:
+            switch.is_on: dnd_schedule
+          then:
+            - switch.turn_on: dnd_switch
+
+  - platform: template
+    id: dnd_end
+    type: time
+    name: "DnD Endzeit"
+    icon: mdi:clock-end
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    initial_value: "07:00:00"
+    time_id: ha_time
+    on_time:
+      - if:
+          condition:
+            switch.is_on: dnd_schedule
+          then:
+            - switch.turn_off: dnd_switch
+
+select:
+  - platform: template
+    id: dnd_mic
+    name: "DnD Mikrofon"
+    icon: mdi:microphone-settings
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    options:
+      - "Mikrofon bleibt an"
+      - "Mikrofon stumm"
+    initial_option: "Mikrofon bleibt an"
+    on_value:
+      - if:
+          condition:
+            switch.is_on: dnd_switch
+          then:
+            - script.execute: dnd_apply
+
+# Nach Zeitsynchronisierung (Start, Neuverbindung): Zustand zum Zeitplan passend setzen
+time:
+  - id: !extend ha_time
+    on_time_sync:
+      - script.execute: dnd_schedule_sync
+
+esphome:
+  on_boot:
+    - priority: -100            # LVGL steht: Standby-Text zum wiederhergestellten Zustand
+      then:
+        - script.execute: dnd_anzeige
+
+script:
+  # Standby-Bild: „NICHT STÖREN“ bzw. „STANDING BY“; der gelbe Balken rückt an das Textende
+  - id: dnd_anzeige
+    then:
+      - lambda: |-
+          if (id(standby_status) == nullptr) return;   // beim Start vor LVGL
+          lv_label_set_text(id(standby_status), id(dnd_switch).state ? "NICHT  STÖREN" : "STANDING  BY");
+          lv_obj_update_layout(id(standby_status));
+          int x = lv_obj_get_x(id(standby_status)) + lv_obj_get_width(id(standby_status)) + 8;
+          if (x < 217) x = 217;
+          lv_obj_set_x(id(standby_balken), x);
+          lv_obj_set_width(id(standby_balken), 944 - x);
+  # DnD-Zustand auf das Mikrofon anwenden (Töne und Anwesenheit fragen dnd_switch selbst ab)
+  - id: dnd_apply
+    mode: queued
+    then:
+      - if:
+          condition:
+            switch.is_on: dnd_switch
+          then:
+            - if:
+                condition:
+                  lambda: |-
+                    return id(dnd_mic).current_option() == "Mikrofon stumm" &&
+                           !id(dnd_muted_mic) && id(voice_enabled).state;
+                then:
+                  - lambda: id(dnd_muted_mic) = true;
+                  - switch.turn_off: voice_enabled
+            - if:
+                condition:
+                  lambda: return id(dnd_mic).current_option() != "Mikrofon stumm" && id(dnd_muted_mic);
+                then:
+                  - lambda: id(dnd_muted_mic) = false;
+                  - switch.turn_on: voice_enabled
+          else:
+            # nur zurücknehmen, was DnD selbst gesetzt hat
+            - if:
+                condition:
+                  lambda: return id(dnd_muted_mic);
+                then:
+                  - lambda: id(dnd_muted_mic) = false;
+                  - switch.turn_on: voice_enabled
+      - script.execute: dnd_anzeige
+
+  # Zeitplan aktiv: DnD so setzen, wie es zur aktuellen Uhrzeit passt
+  - id: dnd_schedule_sync
+    then:
+      - if:
+          condition:
+            switch.is_on: dnd_schedule
+          then:
+            - lambda: |-
+                auto now = id(ha_time).now();
+                if (!now.is_valid()) return;
+                int n = now.hour * 60 + now.minute;
+                int s = id(dnd_start).hour * 60 + id(dnd_start).minute;
+                int e = id(dnd_end).hour * 60 + id(dnd_end).minute;
+                if (s == e) return;
+                bool inside = s < e ? (n >= s && n < e) : (n >= s || n < e);   // über Mitternacht
+                if (inside != id(dnd_switch).state) {
+                  if (inside) id(dnd_switch).turn_on(); else id(dnd_switch).turn_off();
+                }

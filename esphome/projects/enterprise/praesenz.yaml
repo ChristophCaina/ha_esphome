@@ -1,0 +1,74 @@
+# ============================================================================
+#  Enterprise-D – Präsenz-Automatik für die Konsole (CrowPanel)
+#
+#  Sensor: Paket common/presence/ld2410.yaml (binary_sensor presence, ruft
+#  presence_detected / presence_cleared auf). Ohne Sensor: common/presence/none.yaml.
+#
+#  Mit „Präsenz-Automatik“ an:
+#   - jemand kommt:   dunkles Display geht ohne Ton an und zeigt das Standby-Bild
+#   - jemand da:      Display bleibt an (Standby nach „Standby nach“ wie gewohnt)
+#   - niemand mehr da: Display geht „Display aus nach“ nach dem Gehen aus,
+#                      wenn bis dahin niemand das Display berührt hat
+#  Aus: nur die Zeiten „Standby nach“ / „Display aus nach“ ab der letzten Berührung.
+#  Musik und Alarm halten das Display wie bisher an.
+#
+#  Braucht aus der UI: display_aus, standby_zeigen, lvgl_comp, backlight, alarm_stufe,
+#                      enterprise_audio, sendspin_group, aus_nach (einstellungen.yaml)
+# ============================================================================
+
+switch:
+  - platform: template
+    id: presence_auto
+    name: "Präsenz-Automatik"
+    icon: mdi:account-eye
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    on_turn_off:
+      - script.stop: presence_cleared
+
+script:
+  # Jemand ist da: Display ohne Ton wecken, das Standby-Bild zeigen
+  - id: presence_detected
+    mode: restart
+    then:
+      - script.stop: presence_cleared
+      - if:
+          condition:
+            and:
+              - switch.is_on: presence_auto
+              - switch.is_off: dnd_switch     # „Bitte nicht stören“: nur Antippen weckt
+              - lvgl.is_paused
+          then:
+            - lvgl.resume:
+            - lambda: |-
+                if (id(lvgl_comp)->get_current_page() != ${s_standby})
+                  id(lvgl_comp)->show_page(${s_standby}, static_cast<lv_screen_load_anim_t>(0), 0);
+                lv_display_trigger_activity(NULL);
+            - lvgl.widget.redraw:
+            - light.turn_on:
+                id: backlight
+                transition_length: 1s
+
+  # Niemand mehr da: nach „Display aus nach“ ausschalten, wenn so lange keine Berührung kam
+  - id: presence_cleared
+    mode: restart
+    then:
+      - if:
+          condition:
+            switch.is_on: presence_auto
+          then:
+            - delay: !lambda return (uint32_t) id(aus_nach).state * 60000;
+            - if:
+                condition:
+                  and:
+                    - binary_sensor.is_off: presence
+                    - not: lvgl.is_paused
+                    - not:
+                        media_player.is_playing: enterprise_audio
+                    - lambda: |-
+                        return id(sendspin_group).state != media_player::MEDIA_PLAYER_STATE_PLAYING &&
+                               id(alarm_stufe) == 0 &&
+                               lv_display_get_inactive_time(NULL) >= (uint32_t) id(aus_nach).state * 60000;
+                then:
+                  - script.execute: display_aus

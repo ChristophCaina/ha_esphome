@@ -1,0 +1,131 @@
+# ============================================================================
+#  TEST: Musik über eine Bluetooth-Brücke statt über den eingebauten Lautsprecher
+#
+#  Ein klassischer ESP32 (WROOM, kann Bluetooth-Audio) hängt per I²S an diesem
+#  Gerät und schickt den Ton per Bluetooth (A2DP) an Kopfhörer oder Headset.
+#  Firmware der Brücke: tools/bt_bruecke/schritt2_i2s_bruecke (Arduino).
+#
+#  Verkabelung (Box3: Pins am Dock, Beschriftung G39/G40/G41 prüfen):
+#    Box3 ${bt_bclk_pin}  (Takt, BCLK)       → Brücke GPIO26
+#    Box3 ${bt_lrclk_pin} (Wortsignal, WS)   → Brücke GPIO25
+#    Box3 ${bt_dout_pin}  (Daten)            → Brücke GPIO22
+#    Box3 GND                                → Brücke GND
+#  Die Brücke bekommt zum Testen Strom über ihr eigenes USB-Kabel.
+#
+#  Einbinden in der Gerätedatei (NACH player/sounds, STATT audio_usb_media.yaml),
+#  zusammen mit der Steuerung (bt_bruecke.yaml + bt_bruecke_usb.yaml oder _uart.yaml):
+#    packages:
+#      bt_media: !include projects/enterprise/audio_bt_bridge.yaml
+#  Effekte, Sprache und Alarm bleiben auf dem internen Lautsprecher (16 kHz),
+#  nur der Medienkanal geht über die Brücke (44,1 kHz Stereo, wie Bluetooth).
+#  Benötigt ESPHome ≥ 2026.11 (router-Lautsprecher).
+# ============================================================================
+substitutions:
+  bt_rate: "44100"          # Bluetooth-Audio (SBC) läuft in der Brücke mit 44,1 kHz
+  bt_bclk_pin: GPIO39
+  bt_lrclk_pin: GPIO40
+  bt_dout_pin: GPIO41
+  min_version: "2026.11.0"
+
+# Zweiter I²S-Bus nur für die Brücke; dieses Gerät gibt den Takt vor
+i2s_audio:
+  - id: i2s_bt
+    i2s_bclk_pin: ${bt_bclk_pin}
+    i2s_lrclk_pin: ${bt_lrclk_pin}
+
+speaker:
+  - platform: i2s_audio
+    id: bt_bridge_speaker
+    i2s_audio_id: i2s_bt
+    i2s_dout_pin: ${bt_dout_pin}
+    dac_type: external
+    sample_rate: ${bt_rate}
+    bits_per_sample: 16bit
+    channel: stereo
+    buffer_duration: 500ms
+  # Ersatzausgang: interner Lautsprecher (44,1 kHz stereo → 16 kHz, Mischer macht mono)
+  - platform: resampler
+    id: media_fallback_speaker
+    output_speaker: media_mixer_input
+    sample_rate: ${audio_rate}
+    num_channels: 2
+    bits_per_sample: 16
+  # Umschalter für den Musikkanal. Erster Ausgang = Start-Ausgang.
+  - platform: router
+    id: media_router
+    output_speakers:
+      - bt_bridge_speaker
+      - media_fallback_speaker
+    sample_rate: ${bt_rate}
+    num_channels: 2
+    bits_per_sample: 16
+  - id: !extend media_resampling_speaker
+    output_speaker: media_router
+    sample_rate: ${bt_rate}
+    num_channels: 2
+    buffer_duration: 300ms
+
+media_source:
+  - id: !extend sendspin_media_source
+    sample_rate: ${bt_rate}
+    buffer_size: 2000000
+    # Bluetooth hängt ~150–250 ms Latenz an, die Sendspin nicht sieht (in Music Assistant je Player einstellbar)
+    static_delay_adjustable: true
+    initial_static_delay: 200ms
+
+media_player:
+  - id: !extend enterprise_audio
+    media_pipeline:
+      num_channels: 2
+      sample_rate: ${bt_rate}
+
+# Musikausgang: Automatisch (Headset verbunden → Brücke, sonst interner Lautsprecher) oder fest.
+# Der Verbunden-Zustand kommt aus bt_bruecke.yaml (muss mit eingebunden sein).
+select:
+  - platform: template
+    id: media_output_select
+    name: "Musikausgang"
+    icon: mdi:speaker-multiple
+    entity_category: config
+    options:
+      - "Automatisch"
+      - "Bluetooth-Brücke"
+      - "Ersatzausgang"
+    initial_option: "Automatisch"
+    optimistic: true
+    restore_value: true
+    on_value:
+      - script.execute: media_output_apply
+
+binary_sensor:
+  - id: !extend bt_verbunden
+    on_state:
+      - script.execute: media_output_apply
+
+esphome:
+  on_boot:
+    - priority: -100
+      then:
+        - script.execute: media_output_apply
+
+script:
+  - id: media_output_apply
+    mode: restart
+    then:
+      - if:
+          condition:
+            lambda: |-
+              auto opt = id(media_output_select).current_option();
+              if (opt == "Bluetooth-Brücke") return true;
+              if (opt == "Ersatzausgang") return false;
+              return id(bt_verbunden).state;   // Automatisch
+          then:
+            - logger.log: "Musikausgang → Bluetooth-Brücke"
+            - router.speaker.switch_output:
+                id: media_router
+                target_speaker: bt_bridge_speaker
+          else:
+            - logger.log: "Musikausgang → interner Lautsprecher"
+            - router.speaker.switch_output:
+                id: media_router
+                target_speaker: media_fallback_speaker

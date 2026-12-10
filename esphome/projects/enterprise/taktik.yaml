@@ -1,0 +1,307 @@
+# ============================================================================
+#  Enterprise-D – Taktik: Torpedos, Phaser, Schilde, Treffer
+#
+#  Torpedo:  Salve vorn/achtern (1–9), Torpedo-LED blitzt je Schuss, Vorrat sinkt
+#  Phaser:   nur Statuszeile im Display, ohne Ton, keine LED im Modell
+#  Schilde:  an/aus, Stärke 0–100 %; ein Treffer kostet Schildstärke, oben laden sie
+#            sich nach 10 s ohne Treffer langsam wieder auf
+#  Gefecht:  Roter Alarm in der Konsole (Taste, TAKTIK auf der Alarmseite oder Torpedo ohne Alarm):
+#            Konsole rot, Schilde hoch, zufällige Treffer, bis der Alarm beendet wird
+#  Treffer:  Modell-Lichter und Display flackern (ohne Schilde länger),
+#            auf Wunsch Roter Alarm
+#
+#  HA-Aktionen (esphome.<gerät>_…): torpedo_salve(rampe: "vorn"|"achtern", anzahl: 0 = eingestellt),
+#            torpedos_nachladen, phaser, treffer, schilde_laden, warpsprung
+#  Töne (lokal in ${snd}): photon_torpedo.mp3
+#
+#  Braucht: lights.yaml (l_torpedo_fwd/aft, hit_flicker, warp_jump, fx_prepare), backlight (Board),
+#           aus der UI: tk_anzeige, tk_status, tk_schild_blitz,
+#           display_an, ton
+# ============================================================================
+substitutions:
+  torp_max: "250"              # voller Vorrat (Galaxy-Klasse)
+  torp_on: "120ms"             # Blitz je Torpedo
+  torp_off: "450ms"            # Pause zwischen den Torpedos einer Salve
+
+audio_file:
+  - id: snd_photon_torpedo
+    file: ${snd}/photon_torpedo.mp3
+
+globals:
+  - id: gefecht_salve          # Treffer in der laufenden Salve (gefecht_lauf)
+    type: int
+    initial_value: "1"
+  - id: torp_salve_n
+    type: int
+    initial_value: "1"
+  - id: tk_letzter_treffer      # millis() des letzten Treffers (Schilde laden erst danach)
+    type: uint32_t
+    initial_value: "0"
+  - id: blink_ende              # Ende des Display-Flackerns
+    type: uint32_t
+    initial_value: "0"
+
+number:
+  - {platform: template, id: torp_fwd_count, name: "Torpedos vorn", icon: mdi:numeric, entity_category: config, min_value: 1, max_value: 9, step: 1, initial_value: 1, optimistic: true, restore_value: true}
+  - {platform: template, id: torp_aft_count, name: "Torpedos achtern", icon: mdi:numeric, entity_category: config, min_value: 1, max_value: 9, step: 1, initial_value: 1, optimistic: true, restore_value: true}
+  - platform: template
+    id: torp_stock
+    name: "Torpedovorrat"
+    icon: mdi:ammunition
+    min_value: 0
+    max_value: ${torp_max}
+    step: 1
+    initial_value: ${torp_max}
+    optimistic: true
+    restore_value: true
+    on_value:
+      - script.execute: tk_anzeige
+  - platform: template
+    id: schild_staerke
+    name: "Schildstärke"
+    icon: mdi:shield-half-full
+    unit_of_measurement: "%"
+    min_value: 0
+    max_value: 100
+    step: 1
+    initial_value: 100
+    optimistic: true
+    restore_value: true
+    on_value:
+      - script.execute: tk_anzeige
+  - {platform: template, id: treffer_dauer, name: "Treffer Dauer", icon: mdi:timer-outline, entity_category: config, unit_of_measurement: s, min_value: 0.5, max_value: 10, step: 0.5, initial_value: 2, optimistic: true, restore_value: true}
+
+switch:
+  - platform: template
+    id: schilde_oben
+    name: "Schilde"
+    icon: mdi:shield-outline
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    on_turn_on:
+      - script.execute: tk_anzeige
+      - script.execute: {id: tk_status, text: "SCHILDE OBEN"}
+    on_turn_off:
+      - script.execute: tk_anzeige
+      - script.execute: {id: tk_status, text: "SCHILDE UNTEN"}
+  - platform: template
+    id: treffer_alarm
+    name: "Treffer löst Alarm aus"
+    icon: mdi:alarm-light
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+
+button:
+  - {platform: template, name: "Treffer simulieren", icon: mdi:flash-alert, on_press: [script.execute: treffer]}
+  - {platform: template, name: "Torpedo vorn", icon: mdi:rocket-launch, on_press: [script.execute: {id: torpedo_salve, rampe: 0, anzahl: 0}]}
+  - {platform: template, name: "Phaser", icon: mdi:laser-pointer, on_press: [script.execute: phaser]}
+
+api:
+  actions:
+    - action: torpedo_salve
+      variables:
+        rampe: string
+        anzahl: int
+      then:
+        - script.execute: sprache_abwarten
+        - script.wait: sprache_abwarten
+        - script.execute:
+            id: torpedo_salve
+            rampe: !lambda 'return (rampe == "achtern" || rampe == "hinten" || rampe == "aft") ? 1 : 0;'
+            anzahl: !lambda 'return (int) anzahl;'
+    - action: torpedos_nachladen
+      then:
+        - number.to_max: torp_stock
+        - script.execute: {id: tk_status, text: "TORPEDOS NACHGELADEN"}
+    - action: phaser
+      then:
+        - script.execute: sprache_abwarten
+        - script.wait: sprache_abwarten
+        - script.execute: phaser
+    - action: treffer
+      then:
+        - script.execute: sprache_abwarten
+        - script.wait: sprache_abwarten
+        - script.execute: treffer
+    - action: schilde_laden
+      then:
+        - number.to_max: schild_staerke
+    - action: warpsprung
+      then:
+        - script.execute: sprache_abwarten
+        - script.wait: sprache_abwarten
+        - script.execute: warp_jump
+
+interval:
+  # Schilde laden sich oben nach 10 s ohne Treffer um 1 % pro Sekunde auf
+  - interval: 1s
+    then:
+      - if:
+          condition:
+            lambda: |-
+              return id(schilde_oben).state && id(schild_staerke).state < 100 &&
+                     millis() - id(tk_letzter_treffer) > 10000;
+          then:
+            - number.increment: schild_staerke
+
+script:
+  # Salve: rampe 0 = vorn, 1 = achtern; anzahl 0 = eingestellte Salvengröße
+  - id: torpedo_salve
+    mode: single
+    parameters:
+      rampe: int
+      anzahl: int
+    then:
+      - if:
+          condition: lvgl.is_paused
+          then:
+            - script.execute: display_an
+      # in der Konsole ohne Alarm: erst Roter Alarm, dann feuern
+      - if:
+          condition:
+            lambda: return !id(gefecht) && id(lvgl_comp)->get_current_page() == ${s_taktik};
+          then:
+            - script.execute: gefecht_start
+            - delay: 2s
+      - if:
+          condition:
+            lambda: return id(torp_stock).state < 1;
+          then:
+            - script.execute: {id: tk_status, text: "KEINE TORPEDOS"}
+          else:
+            - lambda: |-
+                int n = anzahl > 0 ? anzahl : (int) (rampe == 0 ? id(torp_fwd_count).state : id(torp_aft_count).state);
+                id(torp_salve_n) = std::max(1, std::min(std::min(n, 9), (int) id(torp_stock).state));
+            - script.execute:
+                id: tk_status
+                text: !lambda |-
+                  const char *r = rampe == 0 ? "VORN" : "ACHTERN";
+                  return id(torp_salve_n) == 1 ? std::string("TORPEDO ") + r
+                                               : std::string("SALVE ") + r + "  " + std::to_string(id(torp_salve_n));
+            # Rampe lädt (LED glimmt auf)
+            - lambda: |-
+                auto *l = rampe == 0 ? id(l_torpedo_fwd) : id(l_torpedo_aft);
+                auto c = l->turn_on(); c.set_brightness(0.3f); c.set_transition_length(400); c.perform();
+            - delay: 400ms
+            - repeat:
+                count: !lambda return id(torp_salve_n);
+                then:
+                  - script.execute: {id: ton, name: photon_torpedo}
+                  - lambda: |-
+                      auto *l = rampe == 0 ? id(l_torpedo_fwd) : id(l_torpedo_aft);
+                      auto c = l->turn_on(); c.set_brightness(1.0f); c.set_transition_length(0); c.perform();
+                      auto z = id(torp_stock).make_call(); z.set_value(std::max(0.0f, id(torp_stock).state - 1)); z.perform();
+                  - delay: ${torp_on}
+                  - lambda: |-
+                      auto *l = rampe == 0 ? id(l_torpedo_fwd) : id(l_torpedo_aft);
+                      auto c = l->turn_off(); c.set_transition_length(300); c.perform();
+                  - delay: ${torp_off}
+            - delay: 600ms
+            # Die Torpedos haben den Klaxon unterbrochen: im Gefecht wieder einsetzen
+            - if:
+                condition:
+                  lambda: return id(gefecht) && (int32_t) (millis() - id(alarm_t0)) < (int32_t) (8 * id(alarm_periode));
+                then:
+                  - script.execute: {id: ton, name: red_alert}
+                  - lambda: id(alarm_t0) = millis() + 100;
+            - script.execute: {id: tk_status, text: "BEREIT"}
+
+  # Phaser: nur Statuszeile
+  - id: phaser
+    mode: single
+    then:
+      - if:
+          condition: lvgl.is_paused
+          then:
+            - script.execute: display_an
+      - script.execute: {id: tk_status, text: "PHASER"}
+      - delay: 1500ms
+      - script.execute: {id: tk_status, text: "BEREIT"}
+
+  # Treffer: Schilde verlieren Stärke (blitzen), Modell + Display flackern, ggf. Roter Alarm
+  - id: treffer
+    mode: single
+    then:
+      - if:
+          condition: lvgl.is_paused
+          then:
+            - script.execute: display_an
+      - lambda: id(tk_letzter_treffer) = millis();
+      - if:
+          condition:
+            lambda: return id(schilde_oben).state && id(schild_staerke).state > 0;
+          then:
+            # Schilde fangen ab: kürzeres Flackern, 10–25 % Schildstärke weg
+            - script.execute: tk_schild_blitz
+            - lambda: |-
+                float neu = std::max(0.0f, id(schild_staerke).state - (10 + random_uint32() % 16));
+                auto c = id(schild_staerke).make_call(); c.set_value(neu); c.perform();
+            - script.execute: {id: tk_status, text: "TREFFER  SCHILDE HALTEN"}
+            - script.execute: {id: hit_flicker, dauer_ms: !lambda 'return (int) (id(treffer_dauer).state * 500);'}
+            - script.execute: {id: display_flackern, dauer_ms: !lambda 'return (int) (id(treffer_dauer).state * 500);'}
+          else:
+            - script.execute: {id: tk_status, text: "TREFFER!"}
+            - script.execute: {id: hit_flicker, dauer_ms: !lambda 'return (int) (id(treffer_dauer).state * 1000);'}
+            - script.execute: {id: display_flackern, dauer_ms: !lambda 'return (int) (id(treffer_dauer).state * 1000);'}
+      - if:
+          condition:
+            lambda: return id(treffer_alarm).state && id(alarm_stufe) != 2;
+          then:
+            - if:
+                condition:
+                  lambda: return id(lvgl_comp)->get_current_page() == ${s_taktik};
+                then:
+                  - script.execute: gefecht_start
+                else:
+                  - script.execute: red_alert
+      - script.wait: display_flackern
+      - script.execute: {id: tk_status, text: "BEREIT"}
+
+  # Gefecht (Roter Alarm in der Konsole): Treffer in zufälligem Muster, bis gefecht_ende es stoppt.
+  # Meist 5–12 s Ruhe, manchmal länger (12–25 s) oder kurz (2–4 s); dann 1 Treffer, seltener 2–3 kurz nacheinander
+  - id: gefecht_lauf
+    mode: restart
+    then:
+      - delay: 4s
+      - while:
+          condition:
+            lambda: return id(gefecht);
+          then:
+            - delay: !lambda |-
+                uint32_t r = random_uint32() % 100;
+                if (r < 50) return 5000 + random_uint32() % 7000;
+                if (r < 80) return 12000 + random_uint32() % 13000;
+                return 2000 + random_uint32() % 2000;
+            - lambda: |-
+                uint32_t r = random_uint32() % 100;
+                id(gefecht_salve) = r < 60 ? 1 : (r < 90 ? 2 : 3);
+            - repeat:
+                count: !lambda return id(gefecht_salve);
+                then:
+                  - script.execute: treffer
+                  - script.wait: treffer
+                  - delay: !lambda return 300 + random_uint32() % 900;
+
+  # Display-Hintergrundbeleuchtung flackert, danach wieder wie vorher
+  - id: display_flackern
+    mode: restart
+    parameters:
+      dauer_ms: int
+    then:
+      - lambda: id(blink_ende) = millis() + dauer_ms;
+      - while:
+          condition:
+            lambda: return millis() < id(blink_ende);
+          then:
+            - light.turn_on:
+                id: backlight
+                transition_length: 0s
+                brightness: !lambda |-
+                  uint32_t r = random_uint32() % 100;
+                  return r < 35 ? 0.05f : (r < 60 ? 0.35f : 1.0f);
+            - delay: !lambda return 30 + random_uint32() % 100;
+      - light.turn_on:
+          id: backlight
+          brightness: !lambda return lv_slider_get_value(id(conn_display)) / 100.0f;   // wie am Display-Regler (CONN)
+          transition_length: 300ms

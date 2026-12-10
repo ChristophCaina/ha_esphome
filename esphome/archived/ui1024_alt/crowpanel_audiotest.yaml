@@ -1,0 +1,166 @@
+# ============================================================================
+#  TEST: CrowPanel 9" – nur Lautsprecher (ohne Display, Mikrofon, Sprache, LVGL)
+#  Zweck: klären, ob der I²S-Fehler „Failed to initialize I2S channel“ und der
+#  Watchdog-Absturz vom Audio selbst kommen oder vom Zusammenspiel mit Display/Mikrofon.
+#  Gleicher Gerätename wie die Konsole -> danach einfach wieder die Konsole flashen.
+#
+#  Test: Lautsprecher anstecken, in HA „Testton links/rechts/beide“ drücken.
+#  Läuft der Verstärker heiß/rauscht es? -> sofort ausschalten.
+# ============================================================================
+substitutions:
+  name: enterprise-crowpanel
+  friendly_name: Enterprise-D Konsole
+  log_level: DEBUG
+  audio_rate: "48000"   # Test 2: gleiche Rate wie die Konsole
+
+packages:
+  base: !include common/base.yaml
+  wifi: !include common/wifi.yaml
+
+esp32:
+  variant: esp32p4
+  engineering_sample: true
+  flash_size: 16MB
+  cpu_frequency: 360MHz
+  framework:
+    type: esp-idf
+    advanced:
+      execute_from_psram: true
+      enable_idf_experimental_features: true
+    sdkconfig_options:
+      CONFIG_ESP_CONSOLE_UART_DEFAULT: y
+      CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG: n
+    log_level: WARN               # DEBUG bremst den Start so stark (PSRAM-Kalibrierung), dass der Watchdog auslöst
+
+psram:
+  speed: 200MHz
+
+logger:
+  hardware_uart: UART0
+
+esp32_hosted:
+  variant: ESP32C6
+  reset_pin: GPIO32
+  cmd_pin: GPIO19
+  clk_pin: GPIO18
+  d0_pin: GPIO17
+  d1_pin: GPIO16
+  d2_pin: GPIO15
+  d3_pin: GPIO14
+
+# Verstärker: nur während der Melodie an (LOW = an)
+output:
+  - platform: gpio
+    id: amp_enable
+    pin:
+      number: GPIO30
+      inverted: true
+
+i2s_audio:
+  - id: i2s_bus
+    i2s_lrclk_pin: GPIO21
+    i2s_bclk_pin: GPIO22
+  # Test 5: Mikrofon (PDM) wie in der Konsole – läuft dauernd mit (wie beim Wake-Word)
+  - id: i2s_mic_bus
+    i2s_lrclk_pin: GPIO24       # PDM-Takt
+
+microphone:
+  - platform: i2s_audio
+    id: p4_mic
+    i2s_audio_id: i2s_mic_bus
+    i2s_din_pin: GPIO26
+    adc_type: external
+    pdm: true
+    sample_rate: 16000
+    bits_per_sample: 16bit
+    channel: left
+
+# Pegel des Mikrofons in HA – zeigt, ob es wirklich Daten liefert (klatschen -> Wert springt)
+sensor:
+  - platform: sound_level
+    microphone: p4_mic
+    passive: false              # Sensor startet das Mikrofon selbst und lässt es laufen
+    measurement_duration: 1s
+    peak:
+      name: "Mikrofon Spitzenpegel"
+    rms:
+      name: "Mikrofon Pegel"
+
+speaker:
+  - platform: i2s_audio
+    id: i2s_speaker
+    i2s_audio_id: i2s_bus
+    i2s_dout_pin: GPIO23
+    dac_type: external
+    bits_per_sample: 16bit
+    sample_rate: ${audio_rate}
+    channel: stereo
+    buffer_duration: 100ms
+  # Test 3: wie in der Konsole – Resampler rechnet alles auf ${audio_rate} um
+  - platform: resampler
+    id: resampling_speaker
+    output_speaker: i2s_speaker
+
+# Test 4: Links/Rechts – Stereo-Tondateien (16 kHz), über den Resampler auf ${audio_rate}
+#   links  = tiefer Ton (440 Hz) nur links
+#   rechts = hoher Ton (880 Hz) nur rechts
+#   beide  = tiefer Ton auf beiden Kanälen
+audio_file:
+  - id: tst_links
+    file: test/audio/links.wav
+  - id: tst_rechts
+    file: test/audio/rechts.wav
+  - id: tst_beide
+    file: test/audio/beide.wav
+
+media_source:
+  - platform: audio_file
+    id: file_source
+
+media_player:
+  - platform: speaker_source
+    id: test_player
+    name: "Testplayer"
+    volume_initial: 0.7
+    announcement_pipeline:
+      speaker: resampling_speaker
+      format: WAV
+      num_channels: 2
+      sample_rate: ${audio_rate}
+      sources:
+        - file_source
+
+# Verstärker an, solange der Lautsprecher läuft (+300 ms Nachlauf) – wie in der Konsole
+interval:
+  - interval: 50ms
+    then:
+      - lambda: |-
+          static uint32_t last_run = 0;
+          static bool on = false;
+          bool run = id(i2s_speaker)->is_running();
+          if (run) last_run = millis();
+          bool want = run || (millis() - last_run < 300);
+          if (want != on) { on = want; if (want) id(amp_enable).turn_on(); else id(amp_enable).turn_off(); }
+
+button:
+  - platform: template
+    name: "Testton links"
+    on_press:
+      - media_player.play_media:
+          id: test_player
+          media_url: "audio-file://tst_links"
+          announcement: true
+  - platform: template
+    name: "Testton rechts"
+    on_press:
+      - media_player.play_media:
+          id: test_player
+          media_url: "audio-file://tst_rechts"
+          announcement: true
+  - platform: template
+    name: "Testton beide"
+    on_press:
+      - media_player.play_media:
+          id: test_player
+          media_url: "audio-file://tst_beide"
+          announcement: true

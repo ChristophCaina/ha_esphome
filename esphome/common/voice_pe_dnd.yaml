@@ -1,0 +1,339 @@
+# ============================================================================
+#  Home Assistant Voice PE – „Bitte nicht stören“ (DnD) mit Zeitplan
+#  Zusatzpaket zur offiziellen Firmware (github://esphome/home-assistant-voice-pe)
+#  vgl. Feature-Request esphome/home-assistant-voice-pe#267
+#
+#  Entitäten in HA:
+#    Schalter  „Bitte nicht stören“    – an/aus per Hand, Skript, Automation, Sprachbefehl
+#    Schalter  „DnD Zeitplan“          – Zeitsteuerung an/aus                        (Konfiguration)
+#    Uhrzeit   „DnD Startzeit“ / „DnD Endzeit“ – auch über Mitternacht              (Konfiguration)
+#    Auswahl   „DnD Musik“             – Musik stumm / Musik erlaubt                 (Konfiguration)
+#    Auswahl   „DnD Mikrofon“          – Mikrofon bleibt an / Mikrofon stumm         (Konfiguration)
+#    Schalter  „DnD LEDs beim Zuhören“ – Ring leuchtet, solange der Assistent zuhört (Konfiguration)
+#
+#  DnD bewirkt:
+#    - LED-Ring aus (auch die roten Stumm-Anzeigen); optional an, solange der Assistent zuhört
+#    - Sprachausgabe lautlos: Antworten, Ansagen, Signaltöne (Ansage-Kanal des Mixers)
+#    - Musik je nach „DnD Musik“ stumm oder hörbar
+#    - Mikrofon je nach „DnD Mikrofon“
+#    - Ausnahme: ein klingelnder Timer ist immer hörbar und sichtbar
+#
+#  Mitteltaste im DnD:
+#    - einfacher Klick: DnD aus (klingelt ein Timer / läuft Musik / eine Ansage / der
+#      Assistent, wird wie gewohnt zuerst das gestoppt bzw. pausiert)
+#    - Doppelklick:     DnD an (außerhalb des DnD)
+#
+#  Zeitplan: zur Startzeit an, zur Endzeit aus. Eine Handänderung dazwischen bleibt
+#  bis zur nächsten Grenze bestehen. Die Uhr läuft auf dem Gerät (ha_time aus base.yaml).
+#
+#  Einbinden (nach dem Nabu-Casa-Paket und base.yaml):
+#    packages:
+#      dnd: !include common/voice_pe_dnd.yaml
+# ============================================================================
+
+globals:
+  - id: dnd_muted_audio        # DnD hat den Media Player stummgeschaltet (sonst nicht anfassen)
+    type: bool
+    restore_value: true
+    initial_value: "false"
+  - id: dnd_muted_mic          # DnD hat das Mikrofon stummgeschaltet
+    type: bool
+    restore_value: true
+    initial_value: "false"
+  - id: dnd_click_busy         # beim Drücken: war etwas aktiv, das der Klick zuerst beendet?
+    type: bool
+    initial_value: "false"
+
+switch:
+  - platform: template
+    id: dnd_switch
+    name: "Bitte nicht stören"
+    icon: mdi:sleep
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    on_turn_on:
+      - script.execute: dnd_apply
+    on_turn_off:
+      - script.execute: dnd_apply
+
+  - platform: template
+    id: dnd_schedule
+    name: "DnD Zeitplan"
+    icon: mdi:calendar-clock
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    on_turn_on:
+      - script.execute: dnd_schedule_sync
+
+  - platform: template
+    id: dnd_va_leds
+    name: "DnD LEDs beim Zuhören"
+    icon: mdi:led-on
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+
+  # Klingelnder Timer: im DnD hörbar, danach wieder still
+  - id: !extend timer_ringing
+    on_turn_on:
+      - if:
+          condition:
+            switch.is_on: dnd_switch
+          then:
+            - mixer_speaker.apply_ducking:
+                id: announcement_mixing_input
+                decibel_reduction: 0
+                duration: 0ms
+            - if:
+                condition:
+                  lambda: return id(dnd_muted_audio);
+                then:
+                  - media_player.unmute: external_media_player
+    on_turn_off:
+      - if:
+          condition:
+            switch.is_on: dnd_switch
+          then:
+            - mixer_speaker.apply_ducking:
+                id: announcement_mixing_input
+                decibel_reduction: 255   # ≥ 173 dB = Stille
+                duration: 0ms
+            - if:
+                condition:
+                  lambda: return id(dnd_muted_audio);
+                then:
+                  - media_player.mute: external_media_player
+
+datetime:
+  - platform: template
+    id: dnd_start
+    type: time
+    name: "DnD Startzeit"
+    icon: mdi:clock-start
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    initial_value: "22:00:00"
+    time_id: ha_time
+    on_time:
+      - if:
+          condition:
+            switch.is_on: dnd_schedule
+          then:
+            - switch.turn_on: dnd_switch
+
+  - platform: template
+    id: dnd_end
+    type: time
+    name: "DnD Endzeit"
+    icon: mdi:clock-end
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    initial_value: "08:00:00"
+    time_id: ha_time
+    on_time:
+      - if:
+          condition:
+            switch.is_on: dnd_schedule
+          then:
+            - switch.turn_off: dnd_switch
+
+select:
+  - platform: template
+    id: dnd_music
+    name: "DnD Musik"
+    icon: mdi:music-note-off
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    options:
+      - "Musik stumm"
+      - "Musik erlaubt"
+    initial_option: "Musik stumm"
+    on_value:
+      - if:
+          condition:
+            switch.is_on: dnd_switch
+          then:
+            - script.execute: dnd_apply
+
+  - platform: template
+    id: dnd_mic
+    name: "DnD Mikrofon"
+    icon: mdi:microphone-settings
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    options:
+      - "Mikrofon bleibt an"
+      - "Mikrofon stumm"
+    initial_option: "Mikrofon bleibt an"
+    on_value:
+      - if:
+          condition:
+            switch.is_on: dnd_switch
+          then:
+            - script.execute: dnd_apply
+
+# Mitteltaste: Klick beendet DnD, Doppelklick schaltet es ein.
+# Die Firmware-Aktionen derselben Klicks laufen weiterhin mit (Timer stoppen, Musik pausieren,
+# Events für HA). Den Assistenten, den die Firmware beim Klick startet, beenden wir wieder.
+binary_sensor:
+  - id: !extend center_button
+    on_press:
+      - lambda: |-
+          id(dnd_click_busy) = id(timer_ringing).state ||
+                               id(va).is_running() ||
+                               id(external_media_player).state == media_player::MEDIA_PLAYER_STATE_ANNOUNCING ||
+                               id(external_media_player).state == media_player::MEDIA_PLAYER_STATE_PLAYING;
+    on_multi_click:
+      # Einfacher Klick (gleiches Timing wie in der Firmware)
+      - timing:
+          - ON for at most 1s
+          - OFF for at least 0.25s
+        then:
+          - if:
+              condition:
+                lambda: |-
+                  return id(dnd_switch).state && !id(dnd_click_busy) &&
+                         !id(init_in_progress) && !id(disable_buttons).state;
+              then:
+                - switch.turn_off: dnd_switch
+                # Firmware startet den Assistenten 300 ms nach dem Klick – wieder beenden
+                - wait_until:
+                    condition:
+                      voice_assistant.is_running:
+                    timeout: 1s
+                - if:
+                    condition:
+                      voice_assistant.is_running:
+                    then:
+                      - voice_assistant.stop:
+      # Doppelklick
+      - timing:
+          - ON for at most 1s
+          - OFF for at most 0.25s
+          - ON for at most 1s
+          - OFF for at least 0.25s
+        then:
+          - if:
+              condition:
+                lambda: |-
+                  return !id(dnd_switch).state && !id(init_in_progress) && !id(disable_buttons).state;
+              then:
+                - switch.turn_on: dnd_switch
+
+# Nach Zeitsynchronisierung (Start, Neuverbindung): Zustand zum Zeitplan passend setzen
+time:
+  - id: !extend ha_time
+    on_time_sync:
+      - script.execute: dnd_schedule_sync
+
+script:
+  # DnD-Zustand auf Ton, Mikrofon und LEDs anwenden
+  - id: dnd_apply
+    mode: queued
+    then:
+      - if:
+          condition:
+            switch.is_on: dnd_switch
+          then:
+            # Sprachausgabe lautlos (außer ein Timer klingelt gerade)
+            - if:
+                condition:
+                  switch.is_off: timer_ringing
+                then:
+                  - mixer_speaker.apply_ducking:
+                      id: announcement_mixing_input
+                      decibel_reduction: 255   # ≥ 173 dB = Stille
+                      duration: 0ms
+            # Musik: stumm oder erlaubt. Nur stummschalten, wenn nicht schon stumm
+            # (dann gehört die Stummschaltung dem Nutzer).
+            - if:
+                condition:
+                  lambda: |-
+                    return id(dnd_music).current_option() == "Musik stumm" &&
+                           !id(dnd_muted_audio) && !id(external_media_player).is_muted() &&
+                           !id(timer_ringing).state;
+                then:
+                  - lambda: id(dnd_muted_audio) = true;
+                  - media_player.mute: external_media_player
+            - if:
+                condition:
+                  lambda: return id(dnd_music).current_option() != "Musik stumm" && id(dnd_muted_audio);
+                then:
+                  - lambda: id(dnd_muted_audio) = false;
+                  - media_player.unmute: external_media_player
+            # Mikrofon
+            - if:
+                condition:
+                  lambda: |-
+                    return id(dnd_mic).current_option() == "Mikrofon stumm" &&
+                           !id(dnd_muted_mic) && !id(master_mute_switch).state;
+                then:
+                  - lambda: id(dnd_muted_mic) = true;
+                  - switch.turn_on: master_mute_switch
+            - if:
+                condition:
+                  lambda: return id(dnd_mic).current_option() != "Mikrofon stumm" && id(dnd_muted_mic);
+                then:
+                  - lambda: id(dnd_muted_mic) = false;
+                  - switch.turn_off: master_mute_switch
+          else:
+            # Nur zurücknehmen, was DnD selbst gesetzt hat
+            - mixer_speaker.apply_ducking:
+                id: announcement_mixing_input
+                decibel_reduction: 0
+                duration: 0ms
+            - if:
+                condition:
+                  lambda: return id(dnd_muted_audio);
+                then:
+                  - lambda: id(dnd_muted_audio) = false;
+                  - media_player.unmute: external_media_player
+            - if:
+                condition:
+                  lambda: return id(dnd_muted_mic);
+                then:
+                  - lambda: id(dnd_muted_mic) = false;
+                  - switch.turn_off: master_mute_switch
+      - script.execute: control_leds
+
+  # Zeitplan aktiv: DnD so setzen, wie es zur aktuellen Uhrzeit passt
+  - id: dnd_schedule_sync
+    then:
+      - if:
+          condition:
+            switch.is_on: dnd_schedule
+          then:
+            - lambda: |-
+                auto now = id(ha_time).now();
+                if (!now.is_valid()) return;
+                int n = now.hour * 60 + now.minute;
+                int s = id(dnd_start).hour * 60 + id(dnd_start).minute;
+                int e = id(dnd_end).hour * 60 + id(dnd_end).minute;
+                if (s == e) return;
+                bool inside = s < e ? (n >= s && n < e) : (n >= s || n < e);   // über Mitternacht
+                if (inside != id(dnd_switch).state) {
+                  if (inside) id(dnd_switch).turn_on(); else id(dnd_switch).turn_off();
+                }
+
+  # LED-Steuerung der Firmware: im DnD danach alles aus (außer klingelndem Timer und –
+  # wenn „DnD LEDs beim Zuhören“ an ist – solange der Assistent zuhört/nachdenkt).
+  # Listen werden beim !extend angehängt → läuft nach der Original-Logik.
+  - id: !extend control_leds
+    then:
+      - if:
+          condition:
+            lambda: |-
+              if (!id(dnd_switch).state || id(timer_ringing).state) return false;
+              int ph = id(voice_assistant_phase);
+              bool active = ph >= ${voice_assist_waiting_for_command_phase_id} &&
+                            ph <= ${voice_assist_thinking_phase_id};
+              return !(active && id(dnd_va_leds).state);
+          then:
+            - light.turn_off:
+                id: voice_assistant_leds
+                transition_length: 0s

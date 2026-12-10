@@ -1,0 +1,100 @@
+# ============================================================================
+#  TWOTW-Player: Media Player für HA, Music Assistant (Sendspin) und Ansagen
+#  Wie die Enterprise-Konsole bzw. der Voice PE: Ansagen (Sprache, Töne) und Musik
+#  laufen über einen Mischer; während einer Ansage wird die Musik leiser.
+#
+#  Braucht vom Board: i2s_speaker, resampling_speaker, ${audio_rate}
+#  Liefert: twotw_audio (Media Player), sendspin_group, ss_title, ss_artist
+# ============================================================================
+substitutions:
+  volume_min: "0.0"
+  volume_max: "1.0"
+
+speaker:
+  - platform: mixer
+    id: audio_mixer
+    output_speaker: i2s_speaker
+    num_channels: 1          # Lautsprecher ist mono
+    source_speakers:
+      - id: announcement_mixer_input
+      - id: media_mixer_input
+  - id: !extend resampling_speaker
+    output_speaker: announcement_mixer_input
+    num_channels: 1
+    sample_rate: ${audio_rate}
+    bits_per_sample: 16
+  - platform: resampler
+    id: media_resampling_speaker
+    output_speaker: media_mixer_input
+    num_channels: 1
+    sample_rate: ${audio_rate}
+    bits_per_sample: 16
+
+sendspin:
+  id: sendspin_hub
+  task_stack_in_psram: false
+
+media_source:
+  # Eigene Töne aus dem Flash (z. B. „Ulla“) kommen später mit audio_file: dazu
+  - platform: audio_http
+    id: http_announcement_source
+    buffer_size: 250000
+  - platform: audio_http
+    id: http_media_source
+    buffer_size: 500000
+  - platform: sendspin
+    id: sendspin_media_source
+    codecs: [FLAC, PCM]
+    sample_rate: ${audio_rate}
+
+text_sensor:
+  - platform: sendspin
+    type: title
+    id: ss_title
+    name: "Titel"
+    icon: mdi:music
+  - platform: sendspin
+    type: artist
+    id: ss_artist
+    name: "Interpret"
+    icon: mdi:account-music
+
+media_player:
+  - platform: sendspin
+    id: sendspin_group
+  - platform: speaker_source
+    id: twotw_audio
+    name: "Player"
+    volume_initial: 0.6
+    volume_min: ${volume_min}
+    volume_max: ${volume_max}
+    announcement_pipeline:
+      speaker: resampling_speaker
+      format: FLAC
+      num_channels: 1
+      sample_rate: ${audio_rate}
+      sources:
+        - http_announcement_source
+    media_pipeline:
+      speaker: media_resampling_speaker
+      format: FLAC
+      num_channels: 1
+      sample_rate: ${audio_rate}
+      sources:
+        - http_media_source
+        - sendspin_media_source
+    on_announcement:
+      - mixer_speaker.apply_ducking:
+          id: media_mixer_input
+          decibel_reduction: 20
+          duration: 0.0s
+    on_state:
+      - if:
+          condition:
+            not:
+              media_player.is_announcing: twotw_audio
+          then:
+            - mixer_speaker.apply_ducking:
+                id: media_mixer_input
+                decibel_reduction: 0
+                duration: 1.0s

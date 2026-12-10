@@ -1,0 +1,54 @@
+substitutions:
+  status_led_order: GRB
+
+globals:
+  - id: status_shown
+    type: int
+    initial_value: '0'   # 0 = ok, 1 = Warnung, 2 = Fehler
+
+packages:
+  identify: !include identify.yaml
+
+light:
+  - platform: esp32_rmt_led_strip
+    id: statusled
+    name: "Status-LED"
+    pin: ${status_led_pin}
+    num_leds: 1
+    chipset: ws2812
+    rgb_order: ${status_led_order}
+    effects:
+      - pulse:
+          name: "Blinken"
+          transition_length: 250ms
+          update_interval: 500ms
+      - strobe:
+          name: Identify
+          colors:
+            - state: true
+              brightness: 100%
+              red: 0%
+              green: 40%
+              blue: 100%      # blau, damit es sich von Warnung/Fehler abhebt
+              duration: 200ms
+            - state: false
+              duration: 200ms
+
+interval:
+  - interval: 1s
+    then:
+      - lambda: |-
+          uint32_t st = App.get_app_state();
+          int lvl = (st & STATUS_LED_ERROR) ? 2 : (st & STATUS_LED_WARNING) ? 1 : 0;
+          if (lvl == id(status_shown)) return;   // nur bei Änderung eingreifen
+          id(status_shown) = lvl;
+          if (lvl == 0) {
+            id(statusled).turn_off().perform();
+            return;
+          }
+          auto call = id(statusled).turn_on();
+          if (lvl == 2) call.set_rgb(1.0, 0.0, 0.0);   // rot = Fehler
+          else          call.set_rgb(1.0, 0.6, 0.0);   // orange = Warnung
+          call.set_brightness(0.5);
+          call.set_effect("Blinken");
+          call.perform();

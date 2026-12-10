@@ -1,0 +1,49 @@
+# ============================================================================
+#  HA-Automation: Sprachanfrage auf der Konsole gescheitert → deutsche Ansage
+#  In HA: Einstellungen → Automationen → Neu → ⋮ → „In YAML bearbeiten“, einfügen.
+#
+#  Die Konsole sendet das Ereignis esphome.enterprise_sprachfehler (Daten: geraet,
+#  grund, anfrage), wenn eine Anfrage scheitert:
+#   - grund "keine_antwort": nach der Wartezeit kam keine Antwort (Einstellung
+#     „Wartezeit auf Antwort“, Standard 30 s), z. B. weil Gemini hängt
+#   - grund "ueberlastet": HA lieferte eine englische Fehlermeldung von Google
+#     („… experiencing high demand …“). Die Konsole liest sie nicht vor.
+#   - grund "fehler": HA meldete einen internen Fehler auf Englisch
+#     („Error: IntentUnexpectedError“), z. B. weil eine Automation abbrach
+#
+#  Anpassen:
+#   - tts: die Sprachausgabe, die auch die Assist-Pipeline nutzt
+#   - Ausgang: media_player.<gerät>_sound. Der Name wird aus dem Gerätenamen gebildet
+#     (enterprise-crowpanel → media_player.enterprise_crowpanel_sound). Falls die
+#     Entität bei dir anders heißt, unten fest eintragen.
+# ============================================================================
+alias: "Enterprise: Sprachfehler → Ansage"
+description: "Deutsche Ansage auf der Konsole, wenn eine Sprachanfrage scheitert"
+mode: single
+triggers:
+  - trigger: event
+    event_type: esphome.enterprise_sprachfehler
+actions:
+  - variables:
+      player: "media_player.{{ trigger.event.data.geraet | replace('-', '_') }}_sound"
+      saetze:
+        keine_antwort:
+          - "Anfrage kann nicht bearbeitet werden. Keine Antwort vom Computerkern."
+          - "Verarbeitung abgebrochen. Der Computerkern antwortet nicht."
+          - "Die Anfrage konnte nicht abgeschlossen werden."
+        ueberlastet:
+          - "Der Computerkern ist derzeit überlastet. Bitte wiederholen Sie die Anfrage später."
+          - "Rechenkapazität erschöpft. Anfrage kann im Moment nicht bearbeitet werden."
+        fehler:
+          - "Bei der Verarbeitung ist ein Fehler aufgetreten. Bitte wiederholen Sie die Anfrage."
+          - "Anfrage fehlgeschlagen. Interner Fehler im Computerkern."
+      auswahl: "{{ saetze.get(trigger.event.data.grund, saetze.keine_antwort) }}"
+  # kurz warten, bis Fehlerton und Abbruch auf der Konsole durch sind
+  - delay: "00:00:01"
+  - action: tts.speak
+    target:
+      entity_id: tts.home_assistant_cloud
+    data:
+      media_player_entity_id: "{{ player }}"
+      message: "{{ auswahl | random }}"
+      cache: true

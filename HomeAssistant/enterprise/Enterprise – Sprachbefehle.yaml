@@ -1,0 +1,198 @@
+# ============================================================================
+#  HA-Automation: Sprachbefehle für die Enterprise-D Konsole (CrowPanel)
+#  In HA: Einstellungen → Automationen → Neu → ⋮ → „In YAML bearbeiten“, einfügen.
+#
+#  Aktionen der Konsole: esphome.enterprise_crowpanel_<aktion>
+#  (Gerätename enterprise-crowpanel; heißt deine Konsole anders, die Namen unten anpassen)
+#
+#  Torpedos mit Anzahl und Rampe, z. B.:
+#    „Torpedo abfeuern“, „Feuer“             → vorn, Anzahl aus den Einstellungen
+#    „Drei Torpedos abfeuern“               → vorn, 3
+#    „Zwei Torpedos achtern“                → achtern, 2
+#    „Torpedos nach hinten“                 → achtern, Anzahl aus den Einstellungen
+#    (statt „achtern“ gehen auch „hinten“ und „Heck“; „Achtung“ wird als achtern gewertet,
+#     weil die Spracherkennung „achtern“ oft so versteht)
+#    „Volle Salve“ / „Volle Salve achtern“  → Anzahl aus den Einstellungen
+# ============================================================================
+alias: Enterprise – Sprachbefehle
+description: Computer, Torpedo abfeuern / Phaser / Schilde / Alarmstufe Rot / Warp / Tee …
+mode: queued
+triggers:
+  - trigger: conversation
+    command:
+      - Energie
+      - engage
+      - Warp 9
+      - Warpsprung
+    id: engage
+  - trigger: conversation
+    command:
+      - Schiff einschalten
+      - Schiff hochfahren
+      - Hochfahren
+    id: startup
+  - trigger: conversation
+    command:
+      - "[Photonen]torpedo[s] abfeuern"
+      - "Torpedo[s] los"
+      - "Feuer"
+      - "{anzahl} [Photonen]torpedo[s] [abfeuern]"
+      - "{anzahl} [Photonen]torpedo[s] (nach|von) {rampe} [abfeuern]"
+      - "{anzahl} [Photonen]torpedo[s] {rampe}"
+      - "[Photonen]torpedo[s] (nach|von) {rampe} [abfeuern]"
+      - "Volle Salve"
+      - "Volle Salve [nach] {rampe}"
+    id: torpedo
+  - trigger: conversation
+    command:
+      - "Torpedos nachladen"
+      - "Torpedorohre nachladen"
+    id: nachladen
+  - trigger: conversation
+    command:
+      - "Phaser [(feuern|abfeuern)]"
+      - "Feuer frei Phaser"
+    id: phaser
+  - trigger: conversation
+    command:
+      - "Schilde hoch"
+      - "Schilde (laden|aktivieren|aufladen)"
+    id: schilde
+  - trigger: conversation
+    command:
+      # doppelt gesprochen (weil nicht sofort etwas passiert) soll nicht bei der KI landen
+      - "(Alarmstufe Rot|roter Alarm) [(Alarmstufe Rot|roter Alarm)]"
+    id: red_alert
+  - trigger: conversation
+    command:
+      - Alarm (beenden|aufheben|aus)
+      - Entwarnung
+    id: alarm_off
+  - trigger: conversation
+    command:
+      - brace for impact
+      - Auf Treffer vorbereiten
+      - auf Einschlag vorbereiten
+      - Schilde
+    id: impact
+  - trigger: conversation
+    command:
+      - Tee {sorte} [(heiß|heißt|heiss)]
+      - (Earl Grey|Earl Gray|Earlgrey) (heiß|heißt|heiss)
+    id: replikator_tee
+actions:
+  - choose:
+      - conditions:
+          - condition: trigger
+            id: startup
+        sequence:
+          - action: button.press
+            target:
+              entity_id: button.enterprise_d_konsole_startsequenz_abspielen
+          - set_conversation_response: ""
+
+      - conditions:
+          - condition: trigger
+            id: torpedo
+        sequence:
+          - variables:
+              # Zahl aus dem Satz: Ziffer oder Zahlwort; fehlt sie (oder „volle Salve“) → 0 = Einstellung
+              zahlwoerter:
+                ein: 1
+                eine: 1
+                einen: 1
+                einem: 1
+                zwei: 2
+                drei: 3
+                vier: 4
+                fünf: 5
+                sechs: 6
+                sieben: 7
+                acht: 8
+                neun: 9
+              wort: "{{ (trigger.slots.anzahl | default('')) | lower | trim }}"
+              anzahl: >-
+                {% if wort.isdigit() %}{{ [wort | int, 9] | min }}
+                {% else %}{{ zahlwoerter.get(wort, 0) }}{% endif %}
+              # Die Spracherkennung hört „achtern“ oft als „Achtung“ oder „achter“
+              rampe: >-
+                {% set r = (trigger.slots.rampe | default('')) | lower %}
+                {% set hinten = ['achter', 'achtung', 'hinten', 'heck'] %}
+                {{ 'achtern' if hinten | select('in', r) | list else 'vorn' }}
+          - action: esphome.enterprise_crowpanel_torpedo_salve
+            data:
+              rampe: "{{ rampe }}"
+              anzahl: "{{ anzahl | int }}"
+          - set_conversation_response: ""
+
+      - conditions:
+          - condition: trigger
+            id: nachladen
+        sequence:
+          - action: esphome.enterprise_crowpanel_torpedos_nachladen
+          - set_conversation_response: "Torpedorohre nachgeladen."
+
+      - conditions:
+          - condition: trigger
+            id: phaser
+        sequence:
+          - action: esphome.enterprise_crowpanel_phaser
+          - set_conversation_response: ""
+
+      - conditions:
+          - condition: trigger
+            id: schilde
+        sequence:
+          - action: esphome.enterprise_crowpanel_schilde_laden
+          - set_conversation_response: "Schilde bei hundert Prozent."
+
+      - conditions:
+          - condition: trigger
+            id: engage
+        sequence:
+          - action: esphome.enterprise_crowpanel_warpsprung
+          - set_conversation_response: ""
+
+      - conditions:
+          - condition: trigger
+            id: red_alert
+        sequence:
+          - action: esphome.enterprise_crowpanel_alarm_rot
+          - set_conversation_response: ""
+
+      - conditions:
+          - condition: trigger
+            id: alarm_off
+        sequence:
+          - action: esphome.enterprise_crowpanel_alarm_beenden
+          - set_conversation_response: ""
+
+      - conditions:
+          - condition: trigger
+            id: impact
+        sequence:
+          - delay: "00:00:05"
+          - action: esphome.enterprise_crowpanel_treffer
+          - set_conversation_response: ""
+
+      - conditions:
+          - condition: trigger
+            id: replikator_tee
+        sequence:
+          - variables:
+              sorte: "{{ trigger.slots.sorte | default('Earl Grey') }}"
+          - action: script.1795810266030
+            data:
+              sorte: "{{ sorte }}"
+              temperatur: 95
+              wassermenge: 300
+              bestaetigt: true
+            response_variable: tee
+          - set_conversation_response: >-
+              {% if tee.status == 'gestartet' %}{{ sorte }}, heiß. Replikation läuft.
+              {% elif tee.status == 'unbekannter_tee' %}Diese Teesorte ist im Replikator nicht gespeichert.
+              {% elif tee.status == 'wasser_leer' %}Rohstoffreservoir des Replikators erschöpft – der Wassertank ist leer.
+              {% elif tee.status == 'tasse_fehlt' %}Bitte eine Tasse in den Replikator stellen.
+              {% elif tee.status == 'beschaeftigt' %}Der Replikator ist bereits in Betrieb.
+              {% elif tee.status == 'nicht_bereit' %}Replikator nicht bereit: {{ tee.grund }}.
+              {% else %}Replikator zurzeit außer Betrieb.{% endif %}

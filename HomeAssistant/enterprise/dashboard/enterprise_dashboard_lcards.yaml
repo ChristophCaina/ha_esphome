@@ -1,0 +1,424 @@
+# Erzeugt von tools/enterprise/make_dashboard.py – Prefix: arbeitszimmer_esp32_s3_box_3, Theme: LCARS Default
+title: "Enterprise-D"
+views:
+  - title: "Brücke"
+    path: "bruecke"
+    icon: "mdi:star-shooting"
+    theme: "LCARS Picard [LCARdS Red Accent]"
+    cards:
+      - type: "vertical-stack"
+        cards:
+          - type: "custom:lcards-elbow"
+            elbow:
+              type: "header-left"
+              segment:
+                bar_width: 90
+                bar_height: 20
+            text:
+              title:
+                content: "BRÜCKE"
+                zone: "horizontal_bar"
+                position: "right"
+          - type: "grid"
+            columns: 2
+            square: false
+            cards:
+              - type: "custom:lcards-button"
+                preset: "lozenge"
+                height: 56
+                text:
+                  label:
+                    content: "ALARMSTUFE ROT"
+                    show: true
+                tap_action:
+                  action: "perform-action"
+                  perform_action: "esphome.enterprise_lcars_alarm_rot"
+              - type: "custom:lcards-button"
+                preset: "lozenge"
+                height: 56
+                text:
+                  label:
+                    content: "ALARM BEENDEN"
+                    show: true
+                tap_action:
+                  action: "perform-action"
+                  perform_action: "esphome.enterprise_lcars_alarm_beenden"
+              - type: "custom:lcards-button"
+                preset: "lozenge"
+                height: 56
+                text:
+                  label:
+                    content: "TREFFER"
+                    show: true
+                tap_action:
+                  action: "perform-action"
+                  perform_action: "esphome.enterprise_lcars_treffer"
+              - type: "custom:lcards-button"
+                preset: "lozenge"
+                height: 56
+                text:
+                  label:
+                    content: "TORPEDO ABFEUERN"
+                    show: true
+                tap_action:
+                  action: "perform-action"
+                  perform_action: "esphome.enterprise_lcars_torpedo"
+              - type: "custom:lcards-button"
+                preset: "lozenge"
+                height: 56
+                text:
+                  label:
+                    content: "WARPSPRUNG"
+                    show: true
+                tap_action:
+                  action: "perform-action"
+                  perform_action: "esphome.enterprise_lcars_warpsprung"
+          - type: "custom:lcards-button"
+            preset: "bar-label-left"
+            interactive: false
+            height: 32
+            text:
+              label:
+                content: "BORDLAUTSPRECHER"
+          - type: "custom:lcards-slider"
+            entity: "media_player.arbeitszimmer_esp32_s3_box_3_sound"
+            preset: "pills-basic"
+          - type: "custom:lcards-elbow"
+            elbow:
+              type: "footer-left"
+              segment:
+                bar_width: 90
+                bar_height: 12
+      - type: "vertical-stack"
+        cards:
+          - type: "custom:lcards-elbow"
+            elbow:
+              type: "header-left"
+              segment:
+                bar_width: 90
+                bar_height: 20
+            text:
+              title:
+                content: "BELEUCHTUNG"
+                zone: "horizontal_bar"
+                position: "right"
+          - type: "grid"
+            columns: 2
+            square: false
+            cards:
+              - type: "custom:lcards-button"
+                entity: "light.arbeitszimmer_esp32_s3_box_3_fenster_untertasse"
+                preset: "lozenge"
+                height: 56
+                text:
+                  label:
+                    content: "FENSTER UNTERTASSE"
+                    show: true
+                tap_action:
+                  action: "toggle"
+                hold_action:
+                  action: "more-info"
+              - type: "custom:lcards-button"
+                entity: "light.arbeitszimmer_esp32_s3_box_3_fenster_stardrive"
+                preset: "lozenge"
+                height: 56
+                text:
+                  label:
+                    content: "FENSTER STARDRIVE"
+                    show: true
+                tap_action:
+                  action: "toggle"
+                hold_action:
+                  action: "more-info"
+          - type: "custom:lcards-slider"
+            entity: "light.arbeitszimmer_esp32_s3_box_3_fenster_untertasse"
+            preset: "pills-basic"
+            control:
+              attribute: "brightness"
+          - type: "custom:lcards-slider"
+            entity: "light.arbeitszimmer_esp32_s3_box_3_fenster_stardrive"
+            preset: "pills-basic"
+            control:
+              attribute: "brightness"
+          - type: "grid"
+            columns: 2
+            square: false
+            cards:
+              - type: "custom:lcards-button"
+                entity: "light.arbeitszimmer_esp32_s3_box_3_positionslichter"
+                preset: "lozenge"
+                height: 56
+                text:
+                  label:
+                    content: "POSITION"
+                    show: true
+                tap_action:
+                  action: "toggle"
+                hold_action:
+                  action: "more-info"
+              - type: "custom:lcards-button"
+                entity: "light.arbeitszimmer_esp32_s3_box_3_beacons"
+                preset: "lozenge"
+                height: 56
+                text:
+                  label:
+                    content: "BEACONS"
+                    show: true
+                tap_action:
+                  action: "toggle"
+                hold_action:
+                  action: "more-info"
+              - type: "custom:lcards-button"
+                entity: "light.arbeitszimmer_esp32_s3_box_3_deflektor"
+                preset: "lozenge"
+                height: 56
+                text:
+                  label:
+                    content: "DEFLEKTOR"
+                    show: true
+                tap_action:
+                  action: "toggle"
+                hold_action:
+                  action: "more-info"
+              - type: "custom:lcards-button"
+                entity: "light.arbeitszimmer_esp32_s3_box_3_impulsantrieb"
+                preset: "lozenge"
+                height: 56
+                text:
+                  label:
+                    content: "IMPULS"
+                    show: true
+                tap_action:
+                  action: "toggle"
+                hold_action:
+                  action: "more-info"
+              - type: "custom:lcards-button"
+                entity: "light.arbeitszimmer_esp32_s3_box_3_warp_links"
+                preset: "lozenge"
+                height: 56
+                text:
+                  label:
+                    content: "WARP L"
+                    show: true
+                tap_action:
+                  action: "toggle"
+                hold_action:
+                  action: "more-info"
+              - type: "custom:lcards-button"
+                entity: "light.arbeitszimmer_esp32_s3_box_3_warp_rechts"
+                preset: "lozenge"
+                height: 56
+                text:
+                  label:
+                    content: "WARP R"
+                    show: true
+                tap_action:
+                  action: "toggle"
+                hold_action:
+                  action: "more-info"
+          - type: "custom:lcards-elbow"
+            elbow:
+              type: "footer-left"
+              segment:
+                bar_width: 90
+                bar_height: 12
+      - type: "vertical-stack"
+        cards:
+          - type: "custom:lcards-elbow"
+            elbow:
+              type: "header-left"
+              segment:
+                bar_width: 90
+                bar_height: 20
+            text:
+              title:
+                content: "ENERGIE"
+                zone: "horizontal_bar"
+                position: "right"
+          - type: "custom:lcards-button"
+            preset: "bar-label-left"
+            interactive: false
+            height: 32
+            text:
+              label:
+                content: "UNTERTASSE"
+          - type: "custom:lcards-select-menu"
+            entity: "select.arbeitszimmer_esp32_s3_box_3_energie_untertasse"
+            preset: "lozenge"
+            grid:
+              columns: 3
+          - type: "custom:lcards-button"
+            preset: "bar-label-left"
+            interactive: false
+            height: 32
+            text:
+              label:
+                content: "STARDRIVE"
+          - type: "custom:lcards-select-menu"
+            entity: "select.arbeitszimmer_esp32_s3_box_3_energie_stardrive"
+            preset: "lozenge"
+            grid:
+              columns: 3
+          - type: "custom:lcards-button"
+            preset: "bar-label-left"
+            interactive: false
+            height: 32
+            text:
+              label:
+                content: "GONDEL LINKS"
+          - type: "custom:lcards-select-menu"
+            entity: "select.arbeitszimmer_esp32_s3_box_3_warpgondel_links"
+            preset: "lozenge"
+            grid:
+              columns: 3
+          - type: "custom:lcards-button"
+            preset: "bar-label-left"
+            interactive: false
+            height: 32
+            text:
+              label:
+                content: "GONDEL RECHTS"
+          - type: "custom:lcards-select-menu"
+            entity: "select.arbeitszimmer_esp32_s3_box_3_warpgondel_rechts"
+            preset: "lozenge"
+            grid:
+              columns: 3
+          - type: "custom:lcards-elbow"
+            elbow:
+              type: "footer-left"
+              segment:
+                bar_width: 90
+                bar_height: 12
+      - type: "vertical-stack"
+        cards:
+          - type: "custom:lcards-elbow"
+            elbow:
+              type: "header-left"
+              segment:
+                bar_width: 90
+                bar_height: 20
+            text:
+              title:
+                content: "KONSOLE"
+                zone: "horizontal_bar"
+                position: "right"
+          - type: "custom:lcards-button"
+            entity: "light.arbeitszimmer_esp32_s3_box_3_display_beleuchtung"
+            preset: "lozenge"
+            height: 56
+            text:
+              label:
+                content: "DISPLAY"
+                show: true
+            tap_action:
+              action: "toggle"
+            hold_action:
+              action: "more-info"
+          - type: "custom:lcards-slider"
+            entity: "light.arbeitszimmer_esp32_s3_box_3_display_beleuchtung"
+            preset: "pills-basic"
+            control:
+              attribute: "brightness"
+          - type: "grid"
+            columns: 2
+            square: false
+            cards:
+              - type: "custom:lcards-button"
+                entity: "switch.arbeitszimmer_esp32_s3_box_3_prasenz_automatik"
+                preset: "lozenge"
+                height: 56
+                text:
+                  label:
+                    content: "PRÄSENZ"
+                    show: true
+                tap_action:
+                  action: "toggle"
+                hold_action:
+                  action: "more-info"
+              - type: "custom:lcards-button"
+                entity: "switch.arbeitszimmer_esp32_s3_box_3_sprachsteuerung"
+                preset: "lozenge"
+                height: 56
+                text:
+                  label:
+                    content: "SPRACHE"
+                    show: true
+                tap_action:
+                  action: "toggle"
+                hold_action:
+                  action: "more-info"
+              - type: "custom:lcards-button"
+                entity: "switch.arbeitszimmer_esp32_s3_box_3_bildschirm_tone"
+                preset: "lozenge"
+                height: 56
+                text:
+                  label:
+                    content: "TÖNE"
+                    show: true
+                tap_action:
+                  action: "toggle"
+                hold_action:
+                  action: "more-info"
+              - type: "custom:lcards-button"
+                entity: "switch.arbeitszimmer_esp32_s3_box_3_begrussungston"
+                preset: "lozenge"
+                height: 56
+                text:
+                  label:
+                    content: "BEGRÜSSUNG"
+                    show: true
+                tap_action:
+                  action: "toggle"
+                hold_action:
+                  action: "more-info"
+          - type: "custom:lcards-elbow"
+            elbow:
+              type: "footer-left"
+              segment:
+                bar_width: 90
+                bar_height: 12
+  - title: "Technik"
+    path: "technik"
+    icon: "mdi:cog"
+    theme: "LCARS Picard [LCARdS Red Accent]"
+    cards:
+      - type: "vertical-stack"
+        cards:
+          - type: "markdown"
+            content: "## EINSTELLUNGEN"
+          - type: "entities"
+            entities:
+              - entity: "number.arbeitszimmer_esp32_s3_box_3_dimmen_nach"
+                name: "Dimmen nach"
+              - entity: "number.arbeitszimmer_esp32_s3_box_3_helligkeit_gedimmt"
+                name: "Helligkeit gedimmt"
+              - entity: "number.arbeitszimmer_esp32_s3_box_3_aus_nach"
+                name: "Aus nach"
+            title: "Display"
+      - type: "vertical-stack"
+        cards:
+          - type: "markdown"
+            content: "## SYSTEM"
+          - type: "entities"
+            entities:
+              - entity: "binary_sensor.arbeitszimmer_esp32_s3_box_3_status"
+                name: "Status"
+              - entity: "sensor.arbeitszimmer_esp32_s3_box_3_wlan_signal"
+                name: "WLAN-Signal"
+              - entity: "sensor.arbeitszimmer_esp32_s3_box_3_laufzeit"
+                name: "Laufzeit"
+              - entity: "sensor.arbeitszimmer_esp32_s3_box_3_esphome_version"
+                name: "ESPHome"
+          - type: "grid"
+            columns: 1
+            square: false
+            cards:
+              - type: "button"
+                name: "Neustart"
+                icon: "mdi:restart"
+                show_state: false
+                tap_action:
+                  action: "perform-action"
+                  perform_action: "button.press"
+                  target:
+                    entity_id: "button.arbeitszimmer_esp32_s3_box_3_neustart"

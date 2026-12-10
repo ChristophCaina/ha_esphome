@@ -1,0 +1,22 @@
+substitutions:
+  status_led_inverted: "false"   # bei vielen Boards "true" (LED gegen 3,3 V)
+
+packages:
+  identify: !include identify.yaml
+
+light:
+  - platform: status_led
+    id: statusled
+    name: "Status-LED"
+    restore_mode: RESTORE_DEFAULT_ON
+    pin:
+      number: ${status_led_pin}
+      inverted: ${status_led_inverted}
+    effects:
+      - strobe:
+          name: Identify
+          colors:
+            - state: true
+              duration: 150ms
+            - state: false
+              duration: 150ms

@@ -1,0 +1,60 @@
+# ============================================================================
+#  Enterprise-D – Einstellungen (Seite EINSTELLUNGEN in ui_1024x600.yaml)
+#
+#  Neue Einstellungen der Konsole; die übrigen Schalter/Zahlen der Seite kommen aus
+#  sprache.yaml, timer.yaml, startsequenz.yaml, taktik.yaml und der UI.
+#  Alle sind (noch) auch in HA sichtbar – sie werden später auf internal gestellt.
+#
+#  Braucht: logger (base.yaml)
+# ============================================================================
+
+switch:
+  # Töne beim Ein- und Ausschalten des Displays (viewscreen_on/off)
+  - platform: template
+    id: viewscreen_sounds
+    name: "Bildschirm-Töne"
+    icon: mdi:monitor-speaker
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+  # Töne beim Tippen auf Tasten und beim Seitenwechsel
+  - platform: template
+    id: tasten_toene
+    name: "Tastentöne"
+    icon: mdi:gesture-tap-button
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+
+number:
+  # Ohne Berührung: erst Standby-Bild, später Display aus (Minuten)
+  - platform: template
+    id: standby_nach
+    name: "Standby nach"
+    icon: mdi:timer-sand
+    entity_category: config
+    unit_of_measurement: min
+    min_value: 1
+    max_value: 30
+    step: 1
+    initial_value: 2
+    optimistic: true
+    restore_value: true
+  - platform: template
+    id: aus_nach
+    name: "Display aus nach"
+    icon: mdi:monitor-off
+    entity_category: config
+    unit_of_measurement: min
+    min_value: 2
+    max_value: 120
+    step: 1
+    initial_value: 10
+    optimistic: true
+    restore_value: true
+
+select:
+  - platform: logger
+    id: log_stufe
+    name: "Log-Stufe"
+    entity_category: config

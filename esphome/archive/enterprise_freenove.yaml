@@ -1,0 +1,35 @@
+# ============================================================================
+#  Enterprise-D – Konsole im Fuß: Freenove ESP32-S3 4" (480 × 320)
+#  Gleiche Logik wie die Box3-Testkonsole (projects/enterprise/console.yaml), nur anderes
+#  Board, größere Oberfläche und Modellbeleuchtung über PCA9685 am I²C-Port.
+#  Vor dem ersten Flashen: Abschnitte mit PRÜFEN in boards/freenove_4inch.yaml.
+# ============================================================================
+
+substitutions:
+  log_level: DEBUG          # Höchste Log-Stufe (Auswahl „Log-Stufe“ in HA, Start: INFO)
+  name: enterprise-fuss
+  friendly_name: Enterprise-D
+  comment: "Enterprise-D Fuß-Konsole [board: freenove-4inch-es3c40p]"
+  # Pfade relativ zu /config/esphome
+  snd: projects/enterprise/audio
+  # Sprache: Aufwachwort-Modell (eigenes Training: projects/enterprise/wakeword/computer_de.json)
+  wake_word_model: https://raw.githubusercontent.com/TaterTotterson/microWakeWords/main/microWakeWords/computer.json
+  # Modellbeleuchtung: zwei PCA9685 am I²C-Port (Touch-/Codec-Bus)
+  pca_i2c_id: bus_a
+
+packages:
+  # Reihenfolge: allgemein -> Board -> Projekt
+  base: !include common/base.yaml
+  wifi: !include common/wifi.yaml
+  diag: !include common/diagnostics.yaml
+  board: !include boards/freenove_4inch.yaml
+  player: !include projects/enterprise/player.yaml
+  sounds: !include projects/enterprise/sounds.yaml
+  ui: !include projects/enterprise/ui_480x320.yaml
+  # Präsenz: LD2410 oder ohne – nur diese Zeile tauschen
+  presence: !include common/presence/none.yaml
+  lights: !include projects/enterprise/lights.yaml
+  light_outputs: !include projects/enterprise/outputs_pca9685.yaml
+  display_power: !include projects/enterprise/display_power.yaml
+  console: !include projects/enterprise/console.yaml
+  torpedos: !include projects/enterprise/torpedos.yaml

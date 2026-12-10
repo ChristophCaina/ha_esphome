@@ -1,0 +1,81 @@
+# ---------------------------------------------------------------------------
+# Board-Paket: Seeed XIAO nRF52840 (ohne Sense) – Akku + Laderegler on board
+#
+# Pins on board (fest verdrahtet):
+#   P0.31 / AIN7  Akkuspannung über Teiler 1 MΩ / 510 kΩ
+#   P0.14         VBAT_ENABLE – LOW = Teiler aktiv. IMMER LOW lassen!
+#                 (HIGH bei angeschlossenem Akku kann P0.31 überlasten)
+#   P0.13         Ladestrom BQ25101: LOW = 100 mA, HIGH = 50 mA
+#   P0.17         CHG-Status, LOW = lädt
+#   P0.26/30/06   On-Board-LED rot/grün/blau (low-aktiv)
+#
+# Freie XIAO-Pins: D0=P0.02, D1=P0.03, D2=P0.28, D3=P0.29, D4=P0.04, D5=P0.05,
+#                  D6=P1.11, D7=P1.12, D8=P1.13, D9=P1.14, D10=P1.15
+# ---------------------------------------------------------------------------
+
+nrf52:
+  board: xiao_ble
+  # Seeed liefert den Adafruit-UF2-Bootloader mit SoftDevice S140 v7 aus.
+  # Prüfen: Doppel-Reset -> Laufwerk XIAO-SENSE/XIAO-BOOT -> INFO_UF2.TXT
+  bootloader: adafruit_nrf52_sd140_v7
+  # Bootloader per USB statt Doppel-Reset: COM-Port mit 1200 Baud öffnen ->
+  # UF2-Laufwerk erscheint (2001 Baud = normaler Neustart). Windows z. B.:
+  #   mode COM12 BAUD=1200
+  # Braucht den USB-Port des Loggers (logger mit USB-CDC, Standard).
+  dfu: true
+
+switch:
+  - platform: gpio
+    id: vbat_enable
+    pin: P0.14
+    restore_mode: ALWAYS_OFF        # LOW = Spannungsteiler an
+    internal: true
+  - platform: gpio
+    id: ladestrom_50ma
+    pin: P0.13
+    restore_mode: ALWAYS_OFF        # LOW = 100 mA (bei ~700 mAh ≈ 0,14 C)
+    internal: true
+
+binary_sensor:
+  - platform: gpio
+    id: laedt
+    name: Lädt
+    pin:
+      number: P0.17
+      inverted: true
+      mode:
+        input: true
+        pullup: true
+    device_class: battery_charging
+    filters:
+      - delayed_off: 5s             # CHG flackert kurz beim Ein-/Ausstecken
+
+sensor:
+  - platform: adc
+    id: akku_spannung
+    name: Akkuspannung
+    pin: AIN7
+    update_interval: 120s
+    accuracy_decimals: 2
+    unit_of_measurement: V
+    device_class: voltage
+    entity_category: diagnostic
+    filters:
+      - multiply: 2.961             # (1000 k + 510 k) / 510 k – mit Multimeter abgleichen
+      - sliding_window_moving_average:
+          window_size: 3
+          send_every: 1
+  - platform: copy
+    source_id: akku_spannung
+    id: akku_prozent
+    name: Akku
+    unit_of_measurement: "%"
+    device_class: battery
+    accuracy_decimals: 0
+    filters:
+      - calibrate_linear:
+          - 3.30 -> 0
+          - 4.15 -> 100
+      - clamp:
+          min_value: 0
+          max_value: 100

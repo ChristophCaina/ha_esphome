@@ -1,0 +1,13 @@
+# ---------------------------------------------------------------------------
+# Bluetooth-Proxy nur mithörend (passiv) – für Geräte, die nebenbei Audio über
+# WLAN streamen (gleicher 2,4-GHz-Funk). Bluetooth-Stack im PSRAM.
+# Basis: common/ble.yaml (Schalter „Bluetooth“ in HA bleibt).
+# ---------------------------------------------------------------------------
+packages:
+  ble: !include ble.yaml
+
+esp32_ble:
+  use_psram: true
+
+bluetooth_proxy:
+  active: false

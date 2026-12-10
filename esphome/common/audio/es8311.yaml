@@ -1,0 +1,44 @@
+# ============================================================================
+#  Audio mit ES8311-Codec (ESP32-S3-Box3, Freenove 4" …)
+#  Erweitert den I²S-Bus aus common/i2s.yaml um MCLK (+ Vollduplex),
+#  dazu ES8311-DAC + Lautsprecher + Resampler.
+#  Voraussetzung: common/i2s.yaml ist ebenfalls eingebunden.
+#
+#  Pflicht:  i2s_mclk_pin, i2s_dout_pin,
+#            i2c_id (Bus, an dem der ES8311 hängt), audio_rate (Substitution im Board)
+#  Optional: i2s_id (Std. i2s_bus), full_duplex (Std. false – true, wenn ein
+#            Mikrofon am selben Bus hängt; dann Mikro + Lautsprecher gleiche Rate),
+#            speaker_channel (Std. left)
+#  Liefert:  es8311_dac, i2s_speaker, resampling_speaker
+# ============================================================================
+substitutions:
+  i2s_id: i2s_bus
+  full_duplex: "false"
+  speaker_channel: left
+
+i2s_audio:
+  - id: !extend ${i2s_id}
+    i2s_mclk_pin: ${i2s_mclk_pin}
+    full_duplex: ${full_duplex}
+
+audio_dac:
+  - platform: es8311
+    id: es8311_dac
+    i2c_id: ${i2c_id}
+    bits_per_sample: 16bit
+    sample_rate: ${audio_rate}
+
+speaker:
+  - platform: i2s_audio
+    id: i2s_speaker
+    i2s_audio_id: ${i2s_id}
+    i2s_dout_pin: ${i2s_dout_pin}
+    dac_type: external
+    audio_dac: es8311_dac
+    bits_per_sample: 16bit
+    sample_rate: ${audio_rate}
+    channel: ${speaker_channel}
+    buffer_duration: 100ms
+  - platform: resampler
+    id: resampling_speaker
+    output_speaker: i2s_speaker

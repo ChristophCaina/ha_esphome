@@ -1,0 +1,26 @@
+# ============================================================================
+#  Audio mit reinem I²S-Verstärker/DAC (ohne Codec, ohne I²C) –
+#  z. B. NS4168 / MAX98357A, CrowPanel Advanced P4 (2 Lautsprecher onboard)
+#  Voraussetzung: common/i2s.yaml ist eingebunden (LRCLK/BCLK).
+#
+#  Pflicht:  i2s_dout_pin, audio_rate (Substitution im Board)
+#  Optional: i2s_id (Std. i2s_bus), speaker_channel (Std. stereo = beide Lautsprecher)
+#  Liefert:  i2s_speaker, resampling_speaker
+# ============================================================================
+substitutions:
+  i2s_id: i2s_bus
+  speaker_channel: stereo
+
+speaker:
+  - platform: i2s_audio
+    id: i2s_speaker
+    i2s_audio_id: ${i2s_id}
+    i2s_dout_pin: ${i2s_dout_pin}
+    dac_type: external
+    bits_per_sample: 16bit
+    sample_rate: ${audio_rate}
+    channel: ${speaker_channel}
+    buffer_duration: 100ms
+  - platform: resampler
+    id: resampling_speaker
+    output_speaker: i2s_speaker

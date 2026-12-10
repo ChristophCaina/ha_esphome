@@ -1,0 +1,1 @@
+add stl files for candle housing (nRF chip)

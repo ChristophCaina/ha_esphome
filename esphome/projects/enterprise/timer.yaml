@@ -1,0 +1,109 @@
+# ============================================================================
+#  Enterprise-D – Timer über die Sprachsteuerung („Computer, stelle einen Timer auf 5 Minuten“)
+#
+#  Home Assistant verwaltet die Timer, das Gerät zeigt sie an und klingelt am Ende.
+#  Durch die on_timer_*-Einträge meldet das Gerät HA, dass es Timer kann.
+#
+#  Anzeige: Feld oben links über allen Seiten (Skript timer_anzeige in der UI)
+#           „NUDELN  04:59“, bei mehreren Timern „+1“, angehalten „PAUSE“
+#  Ablauf:  Display geht an, gelber Alarm (Alarmseite pulsiert gelb), Alarmton
+#           ${snd}/timer_alarm.mp3 „Timer-Alarm Wiederholungen“-mal; danach pulsiert die
+#           Seite still weiter, bis der Timer bestätigt ist
+#  Bestätigen: Alarmseite antippen, Aufwachwort „Computer“ oder Taste „Timer stoppen“ in HA
+#
+#  Braucht: sprache.yaml (voice_assistant va), aus der UI: timer_anzeige, timer_feld,
+#           alarm_zeigen, alarm_beenden, alarm_stufe/_t0/_periode, ton
+# ============================================================================
+globals:
+  - id: timer_klingelt
+    type: bool
+    initial_value: "false"
+
+audio_file:
+  - id: snd_timer_alarm
+    file: ${snd}/timer_alarm.mp3
+
+number:
+  - platform: template
+    id: timer_ton_anzahl
+    name: "Timer-Alarm Wiederholungen"
+    icon: mdi:repeat
+    entity_category: config
+    min_value: 1
+    max_value: 10
+    step: 1
+    initial_value: 3
+    optimistic: true
+    restore_value: true
+
+button:
+  - platform: template
+    id: timer_stopp_taste
+    name: "Timer stoppen"
+    icon: mdi:timer-off-outline
+    on_press:
+      - script.execute: timer_stoppen
+
+script:
+  # Timer abgelaufen: gelber Alarm, Alarmton x-mal, dann still weiter pulsieren bis zur Bestätigung
+  - id: timer_klingeln
+    mode: restart
+    then:
+      - lambda: id(timer_klingelt) = true;
+      - if:                       # roter Alarm hat Vorrang
+          condition:
+            lambda: return id(alarm_stufe) != 2;
+          then:
+            - script.execute: {id: alarm_zeigen, stufe: 1}
+            - lambda: |-
+                id(alarm_periode) = 2000;
+                id(alarm_t0) = millis();
+      - script.execute: timer_anzeige
+      - repeat:
+          count: !lambda return (uint32_t) id(timer_ton_anzahl).state;
+          then:
+            - if:
+                condition:
+                  lambda: return id(timer_klingelt);
+                then:
+                  - script.execute: {id: ton, name: timer_alarm}
+                  - wait_until:
+                      condition:
+                        media_player.is_announcing: enterprise_audio
+                      timeout: 1s
+                  - wait_until:
+                      condition:
+                        not:
+                          media_player.is_announcing: enterprise_audio
+                      timeout: 20s
+                  - delay: 300ms
+
+  # Bestätigen (HA-Taste, Aufwachwort): Alarm beenden, Anzeige aktualisieren
+  - id: timer_stoppen
+    then:
+      - if:
+          condition:
+            lambda: return id(alarm_stufe) == 1;
+          then:
+            - script.execute: alarm_beenden     # stoppt auch timer_klingeln und den Ton
+          else:
+            - lambda: id(timer_klingelt) = false;
+            - script.stop: timer_klingeln
+            - script.execute: timer_anzeige
+
+voice_assistant:
+  on_timer_started:
+    - script.execute: timer_anzeige
+  on_timer_updated:
+    - script.execute: timer_anzeige
+  on_timer_tick:
+    - script.execute: timer_anzeige
+  on_timer_cancelled:
+    - delay: 50ms                 # der Timer ist erst nach dem Auslöser aus der Liste entfernt
+    - script.execute: timer_anzeige
+  on_timer_finished:
+    - logger.log:
+        format: "Timer abgelaufen: %s"
+        args: ["timer.name.c_str()"]
+    - delay: 50ms
+    - script.execute: timer_klingeln

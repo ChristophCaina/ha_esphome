@@ -1,0 +1,60 @@
+# ============================================================================
+#  Enterprise-D – LCARS-Testkonsole auf der ESP32-S3-Box3
+#  Prototyp für das spätere Touch-Display im Enterprise-Fuß – V2 (LCARS-Rahmen als Grafik)
+#  Stand: Testhardware (z. B. USB-Audio). Die Enterprise-Logik (console.yaml) ist eingefroren;
+#  die eigentliche Konsole ist enterprise_control_panel.yaml (CrowPanel). Später evtl. ein normaler
+#  Sprach-Satellit.
+#  - LCARS-Oberfläche (LVGL), 320 x 240, GT911-Touch
+#  - Effekt-Sounds aus dem Flash (internen Lautsprecher der Box3)
+#  - "TORPEDO" spielt den Torpedo-Sound und schaltet gleichzeitig einen
+#    Test-IO (hier: Binärsensor in HA + LED-Anzeige auf dem Display)
+# ============================================================================
+
+substitutions:
+  log_level: DEBUG          # Höchste Log-Stufe (Auswahl „Log-Stufe“ in HA, Start: INFO)
+  name: enterprise-lcars
+  friendly_name: Enterprise LCARS
+  comment: "LCARS-Testkonsole Enterprise-D [board: esp32-s3-box-3]"
+  ip: enterprise-lcars.local
+  # Pfade relativ zu /config/esphome
+  snd: projects/enterprise/audio
+  # Sprache: Aufwachwort-Modell (Community-Modell "computer", TaterTotterson)
+  wake_word_model: https://raw.githubusercontent.com/TaterTotterson/microWakeWords/main/microWakeWords/computer.json
+  # Modellbeleuchtung – Test-LEDs am Breadboard-Adapter (Pins an Beschriftung anpassen)
+  led_win_s1: GPIO9
+  led_win_s2: GPIO10
+  led_win_s3: GPIO11
+  led_win_d1: GPIO12
+  led_nav: GPIO13
+  led_beacon: GPIO14
+  led_warp: GPIO38
+
+packages:
+  # Reihenfolge: allgemein -> Board -> Projekt
+  base: !include common/base.yaml
+  wifi: !include common/wifi.yaml
+  diag: !include common/diagnostics.yaml
+  board: !include boards/esp32_s3_box3.yaml
+  player: !include projects/enterprise/player.yaml
+  sounds: !include projects/enterprise/sounds.yaml
+  # TEST Musik über USB (Jabra-Link-Dongle am Dock) – nur eins von beiden einbinden
+  # usb_media: !include projects/enterprise/audio_usb_media.yaml
+  # TEST Musik über die Bluetooth-Brücke (klassischer ESP32): Ton per I²S an G39/G40/G41,
+  # Steuerung und Strom per USB-Kabel am USB-A-Port des Docks
+  bt_media: !include projects/enterprise/audio_bt_bridge.yaml
+  bt: !include projects/enterprise/bt_bruecke.yaml
+  bt_link: !include projects/enterprise/bt_bruecke_usb.yaml
+  ui: !include projects/enterprise/ui_320x240.yaml
+  # Präsenz-Hardware – zum Umbiegen nur diese Zeile tauschen:
+  #   Sensor-Dock (Radar):     !include common/presence/at581x_box3.yaml
+  #   LD2410:                  !include common/presence/ld2410.yaml
+  #   Breadboard-Dock (ohne):  !include common/presence/none.yaml
+  presence: !include common/presence/none.yaml
+  # Modellbeleuchtung: Logik + Ausgänge (Test: LEDC, Modell: outputs_pca9685.yaml)
+  lights: !include projects/enterprise/lights.yaml
+  light_outputs: !include projects/enterprise/outputs_test_ledc.yaml
+  # Display reagiert auf Energiezustand (Flackern, Notstrom-Dimmung, Treffer-Effekt)
+  display_power: !include projects/enterprise/display_power.yaml
+  # Konsolen-Logik (Einstellungen, Effekte, Sprache) – gleich für alle Displays
+  console: !include projects/enterprise/console.yaml
+  torpedos: !include projects/enterprise/torpedos.yaml

@@ -1,0 +1,190 @@
+substitutions:
+  name: "schreibtischlampe"
+  friendly_name: "Schreibtischlampe"
+  comment: "IoT-Anbindung der Schreibtischlampe inkl. induktiver Ladestation [board: esp32-s3-devkitc-1 / Waveshare ESP32-S3-Zero]"
+  ip: 192.168.52.185
+  min_version: 2025.5.0
+  status_led_pin: GPIO21
+  status_led_order: RGB
+  i2c_sda_pin: GPIO43
+  i2c_scl_pin: GPIO44
+
+# ---------------------------------------------------------------------------
+# Pinbelegung (nur Randkontakte des S3-Zero)
+#   GPIO1-9   Touch: Power, Farbtemperatur, Slider 1-7 (Zuordnung per setup_mode prüfen)
+#   GPIO10    PWM Kaltweiß  -> Gate-Widerstand des Q für Kanal "C"
+#   GPIO11    PWM Warmweiß  -> Gate-Widerstand des Q für Kanal "W"
+#   GPIO12    Qi-Schalter   -> Gate AO3400 (Low-Side in DC- der Qi-Platine)
+#   GPIO13    frei
+#   GPIO21    Onboard WS2812 (Status-LED)
+#   GPIO43/44 I2C SDA/SCL -> INA219 (TX/RX-Pins, Logging läuft über USB)
+# ---------------------------------------------------------------------------
+
+packages:
+  board: !include boards/esp32_s3_zero.yaml
+  base: !include common/base.yaml
+  wifi: !include common/wifi.yaml
+  ble: !include common/ble.yaml
+  diag: !include common/diagnostics.yaml
+  web: !include common/webserver.yaml
+  status_led: !include common/statusled_rgb.yaml
+  i2c: !include common/i2c.yaml
+
+# Logging über USB, damit GPIO43/44 für I2C frei sind
+logger:
+  hardware_uart: USB_SERIAL_JTAG
+
+# ---------------------------------------------------------------------------
+# Touch - diable until wired
+# ---------------------------------------------------------------------------
+#esp32_touch:
+#  setup_mode: true   # zum Kalibrieren: zeigt Rohwerte im Log, danach auf false
+  
+# ---------------------------------------------------------------------------
+# PWM-Ausgänge (Low-Side-MOSFETs Q1/Q2 der Originalplatine)
+# ---------------------------------------------------------------------------
+output:
+  - platform: ledc
+    id: out_cw
+    pin: GPIO10
+    frequency: 19531Hz
+  - platform: ledc
+    id: out_ww
+    pin: GPIO11
+    frequency: 19531Hz
+
+# ---------------------------------------------------------------------------
+# Licht
+# ---------------------------------------------------------------------------
+light:
+  - platform: cwww
+    id: lamp
+    name: "Licht"
+    cold_white: out_cw
+    warm_white: out_ww
+    cold_white_color_temperature: 6500 K
+    warm_white_color_temperature: 3000 K
+    constant_brightness: true
+    gamma_correct: 2.2
+    default_transition_length: 300ms
+    restore_mode: RESTORE_DEFAULT_OFF
+
+# ---------------------------------------------------------------------------
+# Qi-Ladeschale: Schalter - disable until wired
+# ---------------------------------------------------------------------------
+switch:
+  - platform: gpio
+    id: qi_enable
+    name: "Qi-Ladeschale"
+    icon: mdi:battery-charging-wireless
+    pin: GPIO12
+    restore_mode: RESTORE_DEFAULT_ON
+
+# ---------------------------------------------------------------------------
+# Qi-Ladeschale: Messung (INA219 in der 12V-Plusleitung) - disable until wired
+# ---------------------------------------------------------------------------
+#sensor:
+#  - platform: ina219
+#    address: 0x40
+#    shunt_resistance: 0.1 ohm
+#    max_voltage: 16V
+#    max_current: 2A
+#    update_interval: 5s
+#    current:
+#      name: "Qi Strom"
+#    power:
+#      name: "Qi Leistung"
+#      id: qi_power
+#    bus_voltage:
+#      name: "Qi Spannung"
+
+# ---------------------------------------------------------------------------
+# Binary Sensoren: Ladeerkennung + Touch-Bedienung - disable until wired
+# ---------------------------------------------------------------------------
+#binary_sensor:
+#  - platform: template
+#    name: "Handy lädt"
+#    device_class: battery_charging
+#    lambda: return id(qi_power).state > 1.5;   # Schwelle nach Messung anpassen
+#    filters:
+#      - delayed_on: 5s
+#      - delayed_off: 15s
+
+  # Ein/Aus
+#  - platform: esp32_touch
+#    name: "Touch Power"
+#    pin: GPIO1
+#    threshold: 50000          # nach Kalibrierung anpassen
+#    internal: true
+#    on_press:
+#      - light.toggle: lamp
+
+  # Farbtemperatur durchschalten (nur wenn Licht an)
+#  - platform: esp32_touch
+#    name: "Touch Farbtemperatur"
+#    pin: GPIO2
+#    threshold: 50000
+#    internal: true
+#    on_press:
+#      - if:
+#          condition:
+#            light.is_on: lamp
+#          then:
+#            - lambda: |-
+#                static int idx = 0;
+#                const float mireds[3] = {333.3f, 200.0f, 153.8f};  // 3000 / 5000 / 6500 K
+#                idx = (idx + 1) % 3;
+#                auto call = id(lamp).make_call();
+#                call.set_color_temperature(mireds[idx]);
+#                call.perform();
+
+  # Slider: 7 Segmente, von dunkel nach hell
+#  - platform: esp32_touch
+#    name: "Slider 1"
+#    pin: GPIO3
+#    threshold: 50000
+#    internal: true
+#    on_press:
+#      - light.turn_on: { id: lamp, brightness: 5% }
+#  - platform: esp32_touch
+#    name: "Slider 2"
+#    pin: GPIO4
+#    threshold: 50000
+#    internal: true
+#    on_press:
+#      - light.turn_on: { id: lamp, brightness: 20% }
+#  - platform: esp32_touch
+#    name: "Slider 3"
+#    pin: GPIO5
+#    threshold: 50000
+#    internal: true
+#    on_press:
+#      - light.turn_on: { id: lamp, brightness: 35% }
+#  - platform: esp32_touch
+#    name: "Slider 4"
+#    pin: GPIO6
+#    threshold: 50000
+#    internal: true
+#    on_press:
+#      - light.turn_on: { id: lamp, brightness: 50% }
+#  - platform: esp32_touch
+#    name: "Slider 5"
+#    pin: GPIO7
+#    threshold: 50000
+#    internal: true
+#    on_press:
+#      - light.turn_on: { id: lamp, brightness: 65% }
+#  - platform: esp32_touch
+#    name: "Slider 6"
+#    pin: GPIO8
+#    threshold: 50000
+#    internal: true
+#    on_press:
+#      - light.turn_on: { id: lamp, brightness: 80% }
+#  - platform: esp32_touch
+#    name: "Slider 7"
+#    pin: GPIO9
+#    threshold: 50000
+#    internal: true
+#    on_press:
+#      - light.turn_on: { id: lamp, brightness: 100% }

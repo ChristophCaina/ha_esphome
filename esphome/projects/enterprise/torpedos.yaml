@@ -1,0 +1,136 @@
+# ============================================================================
+#  Enterprise – Photonentorpedos: Salven vorn/achtern, Anzahl pro Salve, Vorrat
+#
+#  HA-Entitäten:  „Torpedos vorn“ / „Torpedos achtern“ (Salvengröße 1–9)
+#                 „Torpedovorrat“ (0–250, sinkt mit jedem Schuss, in HA nachladbar)
+#  HA-Aktionen:   esphome.<gerät>_torpedo_salve      rampe: "vorn"|"achtern", anzahl: 0 = eingestellte Salve
+#                 esphome.<gerät>_torpedos_nachladen  (Vorrat wieder voll)
+#  Die bisherige Aktion „torpedo“ (console.yaml) feuert die eingestellte Salve vorn.
+#  Bedienung am Display: Seite „TAKTIK“ (Waffenkonsole), Logik der Anzeige: ui/lcars_logic.yaml (wk_update)
+# ============================================================================
+substitutions:
+  torp_max: "250"              # voller Vorrat (Galaxy-Klasse: 250 Photonentorpedos)
+  torp_on: "120ms"             # Blitz je Torpedo (wie im alten Arduino-Sketch)
+  torp_off: "450ms"            # Pause zwischen den Torpedos einer Salve
+
+number:
+  - platform: template
+    id: torp_fwd_count
+    name: "Torpedos vorn"
+    icon: mdi:numeric
+    min_value: 1
+    max_value: 9
+    step: 1
+    initial_value: 1
+    optimistic: true
+    restore_value: true
+    on_value:
+      - script.execute: wk_update
+  - platform: template
+    id: torp_aft_count
+    name: "Torpedos achtern"
+    icon: mdi:numeric
+    min_value: 1
+    max_value: 9
+    step: 1
+    initial_value: 1
+    optimistic: true
+    restore_value: true
+    on_value:
+      - script.execute: wk_update
+  - platform: template
+    id: torp_stock
+    name: "Torpedovorrat"
+    icon: mdi:ammunition
+    min_value: 0
+    max_value: ${torp_max}
+    step: 1
+    initial_value: ${torp_max}
+    optimistic: true
+    restore_value: true
+    on_value:
+      - script.execute: wk_update
+
+script:
+  # Salve: rampe 0 = vorn, 1 = achtern; anzahl wird auf den Vorrat begrenzt
+  - id: torpedo_salvo
+    mode: single
+    parameters:
+      rampe: int
+      anzahl: int
+    then:
+      - script.stop: presence_cleared
+      - script.execute: display_wake
+      - if:
+          condition:
+            lambda: return id(torp_stock).state < 1;
+          then:
+            - lvgl.label.update: {id: status_label, text: "KEINE TORPEDOS"}
+            - delay: 3s
+            - script.execute: idle_rearm
+          else:
+            - globals.set:
+                id: torp_salvo_n
+                value: !lambda 'return std::max(1, std::min(anzahl, (int) id(torp_stock).state));'
+            - lvgl.label.update:
+                id: status_label
+                text: !lambda |-
+                  const char *r = rampe == 0 ? "VORN" : "ACHTERN";
+                  return id(torp_salvo_n) == 1 ? std::string("TORPEDO ") + r
+                                               : std::string("SALVE ") + r + ": " + to_string(id(torp_salvo_n));
+            - binary_sensor.template.publish: {id: torpedo_io, state: ON}
+            - lvgl.led.update: {id: torpedo_led, brightness: 100%}
+            - script.execute: fx_prepare
+            - script.wait: fx_prepare
+            # Aufladen
+            - lambda: |-
+                auto *l = rampe == 0 ? id(l_torpedo_fwd) : id(l_torpedo_aft);
+                auto c = l->turn_on(); c.set_brightness(0.3f); c.set_transition_length(400); c.perform();
+            - delay: 400ms
+            - repeat:
+                count: !lambda return id(torp_salvo_n);
+                then:
+                  - media_player.play_media:
+                      id: enterprise_audio
+                      media_url: "audio-file://snd_photon_torpedo"
+                      announcement: true
+                  - lambda: |-
+                      auto *l = rampe == 0 ? id(l_torpedo_fwd) : id(l_torpedo_aft);
+                      auto c = l->turn_on(); c.set_brightness(1.0f); c.set_transition_length(0); c.perform();
+                      auto n = id(torp_stock).make_call(); n.set_value(std::max(0.0f, id(torp_stock).state - 1)); n.perform();
+                  - delay: ${torp_on}
+                  - lambda: |-
+                      auto *l = rampe == 0 ? id(l_torpedo_fwd) : id(l_torpedo_aft);
+                      auto c = l->turn_off(); c.set_transition_length(300); c.perform();
+                  - delay: ${torp_off}
+            - delay: 600ms
+            - binary_sensor.template.publish: {id: torpedo_io, state: OFF}
+            - lvgl.led.update: {id: torpedo_led, brightness: 0%}
+            - lvgl.label.update: {id: status_label, text: "TORPEDORAMPE BEREIT"}
+            - script.execute: idle_rearm
+
+globals:
+  - id: torp_salvo_n
+    type: int
+    initial_value: "1"
+
+api:
+  actions:
+    - action: torpedo_salve
+      variables:
+        rampe: string
+        anzahl: int
+      then:
+        - script.execute:
+            id: torpedo_salvo
+            rampe: !lambda 'return (rampe == "achtern" || rampe == "hinten" || rampe == "aft") ? 1 : 0;'
+            anzahl: !lambda |-
+              int n = (int) anzahl;   // API-int ist int32_t (auf dem ESP32 long)
+              if (n > 0) return std::min(n, 9);
+              bool aft = rampe == "achtern" || rampe == "hinten" || rampe == "aft";
+              return (int) (aft ? id(torp_aft_count).state : id(torp_fwd_count).state);
+    - action: torpedos_nachladen
+      then:
+        - number.to_max: torp_stock
+        - lvgl.label.update: {id: status_label, text: "TORPEDOS NACHGELADEN"}
+        - script.execute: idle_rearm

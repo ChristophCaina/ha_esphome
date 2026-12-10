@@ -1,0 +1,50 @@
+# ============================================================================
+#  ESP32-S3-Box3 – Sensor-Dock: Raumklima (AHT20) + Akku (18650)
+#
+#  Übernommen aus dem früheren Repo ESP32-S3-Box3-VA.
+#  Braucht den I²C-Bus des Docks: zusammen mit common/presence/at581x_box3.yaml
+#  (Radar, definiert bus_presence an GPIO41/40) einbinden.
+#  Gilt NUR für das Sensor-Dock, nicht für das Dock mit USB-A-Buchse.
+#  Achtung: Akku-Messung belegt GPIO10 (in s3_box3display_test.yaml ist das die Test-LED led_win_s2).
+# ============================================================================
+substitutions:
+  box3_temp_offset: "-4.24"     # Eigenerwärmung der Box ausgleichen (selbst gemessen)
+
+sensor:
+  - platform: aht10
+    variant: AHT20
+    i2c_id: bus_presence
+    update_interval: 60s
+    temperature:
+      name: "Temperatur"
+      id: box3_temperature
+      filters:
+        - offset: ${box3_temp_offset}
+    humidity:
+      name: "Luftfeuchtigkeit"
+      id: box3_humidity
+
+  - platform: adc
+    pin: GPIO10
+    id: box3_battery_voltage
+    name: "Akkuspannung"
+    unit_of_measurement: "V"
+    accuracy_decimals: 2
+    device_class: voltage
+    entity_category: diagnostic
+    disabled_by_default: true
+    update_interval: 30s
+    attenuation: auto
+    filters:
+      - multiply: 4.11
+  - platform: copy
+    source_id: box3_battery_voltage
+    id: box3_battery_level
+    name: "Akku"
+    unit_of_measurement: "%"
+    accuracy_decimals: 0
+    device_class: battery
+    entity_category: diagnostic
+    filters:
+      - lambda: return (x - 2.7) / (4.2 - 2.7) * 100;
+      - clamp: {min_value: 0, max_value: 100}

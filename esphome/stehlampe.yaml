@@ -1,0 +1,57 @@
+substitutions:
+  name: "stehlampe"
+  friendly_name: "Stehlampe"
+  device_comment: "Stehlempe Schlafzimmer (ehemals Tuya) [board: wb3l]"
+  api_encryption: !secret stehlampe__encryption_key
+  identify_light: lamp
+  uart_tx_pin: P11
+  uart_rx_pin: P10
+  uart_baud: 9600
+  uart_parity: NONE
+  ip: 192.168.52.181
+
+packages:
+  base: !include common/base.yaml
+  wifi: !include common/wifi.yaml
+  board: !include boards/wb3l.yaml
+  identify: !include common/identify.yaml
+  uart: !include common/uart.yaml
+  diag: !include common/diagnostics.yaml
+  web: !include common/webserver.yaml
+  
+esphome:
+  project:
+    name: "TUYA-Replacement.Stehlampe"
+    version: "1.0"
+
+tuya:
+
+light:
+  - platform: "tuya"
+    id: lamp
+    name: "Stehlampe"
+    
+    # pwr-switch
+    switch_datapoint: 20
+    
+    # dimmer
+    dimmer_datapoint: 22
+    min_value: 10
+    max_value: 1000
+
+    # light color-temp
+    color_temperature_datapoint: 23
+    color_temperature_max_value: 1000
+    color_temperature_invert: True
+    cold_white_color_temperature: 6500K
+    warm_white_color_temperature: 2700K
+
+    effects:
+      - strobe:
+          name: Identify
+          colors:
+            - state: true
+              brightness: 100%
+              duration: 500ms
+            - state: false
+              duration: 500ms

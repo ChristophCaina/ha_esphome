@@ -1,0 +1,201 @@
+# ============================================================================
+#  TEST: Musik über eine USB-Soundkarte statt über den eingebauten Lautsprecher
+#  z. B. Jabra-Link-Dongle (Evolve/Evolve2) → Bluetooth-Headset
+#
+#  Box3: Dongle in die USB-A-Buchse des Docks (Host-Anschluss).
+#  CrowPanel P4: Dongle an die USB-2.0-Buchse (USB-OTG des P4). Das Board dann über den
+#  IO-Header oder die UART0-Buchse versorgen – die USB-2.0-Buchse ist sonst der Stromeingang.
+#  Effekte, Sprache und Alarm bleiben auf dem Box3-Lautsprecher (16 kHz),
+#  nur der Medienkanal (Music Assistant/Sendspin, HA-Streams) geht über USB
+#  in 48 kHz Stereo.
+#
+#  Einbinden in der Gerätedatei (NACH player/sounds):
+#    packages:
+#      usb_media: !include projects/enterprise/audio_usb_media.yaml
+#  Ohne Dongle schaltet der Router auf den Ersatzausgang (Box3: interner
+#  Lautsprecher, Freenove: PCM5102A-Line-Out). Benötigt ESPHome ≥ 2026.11.
+#
+#  Hinweis: Im USB-Host-Betrieb gibt es kein Log über das USB-Kabel – Log per WLAN.
+# ============================================================================
+
+# Beim ESP32-S3 teilen sich USB-Log (USB_SERIAL_JTAG) und USB-Host denselben USB-Baustein (PHY).
+# Das Log muss deshalb auf UART0, sonst sieht der Host kein Gerät. (CrowPanel P4: Log ist ohnehin UART0.)
+substitutions:
+  usb_rate: "48000"
+  min_version: "2026.11.0"   # router-Lautsprecher gibt es erst ab 2026.11
+
+# Jabra Link: gepatchter UAC-Treiber aus dem Fork ChristophCaina/esp-usb (Branch esphome-jabra)
+# + 8 statt 4 Abtastraten. Der Branch legt den Ringpuffer im PSRAM an (sonst ESP_ERR_NO_MEM), weil
+# ESPHome das neue Feld buffer_heap_caps (Review zu #673) noch nicht setzt.
+# Wieder auf den Standard umstellen, sobald Espressif den Fix veröffentlicht und ESPHome das Feld setzt.
+esp32:
+  framework:
+    sdkconfig_options:
+      CONFIG_UAC_FREQ_NUM_MAX: "8"
+    components:
+      - name: espressif/usb_host_uac
+        source: https://github.com/ChristophCaina/esp-usb.git
+        ref: esphome-jabra   # beide Fixes (Upstream #673 + #675), die Upstream-Branches sind getrennt
+        path: host/class/uac/usb_host_uac
+
+logger:
+  hardware_uart: UART0
+
+usb_host:
+  enable_hubs: true   # Jabra-Dongle meldet sich als Hub mit Audiogerät dahinter
+
+usb_audio:
+  id: usb_audio_hub
+
+speaker:
+  - platform: usb_audio
+    id: usb_media_speaker
+    sample_rate: ${usb_rate}
+    num_channels: 2
+    buffer_size: 96000        # ≈0,5 s Puffer (Standard ≈33 ms) – überbrückt kurze Rechen-Spitzen
+  # Ersatzausgang ohne Dongle. Box3: interner Lautsprecher (48 kHz stereo → 16 kHz, Mischer macht mono).
+  # Freenove: hier später der PCM5102A-Line-Out (48 kHz stereo, dann ohne Resampler).
+  - platform: resampler
+    id: media_fallback_speaker
+    output_speaker: media_mixer_input
+    sample_rate: ${audio_rate}
+    num_channels: 2
+    bits_per_sample: 16
+  # Umschalter für den Musikkanal (ESPHome ≥ 2026.11). Erster Ausgang = Start-Ausgang.
+  - platform: router
+    id: media_router
+    output_speakers:
+      - usb_media_speaker
+      - media_fallback_speaker
+    sample_rate: ${usb_rate}
+    num_channels: 2
+    bits_per_sample: 16
+  # Medienkanal-Resampler geht jetzt an den Umschalter statt an den Mischer
+  - id: !extend media_resampling_speaker
+    output_speaker: media_router
+    sample_rate: ${usb_rate}
+    num_channels: 2
+    buffer_duration: 300ms    # Standard 100 ms
+
+media_source:
+  - id: !extend sendspin_media_source
+    sample_rate: ${usb_rate}
+    buffer_size: 2000000      # 2 MB im PSRAM statt 1 MB – überbrückt WLAN-Aussetzer länger
+    # Bluetooth hängt hinter dem Ausgang noch ~150–250 ms Latenz an, die Sendspin nicht sieht.
+    # Verzögerung in Music Assistant je Player einstellbar (Player-Einstellungen → Audio);
+    # der Startwert gilt nur, solange dort nichts gespeichert ist.
+    static_delay_adjustable: true
+    initial_static_delay: 200ms   # mit Jabra Link ausgemessen
+
+media_player:
+  - id: !extend enterprise_audio
+    media_pipeline:          # Quellen bleiben aus player.yaml (werden zusammengeführt)
+      num_channels: 2
+      sample_rate: ${usb_rate}
+
+# ---------------------------------------------------------------------------
+# Musikausgang: Automatik (Dongle steckt → USB, sonst Ersatzausgang) oder fest gewählt.
+# Der Router wechselt auch während der Wiedergabe, die Musik läuft einfach weiter.
+# ---------------------------------------------------------------------------
+binary_sensor:
+  - platform: template
+    id: usb_audio_present
+    name: "USB-Audio verbunden"
+    icon: mdi:headphones
+    device_class: connectivity
+    filters:
+      # Beim Einstecken erst den Hub, dann das Audioteil abwarten (ca. 2 s), sonst gibt der Router auf
+      - delayed_on: 4s
+    on_state:
+      - script.execute: media_output_apply
+
+globals:
+  - id: usb_switch_resume   # 0 = nichts, 1 = Sendspin fortsetzen, 2 = lokalen Player fortsetzen
+    type: uint8_t
+    initial_value: "0"
+
+select:
+  - platform: template
+    id: media_output_select
+    name: "Musikausgang"
+    icon: mdi:speaker-multiple
+    entity_category: config
+    options:
+      - "Automatisch"
+      - "USB"
+      - "Ersatzausgang"
+    initial_option: "Automatisch"
+    optimistic: true
+    restore_value: true
+    on_value:
+      - script.execute: media_output_apply
+
+script:
+  - id: media_output_apply
+    mode: restart
+    then:
+      - if:
+          condition:
+            lambda: |-
+              auto opt = id(media_output_select).current_option();
+              if (opt == "USB") return true;
+              if (opt == "Ersatzausgang") return false;
+              return id(usb_audio_present).state;   // Automatisch
+          then:
+            - logger.log: "Musikausgang → USB"
+            # Wechsel intern → USB klappt bei laufender Wiedergabe nicht (USB startet nicht mitten im
+            # Stream). Darum wie von Hand: kurz pausieren, umschalten, weiter.
+            - lambda: |-
+                id(usb_switch_resume) =
+                    id(sendspin_group).state == media_player::MEDIA_PLAYER_STATE_PLAYING ? 1 :
+                    id(enterprise_audio).state == media_player::MEDIA_PLAYER_STATE_PLAYING ? 2 : 0;
+            - if:
+                condition:
+                  lambda: 'return id(usb_switch_resume) == 1;'
+                then:
+                  - media_player.pause: sendspin_group
+            - if:
+                condition:
+                  lambda: 'return id(usb_switch_resume) == 2;'
+                then:
+                  - media_player.pause: enterprise_audio
+            - if:
+                condition:
+                  lambda: 'return id(usb_switch_resume) != 0;'
+                then:
+                  - delay: 700ms
+            - router.speaker.switch_output:
+                id: media_router
+                target_speaker: usb_media_speaker
+            - if:
+                condition:
+                  lambda: 'return id(usb_switch_resume) != 0;'
+                then:
+                  - delay: 500ms
+                  - if:
+                      condition:
+                        lambda: 'return id(usb_switch_resume) == 1;'
+                      then:
+                        - media_player.play: sendspin_group
+                      else:
+                        - media_player.play: enterprise_audio
+                  - lambda: 'id(usb_switch_resume) = 0;'
+          else:
+            - logger.log: "Musikausgang → Ersatzausgang"
+            - router.speaker.switch_output:
+                id: media_router
+                target_speaker: media_fallback_speaker
+
+interval:
+  - interval: 1s
+    then:
+      - lambda: |-
+          uint8_t addrs[8];
+          int n = 0;
+          bool present = usb_host_device_addr_list_fill(sizeof(addrs), addrs, &n) == ESP_OK && n > 0;
+          // nur bei Änderung des Rohwerts melden (der Filter verzögert den angezeigten Zustand)
+          static int8_t last = -1;
+          if (last != (int8_t) present) {
+            last = present;
+            id(usb_audio_present).publish_state(present);
+          }

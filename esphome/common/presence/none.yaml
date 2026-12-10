@@ -1,0 +1,10 @@
+# ============================================================================
+#  Präsenz: keine Hardware (z. B. Box3 mit Breadboard- statt Sensor-Dock)
+#  Liefert nur die ID "presence" (immer aus) für Skripte, die darauf prüfen.
+#  Display wacht per Touch/Sprache auf und dimmt nach den eingestellten Zeiten.
+# ============================================================================
+binary_sensor:
+  - platform: template
+    id: presence
+    internal: true
+    lambda: return false;

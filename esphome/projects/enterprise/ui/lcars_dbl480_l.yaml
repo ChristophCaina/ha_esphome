@@ -1,0 +1,21 @@
+# LCARS-Doppeltaste, Symbolfeld LINKS (310 x 42, für 480×320). Einbinden als `widgets:` eines obj
+# mit styles: lcars_dbl_box (Klick/Aktionen am obj). vars:
+#   pid  – ID der Hauptfläche (für Zustand checked), Label ${pid}_lbl, Symbolfeld ${pid}_ic/_icp
+#   text – Beschriftung, icon – MDI-Zeichen, ir – Radius Symbolfeld außen (0 = eckig, 21 = rund)
+#   c_off/c_on – Farbe der Hauptfläche aus/an, ic – Farbe Symbolfeld
+# Trick: die Hauptfläche ist eine Pille, deren linke Rundung unter Fuge+Symbolfeld verschwindet.
+- button:
+    id: ${pid}
+    styles: lcars_dbl_pill
+    clickable: false
+    x: 30
+    y: 0
+    width: 280
+    bg_color: ${c_off}
+    checked: {bg_color: "${c_on}", text_color: 0x000000}
+    widgets:
+      - label: {id: "${pid}_lbl", align: BOTTOM_RIGHT, x: -24, y: -2, text: "${text}"}
+- obj: {styles: lcars_dbl_part, clickable: false, x: 46, y: 0, width: 5, bg_color: 0x000000}
+- obj: {id: "${pid}_ic", styles: lcars_dbl_part, clickable: false, x: 0, y: 0, width: 46, radius: "${ir}", bg_color: "${ic}"}
+- obj: {id: "${pid}_icp", styles: lcars_dbl_part, clickable: false, x: 23, y: 0, width: 23, bg_color: "${ic}"}
+- label: {styles: lcars_dbl_icon, text_font: mdi_24, clickable: false, x: 0, y: 9, width: 46, text: "${icon}"}

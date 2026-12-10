@@ -1,0 +1,123 @@
+# ============================================================================
+#  Board-Paket: Waveshare ESP32-P4-WIFI6-Touch-LCD-7B (7", 1024 × 600)
+#  ESP32-P4 (32 MB Flash, 32 MB PSRAM) + ESP32-C6 (WLAN 6 / BT 5 über SDIO, esp32_hosted)
+#  Display MIPI-DSI (Modell im ESPHome-Treiber), Touch GT911,
+#  Audio wie Box3: ES8311 (Lautsprecher) + ES7210 (Doppelmikrofon, Echounterdrückung),
+#  Verstärker-Freigabe, USB-A = USB 2.0 High-Speed (Host, z. B. Jabra-Dongle)
+#
+#  Pins laut Community-Konfigurationen (HA-Forum „Waveshare ESP32-P4-WIFI6-Touch-LCD-7B
+#  working config“, Repo agillis/esphome-modular-lvgl-buttons) – mit PRÜFEN markierte
+#  Werte beim ersten Start kontrollieren.
+#
+#  IDs für Projekte: p4_lcd, p4_touch, backlight, bus_a, i2s_bus, es8311_dac,
+#                    i2s_speaker, resampling_speaker, p4_mic
+# ============================================================================
+substitutions:
+  mic_id: p4_mic            # für projects/enterprise/console.yaml (Aufwachwort, Sprache)
+  # Mikro + Lautsprecher am selben I²S-Bus (Vollduplex) -> gleiche Rate (16 kHz fürs Aufwachwort)
+  audio_rate: "16000"
+
+packages:
+  i2c: !include
+    file: ../common/i2c.yaml
+    vars:
+      i2c_id: bus_a
+      i2c_sda_pin: GPIO7
+      i2c_scl_pin: GPIO8
+      i2c_frequency: 400kHz
+  i2s: !include
+    file: ../common/i2s.yaml
+    vars:
+      i2s_lrclk_pin: GPIO10
+      i2s_bclk_pin: GPIO12
+  audio: !include
+    file: ../common/audio/es8311.yaml
+    vars:
+      i2c_id: bus_a
+      i2s_mclk_pin: GPIO13
+      i2s_dout_pin: GPIO9
+      full_duplex: "true"
+  hosted: !include                    # WLAN/BT über den ESP32-C6 (SDIO)
+    file: ../common/esp32_hosted.yaml
+    vars:
+      hosted_reset_pin: GPIO54
+      hosted_cmd_pin: GPIO19
+      hosted_clk_pin: GPIO18
+      hosted_d0_pin: GPIO14
+      hosted_d1_pin: GPIO15
+      hosted_d2_pin: GPIO16
+      hosted_d3_pin: GPIO17
+
+esp32:
+  variant: esp32p4
+  flash_size: 32MB
+  cpu_frequency: 360MHz
+  framework:
+    type: esp-idf
+    advanced:
+      enable_idf_experimental_features: true
+
+psram:
+  mode: hex
+  speed: 200MHz
+
+# MIPI-DSI-PHY-Versorgung
+esp_ldo:
+  - channel: 3
+    voltage: 2.5V
+
+# ---- Display + Touch -------------------------------------------------------
+display:
+  - platform: mipi_dsi
+    id: p4_lcd
+    model: WAVESHARE-ESP32-P4-WIFI6-TOUCH-LCD-7B   # Reset GPIO33 steckt im Modell
+    update_interval: never
+    auto_clear_enabled: false
+
+touchscreen:
+  - platform: gt911
+    id: p4_touch
+    i2c_id: bus_a
+    reset_pin: GPIO23         # PRÜFEN
+    update_interval: 32ms
+
+output:
+  - platform: ledc
+    id: backlight_output
+    pin: GPIO32
+    inverted: true            # PRÜFEN: Display dunkel bei 100 % -> false
+    frequency: 1000Hz
+
+light:
+  - platform: monochromatic
+    id: backlight
+    name: "Display-Beleuchtung"
+    output: backlight_output
+    restore_mode: ALWAYS_ON
+    default_transition_length: 250ms
+    entity_category: config
+
+# ---- Audio: Verstärker-Freigabe + Mikrofone (wie Box3) ---------------------
+switch:
+  - platform: gpio
+    id: speaker_enable
+    pin: GPIO53
+    restore_mode: ALWAYS_ON
+    internal: true
+
+audio_adc:
+  - platform: es7210
+    id: es7210_adc
+    i2c_id: bus_a
+    address: 0x40
+    bits_per_sample: 16bit
+    sample_rate: 16000
+
+microphone:
+  - platform: i2s_audio
+    id: p4_mic
+    i2s_audio_id: i2s_bus
+    i2s_din_pin: GPIO11
+    adc_type: external
+    sample_rate: 16000
+    bits_per_sample: 16bit

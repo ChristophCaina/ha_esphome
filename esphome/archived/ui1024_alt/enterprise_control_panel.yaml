@@ -1,0 +1,44 @@
+# ============================================================================
+#  Enterprise-D – Konsole im Fuß, Variante 9" CrowPanel (ESP32-P4)
+#  ELECROW CrowPanel Advanced 9" (1024 × 600), WLAN über ESP32-C6, 2 Lautsprecher onboard
+#  Gleiche Logik wie Box3-Testkonsole und Freenove-Variante (enterprise/console.yaml):
+#  Mikrofon + Aufwachwort + Sprachassistent, Effekt-Sounds, Sendspin/Music Assistant,
+#  Ausgabe über die eingebauten Lautsprecher, Modellbeleuchtung über PCA9685 (I2C1-Buchse).
+#  Vor dem ersten Flashen: Abschnitte mit PRÜFEN in boards/crowpanel_p4_9.yaml.
+#  Oberfläche ui_1024x600.yaml wird erzeugt: tools/enterprise/make_ui_1024.py
+# ============================================================================
+
+substitutions:
+  log_level: DEBUG          # Höchste Log-Stufe (Auswahl „Log-Stufe“ in HA, Start: INFO)
+  name: enterprise-crowpanel  # Name noch offen
+  friendly_name: Enterprise-D Konsole
+  comment: "Enterprise-D Konsole 9\" [board: elecrow-crowpanel-advanced-p4-9]"
+  # Pfade relativ zu /config/esphome
+  snd: enterprise/audio
+  # Sprache: Aufwachwort-Modell (Community-Modell "computer", TaterTotterson)
+  wake_word_model: https://raw.githubusercontent.com/TaterTotterson/microWakeWords/main/microWakeWords/computer.json
+  # Modellbeleuchtung: zwei PCA9685 am I2C1-Anschluss (gleicher Bus wie Touch, GPIO45/46 – laut Elecrow-Beispiel Lesson10)
+  pca_i2c_id: bus_a
+
+packages:
+  # Reihenfolge: allgemein -> Board -> Projekt
+  base: !include common/base.yaml
+  wifi: !include common/wifi.yaml
+  diag: !include common/diagnostics.yaml
+  board: !include boards/crowpanel_p4_9.yaml
+  player: !include enterprise/player.yaml
+  sounds: !include enterprise/sounds.yaml
+  # Ausgabe über die eingebauten Lautsprecher (SPK-L/SPK-R)
+  # Musik über USB (Jabra-Dongle am USB-2.0-Port, USB-C-OTG-Adapter): einkommentieren
+  # usb_media: !include enterprise/audio_usb_media.yaml
+  ui: !include enterprise/ui_1024x600.yaml
+  # Bluetooth-Proxy (optional, falls dort BT-Geräte stehen): einkommentieren.
+  # Passiv, damit die Musik über WLAN nicht leidet – Funk teilt sich der C6.
+  # ble: !include common/ble_passive.yaml
+  # Präsenz: LD2410 oder ohne – nur diese Zeile tauschen
+  presence: !include common/presence/none.yaml
+  lights: !include enterprise/lights.yaml
+  light_outputs: !include enterprise/outputs_pca9685.yaml
+  display_power: !include enterprise/display_power.yaml
+  console: !include enterprise/console.yaml
+  torpedos: !include enterprise/torpedos.yaml

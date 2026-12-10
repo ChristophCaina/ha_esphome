@@ -1,0 +1,177 @@
+# ============================================================================
+#  Board-Paket: ELECROW CrowPanel Advanced 9" ESP32-P4 HMI (1024 × 600, IPS, Touch)
+#  ESP32-P4 (16 MB Flash, PSRAM) + ESP32-C6-MINI (WLAN 6 / BT 5 über SDIO, esp32_hosted)
+#  Display MIPI-DSI (EK79007, 2 Lanes), Touch GT911, I²C an GPIO45/46,
+#  Audio: I²S-Verstärker für SPK-L/SPK-R (ohne Codec) + PDM-Mikrofon,
+#  dazu UART1 (TX GPIO47 / RX GPIO48), UART3, I2C1-Buchse (= bus_a, GPIO45/46),
+#  Funkmodul-Steckplatz, GPIO-Leiste, TF-Karte, Akku-Anschluss.
+#
+#  Pins aus Elecrows Beispielen (Fork ChristophCaina/CrowPanel-Advanced-9inch-…,
+#  example/V1.2: ESPHome/Code/advance-p4-9-inch.yaml + Arduino Lesson11 board_config.h).
+#  Mit PRÜFEN markierte Werte beim ersten Start kontrollieren.
+#
+#  IDs für Projekte: p4_lcd, p4_touch, backlight, bus_a, i2s_bus, i2s_speaker,
+#                    resampling_speaker, p4_mic
+# ============================================================================
+substitutions:
+  mic_id: p4_mic            # für projects/enterprise/console.yaml (Aufwachwort, Sprache)
+  # Mikrofon (PDM) hat einen eigenen I²S-Port -> Lautsprecher kann bei 48 kHz laufen
+  audio_rate: "48000"
+
+packages:
+  i2c: !include
+    file: ../common/i2c.yaml
+    vars:
+      i2c_id: bus_a
+      i2c_sda_pin: GPIO45
+      i2c_scl_pin: GPIO46
+      i2c_frequency: 400kHz
+  i2s: !include
+    file: ../common/i2s.yaml
+    vars:
+      i2s_lrclk_pin: GPIO21
+      i2s_bclk_pin: GPIO22
+  audio: !include
+    file: ../common/audio/i2s_dac.yaml
+    vars:
+      i2s_dout_pin: GPIO23
+  hosted: !include                    # WLAN/BT über den ESP32-C6 (SDIO)
+    file: ../common/esp32_hosted.yaml
+    vars:
+      hosted_reset_pin: GPIO32
+      hosted_cmd_pin: GPIO19
+      hosted_clk_pin: GPIO18
+      hosted_d0_pin: GPIO17
+      hosted_d1_pin: GPIO16
+      hosted_d2_pin: GPIO15
+      hosted_d3_pin: GPIO14
+
+esp32:
+  variant: esp32p4
+  engineering_sample: true      # nötig: Boot-Log zeigt „ESP32-P4 rev1.3“ (frühe Revision < v3.0)
+  flash_size: 16MB
+  cpu_frequency: 360MHz
+  framework:
+    type: esp-idf
+    advanced:
+      execute_from_psram: true
+      enable_idf_experimental_features: true
+    # ESP-IDF-Meldungen (z. B. Treiberfehler) ebenfalls auf UART0 ausgeben –
+    # Standard beim P4 ist USB-Serial-JTAG, das hier nicht herausgeführt ist
+    sdkconfig_options:
+      CONFIG_ESP_CONSOLE_UART_DEFAULT: y
+      CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG: n
+    log_level: WARN
+
+psram:
+  speed: 200MHz
+
+# Log-Ausgabe über die UART0-Buchse (USB-Seriell-Wandler). Standard beim P4 wäre
+# USB-Serial-JTAG, das ist auf diesem Board nicht herausgeführt -> sonst kein Log über USB.
+logger:
+  hardware_uart: UART0
+
+# MIPI-DSI-PHY- und Display-Versorgung
+esp_ldo:
+  - channel: 3
+    voltage: 2.5V
+  - channel: 4
+    voltage: 2.5V
+
+# ---- Display + Touch -------------------------------------------------------
+display:
+  - platform: mipi_dsi
+    id: p4_lcd
+    # Elecrow nutzt dasselbe Panel-Modell wie das Waveshare 7B (EK79007, 1024 × 600)
+    model: WAVESHARE-ESP32-P4-WIFI6-TOUCH-LCD-7B
+    reset_pin: GPIO41
+    dimensions:
+      width: 1024
+      height: 600
+    color_order: RGB
+    color_depth: 16
+    # Panel-Timing wie in Elecrows ESP-IDF-Beispiel (bsp_display.c) statt der Waveshare-Werte
+    # (dort hsync/vsync-Puls 10/1 bei 52 MHz) – gegen Flackern
+    pclk_frequency: 51MHz
+    hsync_pulse_width: 70
+    hsync_back_porch: 160
+    hsync_front_porch: 160
+    vsync_pulse_width: 10
+    vsync_back_porch: 23
+    vsync_front_porch: 12
+    update_interval: never
+    auto_clear_enabled: false
+
+touchscreen:
+  - platform: gt911
+    id: p4_touch
+    i2c_id: bus_a
+    reset_pin: GPIO40
+    interrupt_pin: GPIO42        # Interrupt-Betrieb, kein Abfrage-Intervall nötig
+
+output:
+  - platform: ledc
+    id: backlight_output
+    pin: GPIO31
+    frequency: 30000Hz          # wie im Elecrow-Beispiel (kein hörbares Pfeifen)
+    # Elecrow steuert die Beleuchtung nur zwischen ~10 % und ~98 % Tastgrad an (0 = aus).
+    # Darunter flackert/verfärbt das Panel (kurz hellblau beim Ausblenden).
+    min_power: 0.10
+    max_power: 0.98
+    zero_means_zero: true
+  # Betriebs-LED: im Elecrow-Beispiel beim Start ausgeschaltet
+  - platform: gpio
+    id: power_led
+    pin: GPIO29
+    inverted: true
+
+light:
+  - platform: monochromatic
+    id: backlight
+    name: "Display-Beleuchtung"
+    output: backlight_output
+    restore_mode: ALWAYS_ON
+    default_transition_length: 250ms
+    entity_category: config
+
+# ---- Audio: Verstärker-Freigabe (LOW = an) + PDM-Mikrofon ------------------
+# Die Verstärker haben keinen Codec, der stummschaltet: Hält ESPHome den I²S-Bus an
+# (keine Wiedergabe), hängen die Leitungen offen -> Rauschen/Knacken. Deshalb ist der
+# Verstärker nur an, solange der Lautsprecher läuft (+ kurzer Nachlauf gegen Abschneiden).
+switch:
+  - platform: gpio
+    id: speaker_enable
+    pin:
+      number: GPIO30
+      inverted: true
+    restore_mode: ALWAYS_OFF
+    internal: true
+
+interval:
+  - interval: 50ms
+    then:
+      - lambda: |-
+          static uint32_t last_run = 0;
+          // nur bei tatsächlich laufender Wiedergabe – NICHT beim (fehlschlagenden) Starten,
+          // sonst bekommt der Verstärker Dauerstrom ohne Signal und die Lautsprecher werden heiß
+          bool run = id(i2s_speaker)->is_running();
+          if (run) last_run = millis();
+          bool want = run || (millis() - last_run < 300);
+          if (want != id(speaker_enable).state) {
+            if (want) id(speaker_enable).turn_on(); else id(speaker_enable).turn_off();
+          }
+
+i2s_audio:
+  - id: i2s_mic_bus
+    i2s_lrclk_pin: GPIO24       # PDM-Takt
+
+microphone:
+  - platform: i2s_audio
+    id: p4_mic
+    i2s_audio_id: i2s_mic_bus
+    i2s_din_pin: GPIO26
+    adc_type: external
+    pdm: true
+    sample_rate: 16000
+    bits_per_sample: 16bit
+    channel: left

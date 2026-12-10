@@ -1,0 +1,17 @@
+# ============================================================================
+#  I²S-Bus – gemeinsame Basis für Lautsprecher UND Mikrofone
+#  Pflicht:  i2s_lrclk_pin, i2s_bclk_pin
+#  Optional: i2s_id (Std. i2s_bus)
+#  Liefert:  ${i2s_id}
+#
+#  Codec-Pakete aus common/audio/ hängen sich per !extend an diesen Bus
+#  (z. B. MCLK + Vollduplex beim ES8311). Reine I²S-DACs/-Verstärker
+#  (PCM5102A, MAX98357A) brauchen keine Erweiterung.
+# ============================================================================
+substitutions:
+  i2s_id: i2s_bus
+
+i2s_audio:
+  - id: ${i2s_id}
+    i2s_lrclk_pin: ${i2s_lrclk_pin}
+    i2s_bclk_pin: ${i2s_bclk_pin}

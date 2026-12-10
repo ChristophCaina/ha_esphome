@@ -1,0 +1,16 @@
+# LCARS-Doppeltaste, Symbolfeld RECHTS (200 x 32) – Gegenstück zu lcars_dbl_l.yaml, gleiche vars.
+- button:
+    id: ${pid}
+    styles: lcars_dbl_pill
+    clickable: false
+    x: 0
+    y: 0
+    width: 178
+    bg_color: ${c_off}
+    checked: {bg_color: "${c_on}", text_color: 0x000000}
+    widgets:
+      - label: {id: "${pid}_lbl", align: BOTTOM_LEFT, x: 18, y: -1, text: "${text}"}
+- obj: {styles: lcars_dbl_part, clickable: false, x: 162, y: 0, width: 4, bg_color: 0x000000}
+- obj: {id: "${pid}_ic", styles: lcars_dbl_part, clickable: false, x: 166, y: 0, width: 34, radius: "${ir}", bg_color: "${ic}"}
+- obj: {id: "${pid}_icp", styles: lcars_dbl_part, clickable: false, x: 166, y: 0, width: 17, bg_color: "${ic}"}
+- label: {styles: lcars_dbl_icon, text_font: mdi_18, clickable: false, x: 166, y: 7, width: 34, text: "${icon}"}

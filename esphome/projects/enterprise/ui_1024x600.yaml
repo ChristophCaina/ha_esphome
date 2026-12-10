@@ -1,0 +1,3590 @@
+# ============================================================================
+#  Enterprise-D – Oberfläche 1024 × 600 (CrowPanel 9", Neuaufbau)
+#  LCARS wird von LVGL selbst gezeichnet (Rechtecke, Rundungen, Text) statt aus
+#  Bildern -> kaum Speicher, scharf, jedes Teil einzeln änderbar/antippbar.
+#  Nur das Föderationswappen auf der Standby-Seite ist ein Bild.
+#
+#  Braucht: p4_lcd, p4_touch, backlight (Board)
+#           enterprise_audio, sendspin_group, ss_title, ss_artist (projects/enterprise/player.yaml)
+#  Start:   page_logo (TNG-Logo blendet ein) -> Haupt-Theme + page_standby (Skript startsequenz)
+#  Seiten:  page_standby (gezeichnet, nur Wappen als Bild)
+#           -> Tippen -> page_conn -> page_taktik -> page_licht -> page_conn …
+#              (weiter über das Feld unten rechts, es zeigt die nächste Seite)
+#           Nur automatisch bzw. über die Navigation links (Skript nav_aktualisieren):
+#             page_computer (Aufwachwort, Antwort, Info aus HA: Aktion zeige_info),
+#             page_timer (solange Timer laufen), page_comm (solange Musik läuft/pausiert)
+#           Navigation links: bis zu drei Felder in der Spalte (y 205–371), je nach Aktivität
+#             COMPUTER, TIMER, COMM; leere Plätze = Deko-Feld; aktuelle Seite hell
+#           page_alarm: Roter Alarm (HA-Aktionen alarm_rot / alarm_beenden),
+#                       gelber Alarm bei abgelaufenem Timer (timer.yaml)
+#  Ablauf:  Tippen auf Standby gesperrt, solange das Haupt-Theme (Ansage) läuft.
+#           Musik startet -> COMM wird eingeblendet (Schalter „Medienseite automatisch“),
+#           30 s nach dem Ende zurück zur vorherigen Seite (nur wenn automatisch eingeblendet).
+#           2 min ohne Berührung -> Standby (nicht während Musik läuft)
+#           10 min ohne Berührung -> Display aus (Ton), Berührung -> wieder an (Ton)
+#  Timer:   Feld oben links über allen Seiten (Skript timer_anzeige, Zustand aus
+#           projects/enterprise/timer.yaml)
+#  Sprache: Statusfeld oben in der Mitte über allen Seiten (Skript sprache_anzeige,
+#           Zustand va_phase aus projects/enterprise/sprache.yaml)
+#  Töne:    Tasten bridge_button_1–4, Seitenwechsel computer_beep_1,
+#           Display an/aus viewscreen_on/off (Dateien in ${snd}, wie bei den anderen Boards)
+# ============================================================================
+substitutions:
+  # Seitennummern (Reihenfolge unter lvgl: pages:)
+  s_logo: "0"
+  s_standby: "1"
+  s_conn: "2"
+  s_comm: "3"
+  s_licht: "4"
+  s_alarm: "5"
+  s_computer: "6"
+  s_timer: "7"
+  s_taktik: "8"
+  s_einst: "9"
+  # Engineering-Seite (LICHT): Endpunkte der Verbindungslinien in der Grafik (x,y absolut;
+  # Grafik ent_blueprint_quer.png liegt bei x 355, y 160, 420 × 300, Untertasse links)
+  ziel_position: "481,165"
+  ziel_navigation: "363,310"
+  ziel_beacons: "507,310"
+  ziel_fenster_u: "415,400"
+  ziel_impuls: "580,231"
+  ziel_impuls2: "632,307"
+  ziel_warp: "715,222"
+  ziel_bussard: "617,393"
+  ziel_fenster_s: "655,333"
+  # TNG-Logo beim Start (SVG, im Repo)
+  logo_datei: projects/enterprise/img/tng_logo.svg
+  # ---- LCARS-Rahmen 1024 × 600: Maße für alle Seiten (nach Christophs CONN-Entwurf) ----
+  #  Rand außen links 12 / oben 10 / rechts 12 / unten 14
+  #  Balken oben 36 hoch, Balken unten 45 hoch, linke Spalte 90 breit
+  #  Ellbogen: Außenradius 56, Innenradius oben 30 / unten 10, Fugen 4–6 px schwarz
+  #  Seitentitel oben rechts: lcars_41 (Großbuchstaben = 36 px = Balkenhöhe),
+  #  rechtsbündig bis x 970 (vor der Pille), Balken oben endet 6 px vor dem Titel
+  #
+  #  Rahmen-Varianten (zum Abwechseln, alle mit Spalte x 12–102):
+  #   A „Ellbogen“    (CONN, COMM): Ellbogen oben + unten, Titel oben rechts im Balken
+  #   B „T-Balken“    (ALARM): Spalte durchgehend, bei y 110–146 zweigt ein 36er-Balken
+  #                   nach rechts ab (Innenrundungen r30 oben/unten); Kopfbereich darüber
+  #                   mit Titel rechtsbündig (Großbuchstaben y 60–96); Inhalt ab y 152
+  #   C „Doppellinie“ (LICHT): wie B, aber zwei 12er-Linien bei y 100–112 und 118–130
+  #                   (Innenrundungen r20); Titel darüber (Großbuchstaben y 50–86); Inhalt ab y 146
+  #   Unten rechts in jeder Variante: Feld 805–960 × 541–586 = weiter zur nächsten Seite
+  # LCARS-Farben (aus dem Entwurf)
+  c_gold: "0xFEC458"
+  c_gold2: "0xFEBF4E"
+  c_orange: "0xFFB435"
+  c_sand: "0xFFCE96"
+  c_rust: "0xB8592B"
+  c_salmon: "0xFE905B"
+  c_peach: "0xFFCE94"
+  c_coral: "0xEE8555"
+  c_lila: "0x8C8DC5"
+  c_lila_hell: "0xC5C6F0"
+  # Kommunikation (blau/lila)
+  k_blau: "0x9AA6F0"
+  k_hell: "0xCCD4FF"
+  k_mauve: "0xC59BD0"
+  k_rot: "0xE0675E"
+  # Alarm (Rahmen wird per Skript rot gefärbt und pulsiert)
+  a_dunkel: "0x993333"
+  # Standby (aus dem Standby-Bild)
+  s_lila: "0x9599FD"
+  s_orange: "0xF18B02"
+  s_text: "0xFF9C4F"
+  s_mauve: "0xC08EC6"
+  s_rot: "0xFD8D3B"
+  s_gelb: "0xF4B620"
+  s_titel: "0xFF8E39"
+
+font:
+  # gefüllte Dreiecke für den Steuerkreis (Material Design Icons: menu-up/down/left/right)
+  - file: &mdi_datei
+      type: web
+      url: https://github.com/Templarian/MaterialDesign-Webfont/raw/v7.4.47/fonts/materialdesignicons-webfont.ttf
+    id: mdi_pfeile
+    size: 40
+    bpp: 4
+    glyphs: ["\U000F0360", "\U000F035D", "\U000F035E", "\U000F035F"]
+  # Medientasten: zurück, abspielen, pause, vor, stopp, Lautsprecher
+  - file: *mdi_datei
+    id: mdi_medien
+    size: 36
+    bpp: 4
+    glyphs: ["\U000F04AE", "\U000F040A", "\U000F03E4", "\U000F04AD", "\U000F04DB", "\U000F057E"]
+  # großes Symbol im Bildfeld der COMPUTER-Seite: Datenbank, Mikrofon, Zahnrad, Sprecher, Info, Fehler
+  - file: *mdi_datei
+    id: mdi_gross
+    size: 110
+    bpp: 4
+    glyphs: ["\U000F01BC", "\U000F036C", "\U000F0493", "\U000F05CB", "\U000F02FD", "\U000F05D6"]
+  # Mikro-Knopf in der Kappe der Titelleiste: Mikrofon aus
+  - file: *mdi_datei
+    id: mdi_mikro
+    size: 20
+    bpp: 4
+    glyphs: ["\U000F036D"]
+  - file: gfonts://Antonio@400
+    id: lcars_22
+    size: 22
+    bpp: 4                    # 4 Bit pro Pixel = weiche Kanten (Standard 1 Bit = treppig)
+    glyphs: " !%,-/0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÜ.:"
+  - file: gfonts://Antonio@400
+    id: lcars_30
+    size: 30
+    bpp: 4
+    # Titel/Interpret können beliebige Zeichen enthalten -> Latin-1 komplett
+    glyphs: " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~ÄÖÜäöüßÀÁÂÃÅÇÈÉÊËÌÍÎÏÑÒÓÔÕØÙÚÛÝàáâãåçèéêëìíîïñòóôõøùúûýÿ…–’“”"
+  - file: gfonts://Antonio@400
+    id: lcars_41
+    size: 41
+    bpp: 4
+    glyphs: " -/0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÜ.:"
+  # Standby: Antonio fett, Zeichenabstand im Label enger (text_letter_space) – näher am Standby-Bild
+  - file: gfonts://Antonio@700
+    id: lcars_b30
+    size: 30
+    bpp: 4
+    glyphs: " -/0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÜ.:"
+  - file: gfonts://Antonio@700
+    id: lcars_b53
+    size: 53
+    bpp: 4
+    glyphs: " ACDEGIKLMNOPRSTUWY"
+  - file: gfonts://Antonio@700
+    id: lcars_b110               # nur Ziffern für die TIMER-Seite
+    size: 110
+    bpp: 4
+    glyphs: "0123456789:-"
+  - file: gfonts://Antonio@700
+    id: lcars_b66                # nur für „ALERT“ auf der Alarmseite
+    size: 66
+    bpp: 4
+    glyphs: "ALERT"
+
+image:
+  # TNG-Logo (SVG wird beim Build in ein Bild umgerechnet), Originalfarben mit Transparenz
+  - platform: file
+    id: img_logo
+    file: ${logo_datei}
+    resize: 700x400
+    type: RGB565
+    transparency: alpha_channel
+  # nur das Föderationswappen (418 × 305, ca. 250 KB) für die gezeichnete Standby-Seite
+  - platform: file
+    id: img_wappen
+    file: projects/enterprise/img/standby_wappen.png
+    type: RGB565
+  # Engineering-Grafik: Draufsicht aus ent_blueprint.png, gedreht (Untertasse links), 420 × 300,
+  # Graustufen + Transparenz -> LVGL färbt sie in LCARS-Gold ein
+  - platform: file
+    id: img_blueprint
+    file: projects/enterprise/img/ent_blueprint_quer.png
+    type: GRAYSCALE
+    transparency: alpha_channel
+  - platform: file                # TAKTIK: dieselbe Draufsicht gespiegelt (Untertasse rechts)
+    id: img_schiff_r
+    file: projects/enterprise/img/ent_blueprint_quer_r.png
+    type: GRAYSCALE
+    transparency: alpha_channel
+  # Alarmgrafik aus Daniels Enterprise-D-lighting-effects (MIT-Lizenz, © 2026 Daniel), ohne Text,
+  # in Graustufen mit Transparenz: LVGL färbt sie ein (image_recolor) und lässt sie pulsieren
+  - platform: file
+    id: img_alarm
+    file: projects/enterprise/img/alarm_rahmen.png
+    type: GRAYSCALE
+    transparency: alpha_channel
+
+# Töne der Oberfläche (gleiche IDs wie in sounds.yaml – wird das später eingebunden, hier entfernen)
+audio_file:
+  - id: snd_bridge_button_1
+    file: ${snd}/bridge_button_1.mp3
+  - id: snd_bridge_button_2
+    file: ${snd}/bridge_button_2.mp3
+  - id: snd_bridge_button_3
+    file: ${snd}/bridge_button_3.mp3
+  - id: snd_bridge_button_4
+    file: ${snd}/bridge_button_4.mp3
+  - id: snd_computer_beep_1
+    file: ${snd}/computer_beep_1.mp3
+  - id: snd_viewscreen_on
+    file: ${snd}/viewscreen_on.mp3
+  - id: snd_viewscreen_off
+    file: ${snd}/viewscreen_off.mp3
+  - id: snd_red_alert
+    file: ${snd}/red_alert.mp3
+
+globals:
+  - id: med_prev_page        # Seite vor dem automatischen Einblenden (-1 = keine)
+    type: int
+    initial_value: "-1"
+  - id: comp_prev_page       # Seite vor der COMPUTER-Seite (-1 = keine)
+    type: int
+    initial_value: "-1"
+  - id: comp_nr              # laufende Nummer der Anfrage/Info (Tabelle auf der COMPUTER-Seite)
+    type: int
+    initial_value: "4700"
+  - id: info_aktiv           # Info von HA (zeige_info) liegt an, bis sie geschlossen wird
+    type: bool
+    initial_value: "false"
+  - id: nav_ziel             # Seitennummern der drei Navigationsfelder links (-1 = leer)
+    type: std::array<int, 3>
+    initial_value: "{-1, -1, -1}"
+  # CONN: Steuerkreuz (Kurs, Geschwindigkeitsstufe)
+  - id: conn_kurs_wert
+    type: int
+    initial_value: "127"
+  - id: conn_mark
+    type: int
+    initial_value: "4"
+  - id: conn_stufe           # 0 STOP, 1–3 Impuls 1/4, 1/2, voll, 4–8 Warp 1, 2, 5, 8, 9
+    type: int
+    initial_value: "1"
+  # TAKTIK: Kurs in der Flugbahn-Anzeige (Grad, Mark)
+  - id: tk_kurs
+    type: int
+    initial_value: "45"
+  - id: tk_mark
+    type: int
+    initial_value: "12"
+  - id: einst_nr             # zuletzt gewählter Reiter der EINSTELLUNGEN-Seite
+    type: int
+    initial_value: "0"
+  - id: gefecht              # Roter Alarm in der TAKTIK-Konsole (Konsole rot, zufällige Treffer)
+    type: bool
+    initial_value: "false"
+  - id: alarm_prev_page      # Seite vor dem Alarm (-1 = keine)
+    type: int
+    initial_value: "-1"
+  - id: alarm_stufe          # 0 = kein Alarm, 1 = gelb (abgelaufener Timer), 2 = rot
+    type: int
+    initial_value: "0"
+  - id: alarm_t0             # Startzeit des Pulsierens (ms) – hellster Punkt = Klaxon-Ton
+    type: uint32_t
+    initial_value: "0"
+  - id: alarm_periode        # Dauer eines Pulses (ms)
+    type: uint32_t
+    initial_value: "1950"
+
+# Alarm aus HA: gleiche Aktionen wie die alte Konsole (esphome.<gerät>_alarm_rot …)
+api:
+  actions:
+    - action: alarm_rot
+      then:
+        - script.execute: sprache_abwarten
+        - script.wait: sprache_abwarten
+        - script.execute: red_alert
+    - action: alarm_beenden
+      then:
+        - script.execute: alarm_beenden
+    # Info auf der COMPUTER-Seite (Personen, Schiffe, Recherche …), bleibt bis „Schließen“
+    - action: zeige_info
+      variables:
+        titel: string
+        inhalt: string
+      then:
+        - script.execute: {id: info_zeigen, titel: !lambda 'return titel;', inhalt: !lambda 'return inhalt;'}
+    - action: info_schliessen
+      then:
+        - script.execute: info_schliessen
+
+button:
+  - platform: template
+    name: "Roter Alarm"
+    icon: mdi:alarm-light
+    on_press:
+      - script.execute: red_alert
+  - platform: template
+    name: "Alarm beenden"
+    icon: mdi:alarm-light-off
+    on_press:
+      - script.execute: alarm_beenden
+
+# Display wecken: Berührung bei pausiertem LVGL (die Berührung selbst löst nichts aus)
+touchscreen:
+  - id: !extend p4_touch
+    on_release:
+      - if:
+          condition: lvgl.is_paused
+          then:
+            - script.execute: display_an
+
+number:
+  # Fensterhelligkeit (Regler auf der LICHT-Seite, auch in HA). Noch ohne Ausgang –
+  # wird mit lights.yaml an die Fenster-Lichter gekoppelt.
+  - platform: template
+    id: fenster_hell
+    name: "Fensterhelligkeit"
+    icon: mdi:window-closed-variant
+    unit_of_measurement: "%"
+    min_value: 0
+    max_value: 100
+    step: 1
+    initial_value: 80
+    restore_value: true
+    optimistic: true
+    on_value:
+      - lvgl.slider.update:
+          id: licht_fenster
+          value: !lambda 'return x;'
+      - lvgl.label.update:
+          id: licht_fenster_txt
+          text: !lambda 'char b[24]; snprintf(b, sizeof(b), "FENSTER  %d %%", (int) x); return std::string(b);'
+
+switch:
+  - platform: template
+    id: media_auto_show
+    name: "Medienseite automatisch"
+    icon: mdi:music-box-outline
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+
+script:
+  # ---- Töne ----
+  # Effekt abspielen. Läuft schon einer, wird er erst sauber beendet: mehrere play_media direkt
+  # hintereinander (Torpedo-Salve in den Alarm) konnten die Ansage-Wiedergabe sonst hängen lassen
+  # Bei „Bitte nicht stören“ (dnd.yaml) still, außer dem Timer-Klingeln.
+  - id: ton
+    mode: restart
+    parameters:
+      name: string
+    then:
+      - if:
+          condition:
+            lambda: return !id(dnd_switch).state || name == "timer_alarm";
+          then:
+            - if:
+                condition:
+                  media_player.is_announcing: enterprise_audio
+                then:
+                  - media_player.stop:
+                      id: enterprise_audio
+                      announcement: true
+                  - wait_until:
+                      condition:
+                        not:
+                          media_player.is_announcing: enterprise_audio
+                      timeout: 500ms
+                  - delay: 150ms                 # Wiedergabe erst ganz beenden, sonst geht der neue Ton verloren
+            - logger.log: {tag: ton, format: "Ton: %s", args: ["name.c_str()"]}
+            - media_player.play_media:
+                id: enterprise_audio
+                media_url: !lambda 'return std::string("audio-file://snd_") + name;'
+                announcement: true
+  - id: ton_taste           # einer der vier Brückentöne, zufällig (Schalter „Tastentöne“)
+    then:
+      - if:
+          condition:
+            switch.is_on: tasten_toene
+          then:
+            - script.execute:
+                id: ton
+                name: !lambda 'return std::string("bridge_button_") + to_string(1 + esp_random() % 4);'
+  - id: seite_ton
+    then:
+      - if:
+          condition:
+            switch.is_on: tasten_toene
+          then:
+            - script.execute:
+                id: ton
+                name: computer_beep_1
+
+  # ---- Sprachsteuerung: Statusfeld zeigen/verstecken (va_phase aus sprache.yaml) ----
+  - id: sprache_anzeige
+    then:
+      - lambda: |-
+          static const char *txt[] = {"", "COMPUTER  HÖRT ZU", "VERARBEITE", "ANTWORT", "FEHLER"};
+          static const uint32_t farbe[] = {0, ${c_lila}, ${c_orange}, ${k_blau}, ${k_rot}};
+          int p = id(va_phase);
+          if (p < 1 || p > 4) {
+            lv_obj_add_flag(id(sprache_feld), LV_OBJ_FLAG_HIDDEN);
+            return;
+          }
+          lv_label_set_text(id(sprache_txt), txt[p]);
+          lv_obj_set_style_bg_color(id(sprache_feld), lv_color_hex(farbe[p]), LV_PART_MAIN);
+          lv_obj_remove_flag(id(sprache_feld), LV_OBJ_FLAG_HIDDEN);   // auf COMPUTER versteckt nav_aktualisieren es
+      - script.execute: comp_status
+      - script.execute: nav_aktualisieren
+
+  # ---- COMPUTER-Seite (Sprache + Info) ----
+  # Status-Pille im Kopf der Seite (va_phase: 0 bereit, 1 hört zu, 2 verarbeitet, 3 antwortet, 4 Fehler)
+  - id: comp_status
+    then:
+      - lambda: |-
+          static const char *txt[] = {"BEREIT", "HÖRE ZU", "VERARBEITE", "ANTWORT", "FEHLER"};
+          static const uint32_t farbe[] = {${c_rust}, ${c_lila}, ${c_orange}, ${k_blau}, ${k_rot}};
+          int p = id(va_phase);
+          if (p < 0 || p > 4) p = 0;
+          lv_label_set_text(id(comp_status_txt), txt[p]);
+          lv_obj_set_style_bg_color(id(comp_status_feld), lv_color_hex(farbe[p]), LV_PART_MAIN);
+          // Symbol im Bildfeld: in Ruhe Datenbank (bzw. Info, wenn eine anliegt), sonst nach Phase
+          static const char *const SYMBOL[] = {"\U000F01BC", "\U000F036C", "\U000F0493", "\U000F05CB", "\U000F05D6"};
+          lv_label_set_text(id(comp_bild), p == 0 && id(info_aktiv) ? "\U000F02FD" : SYMBOL[p]);
+          lv_obj_set_style_text_color(id(comp_bild), lv_color_hex(p == 0 ? ${c_lila_hell} : farbe[p]), LV_PART_MAIN);
+          lv_obj_set_style_border_color(id(comp_bild_rahmen), lv_color_hex(p == 0 ? ${c_lila} : farbe[p]), LV_PART_MAIN);
+          // Zahnrad dreht sich, solange der Computer verarbeitet (eine Umdrehung in 3 s)
+          lv_obj_t *bild = id(comp_bild);
+          lv_anim_delete(bild, nullptr);
+          lv_obj_set_style_transform_rotation(bild, 0, LV_PART_MAIN);
+          if (p == 2) {
+            lv_obj_update_layout(bild);
+            lv_obj_set_style_transform_pivot_x(bild, lv_obj_get_width(bild) / 2, LV_PART_MAIN);
+            lv_obj_set_style_transform_pivot_y(bild, lv_obj_get_height(bild) / 2, LV_PART_MAIN);
+            lv_anim_t a;
+            lv_anim_init(&a);
+            lv_anim_set_var(&a, bild);
+            lv_anim_set_exec_cb(&a, [](void *obj, int32_t winkel) {
+              lv_obj_set_style_transform_rotation(static_cast<lv_obj_t *>(obj), winkel, LV_PART_MAIN);
+            });
+            lv_anim_set_values(&a, 0, 3600);   // Zehntelgrad
+            lv_anim_set_duration(&a, 3000);
+            lv_anim_set_repeat_count(&a, LV_ANIM_REPEAT_INFINITE);
+            lv_anim_start(&a);
+          }
+  # Aufwachwort: Texte leeren, Seite zeigen
+  - id: comp_neu
+    then:
+      - lambda: |-
+          if (!id(info_aktiv)) {
+            lv_label_set_text(id(comp_anfrage), "");
+            lv_label_set_text(id(comp_titel), "ANTWORT");
+            lv_label_set_text(id(comp_antwort), "");
+          }
+      - script.stop: comp_zurueck
+      - script.execute: computer_zeigen
+  - id: comp_anfrage_setzen
+    parameters:
+      inhalt: string
+    then:
+      - lambda: lv_label_set_text(id(comp_anfrage), inhalt.c_str());
+  - id: comp_antwort_setzen
+    parameters:
+      inhalt: string
+    then:
+      - lambda: |-
+          id(info_aktiv) = false;               // eine neue Antwort ersetzt eine alte Info
+          lv_label_set_text(id(comp_titel), "ANTWORT");
+          lv_label_set_text(id(comp_antwort), inhalt.c_str());
+          lv_obj_scroll_to_y(id(comp_scroll), 0, LV_ANIM_OFF);
+      - script.execute: {id: comp_details, quelle: "SPRACHE"}
+  # Tabelle unter dem Bildfeld: Eintrag (laufende Nummer), Quelle, Uhrzeit, Länge der Antwort
+  - id: comp_details
+    parameters:
+      quelle: string
+    then:
+      - lambda: |-
+          char b[24];
+          id(comp_nr)++;
+          snprintf(b, sizeof(b), "47-%04d", id(comp_nr) % 10000);
+          lv_label_set_text(id(comp_eintrag), b);
+          lv_label_set_text(id(comp_quelle), quelle.c_str());
+          auto jetzt = id(ha_time).now();
+          if (jetzt.is_valid()) snprintf(b, sizeof(b), "%02d:%02d", jetzt.hour, jetzt.minute);
+          else snprintf(b, sizeof(b), "--:--");
+          lv_label_set_text(id(comp_zeit), b);
+          snprintf(b, sizeof(b), "%u", (unsigned) strlen(lv_label_get_text(id(comp_antwort))));
+          lv_label_set_text(id(comp_laenge), b);
+      - script.execute: comp_status
+  - id: computer_zeigen
+    then:
+      - if:
+          condition: lvgl.is_paused
+          then:
+            - script.execute: display_an
+      - lambda: |-
+          int cur = id(lvgl_comp)->get_current_page();
+          if (cur == ${s_computer}) return;
+          id(comp_prev_page) = (cur == ${s_logo} || cur == ${s_alarm}) ? ${s_standby} : cur;
+          id(lvgl_comp)->show_page(${s_computer}, static_cast<lv_screen_load_anim_t>(0), 0);
+  # Ende der Sprachanfrage: nach der Lesezeit zurück (nicht bei Info, nicht wenn schon weitergeblättert)
+  # Wartezeit nach der Länge der Antwort: 15 s plus 60 ms je Zeichen, höchstens 90 s;
+  # Scrollen in der Antwort startet die Wartezeit neu
+  - id: comp_zurueck
+    mode: restart
+    then:
+      - delay: !lambda |-
+          uint32_t n = strlen(lv_label_get_text(id(comp_antwort)));
+          return std::min<uint32_t>(15000 + n * 60, 90000);
+      - if:
+          condition:
+            lambda: |-
+              return !id(info_aktiv) && id(va_phase) == 0 && id(comp_prev_page) >= 0 &&
+                     id(lvgl_comp)->get_current_page() == ${s_computer};
+          then:
+            - lambda: id(lvgl_comp)->show_page(id(comp_prev_page), static_cast<lv_screen_load_anim_t>(0), 0);
+      - lambda: id(comp_prev_page) = -1;
+  - id: info_zeigen
+    parameters:
+      titel: string
+      inhalt: string
+    then:
+      - lambda: |-
+          id(info_aktiv) = true;
+          std::string t = titel;
+          for (auto &c : t) if (c >= 'a' && c <= 'z') c -= 32;
+          lv_label_set_text(id(comp_titel), t.c_str());
+          lv_label_set_text(id(comp_antwort), inhalt.c_str());
+          lv_obj_scroll_to_y(id(comp_scroll), 0, LV_ANIM_OFF);
+      - script.execute: {id: comp_details, quelle: "HOME ASSISTANT"}
+      - script.stop: comp_zurueck
+      - script.execute: computer_zeigen
+      - script.execute: nav_aktualisieren
+  - id: info_schliessen
+    then:
+      - lambda: |-
+          id(info_aktiv) = false;
+          lv_label_set_text(id(comp_titel), "ANTWORT");
+          lv_label_set_text(id(comp_antwort), "");
+          if (id(lvgl_comp)->get_current_page() == ${s_computer}) {
+            int z = id(comp_prev_page) >= 0 ? id(comp_prev_page) : ${s_conn};
+            id(lvgl_comp)->show_page(z, static_cast<lv_screen_load_anim_t>(0), 0);
+          }
+          id(comp_prev_page) = -1;
+      - script.execute: comp_status
+      - script.execute: nav_aktualisieren
+
+  # ---- Navigation links (über allen Seiten mit Rahmen) ----
+  # bis zu drei Felder, je nachdem was aktiv ist (von oben): COMPUTER, TIMER, COMM
+  - id: nav_aktualisieren
+    then:
+      - lambda: |-
+          using namespace media_player;
+          int cur = id(lvgl_comp)->get_current_page();
+          bool seite_mit_nav = cur == ${s_conn} || cur == ${s_comm} || cur == ${s_licht} ||
+                               cur == ${s_computer} || cur == ${s_timer} || cur == ${s_taktik};
+          auto st = id(enterprise_audio).state;
+          auto gs = id(sendspin_group).state;
+          bool musik = st == MEDIA_PLAYER_STATE_PLAYING || st == MEDIA_PLAYER_STATE_PAUSED ||
+                       gs == MEDIA_PLAYER_STATE_PLAYING || gs == MEDIA_PLAYER_STATE_PAUSED;
+          const auto &tl = id(va).get_timers();
+          struct Feld { int seite; std::string text; uint32_t farbe; };
+          std::vector<Feld> felder;
+          if (id(va_phase) != 0 || id(info_aktiv) || cur == ${s_computer})
+            felder.push_back({${s_computer}, "COMPUTER", ${c_lila}});
+          if (!tl.empty() || cur == ${s_timer}) {
+            std::string t = "TIMER";
+            if (!tl.empty()) {                     // Restzeit des nächsten laufenden Timers
+              const voice_assistant::Timer *n = &tl[0];
+              for (const auto &x : tl) if (x.is_active && (!n->is_active || x.seconds_left < n->seconds_left)) n = &x;
+              char b[16];
+              if (!n->is_active) snprintf(b, sizeof(b), "PAUSE");
+              else snprintf(b, sizeof(b), "%02u:%02u", (unsigned) (n->seconds_left / 60), (unsigned) (n->seconds_left % 60));
+              t += std::string("\n") + b;
+            }
+            felder.push_back({${s_timer}, t, ${c_orange}});
+          }
+          if (musik || cur == ${s_comm}) felder.push_back({${s_comm}, "COMM", ${k_blau}});
+          lv_obj_set_y(id(nav_spalte), cur == ${s_taktik} || cur == ${s_computer} ? 236 : 205);   // unter dem Doppel-Ellbogen
+          lv_obj_t *feld[] = {id(nav_f0), id(nav_f1), id(nav_f2)};
+          lv_obj_t *txt[] = {id(nav_t0), id(nav_t1), id(nav_t2)};
+          if (!seite_mit_nav || felder.empty()) {
+            lv_obj_add_flag(id(nav_spalte), LV_OBJ_FLAG_HIDDEN);
+          } else {
+            for (int i = 0; i < 3; i++) {
+              if (i < (int) felder.size()) {
+                bool aktiv = felder[i].seite == cur;
+                id(nav_ziel)[i] = felder[i].seite;
+                lv_obj_set_style_bg_color(feld[i], lv_color_hex(aktiv ? ${c_peach} : felder[i].farbe), LV_PART_MAIN);
+                lv_label_set_text(txt[i], felder[i].text.c_str());
+              } else {                             // leerer Platz: ruhiges Deko-Feld
+                id(nav_ziel)[i] = -1;
+                lv_obj_set_style_bg_color(feld[i], lv_color_hex(${c_rust}), LV_PART_MAIN);
+                lv_label_set_text(txt[i], "");
+              }
+            }
+            lv_obj_remove_flag(id(nav_spalte), LV_OBJ_FLAG_HIDDEN);
+          }
+          // Timer-Feld oben links nur, wo keine Navigation zu sehen ist (oder wenn er klingelt)
+          if (seite_mit_nav && !id(timer_klingelt)) lv_obj_add_flag(id(timer_feld), LV_OBJ_FLAG_HIDDEN);
+          else if (!tl.empty() || id(timer_klingelt)) lv_obj_remove_flag(id(timer_feld), LV_OBJ_FLAG_HIDDEN);
+          // Sprach-Statusfeld oben: auf der COMPUTER-Seite nicht (dort steht der Status im Kopf)
+          if (cur == ${s_computer} || id(va_phase) < 1 || id(va_phase) > 4) lv_obj_add_flag(id(sprache_feld), LV_OBJ_FLAG_HIDDEN);
+          else lv_obj_remove_flag(id(sprache_feld), LV_OBJ_FLAG_HIDDEN);
+      - script.execute: mikro_anzeige
+  # Mikro-Knopf (alle Seiten außer dem Startlogo): zeigt und schaltet die Sprachsteuerung.
+  # Wo die Titelleiste oben rechts eine runde Kappe hat, ist die Kappe der Knopf (rot = stumm,
+  # sonst unsichtbar über der Kappe). Auf Seiten ohne Kappe ein Feld links im Rahmen.
+  - id: mikro_anzeige
+    then:
+      - lambda: |-
+          if (id(mikro_feld) == nullptr) return;   // Schalter wird beim Start schon vor LVGL wiederhergestellt
+          int cur = id(lvgl_comp)->get_current_page();
+          bool an = id(voice_enabled).state;
+          lv_obj_add_flag(id(mikro_feld), LV_OBJ_FLAG_HIDDEN);
+          lv_obj_add_flag(id(mikro_kappe), LV_OBJ_FLAG_HIDDEN);
+          if (cur == ${s_logo}) return;
+          int kx = -1, ky = 0, kd = 0;               // Lage und Durchmesser der Kappe
+          if (cur == ${s_standby}) { kx = 964; ky = 55; kd = 26; }
+          else if (cur == ${s_conn} || cur == ${s_comm} || cur == ${s_timer} || cur == ${s_einst}) { kx = 976; ky = 10; kd = 36; }
+          if (kx >= 0) {
+            lv_obj_set_pos(id(mikro_kappe), kx, ky);
+            lv_obj_set_size(id(mikro_kappe), kd, kd);
+            lv_obj_set_size(id(mikro_kappe_rund), kd, kd);
+            lv_obj_set_style_radius(id(mikro_kappe_rund), kd / 2, LV_PART_MAIN);
+            lv_obj_set_size(id(mikro_kappe_eck), kd / 2, kd);
+            // an: unsichtbar über der Kappe (nur Tippfläche); stumm: rote Kappe mit Mikrofon-aus-Symbol
+            for (lv_obj_t *t : {id(mikro_kappe_rund), id(mikro_kappe_eck), id(mikro_kappe_symbol)}) {
+              if (an) lv_obj_add_flag(t, LV_OBJ_FLAG_HIDDEN); else lv_obj_remove_flag(t, LV_OBJ_FLAG_HIDDEN);
+            }
+            lv_obj_set_ext_click_area(id(mikro_kappe), 14);   // leichter zu treffen
+            lv_obj_remove_flag(id(mikro_kappe), LV_OBJ_FLAG_HIDDEN);
+            return;
+          }
+          // unter der Navigation; auf TAKTIK und COMPUTER sitzt die tiefer (Doppel-Ellbogen)
+          lv_obj_set_y(id(mikro_feld), cur == ${s_taktik} || cur == ${s_computer} ? 407 : 376);
+          lv_obj_set_style_bg_color(id(mikro_feld), lv_color_hex(an ? ${c_lila} : ${k_rot}), LV_PART_MAIN);
+          lv_label_set_text(id(mikro_txt), an ? "MIKRO" : "STUMM");
+          lv_obj_remove_flag(id(mikro_feld), LV_OBJ_FLAG_HIDDEN);
+  - id: nav_gehe
+    parameters:
+      platz: int
+    then:
+      - lambda: |-
+          int z = id(nav_ziel)[platz];
+          if (z < 0 || z == id(lvgl_comp)->get_current_page()) return;
+          if (z == ${s_computer}) id(comp_prev_page) = -1;   // selbst gewählt: nicht automatisch zurück
+          id(seite_ton).execute();
+          id(lvgl_comp)->show_page(z, static_cast<lv_screen_load_anim_t>(0), 0);
+
+  # ---- TIMER-Seite: bis zu vier Timer mit Restzeit und Balken ----
+  - id: timer_seite
+    then:
+      - lambda: |-
+          if (id(lvgl_comp)->get_current_page() != ${s_timer}) return;
+          const auto &tl = id(va).get_timers();
+          auto zeit = [](uint32_t s, char *b, size_t n) {
+            if (s >= 3600) snprintf(b, n, "%u:%02u:%02u", (unsigned) (s / 3600), (unsigned) (s / 60 % 60), (unsigned) (s % 60));
+            else snprintf(b, n, "%02u:%02u", (unsigned) (s / 60), (unsigned) (s % 60));
+          };
+          auto name = [](const voice_assistant::Timer &t, int i) {
+            std::string n = t.name.empty() ? std::string("TIMER ") + std::to_string(i + 1) : t.name;
+            for (auto &c : n) if (c >= 'a' && c <= 'z') c -= 32;
+            return n;
+          };
+          // Haupttimer: der laufende mit der kürzesten Restzeit
+          int h = -1;
+          for (int i = 0; i < (int) tl.size(); i++)
+            if (h < 0 || (tl[i].is_active && (!tl[h].is_active || tl[i].seconds_left < tl[h].seconds_left))) h = i;
+          char b[24];
+          if (h < 0) {
+            lv_label_set_text(id(tm_gross), "--:--");
+            lv_label_set_text(id(tm_name), "KEIN TIMER AKTIV");
+            lv_label_set_text(id(tm_info), "");
+            lv_arc_set_value(id(tm_rest), 0);
+          } else {
+            const auto &t = tl[h];
+            zeit(t.seconds_left, b, sizeof(b));
+            lv_label_set_text(id(tm_gross), b);
+            lv_label_set_text(id(tm_name), name(t, h).c_str());
+            zeit(t.total_seconds, b, sizeof(b));
+            lv_label_set_text(id(tm_info), (std::string(t.is_active ? "VON " : "PAUSE  VON ") + b).c_str());
+            lv_arc_set_value(id(tm_rest), t.total_seconds > 0 ? (int) (1000.0f * t.seconds_left / t.total_seconds) : 0);
+            lv_obj_set_style_arc_color(id(tm_rest), lv_color_hex(t.is_active ? ${c_orange} : ${c_lila}), LV_PART_INDICATOR);
+          }
+          // weitere Timer rechts
+          lv_obj_t *feld[] = {id(tm_w0), id(tm_w1), id(tm_w2)};
+          lv_obj_t *txt[] = {id(tm_wt0), id(tm_wt1), id(tm_wt2)};
+          int k = 0;
+          for (int i = 0; i < (int) tl.size() && k < 3; i++) {
+            if (i == h) continue;
+            zeit(tl[i].seconds_left, b, sizeof(b));
+            lv_label_set_text(txt[k], (name(tl[i], i) + "\n" + (tl[i].is_active ? "" : "PAUSE ") + b).c_str());
+            lv_obj_remove_flag(feld[k], LV_OBJ_FLAG_HIDDEN);
+            k++;
+          }
+          for (; k < 3; k++) lv_obj_add_flag(feld[k], LV_OBJ_FLAG_HIDDEN);
+
+  # ---- Timer (timer.yaml): Feld oben links zeigen/verstecken ----
+  # nächster laufender Timer „NAME  mm:ss“ (+N bei mehreren), angehalten „PAUSE“, klingelnd rot
+  - id: timer_anzeige
+    then:
+      - lambda: |-
+          if (id(timer_klingelt)) {
+            lv_label_set_text(id(timer_txt), "TIMER  ABGELAUFEN");
+            lv_obj_set_style_bg_color(id(timer_feld), lv_color_hex(0xFFCC55), LV_PART_MAIN);
+            lv_obj_remove_flag(id(timer_feld), LV_OBJ_FLAG_HIDDEN);
+            return;
+          }
+          const auto &tl = id(va).get_timers();
+          if (tl.empty()) {
+            lv_obj_add_flag(id(timer_feld), LV_OBJ_FLAG_HIDDEN);
+            return;
+          }
+          const voice_assistant::Timer *t = nullptr;   // aktiver Timer mit der kürzesten Restzeit
+          for (const auto &x : tl)
+            if (t == nullptr || (x.is_active && (!t->is_active || x.seconds_left < t->seconds_left)))
+              t = &x;
+          std::string name = t->name.empty() ? std::string("TIMER") : t->name;
+          if (name.size() > 12) {                       // kürzen, ohne ein UTF-8-Zeichen zu teilen
+            size_t n = 12;
+            while (n > 0 && (name[n] & 0xC0) == 0x80) n--;
+            name.resize(n);
+          }
+          for (auto &c : name) if (c >= 'a' && c <= 'z') c -= 32;   // Großbuchstaben (ASCII)
+          uint32_t s = t->seconds_left;
+          char zeit[16];
+          if (!t->is_active) snprintf(zeit, sizeof(zeit), "PAUSE");
+          else if (s >= 3600) snprintf(zeit, sizeof(zeit), "%u:%02u:%02u", (unsigned)(s / 3600), (unsigned)(s / 60 % 60), (unsigned)(s % 60));
+          else snprintf(zeit, sizeof(zeit), "%02u:%02u", (unsigned)(s / 60), (unsigned)(s % 60));
+          std::string txt = name + "  " + zeit;
+          if (tl.size() > 1) txt += "  +" + std::to_string((int) tl.size() - 1);
+          lv_label_set_text(id(timer_txt), txt.c_str());
+          lv_obj_set_style_bg_color(id(timer_feld), lv_color_hex(t->is_active ? ${c_orange} : ${c_lila}), LV_PART_MAIN);
+          lv_obj_remove_flag(id(timer_feld), LV_OBJ_FLAG_HIDDEN);
+      - script.execute: nav_aktualisieren
+      - script.execute: timer_seite
+
+  # ---- Start: Logo einblenden, stehen lassen, dann Haupt-Theme + Standby ----
+  - id: startsequenz
+    mode: single
+    then:
+      - if:
+          condition: lvgl.is_paused
+          then:
+            - lvgl.resume:
+            - light.turn_on: backlight
+      - lambda: lv_obj_set_style_image_opa(id(logo_bild), 0, LV_PART_MAIN);
+      - lvgl.page.show: page_logo
+      # Logo blendet nebenher ein (1 s); das Theme startet „Logo vor dem Theme“ nach Beginn
+      # der Einblendung (0 = gleichzeitig) – Zeiten aus startsequenz.yaml
+      - script.execute: logo_einblenden
+      - delay: !lambda 'return (uint32_t) (id(seq_logo_vor).state * 1000);'
+      - media_player.play_media:
+          id: enterprise_audio
+          media_url: "audio-file://main_theme"
+          announcement: true
+      - if:
+          condition:
+            switch.is_on: seq_licht_an
+          then:
+            - script.execute: licht_sequenz
+      - delay: !lambda 'return (uint32_t) (id(seq_logo_waehrend).state * 1000);'
+      # Standby über das Logo blenden, Dauer „Überblendung Logo zu Standby“ (startsequenz.yaml)
+      - lambda: |-
+          id(lvgl_comp)->show_page(${s_standby}, LV_SCREEN_LOAD_ANIM_FADE_IN,
+                                   (uint32_t) (id(seq_logo_blende).state * 1000));
+
+  - id: logo_einblenden
+    mode: restart
+    then:
+      - repeat:
+          count: 20
+          then:
+            - lambda: lv_obj_set_style_image_opa(id(logo_bild), (lv_opa_t) ((iteration + 1) * 255 / 20), LV_PART_MAIN);
+            - delay: 50ms
+
+  # ---- Seiten ----
+  - id: standby_zeigen
+    then:
+      - lvgl.page.show: page_standby
+  # Tippen auf Standby -> CONN, aber nicht während das Haupt-Theme läuft
+  - id: standby_tippen
+    then:
+      - if:
+          condition:
+            not:
+              media_player.is_announcing: enterprise_audio
+          then:
+            - script.execute: seite_ton
+            - lvgl.page.show: page_conn
+
+  # ---- Medienseite automatisch ----
+  # Musik startet: Display wecken, COMM zeigen, vorherige Seite merken
+  - id: media_start
+    mode: restart
+    then:
+      - script.stop: media_return
+      - if:
+          condition:
+            and:
+              - switch.is_on: media_auto_show
+              - lambda: return id(alarm_stufe) == 0;    # Alarm hat Vorrang
+          then:
+            - if:
+                condition: lvgl.is_paused
+                then:
+                  - script.execute: display_an
+            - if:
+                condition:
+                  not:
+                    lvgl.page.is_showing: page_comm
+                then:
+                  - lambda: id(med_prev_page) = id(lvgl_comp)->get_current_page();
+                  - lvgl.page.show: page_comm
+  # Musik zu Ende: nach 30 s zurück – nur wenn automatisch eingeblendet und noch auf COMM
+  # (wer selbst weiterblättert, bleibt, wo er ist)
+  - id: media_return
+    mode: restart
+    then:
+      - delay: 30s
+      - if:
+          condition:
+            and:
+              - lambda: return id(med_prev_page) >= 0;
+              - lvgl.page.is_showing: page_comm
+              - not: lvgl.is_paused
+          then:
+            - lambda: id(lvgl_comp)->show_page(id(med_prev_page), static_cast<lv_screen_load_anim_t>(0), 0);
+      - lambda: id(med_prev_page) = -1;
+      - lambda: lv_display_trigger_activity(NULL);   # on_idle-Zeiten ab Musikende neu
+
+  # ---- Seitenwechsel (Feld unten rechts) ----
+  - id: seite_weiter
+    parameters:
+      ziel: int                # 0 = CONN, 1 = COMM, 2 = LICHT, 3 = TAKTIK
+    then:
+      - script.execute: seite_ton
+      - lambda: |-
+          static const int seite[] = {${s_conn}, ${s_comm}, ${s_licht}, ${s_taktik}};
+          id(lvgl_comp)->show_page(seite[ziel], static_cast<lv_screen_load_anim_t>(0), 0);
+
+  # ---- Alarm ----
+  # Feste Farben der Alarmseite je Stufe (1 = gelb, 2 = rot): Rahmen, Titel, Grafik, Texte
+  - id: alarm_farben
+    then:
+      - lambda: |-
+          bool gelb = id(alarm_stufe) == 1;
+          static const uint32_t f_rot[] = {0xFF9988, 0xCC4444, 0xFF7766, 0x993333, 0xFF5544};
+          static const uint32_t f_gelb[] = {0xFFE08A, 0xCC9922, 0xFFCC55, 0x996611, 0xFFBB33};
+          const uint32_t *f = gelb ? f_gelb : f_rot;
+          lv_obj_t *teile[][6] = {
+            {id(af_0), id(af_bd), nullptr, nullptr, nullptr, nullptr},
+            {id(af_1), id(af_1b), id(af_1c), id(af_1d), id(af_bc), nullptr},
+            {id(af_2), id(af_bb), nullptr, nullptr, nullptr, nullptr},
+            {id(af_3), id(af_be), nullptr, nullptr, nullptr, nullptr},
+            {id(af_4), id(af_be2), id(af_ba), nullptr, nullptr, nullptr}};
+          for (int i = 0; i < 5; i++)
+            for (lv_obj_t *o : teile[i])
+              if (o) lv_obj_set_style_bg_color(o, lv_color_hex(f[i]), LV_PART_MAIN);
+          lv_obj_set_style_text_color(id(alarm_titel), lv_color_hex(gelb ? 0xFFCC55 : 0xFF7766), LV_PART_MAIN);
+          lv_obj_set_style_image_recolor(id(alarm_bild), lv_color_hex(gelb ? 0xFFB000 : 0xFF2A1A), LV_PART_MAIN);
+          lv_obj_set_style_text_color(id(alarm_cond), lv_color_hex(gelb ? 0xFFAA00 : 0xFF3322), LV_PART_MAIN);
+  # Bewegter Teil (wie in der Serie): ein Lichtband mit Schweif läuft in beiden Fenstern
+  # von außen nach innen; „ALERT“ leuchtet zu Pulsbeginn kurz hell auf.
+  # phase 0 … 1 = ein Puls (Start = Klaxon-Ton)
+  - id: alarm_animation
+    parameters:
+      phase: float
+    then:
+      - lambda: |-
+          bool gelb = id(alarm_stufe) == 1;
+          uint32_t c = gelb ? 0xFFCC33 : 0xFF3322;
+          // ALERT: Grundhelligkeit, in den ersten 15 % des Pulses hell
+          float grund = gelb ? 0.7f : 0.45f;
+          float blitz = phase < 0.15f ? 1.0f : (phase < 0.25f ? 1.0f - (phase - 0.15f) / 0.10f : 0.0f);
+          uint8_t m = (uint8_t) (255.0f * (grund + (1.0f - grund) * blitz));
+          lv_obj_set_style_text_color(id(alarm_alert), lv_color_mix(lv_color_hex(c), lv_color_hex(0x000000), m), LV_PART_MAIN);
+          // Lichtband(er) von außen nach innen: Kopf hell, Schweif (außen) dunkler werdend
+          //   rot:  zwei schmale Bänder pro Puls, kurzer Schweif (schnell, unruhig)
+          //   gelb: ein breites Band pro Puls, langer Schweif (ruhiger)
+          const int N = 9;
+          int baender = gelb ? 1 : 2;
+          float kopfbreite = gelb ? 2.0f : 1.0f;
+          float schweif = gelb ? 6.0f : 3.0f;
+          lv_obj_t *oben[] = {id(ab_o0), id(ab_o1), id(ab_o2), id(ab_o3), id(ab_o4), id(ab_o5), id(ab_o6), id(ab_o7), id(ab_o8)};
+          lv_obj_t *unten[] = {id(ab_u0), id(ab_u1), id(ab_u2), id(ab_u3), id(ab_u4), id(ab_u5), id(ab_u6), id(ab_u7), id(ab_u8)};
+          lv_color_t hell = lv_color_hex(gelb ? 0xFFE066 : 0xFF6655);
+          for (int i = 0; i < N; i++) {
+            float v = 0.0f;
+            for (int b = 0; b < baender; b++) {
+              float p = phase * baender - b;
+              if (p < 0.0f || p >= 1.0f) continue;
+              float kopf = p * (N + schweif + kopfbreite) - 0.5f;          // Vorderkante des Bands
+              float d = kopf - i;                                          // >= 0: Band ist da/vorbei
+              float w = 0.0f;
+              if (d >= 0.0f && d < kopfbreite) w = 1.0f;                   // Kopf
+              else if (d >= kopfbreite && d < kopfbreite + schweif)
+                w = 1.0f - (d - kopfbreite) / schweif;                     // Schweif
+              if (w > v) v = w;
+            }
+            uint8_t a = (uint8_t) (30 + 225 * v);     // nie ganz schwarz
+            lv_color_t f = lv_color_mix(hell, lv_color_hex(0x000000), a);
+            lv_obj_set_style_bg_color(oben[i], f, LV_PART_MAIN);
+            lv_obj_set_style_bg_color(unten[i], f, LV_PART_MAIN);
+          }
+  # Alarmseite zeigen (Display wecken, vorherige Seite merken)
+  - id: alarm_zeigen
+    parameters:
+      stufe: int
+    then:
+      - if:
+          condition: lvgl.is_paused
+          then:
+            - script.execute: display_an
+      - lambda: |-
+          id(alarm_stufe) = stufe;
+          lv_label_set_text(id(alarm_titel), stufe == 1 ? "ALARMSTUFE GELB" : "ALARMSTUFE ROT");
+          lv_label_set_text(id(alarm_cond), stufe == 1 ? "CONDITION: YELLOW" : "CONDITION: RED");
+          int cur = id(lvgl_comp)->get_current_page();
+          // Alarm per Sprache: nach dem Alarm nicht zur COMPUTER-Seite, sondern zur Seite davor
+          if (cur == ${s_computer} && id(comp_prev_page) >= 0) cur = id(comp_prev_page);
+          if (cur != ${s_alarm}) id(alarm_prev_page) = (cur == ${s_logo}) ? ${s_standby} : cur;
+          if (stufe == 2) lv_obj_remove_flag(id(alarm_taktik), LV_OBJ_FLAG_HIDDEN);
+          else lv_obj_add_flag(id(alarm_taktik), LV_OBJ_FLAG_HIDDEN);
+      - script.execute: alarm_farben
+      - script.execute: {id: alarm_animation, phase: 0.0}
+      - lvgl.page.show: page_alarm
+  # zurück zur Seite vor dem Alarm
+  - id: alarm_zurueck
+    then:
+      - lambda: |-
+          int i = id(alarm_prev_page);
+          if (id(lvgl_comp)->get_current_page() == ${s_alarm})
+            id(lvgl_comp)->show_page(i >= 0 ? i : ${s_conn}, static_cast<lv_screen_load_anim_t>(0), 0);
+          id(alarm_prev_page) = -1;
+          id(alarm_stufe) = 0;
+          lv_display_trigger_activity(NULL);   // on_idle-Zeiten ab Alarmende neu
+  # Roter Alarm: Klaxon abspielen, die Konsole pulsiert im Takt (hell beim Ton, 1,95 s je Puls)
+  # und endet mit dem Ton (höchstens 8 Pulse)
+  - id: red_alert
+    mode: single
+    then:
+      # im Gefecht (Konsole schon rot) nur den Klaxon, sonst die Alarmseite
+      - if:
+          condition:
+            lambda: return id(gefecht);
+          then:
+            - script.execute: {id: ton, name: red_alert}
+            - lambda: id(alarm_t0) = millis() + 100;
+          else:
+            - script.execute: {id: alarm_zeigen, stufe: 2}
+            - lambda: |-
+                id(alarm_periode) = 1950;
+                id(alarm_t0) = millis() + 100;    // Zeit bis zum ersten Klaxon-Ton
+            # Läuft noch ein Ton (z. B. „Computer arbeitet“ bei einem Sprachbefehl), hält ton ihn erst an.
+            # Deshalb warten, bis der Klaxon wirklich spielt; sonst endet der Alarm in der Lücke dazwischen.
+            - logger.log: {tag: alarm, format: "Roter Alarm: Start"}
+            - script.execute: {id: ton, name: red_alert}
+            - script.wait: ton
+            - wait_until:
+                condition:
+                  media_player.is_announcing: enterprise_audio
+                timeout: 2s
+            - lambda: |-
+                id(alarm_t0) = millis() + 100;
+                ESP_LOGD("alarm", "Roter Alarm: Klaxon %s", id(enterprise_audio).state == media_player::MEDIA_PLAYER_STATE_ANNOUNCING
+                                                             ? "läuft" : "nicht gestartet");
+            - wait_until:
+                condition:
+                  or:
+                    - not:
+                        media_player.is_announcing: enterprise_audio
+                    - lambda: return (int32_t) (millis() - id(alarm_t0)) > (int32_t) (8 * id(alarm_periode));   // t0 liegt kurz in der Zukunft
+                timeout: 20s
+            - logger.log: {tag: alarm, format: "Roter Alarm: Ende (Ton aus oder 8 Pulse)"}
+            - script.execute: alarm_zurueck
+  # Alarm beenden (HA, Tippen auf die Alarmseite; beim gelben Alarm auch den Timer bestätigen)
+  - id: alarm_beenden
+    then:
+      - logger.log: {tag: alarm, format: "Alarm beenden (HA oder Tippen)"}
+      - script.execute: gefecht_ende
+      - script.stop: red_alert
+      - script.stop: timer_klingeln
+      - lambda: id(timer_klingelt) = false;
+      - if:
+          condition:
+            media_player.is_announcing: enterprise_audio
+          then:
+            - media_player.stop:
+                id: enterprise_audio
+                announcement: true
+      # Lautstärke zurück, falls das Aufwachwort sie während des Alarms abgesenkt hat
+      - if:
+          condition:
+            lambda: return id(duck_restore) >= 0;
+          then:
+            - media_player.volume_set:
+                id: enterprise_audio
+                volume: !lambda return id(duck_restore);
+            - lambda: id(duck_restore) = -1.0;
+      - script.execute: alarm_zurueck
+      - script.execute: timer_anzeige
+
+  # ---- Display aus/an ----
+  - id: display_aus
+    mode: single
+    then:
+      - if:
+          condition:
+            not: lvgl.is_paused
+          then:
+            - if:
+                condition:
+                  switch.is_on: viewscreen_sounds
+                then:
+                  - script.execute:
+                      id: ton
+                      name: viewscreen_off
+                  - delay: 400ms
+            - light.turn_off:
+                id: backlight
+                transition_length: 1s
+            - delay: 1s
+            - lvgl.pause:
+  # ---- CONN: Steuerkreuz ----
+  # ◀ ▶ Kurs ±5°, ▲ ▼ Geschwindigkeitsstufe, Mitte ENGAGE
+  - id: conn_anzeige
+    then:
+      - lambda: |-
+          static const char *stufen[] = {"STOP", "IMPULS 1/4", "IMPULS 1/2", "VOLLER IMPULS",
+                                         "WARP 1", "WARP 2", "WARP 5", "WARP 8", "WARP 9"};
+          char b[24];
+          snprintf(b, sizeof(b), "%03d MARK %d", id(conn_kurs_wert), id(conn_mark));
+          lv_label_set_text(id(conn_kurs), b);
+          lv_label_set_text(id(conn_tempo), stufen[id(conn_stufe)]);
+  - id: conn_steuern
+    parameters:
+      richtung: int            # 0 hoch, 1 runter, 2 links, 3 rechts
+    then:
+      - script.execute: ton_taste
+      - lambda: |-
+          if (richtung == 0 && id(conn_stufe) < 8) id(conn_stufe)++;
+          if (richtung == 1 && id(conn_stufe) > 0) id(conn_stufe)--;
+          if (richtung == 2) id(conn_kurs_wert) = (id(conn_kurs_wert) + 355) % 360;
+          if (richtung == 3) id(conn_kurs_wert) = (id(conn_kurs_wert) + 5) % 360;
+      - script.execute: conn_anzeige
+  # ENGAGE: Impulsstufen dimmen den Impulsantrieb, Warp löst den Warpsprung aus
+  - id: conn_engage
+    mode: single
+    then:
+      - if:
+          condition:
+            lambda: return id(conn_stufe) >= 4;
+          then:
+            - script.execute: warp_jump
+          else:
+            - script.execute: {id: ton, name: input_ok_3}
+            - lambda: |-
+                static const float hell[] = {0.1f, 0.35f, 0.65f, 1.0f};
+                auto c = id(l_impulse)->turn_on();
+                c.set_brightness(hell[id(conn_stufe)]);
+                c.set_transition_length(2000);
+                c.perform();
+
+  # ---- TAKTIK ----
+  - id: tk_status
+    parameters:
+      text: string
+    then:
+      - lambda: lv_label_set_text(id(tk_status_txt), text.c_str());
+  # Torpedovorrat, Schildstärke, Schild-Ellipsen (Farbe/Deckkraft nach Zustand)
+  - id: tk_anzeige
+    then:
+      - lambda: |-
+          char b[32];
+          snprintf(b, sizeof(b), "%d", (int) id(torp_stock).state);
+          lv_label_set_text(id(tk_torp_txt), b);
+          bool oben = id(schilde_oben).state;
+          int st = (int) id(schild_staerke).state;
+          uint32_t farbe = !oben ? 0x4A4A6A : (st > 50 ? ${k_blau} : (st > 20 ? ${c_orange} : ${k_rot}));
+          for (auto *l : {id(tk_schild_a)->obj, id(tk_schild_b)->obj}) {
+            lv_obj_set_style_line_color(l, lv_color_hex(farbe), LV_PART_MAIN);
+            lv_obj_set_style_line_opa(l, oben ? (lv_opa_t) (90 + st * 165 / 100) : 70, LV_PART_MAIN);
+            lv_obj_set_style_line_width(l, 3, LV_PART_MAIN);
+          }
+          if (oben) snprintf(b, sizeof(b), "%d %%", st);
+          else snprintf(b, sizeof(b), "UNTEN");
+          lv_label_set_text(id(tk_schild_wert), b);
+          if (oben) lv_obj_add_state(id(tk_schild_taste), LV_STATE_CHECKED);
+          else lv_obj_remove_state(id(tk_schild_taste), LV_STATE_CHECKED);
+  # Schilde blitzen beim Treffer hell auf
+  - id: tk_schild_blitz
+    mode: restart
+    then:
+      - lambda: |-
+          for (auto *l : {id(tk_schild_a)->obj, id(tk_schild_b)->obj}) {
+            lv_obj_set_style_line_color(l, lv_color_hex(0xFFFFFF), LV_PART_MAIN);
+            lv_obj_set_style_line_opa(l, 255, LV_PART_MAIN);
+            lv_obj_set_style_line_width(l, 7, LV_PART_MAIN);
+          }
+      - delay: 250ms
+      - script.execute: tk_anzeige
+  # Roter Alarm in der TAKTIK-Konsole: Konsole wird rot, Schilde gehen hoch, zufällige Treffer
+  # (gefecht_lauf in taktik.yaml), bis der Alarm beendet wird (Taste in der Konsole, HA, alarm_beenden)
+  - id: gefecht_start
+    mode: single
+    then:
+      - if:
+          condition:
+            lambda: return !id(gefecht);
+          then:
+            - if:
+                condition: lvgl.is_paused
+                then:
+                  - script.execute: display_an
+            - script.stop: red_alert
+            - lambda: |-
+                id(gefecht) = true;
+                id(alarm_stufe) = 2;
+                id(alarm_prev_page) = -1;
+                id(alarm_periode) = 1950;
+            # vom Alarmbildschirm aus läuft der Klaxon schon weiter, sonst jetzt starten
+            - if:
+                condition:
+                  not:
+                    media_player.is_announcing: enterprise_audio
+                then:
+                  - script.execute: {id: ton, name: red_alert}
+                  - lambda: id(alarm_t0) = millis() + 100;
+            - script.execute: tk_alarm_farben
+            - lambda: |-
+                if (id(lvgl_comp)->get_current_page() != ${s_taktik})
+                  id(lvgl_comp)->show_page(${s_taktik}, static_cast<lv_screen_load_anim_t>(0), 0);
+            - script.execute: {id: tk_status, text: "ALARMSTUFE ROT"}
+            - switch.turn_on: schilde_oben
+            - script.execute: gefecht_lauf
+  - id: gefecht_ende
+    then:
+      - if:
+          condition:
+            lambda: return id(gefecht);
+          then:
+            - lambda: id(gefecht) = false;
+            - script.stop: gefecht_lauf
+            - script.execute: tk_alarm_farben
+            - script.execute: {id: tk_status, text: "BEREIT"}
+  # TAKTIK-Seite rot färben bzw. zurück: beim ersten Mal werden die Farben gemerkt,
+  # dann nach Helligkeit auf sechs Rottöne gelegt (Dunkles wie Schwarz und die Flugbahn bleibt)
+  - id: tk_alarm_farben
+    then:
+      - lambda: |-
+          static constexpr size_t MAX = 128;
+          static uint32_t bg[MAX], rand_f[MAX], txt[MAX];
+          static bool gemerkt = false;
+          lv_obj_t *seite = id(page_taktik)->obj;
+          size_t n = std::min<size_t>(lv_obj_get_child_count(seite), MAX);
+          bool rot = id(gefecht);
+          auto rotton = [](uint32_t c) -> uint32_t {
+            uint32_t h = (((c >> 16) & 0xFF) * 3 + ((c >> 8) & 0xFF) * 6 + (c & 0xFF)) / 10;
+            if (h < 40) return c;
+            return h >= 205 ? 0xFFAA99 : h >= 185 ? 0xFF7766 : h >= 165 ? 0xEE5544
+                 : h >= 140 ? 0xCC4444 : h >= 100 ? 0xAA3333 : 0x882222;
+          };
+          if (rot && !gemerkt) {
+            for (size_t i = 0; i < n; i++) {
+              lv_obj_t *o = lv_obj_get_child(seite, i);
+              bg[i] = lv_color_to_u32(lv_obj_check_type(o, &lv_image_class)
+                                          ? lv_obj_get_style_image_recolor(o, LV_PART_MAIN)
+                                          : lv_obj_get_style_bg_color(o, LV_PART_MAIN)) & 0xFFFFFF;
+              rand_f[i] = lv_color_to_u32(lv_obj_get_style_border_color(o, LV_PART_MAIN)) & 0xFFFFFF;
+              txt[i] = lv_color_to_u32(lv_obj_get_style_text_color(o, LV_PART_MAIN)) & 0xFFFFFF;
+            }
+            gemerkt = true;
+          }
+          if (!gemerkt) return;
+          for (size_t i = 0; i < n; i++) {
+            lv_obj_t *o = lv_obj_get_child(seite, i);
+            if (o == id(tk_alarm) || o == id(tk_sterne)) continue;
+            if (lv_obj_check_type(o, &lv_image_class)) {
+              lv_obj_set_style_image_recolor(o, lv_color_hex(rot ? 0xFF5544 : bg[i]), LV_PART_MAIN);
+              continue;
+            }
+            if (lv_obj_check_type(o, &lv_label_class)) {
+              lv_obj_set_style_text_color(o, lv_color_hex(rot ? rotton(txt[i]) : txt[i]), LV_PART_MAIN);
+              continue;
+            }
+            if (lv_obj_get_style_bg_opa(o, LV_PART_MAIN) > 0)
+              lv_obj_set_style_bg_color(o, lv_color_hex(rot ? rotton(bg[i]) : bg[i]), LV_PART_MAIN);
+            if (lv_obj_get_style_border_width(o, LV_PART_MAIN) > 0)
+              lv_obj_set_style_border_color(o, lv_color_hex(rot ? rotton(rand_f[i]) : rand_f[i]), LV_PART_MAIN);
+          }
+          if (rot) {
+            lv_obj_remove_flag(id(tk_alarm), LV_OBJ_FLAG_HIDDEN);
+            lv_obj_add_flag(id(tk_zahlen), LV_OBJ_FLAG_HIDDEN);
+          } else {
+            lv_obj_add_flag(id(tk_alarm), LV_OBJ_FLAG_HIDDEN);
+            lv_obj_remove_flag(id(tk_zahlen), LV_OBJ_FLAG_HIDDEN);
+          }
+          lv_label_set_text(id(tk_alarm_txt), rot ? "ALARM AUS" : "ROTER ALARM");
+
+  # ---- EINSTELLUNGEN: Reiter wählen und alle Werte anzeigen ----
+  - id: einst_reiter
+    parameters:
+      nr: int                  # 0 Anzeige, 1 Sprache & Start, 2 Taktik, 3 Diagnose, 4 Audio (Bluetooth), 5 Ruhe (DnD)
+    then:
+      - lambda: |-
+          id(einst_nr) = nr;
+          lv_obj_t *inhalt[] = {id(e_t0), id(e_t1), id(e_t2), id(e_t3), id(e_t4), id(e_t5)};
+          lv_obj_t *reiter[] = {id(e_r0), id(e_r1), id(e_r2), id(e_r3), id(e_r4), id(e_r5)};
+          for (int i = 0; i < 6; i++) {
+            if (i == nr) lv_obj_remove_flag(inhalt[i], LV_OBJ_FLAG_HIDDEN);
+            else lv_obj_add_flag(inhalt[i], LV_OBJ_FLAG_HIDDEN);
+            lv_obj_set_style_bg_color(reiter[i], lv_color_hex(i == nr ? ${c_peach} : ${k_blau}), LV_PART_MAIN);
+          }
+      - script.execute: einst_anzeige
+  # ---- EINSTELLUNGEN – Reiter AUDIO: Bluetooth-Brücke (Werte aus bt_bruecke.yaml) ----
+  - id: bt_ui_crow
+    then:
+      - lambda: |-
+          const std::string &z = id(bt_zustand);
+          const char *text = z == "SUCHE"     ? "SUCHE LÄUFT" :
+                             z == "VERBINDE"  ? "VERBINDE ..." :
+                             z == "VERBUNDEN" ? "VERBUNDEN" :
+                             z == "GETRENNT"  ? "NICHT ERREICHBAR" : "KEINE BRÜCKE";
+          uint32_t farbe = z == "VERBUNDEN" ? ${c_peach} : z.empty() || z == "GETRENNT" ? ${k_rot} : ${k_blau};
+          lv_label_set_text(id(e_bt_z), text);
+          lv_obj_set_style_text_color(id(e_bt_z), lv_color_hex(farbe), LV_PART_MAIN);
+          std::string g = id(bt_geraet_text).state.empty() ? "-" : id(bt_geraet_text).state;
+          for (auto &c : g) c = toupper((unsigned char) c);
+          lv_label_set_text(id(e_bt_g), g.c_str());
+          std::string liste = id(bt_liste).empty() ? "KEINE GERÄTE GEFUNDEN" : id(bt_liste);
+          for (auto &c : liste) c = toupper((unsigned char) c);
+          lv_roller_set_options(id(e_bt_roller)->obj, liste.c_str(), LV_ROLLER_MODE_NORMAL);
+  # DnD-Start- oder Endzeit in 15-Minuten-Schritten verstellen (rundum über Mitternacht)
+  - id: dnd_zeit_aendern
+    parameters:
+      ende: bool
+      schritt: int
+    then:
+      - lambda: |-
+          auto *z = ende ? id(dnd_end) : id(dnd_start);
+          int m = z->hour * 60 + z->minute;
+          m = ((m / 15) * 15 + schritt + 1440) % 1440;
+          auto call = z->make_call();
+          call.set_hour(m / 60);
+          call.set_minute(m % 60);
+          call.set_second(0);
+          call.perform();
+      - script.execute: einst_anzeige
+  - id: einst_anzeige
+    then:
+      - lambda: |-
+          auto schalter = [](lv_obj_t *taste, lv_obj_t *text, bool an) {
+            lv_label_set_text(text, an ? "AN" : "AUS");
+            lv_obj_set_style_bg_color(taste, lv_color_hex(an ? ${c_orange} : ${c_rust}), LV_PART_MAIN);
+          };
+          schalter(id(e_vs_b), id(e_vs_l), id(viewscreen_sounds).state);
+          schalter(id(e_tt_b), id(e_tt_l), id(tasten_toene).state);
+          schalter(id(e_ma_b), id(e_ma_l), id(media_auto_show).state);
+          schalter(id(e_sp_b), id(e_sp_l), id(voice_enabled).state);
+          schalter(id(e_ww_b), id(e_ww_l), id(ww_in_ha).state);
+          schalter(id(e_wm_b), id(e_wm_l), id(ww_musik_pause).state);
+          schalter(id(e_sa_b), id(e_sa_l), id(seq_auto).state);
+          schalter(id(e_sl_b), id(e_sl_l), id(seq_licht_an).state);
+          schalter(id(e_ta_b), id(e_ta_l), id(treffer_alarm).state);
+          schalter(id(e_pa_b), id(e_pa_l), id(presence_auto).state);
+          schalter(id(e_dn_b), id(e_dn_l), id(dnd_switch).state);
+          schalter(id(e_dz_b), id(e_dz_l), id(dnd_schedule).state);
+          bool stumm = id(dnd_mic).current_option() == "Mikrofon stumm";
+          lv_label_set_text(id(e_dm_l), stumm ? "STUMM" : "BLEIBT AN");
+          lv_obj_set_style_bg_color(id(e_dm_b), lv_color_hex(stumm ? ${c_orange} : ${c_rust}), LV_PART_MAIN);
+          char b[24];
+          snprintf(b, sizeof(b), "%02d:%02d", id(dnd_start).hour, id(dnd_start).minute);
+          lv_label_set_text(id(e_ds_w), b);
+          snprintf(b, sizeof(b), "%02d:%02d", id(dnd_end).hour, id(dnd_end).minute);
+          lv_label_set_text(id(e_de_w), b);
+          snprintf(b, sizeof(b), "%.0f MIN", id(standby_nach).state);
+          lv_label_set_text(id(e_sb_w), b);
+          snprintf(b, sizeof(b), "%.0f MIN", id(aus_nach).state);
+          lv_label_set_text(id(e_da_w), b);
+          snprintf(b, sizeof(b), "%.0f MAL", id(timer_ton_anzahl).state);
+          lv_label_set_text(id(e_tw_w), b);
+          snprintf(b, sizeof(b), "%.1f S", id(treffer_dauer).state);
+          lv_label_set_text(id(e_td_w), b);
+          snprintf(b, sizeof(b), "%.1f S", id(seq_logo_blende).state);
+          lv_label_set_text(id(e_lb_w), b);
+          lv_label_set_text(id(e_log_l), id(log_stufe).current_option().c_str());
+      - script.execute: einst_diagnose
+  - id: einst_diagnose
+    then:
+      - lambda: |-
+          char b[48];
+          if (id(diag_wlan).has_state()) snprintf(b, sizeof(b), "%.0f dBm", id(diag_wlan).state);
+          else snprintf(b, sizeof(b), "-");
+          lv_label_set_text(id(e_d_wlan), b);
+          lv_label_set_text(id(e_d_ip), id(diag_ip).has_state() ? id(diag_ip).state.c_str() : "-");
+          uint32_t sek = id(diag_laufzeit).has_state() ? (uint32_t) id(diag_laufzeit).state : millis() / 1000;
+          snprintf(b, sizeof(b), "%u T  %02u:%02u", (unsigned) (sek / 86400), (unsigned) (sek / 3600 % 24),
+                   (unsigned) (sek / 60 % 60));
+          lv_label_set_text(id(e_d_zeit), b);
+          lv_label_set_text(id(e_d_ver), id(diag_version).has_state() ? id(diag_version).state.c_str() : "-");
+          snprintf(b, sizeof(b), "%u KB  /  PSRAM %u MB", (unsigned) (heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024),
+                   (unsigned) (heap_caps_get_free_size(MALLOC_CAP_SPIRAM) / (1024 * 1024)));
+          lv_label_set_text(id(e_d_ram), b);
+          if (!id(presence).has_state()) snprintf(b, sizeof(b), "-");
+          else if (!id(presence).state) snprintf(b, sizeof(b), "NIEMAND");
+          else if (id(presence_distance).has_state())
+            snprintf(b, sizeof(b), "JEMAND DA  %.1f M", id(presence_distance).state / 100.0f);
+          else snprintf(b, sizeof(b), "JEMAND DA");
+          lv_label_set_text(id(e_d_pres), b);
+
+  - id: display_an
+    mode: single
+    then:
+      - lvgl.resume:
+      - lvgl.widget.redraw:
+      - light.turn_on:
+          id: backlight
+          transition_length: 500ms
+      - if:
+          condition:
+            switch.is_on: viewscreen_sounds
+          then:
+            - script.execute:
+                id: ton
+                name: viewscreen_on
+
+interval:
+  # Reiter AUDIO nachziehen, sobald die Bluetooth-Brücke etwas Neues meldet
+  - interval: 500ms
+    then:
+      - lambda: |-
+          static uint32_t gesehen = 0;
+          if (gesehen == id(bt_version)) return;
+          gesehen = id(bt_version);
+          id(bt_ui_crow).execute();
+  # Alarm: weiches Pulsieren der Alarmseite (10 × pro Sekunde, nur wenn sie zu sehen ist)
+  - interval: 100ms
+    then:
+      - if:
+          condition:
+            and:
+              - lambda: return id(alarm_stufe) > 0 && id(lvgl_comp)->get_current_page() == ${s_alarm};
+              - not: lvgl.is_paused
+          then:
+            - lambda: |-
+                int32_t t = (int32_t) (millis() - id(alarm_t0));
+                if (t < 0) t = 0;
+                float phase = (float) (t % id(alarm_periode)) / id(alarm_periode);
+                id(alarm_animation).execute(phase);
+  # Musik startet/endet? (Wiedergabe oder Pause zählt als laufend; Effekt-Töne/Theme nicht)
+  - interval: 1s
+    then:
+      - lambda: |-
+          using namespace media_player;
+          static bool last = false;
+          auto st = id(enterprise_audio).state;
+          auto gs = id(sendspin_group).state;
+          bool on = st == MEDIA_PLAYER_STATE_PLAYING || st == MEDIA_PLAYER_STATE_PAUSED ||
+                    gs == MEDIA_PLAYER_STATE_PLAYING || gs == MEDIA_PLAYER_STATE_PAUSED;
+          if (on != last) {
+            last = on;
+            if (on) id(media_start).execute(); else id(media_return).execute();
+            id(nav_aktualisieren).execute();
+          }
+
+  # TAKTIK: Sterne ziehen durch die Flugbahn-Anzeige (Tempo nach Fahrstufe), Kurs ändert sich langsam
+  - interval: 100ms
+    then:
+      - if:
+          condition:
+            and:
+              - lambda: return id(lvgl_comp)->get_current_page() == ${s_taktik};
+              - not: lvgl.is_paused
+          then:
+            - lambda: |-
+                static const char *const STUFE[] = {"STOP", "I 1/4", "I 1/2", "I 1/1", "W 1", "W 2", "W 5", "W 8", "W 9"};
+                static uint8_t takt = 0;
+                if (id(gefecht)) {
+                  // kleiner Alarm im Kopf: wie die Alarmseite, zwei Lichtbänder je Klaxon-Puls von außen nach innen
+                  int32_t t = (int32_t) (millis() - id(alarm_t0));
+                  float phase = (float) (std::max<int32_t>(t, 0) % id(alarm_periode)) / id(alarm_periode);
+                  lv_obj_t *a = id(tk_alarm);
+                  static constexpr int N = 5;
+                  for (int i = 0; i < N; i++) {
+                    float v = 0.0f;
+                    for (int b = 0; b < 2; b++) {
+                      float p = phase * 2 - b;
+                      if (p < 0.0f || p >= 1.0f) continue;
+                      float d = p * (N + 3.0f) - 0.5f - i;
+                      float w = d >= 0.0f && d < 1.0f ? 1.0f : (d >= 1.0f && d < 3.0f ? 1.0f - (d - 1.0f) / 2.0f : 0.0f);
+                      v = std::max(v, w);
+                    }
+                    lv_color_t f = lv_color_mix(lv_color_hex(0xFF6655), lv_color_hex(0x000000), (uint8_t) (30 + 225 * v));
+                    lv_obj_set_style_bg_color(lv_obj_get_child(a, i), f, LV_PART_MAIN);
+                    lv_obj_set_style_bg_color(lv_obj_get_child(a, N + i), f, LV_PART_MAIN);
+                  }
+                  float blitz = phase < 0.15f ? 1.0f : (phase < 0.25f ? 1.0f - (phase - 0.15f) / 0.10f : 0.0f);
+                  lv_obj_set_style_text_color(lv_obj_get_child(a, 2 * N),
+                    lv_color_mix(lv_color_hex(0xFF3322), lv_color_hex(0x000000), (uint8_t) (255.0f * (0.45f + 0.55f * blitz))), LV_PART_MAIN);
+                }
+                int stufe = std::clamp(id(conn_stufe), 0, 8);
+                int tempo = stufe <= 3 ? stufe : 3 + (stufe - 3) * 3;
+                lv_obj_t *feld = id(tk_sterne);
+                uint32_t n = lv_obj_get_child_count(feld);
+                for (uint32_t i = 0; i < n && tempo > 0; i++) {
+                  lv_obj_t *st = lv_obj_get_child(feld, i);
+                  int x = lv_obj_get_x(st) - tempo * (1 + (int) (i % 3)) / 2 - 1;
+                  if (x < -4) lv_obj_set_pos(st, 326, random_uint32() % 266);
+                  else lv_obj_set_x(st, x);
+                }
+                if (++takt < 30) return;
+                takt = 0;
+                id(tk_kurs) = (id(tk_kurs) + (int) (random_uint32() % 5) - 2 + 360) % 360;
+                id(tk_mark) = std::clamp(id(tk_mark) + (int) (random_uint32() % 3) - 1, 0, 90);
+                char b[24];
+                snprintf(b, sizeof(b), "%03d MARK %d", id(tk_kurs), id(tk_mark));
+                lv_label_set_text(id(tk_kurs_txt), b);
+                snprintf(b, sizeof(b), "%03d.%02d", id(tk_kurs), id(tk_mark));
+                lv_label_set_text(id(tk_bahn_a), b);
+                lv_label_set_text(id(tk_bahn_b), STUFE[stufe]);
+
+  # EINSTELLUNGEN: Diagnose-Werte auffrischen
+  - interval: 5s
+    then:
+      - if:
+          condition:
+            lambda: return id(einst_nr) == 3 && id(lvgl_comp)->get_current_page() == ${s_einst};
+          then:
+            - script.execute: einst_diagnose
+
+  # COMPUTER: Zahlenblock im Kopf wechselt
+  - interval: 1500ms
+    then:
+      - if:
+          condition:
+            and:
+              - lambda: return id(lvgl_comp)->get_current_page() == ${s_computer};
+              - not: lvgl.is_paused
+          then:
+            - lambda: |-
+                std::string t;
+                char b[48];
+                for (int z = 0; z < 5; z++) {
+                  uint32_t r = random_uint32();
+                  snprintf(b, sizeof(b), "%02u %04u   %06u   %03u-%u   %05u", (unsigned) (r % 100), (unsigned) ((r >> 7) % 10000),
+                           (unsigned) (random_uint32() % 1000000), (unsigned) ((r >> 3) % 1000), (unsigned) ((r >> 13) % 10),
+                           (unsigned) (random_uint32() % 100000));
+                  if (z) t += "\n";
+                  t += b;
+                }
+                lv_label_set_text(id(comp_zahlen), t.c_str());
+
+  # TIMER: Datenspalte links wechselt
+  - interval: 2s
+    then:
+      - if:
+          condition:
+            and:
+              - lambda: return id(lvgl_comp)->get_current_page() == ${s_timer};
+              - not: lvgl.is_paused
+          then:
+            - lambda: |-
+                std::string t;
+                for (int i = 0; i < 12; i++) {
+                  char b[24];
+                  snprintf(b, sizeof(b), "%06u  %04X", (unsigned) (esp_random() % 1000000), (unsigned) (esp_random() & 0xFFFF));
+                  t += b;
+                  if (i < 11) t += "\n";
+                }
+                lv_label_set_text(id(tm_daten), t.c_str());
+
+  # TAKTIK: Zahlen im Kopf (rechte Spalte) und links in der Spalte wechseln
+  - interval: 1500ms
+    then:
+      - if:
+          condition:
+            and:
+              - lambda: return id(lvgl_comp)->get_current_page() == ${s_taktik};
+              - not: lvgl.is_paused
+          then:
+            - lambda: |-
+                std::string t;
+                for (int i = 0; i < 5; i++) {
+                  char b[16];
+                  snprintf(b, sizeof(b), "%u", (unsigned) (esp_random() % 900000000u + 1000000u) >> (i % 3) * 4);
+                  t += b;
+                  if (i < 4) t += "\n";
+                }
+                lv_label_set_text(id(tk_zahlen), t.c_str());
+                char m[16];
+                snprintf(m, sizeof(m), "%u.%u", 240 + (unsigned) (esp_random() % 40), (unsigned) (esp_random() % 10));
+                lv_label_set_text(id(tk_mod), m);
+                lv_obj_t *z[] = {id(tk_s0), id(tk_s1), id(tk_s2), id(tk_s3)};
+                for (auto *o : z) {
+                  char b[16];
+                  snprintf(b, sizeof(b), "%u.%u", (unsigned) (esp_random() % 3000), (unsigned) (esp_random() % 10));
+                  lv_label_set_text(o, b);
+                }
+
+  # CONN: wechselnde Anzeigen, damit die Seite lebt (nur wenn sie zu sehen ist)
+  - interval: 1500ms
+    then:
+      - if:
+          condition:
+            and:
+              - lvgl.page.is_showing: page_conn
+              - not: lvgl.is_paused
+          then:
+            - lvgl.label.update:
+                id: conn_sternzeit
+                text: !lambda |-
+                  static float sz = 47634.4f;
+                  sz += 0.1f;
+                  char b[16]; snprintf(b, sizeof(b), "%.1f", sz); return std::string(b);
+            - lvgl.label.update:
+                id: conn_sektor
+                text: !lambda |-
+                  char b[16]; snprintf(b, sizeof(b), "%03u.%02u", 1u, (unsigned)(esp_random() % 100)); return std::string(b);
+            - lvgl.label.update:
+                id: conn_zahlen
+                text: !lambda |-
+                  // LCARS-Zahlenblock: 4 Zeilen à 6 Werte, jedes Mal neu
+                  std::string t;
+                  for (int z = 0; z < 4; z++) {
+                    for (int s = 0; s < 6; s++) {
+                      char b[8];
+                      uint32_t r = esp_random();
+                      if (s % 3 == 0) snprintf(b, sizeof(b), "%02u-%u", (unsigned)(r % 100), (unsigned)((r >> 8) % 10));
+                      else snprintf(b, sizeof(b), "%04u", (unsigned)(r % 10000));
+                      t += b;
+                      if (s < 5) t += "   ";
+                    }
+                    if (z < 3) t += "\n";
+                  }
+                  return t;
+
+  # COMM (Medien): Zustand, Titel, Signalbalken, Lautstärke (nur wenn die Seite zu sehen ist)
+  - interval: 500ms
+    then:
+      - if:
+          condition:
+            and:
+              - lvgl.page.is_showing: page_comm
+              - not: lvgl.is_paused
+          then:
+            - lambda: |-
+                using namespace media_player;
+                auto st = id(enterprise_audio).state;
+                auto gs = id(sendspin_group).state;
+                bool ss = gs == MEDIA_PLAYER_STATE_PLAYING || gs == MEDIA_PLAYER_STATE_PAUSED;
+                bool play = st == MEDIA_PLAYER_STATE_PLAYING || gs == MEDIA_PLAYER_STATE_PLAYING;
+                bool pause = !play && (st == MEDIA_PLAYER_STATE_PAUSED || gs == MEDIA_PLAYER_STATE_PAUSED);
+                // Text nur setzen, wenn er sich ändert (gleicher Text würde trotzdem neu gezeichnet)
+                auto set_if = [](lv_obj_t *l, const char *t) { if (strcmp(lv_label_get_text(l), t) != 0) lv_label_set_text(l, t); };
+                // Titel/Interpret von Music Assistant (Sendspin), sonst Platzhalter
+                std::string t = ss ? id(ss_title).state : "";
+                std::string a = ss ? id(ss_artist).state : "";
+                // Titel und Interpret in einer Zeile, läuft durch, wenn sie zu lang ist.
+                // Ohne Wiedergabe kein zweites „KEIN SIGNAL“ (steht schon in der Statuszeile)
+                if (!t.empty() && !a.empty()) t += "  –  " + a;
+                set_if(id(med_title), !t.empty() ? t.c_str() : ((play || pause) ? "AUDIO-STREAM" : "WARTE AUF ÜBERTRAGUNG"));
+                // Statuszeile: bei Wiedergabe „INCOMING TRANSMISSION“, blinkt
+                static bool blink = false;
+                blink = !blink;
+                set_if(id(med_status), play ? "INCOMING TRANSMISSION" : (pause ? "ÜBERTRAGUNG PAUSIERT" : "KEIN SIGNAL"));
+                lv_obj_set_style_text_color(id(med_status),
+                    lv_color_hex(play ? (blink ? ${k_hell} : ${k_mauve}) : (pause ? ${k_mauve} : ${c_rust})), LV_PART_MAIN);
+                set_if(id(med_state), play ? "WIEDERGABE" : (pause ? "PAUSE" : "BEREIT"));
+                set_if(id(med_play_ic), play ? "\U000F03E4" : "\U000F040A");
+                // Signal-Deko: tanzt bei Wiedergabe, sinkt sonst ab
+                static lv_obj_t *sig[] = {id(med_sig_0), id(med_sig_1), id(med_sig_2), id(med_sig_3), id(med_sig_4), id(med_sig_5),
+                                          id(med_sig_6), id(med_sig_7), id(med_sig_8), id(med_sig_9), id(med_sig_10), id(med_sig_11),
+                                          id(med_sig_12), id(med_sig_13), id(med_sig_14), id(med_sig_15), id(med_sig_16), id(med_sig_17)};
+                for (auto *b : sig) {
+                  int v = play ? 15 + esp_random() % 86 : (pause ? 8 : 0);
+                  if (lv_bar_get_value(b) != v) lv_bar_set_value(b, v, LV_ANIM_OFF);
+                }
+                if (!lv_obj_has_state(id(med_vol), LV_STATE_PRESSED)) {
+                  int v = (int) (id(enterprise_audio).volume * 100 + 0.5f);
+                  if (lv_slider_get_value(id(med_vol)) != v) {
+                    lv_slider_set_value(id(med_vol), v, LV_ANIM_OFF);
+                    char b[24]; snprintf(b, sizeof(b), "LAUTSTÄRKE  %d %%", v);
+                    lv_label_set_text(id(med_vol_txt), b);
+                  }
+                }
+
+lvgl:
+  id: lvgl_comp
+  displays: [p4_lcd]
+  touchscreens: [p4_touch]
+  buffer_size: 50%            # wie in Elecrows Beispiel
+  color_depth: 16
+  on_idle:
+    # ohne Berührung -> Standby nach „Standby nach“ (nicht, solange Musik läuft)
+    - timeout: !lambda return (uint32_t) id(standby_nach).state * 60000;
+      then:
+        - if:
+            condition:
+              and:
+                - not: lvgl.is_paused
+                - not:
+                    media_player.is_playing: enterprise_audio
+                - lambda: 'return id(sendspin_group).state != media_player::MEDIA_PLAYER_STATE_PLAYING;'
+                - lambda: 'return id(alarm_stufe) == 0;'
+            then:
+              - script.execute: standby_zeigen
+    # ohne Berührung -> Display aus nach „Display aus nach“ (nicht während Wiedergabe oder Alarm,
+    # mit Präsenz-Automatik nicht, solange jemand da ist – dann übernimmt presence_cleared)
+    - timeout: !lambda return (uint32_t) id(aus_nach).state * 60000;
+      then:
+        - if:
+            condition:
+              and:
+                - lambda: return !(id(presence_auto).state && id(presence).state);
+                - not:
+                    media_player.is_playing: enterprise_audio
+                - lambda: 'return id(sendspin_group).state != media_player::MEDIA_PLAYER_STATE_PLAYING;'
+                - lambda: 'return id(alarm_stufe) == 0;'
+            then:
+              - script.execute: display_aus
+    # on_idle feuert pro Ruhephase nur einmal. Wurde Standby/Display-aus wegen Musik oder
+    # Alarm übersprungen, setzen media_return und alarm_zurueck die Ruhezeit zurück –
+    # dann zählen die Zeiten ab Ende der Musik/des Alarms neu.
+  # über allen Seiten: Statusfeld der Sprachsteuerung (versteckt, bis der Computer zuhört)
+  top_layer:
+    widgets:
+      # Navigation links (Skript nav_aktualisieren): drei Felder in der Spalte x 12–102, y 205–371
+      - obj:
+          id: nav_spalte
+          x: 12
+          y: 205
+          width: 90
+          height: 166
+          bg_color: 0x000000
+          styles: lcars_block
+          hidden: true
+          scrollable: false
+          widgets:
+            - obj:
+                id: nav_f0
+                x: 0
+                y: 0
+                width: 90
+                height: 52
+                bg_color: ${c_lila}
+                styles: lcars_block
+                pressed: {bg_opa: 70%}
+                widgets: [{label: {id: nav_t0, text: "", styles: lcars_text, text_align: RIGHT}}]
+                on_click: [script.execute: {id: nav_gehe, platz: 0}]
+            - obj:
+                id: nav_f1
+                x: 0
+                y: 57
+                width: 90
+                height: 52
+                bg_color: ${c_orange}
+                styles: lcars_block
+                pressed: {bg_opa: 70%}
+                widgets: [{label: {id: nav_t1, text: "", styles: lcars_text, text_align: RIGHT}}]
+                on_click: [script.execute: {id: nav_gehe, platz: 1}]
+            - obj:
+                id: nav_f2
+                x: 0
+                y: 114
+                width: 90
+                height: 52
+                bg_color: ${k_blau}
+                styles: lcars_block
+                pressed: {bg_opa: 70%}
+                widgets: [{label: {id: nav_t2, text: "", styles: lcars_text, text_align: RIGHT}}]
+                on_click: [script.execute: {id: nav_gehe, platz: 2}]
+      - obj:
+          id: sprache_feld
+          x: 332
+          y: 4
+          width: 360
+          height: 46
+          radius: 23
+          bg_color: ${c_lila}
+          border_color: 0x000000
+          border_width: 4
+          pad_all: 0
+          hidden: true
+          widgets:
+            - label: {id: sprache_txt, align: CENTER, text: "COMPUTER  HÖRT ZU", text_font: lcars_30, text_color: 0x000000}
+          # antippen bricht Zuhören/Verarbeiten ab
+          on_click:
+            - script.execute: seite_ton
+            - script.execute: sprache_abbrechen
+      # Mikro (Skript mikro_anzeige): antippen schaltet die Sprachsteuerung an/aus.
+      # Kappe oben rechts: klein, die Tippfläche vergrößert mikro_anzeige
+      - obj:
+          id: mikro_kappe
+          x: 976
+          y: 10
+          width: 36
+          height: 36
+          bg_opa: TRANSP
+          border_width: 0
+          pad_all: 0
+          radius: 0
+          hidden: true
+          scrollable: false
+          on_click:
+            - script.execute: seite_ton
+            - switch.toggle: voice_enabled
+          widgets:
+            # gleiche D-Form wie die Kappe: Kreis + linke Hälfte als Rechteck
+            - obj: {id: mikro_kappe_rund, x: 0, y: 0, width: 36, height: 36, radius: 18, bg_color: "${k_rot}", border_width: 0, clickable: false, scrollable: false}
+            - obj: {id: mikro_kappe_eck, x: 0, y: 0, width: 18, height: 36, radius: 0, bg_color: "${k_rot}", border_width: 0, clickable: false, scrollable: false}
+            - label: {id: mikro_kappe_symbol, align: CENTER, text: "\U000F036D", text_font: mdi_mikro, text_color: 0x000000, clickable: false}
+      - obj:
+          id: mikro_feld
+          x: 12
+          y: 376
+          width: 90
+          height: 52
+          bg_color: ${c_lila}
+          styles: lcars_block
+          pressed: {bg_opa: 70%}
+          hidden: true
+          widgets: [{label: {id: mikro_txt, text: "MIKRO", styles: lcars_text, text_align: RIGHT}}]
+          on_click:
+            - script.execute: seite_ton
+            - switch.toggle: voice_enabled
+      # Timer (timer.yaml): antippen stoppt das Klingeln
+      - obj:
+          id: timer_feld
+          x: 20
+          y: 4
+          width: 300
+          height: 46
+          radius: 23
+          bg_color: ${c_orange}
+          border_color: 0x000000
+          border_width: 4
+          pad_all: 0
+          hidden: true
+          widgets:
+            - label: {id: timer_txt, align: CENTER, text: "TIMER  00:00", text_font: lcars_30, text_color: 0x000000}
+          on_click:
+            - if:
+                condition:
+                  lambda: return id(timer_klingelt);
+                then:
+                  - script.execute: timer_stoppen
+  style_definitions:
+    - id: lcars_block          # flaches Rechteck ohne Rand/Abstand
+      radius: 0
+      border_width: 0
+      pad_all: 0
+      shadow_width: 0
+    - id: lcars_text           # Beschriftung in Feldern: schwarz, unten rechts
+      text_font: lcars_22
+      text_color: 0x000000
+      align: BOTTOM_RIGHT
+      pad_right: 6
+      pad_bottom: 2
+    - id: steuer_taste         # Pfeiltasten am Steuerkreis
+      bg_color: ${c_lila}
+      border_color: 0x000000
+      border_width: 5
+      radius: 0
+      shadow_width: 0
+      pad_all: 0
+    - id: steuer_pfeil
+      text_font: mdi_pfeile
+      text_color: 0x000000
+      align: CENTER
+    - id: medien_taste         # Steuertasten der Medienseite
+      radius: 0
+      border_width: 0
+      shadow_width: 0
+      pad_all: 0
+    - id: medien_icon
+      text_font: mdi_medien
+      text_color: 0x000000
+      align: CENTER
+    # LCARS-Regler im Stil der HA-Tile-Card: breite Pille, Füllung = Wert, kein Knopf,
+    # Beschriftung (Name + Wert) als Text darüber
+    - id: tile_slider
+      radius: 25
+      bg_color: 0x2A2A3E
+      bg_opa: COVER
+      border_width: 0
+      pad_all: 0
+    - id: tile_text
+      text_font: lcars_30
+      text_color: 0x000000
+      align: LEFT_MID
+      pad_left: 22
+    - id: licht_pille          # Lichtschalter: aus = gedimmt, an = hell
+      radius: 25
+      border_width: 0
+      shadow_width: 0
+      pad_all: 0
+      text_font: lcars_22
+      text_color: 0x000000
+    - id: licht_linie          # Verbindungslinie Pille -> Sektion (aus = gedimmt)
+      line_width: 3
+      line_color: 0x4A4A6A
+      line_rounded: true
+    - id: signal_balken
+      radius: 0
+      bg_color: 0x22223A
+      bg_opa: COVER
+
+  pages:
+    # ---- Logo beim Start (wird von startsequenz eingeblendet) -----------------
+    - id: page_logo
+      bg_color: 0x000000
+      pad_all: 0
+      scrollable: false
+      on_load:
+        - script.execute: nav_aktualisieren
+      widgets:
+        - image:
+            id: logo_bild
+            src: img_logo
+            align: CENTER
+            image_opa: 0%
+    # ---- Standby (Startseite), von LVGL gezeichnet – nur das Wappen ist ein Bild ----
+    - id: page_standby
+      bg_color: 0x000000
+      pad_all: 0
+      scrollable: false
+      on_load:
+        - script.execute: nav_aktualisieren
+      widgets:
+        # oben: Pille, Balken, Titel, Pille (26 hoch)
+        - obj: {x: 54, y: 55, width: 26, height: 26, radius: 13, bg_color: "${s_lila}", border_width: 0}
+        - obj: {x: 67, y: 55, width: 13, height: 26, bg_color: "${s_lila}", styles: lcars_block}
+        - obj: {x: 86, y: 55, width: 629, height: 26, bg_color: "${s_orange}", styles: lcars_block}
+        # doppelte Leerzeichen: der engere Zeichenabstand gilt auch für Leerzeichen
+        - label: {x: 721, y: 46, text: "HOME  CONTROL  TERMINAL", text_font: lcars_b30, text_letter_space: -2, text_color: "${s_text}"}
+        - obj: {x: 964, y: 55, width: 26, height: 26, radius: 13, bg_color: "${s_mauve}", border_width: 0}
+        - obj: {x: 964, y: 55, width: 13, height: 26, bg_color: "${s_mauve}", styles: lcars_block}
+        # Wappen (Bild)
+        - image: {x: 308, y: 112, src: img_wappen}
+        # Titel
+        - label: {id: standby_titel, x: 274, y: 435, text: "LCARS COMPUTER NETWORK", text_font: lcars_b53, text_letter_space: -2, text_color: "${s_titel}"}
+        # unten: Pille, Status, Balken, Pille
+        - obj: {x: 54, y: 527, width: 26, height: 26, radius: 13, bg_color: "${s_rot}", border_width: 0}
+        - obj: {x: 67, y: 527, width: 13, height: 26, bg_color: "${s_rot}", styles: lcars_block}
+        - label: {id: standby_status, x: 88, y: 518, text: "STANDING  BY", text_font: lcars_b30, text_letter_space: -2, text_color: "${s_text}"}
+        - obj: {id: standby_balken, x: 217, y: 527, width: 727, height: 26, bg_color: "${s_gelb}", styles: lcars_block}
+        - obj: {x: 950, y: 527, width: 26, height: 26, radius: 13, bg_color: "0x9394FB", border_width: 0}
+        - obj: {x: 950, y: 527, width: 13, height: 26, bg_color: "0x9394FB", styles: lcars_block}
+        # ganze Fläche antippbar
+        - obj:
+            x: 0
+            y: 0
+            width: 1024
+            height: 600
+            bg_opa: TRANSP
+            border_width: 0
+            on_click:
+              - script.execute: standby_tippen   # gesperrt, solange das Haupt-Theme läuft
+
+    # ---- CONN (Steuer) – nach Christophs Entwurf LCARS_CONN ----------------
+    - id: page_conn
+      bg_color: 0x000000
+      pad_all: 0
+      scrollable: false
+      on_load:
+        - script.execute: nav_aktualisieren
+        - script.execute: conn_anzeige
+      widgets:
+        # Ellbogen oben links (außen r56, innen r30) + Balken oben (36 hoch) bis vor den Titel
+        - obj: {x: 12, y: 10, width: 160, height: 118, radius: 56, bg_color: "${c_gold}", border_width: 0}
+        - obj: {x: 68, y: 10, width: 732, height: 36, bg_color: "${c_gold}", styles: lcars_block}
+        - obj: {x: 12, y: 66, width: 90, height: 62, bg_color: "${c_gold}", styles: lcars_block}
+        - obj: {x: 102, y: 46, width: 160, height: 160, radius: 30, bg_color: 0x000000, border_width: 0}
+        # Titel oben rechts (rechtsbündig bis vor die Pille) + Pille
+        - label: {x: 806, y: -2, text: "NAVIGATION", text_font: lcars_41, text_color: "${c_orange}"}
+        - obj: {x: 976, y: 10, width: 36, height: 36, radius: 18, bg_color: "${c_gold}", border_width: 0}
+        - obj: {x: 976, y: 10, width: 18, height: 36, bg_color: "${c_gold}", styles: lcars_block}
+
+        # Linke Spalte (90 breit)
+        - obj: {x: 12, y: 138, width: 90, height: 63, bg_color: "${c_rust}", styles: lcars_block, widgets: [{label: {text: "CONN", styles: lcars_text}}]}
+        - obj: {x: 12, y: 205, width: 90, height: 25, bg_color: "${c_salmon}", styles: lcars_block, widgets: [{label: {text: "07", styles: lcars_text}}]}
+        - obj: {x: 12, y: 234, width: 90, height: 72, bg_color: "${c_peach}", styles: lcars_block, widgets: [{label: {text: "74-205", styles: lcars_text}}]}
+        - obj: {x: 12, y: 310, width: 90, height: 25, bg_color: "${c_coral}", styles: lcars_block, widgets: [{label: {text: "1701", styles: lcars_text}}]}
+        - obj: {x: 12, y: 339, width: 90, height: 32, bg_color: "${c_rust}", styles: lcars_block, widgets: [{label: {text: "D", styles: lcars_text}}]}
+
+        # wechselnde Anzeigen rechts (Werte ändern sich alle 1,5 s)
+        - label: {x: 480, y: 80, text: "KURS", text_font: lcars_30, text_color: "${c_peach}"}
+        - label: {id: conn_kurs, x: 700, y: 80, text: "127 MARK 4", text_font: lcars_30, text_color: "${c_gold}"}
+        - label: {x: 480, y: 125, text: "GESCHWINDIGKEIT", text_font: lcars_30, text_color: "${c_peach}"}
+        - label: {id: conn_tempo, x: 700, y: 125, text: "IMPULS 1/4", text_font: lcars_30, text_color: "${c_gold}"}
+        - label: {x: 480, y: 170, text: "SEKTOR", text_font: lcars_30, text_color: "${c_peach}"}
+        - label: {id: conn_sektor, x: 700, y: 170, text: "001.37", text_font: lcars_30, text_color: "${c_gold}"}
+        - label: {x: 480, y: 215, text: "STERNZEIT", text_font: lcars_30, text_color: "${c_peach}"}
+        - label: {id: conn_sternzeit, x: 700, y: 215, text: "47634.4", text_font: lcars_30, text_color: "${c_gold}"}
+        - obj: {x: 480, y: 275, width: 520, height: 6, bg_color: "${c_lila}", styles: lcars_block}
+        - label: {id: conn_zahlen, x: 480, y: 300, text: "", text_font: lcars_22, text_color: "${c_lila}", text_line_space: 8}
+
+        # Display-Helligkeit als LCARS-Regler (Tile-Card-Stil)
+        - slider:
+            id: conn_display
+            x: 480
+            y: 466
+            width: 520
+            height: 50
+            min_value: 10
+            max_value: 100
+            value: 100
+            styles: tile_slider
+            indicator: {bg_color: "${c_orange}", radius: 25}
+            knob: {bg_opa: TRANSP, pad_all: 0, border_width: 0, shadow_width: 0}
+            on_value:
+              - lvgl.label.update:
+                  id: conn_display_txt
+                  text: !lambda 'char b[24]; snprintf(b, sizeof(b), "DISPLAY  %d %%", (int) x); return std::string(b);'
+            on_release:
+              - light.turn_on:
+                  id: backlight
+                  brightness: !lambda 'return x / 100.0;'
+        - label: {id: conn_display_txt, x: 480, y: 466, width: 520, height: 50, text: "DISPLAY  100 %", styles: tile_text, clickable: false, align: TOP_LEFT, pad_top: 5}
+
+        # Ellbogen unten links (außen r49, innen r10) + Leiste unten (45 hoch)
+        - obj: {x: 12, y: 381, width: 90, height: 150, bg_color: "${c_gold2}", styles: lcars_block}
+        - obj: {x: 12, y: 474, width: 99, height: 112, radius: 49, bg_color: "${c_gold2}", border_width: 0}
+        - obj: {x: 62, y: 474, width: 49, height: 112, bg_color: "${c_gold2}", styles: lcars_block}
+        - obj: {x: 102, y: 520, width: 9, height: 21, bg_color: "${c_gold2}", styles: lcars_block}
+        - obj: {x: 102, y: 430, width: 200, height: 111, radius: 10, bg_color: 0x000000, border_width: 0}
+        - obj: {x: 324, y: 541, width: 475, height: 45, bg_color: "${c_sand}", styles: lcars_block}
+        - obj:
+            x: 118
+            y: 541
+            width: 200
+            height: 45
+            bg_color: ${c_rust}
+            styles: lcars_block
+            pressed: {bg_color: "${c_peach}"}
+            widgets: [{label: {text: "EINSTELLUNGEN", styles: lcars_text}}]
+            on_click:
+              - script.execute: seite_ton
+              - lvgl.page.show: page_einst
+        # Feld unten rechts = Umschalten zur Medienseite
+        - obj:
+            x: 805
+            y: 541
+            width: 155
+            height: 45
+            bg_color: ${c_gold2}
+            styles: lcars_block
+            pressed: {bg_color: "${c_peach}"}
+            widgets: [{label: {text: "TAKTIK", styles: lcars_text}}]
+            on_click:
+              - script.execute: {id: seite_weiter, ziel: 3}
+        - obj: {x: 966, y: 541, width: 46, height: 45, radius: 22, bg_color: "${c_gold2}", border_width: 0}
+        - obj: {x: 966, y: 541, width: 23, height: 45, bg_color: "${c_gold2}", styles: lcars_block}
+
+        # Steuerkreis (Ø 246)
+        - obj:
+            id: steuerkreis
+            x: 183
+            y: 175
+            width: 246
+            height: 246
+            radius: 123
+            clip_corner: true          # Kreuz wird an der Kreislinie abgeschnitten
+            bg_color: ${c_gold}
+            border_width: 0
+            pad_all: 0
+            scrollable: false
+            widgets:
+              # Mittelkreuz (bis an die Pfeiltasten, Fugen 5 px schwarz)
+              - obj: {x: 92, y: 58, width: 62, height: 130, styles: steuer_taste}
+              - obj: {x: 58, y: 92, width: 130, height: 62, styles: steuer_taste}
+              - obj: {x: 97, y: 63, width: 52, height: 120, bg_color: "${c_lila}", styles: lcars_block}
+              - obj: {x: 63, y: 97, width: 120, height: 52, bg_color: "${c_lila}", styles: lcars_block}
+              # Mitte: ENGAGE (Impuls dimmt den Antrieb, Warp = Warpsprung)
+              - button:
+                  id: conn_engage_taste
+                  x: 97
+                  y: 97
+                  width: 52
+                  height: 52
+                  radius: 26
+                  bg_color: ${c_lila}
+                  border_color: 0x000000
+                  border_width: 3
+                  shadow_width: 0
+                  pressed: {bg_color: "${c_lila_hell}"}
+                  on_click: [script.execute: conn_engage]
+              # Pfeiltasten: ▲ ▼ Geschwindigkeit, ◀ ▶ Kurs
+              - button:
+                  id: conn_hoch
+                  x: 92
+                  y: 0
+                  width: 62
+                  height: 63
+                  styles: steuer_taste
+                  pressed: {bg_color: "${c_lila_hell}"}
+                  widgets: [{label: {text: "\U000F0360", styles: steuer_pfeil}}]
+                  on_click: [script.execute: {id: conn_steuern, richtung: 0}]
+              - button:
+                  id: conn_runter
+                  x: 92
+                  y: 183
+                  width: 62
+                  height: 63
+                  styles: steuer_taste
+                  pressed: {bg_color: "${c_lila_hell}"}
+                  widgets: [{label: {text: "\U000F035D", styles: steuer_pfeil}}]
+                  on_click: [script.execute: {id: conn_steuern, richtung: 1}]
+              - button:
+                  id: conn_links
+                  x: 0
+                  y: 92
+                  width: 63
+                  height: 62
+                  styles: steuer_taste
+                  pressed: {bg_color: "${c_lila_hell}"}
+                  widgets: [{label: {text: "\U000F035E", styles: steuer_pfeil}}]
+                  on_click: [script.execute: {id: conn_steuern, richtung: 2}]
+              - button:
+                  id: conn_rechts
+                  x: 183
+                  y: 92
+                  width: 63
+                  height: 62
+                  styles: steuer_taste
+                  pressed: {bg_color: "${c_lila_hell}"}
+                  widgets: [{label: {text: "\U000F035F", styles: steuer_pfeil}}]
+                  on_click: [script.execute: {id: conn_steuern, richtung: 3}]
+
+    # ---- COMM (Medien) – Kommunikation, „INCOMING TRANSMISSION“ beim Streamen --
+    - id: page_comm
+      bg_color: 0x000000
+      pad_all: 0
+      scrollable: false
+      on_load:
+        - script.execute: nav_aktualisieren
+      widgets:
+        # Rahmen wie CONN, in Blau/Lila
+        - obj: {x: 12, y: 10, width: 160, height: 118, radius: 56, bg_color: "${k_blau}", border_width: 0}
+        - obj: {x: 68, y: 10, width: 660, height: 36, bg_color: "${k_blau}", styles: lcars_block}
+        - obj: {x: 12, y: 66, width: 90, height: 62, bg_color: "${k_blau}", styles: lcars_block}
+        - obj: {x: 102, y: 46, width: 160, height: 160, radius: 30, bg_color: 0x000000, border_width: 0}
+        - label: {x: 734, y: -2, text: "KOMMUNIKATION", text_font: lcars_41, text_color: "${k_mauve}"}
+        - obj: {x: 976, y: 10, width: 36, height: 36, radius: 18, bg_color: "${k_blau}", border_width: 0}
+        - obj: {x: 976, y: 10, width: 18, height: 36, bg_color: "${k_blau}", styles: lcars_block}
+
+        - obj: {x: 12, y: 138, width: 90, height: 63, bg_color: "${k_mauve}", styles: lcars_block, widgets: [{label: {text: "COMM", styles: lcars_text}}]}
+        - obj: {x: 12, y: 205, width: 90, height: 25, bg_color: "${c_peach}", styles: lcars_block, widgets: [{label: {text: "08", styles: lcars_text}}]}
+        - obj: {x: 12, y: 234, width: 90, height: 72, bg_color: "${c_lila}", styles: lcars_block, widgets: [{label: {text: "SUBRAUM", styles: lcars_text}}]}
+        - obj: {x: 12, y: 310, width: 90, height: 25, bg_color: "${k_hell}", styles: lcars_block, widgets: [{label: {text: "47-1701", styles: lcars_text}}]}
+        - obj: {x: 12, y: 339, width: 90, height: 32, bg_color: "${k_mauve}", styles: lcars_block, widgets: [{label: {text: "3", styles: lcars_text}}]}
+
+        - obj: {x: 12, y: 381, width: 90, height: 150, bg_color: "${k_blau}", styles: lcars_block}
+        - obj: {x: 12, y: 474, width: 99, height: 112, radius: 49, bg_color: "${k_blau}", border_width: 0}
+        - obj: {x: 62, y: 474, width: 49, height: 112, bg_color: "${k_blau}", styles: lcars_block}
+        - obj: {x: 102, y: 520, width: 9, height: 21, bg_color: "${k_blau}", styles: lcars_block}
+        - obj: {x: 102, y: 430, width: 200, height: 111, radius: 10, bg_color: 0x000000, border_width: 0}
+        - obj: {x: 118, y: 541, width: 681, height: 45, bg_color: "${k_hell}", styles: lcars_block}
+        # Feld unten rechts = zurück zu CONN
+        - obj:
+            x: 805
+            y: 541
+            width: 155
+            height: 45
+            bg_color: ${k_mauve}
+            styles: lcars_block
+            pressed: {bg_color: "${k_hell}"}
+            widgets: [{label: {text: "LICHT", styles: lcars_text}}]
+            on_click:
+              - script.execute: {id: seite_weiter, ziel: 2}
+        - obj: {x: 966, y: 541, width: 46, height: 45, radius: 22, bg_color: "${k_blau}", border_width: 0}
+        - obj: {x: 966, y: 541, width: 23, height: 45, bg_color: "${k_blau}", styles: lcars_block}
+
+        # Statuszeile: „INCOMING TRANSMISSION“ (blinkt) / „KEIN SIGNAL“
+        - label: {id: med_status, x: 130, y: 60, text: "KEIN SIGNAL", text_font: lcars_41, text_color: "${c_rust}"}
+        # Titelbalken
+        - obj:
+            x: 130
+            y: 125
+            width: 870
+            height: 52
+            radius: 26
+            bg_color: ${k_blau}
+            border_width: 0
+            pad_all: 0
+            scrollable: false
+            widgets:
+              - label:
+                  id: med_title
+                  align: LEFT_MID
+                  x: 26
+                  width: 818
+                  height: 40               # eine Zeile „Titel – Interpret“, zu lang -> Lauftext
+                  long_mode: SCROLL_CIRCULAR
+                  text_font: lcars_30
+                  text_color: 0x000000
+                  text: "WARTE AUF ÜBERTRAGUNG"
+        # Signal-Deko (18 Balken), daneben Zustand
+        - bar: {id: med_sig_0, x: 134, y: 245, width: 16, height: 90, min_value: 0, max_value: 100, value: 0, styles: signal_balken, indicator: {bg_color: "${k_blau}", radius: 0}}
+        - bar: {id: med_sig_1, x: 156, y: 245, width: 16, height: 90, min_value: 0, max_value: 100, value: 0, styles: signal_balken, indicator: {bg_color: "${k_blau}", radius: 0}}
+        - bar: {id: med_sig_2, x: 178, y: 245, width: 16, height: 90, min_value: 0, max_value: 100, value: 0, styles: signal_balken, indicator: {bg_color: "${k_blau}", radius: 0}}
+        - bar: {id: med_sig_3, x: 200, y: 245, width: 16, height: 90, min_value: 0, max_value: 100, value: 0, styles: signal_balken, indicator: {bg_color: "${k_blau}", radius: 0}}
+        - bar: {id: med_sig_4, x: 222, y: 245, width: 16, height: 90, min_value: 0, max_value: 100, value: 0, styles: signal_balken, indicator: {bg_color: "${k_blau}", radius: 0}}
+        - bar: {id: med_sig_5, x: 244, y: 245, width: 16, height: 90, min_value: 0, max_value: 100, value: 0, styles: signal_balken, indicator: {bg_color: "${k_blau}", radius: 0}}
+        - bar: {id: med_sig_6, x: 266, y: 245, width: 16, height: 90, min_value: 0, max_value: 100, value: 0, styles: signal_balken, indicator: {bg_color: "${k_mauve}", radius: 0}}
+        - bar: {id: med_sig_7, x: 288, y: 245, width: 16, height: 90, min_value: 0, max_value: 100, value: 0, styles: signal_balken, indicator: {bg_color: "${k_mauve}", radius: 0}}
+        - bar: {id: med_sig_8, x: 310, y: 245, width: 16, height: 90, min_value: 0, max_value: 100, value: 0, styles: signal_balken, indicator: {bg_color: "${k_mauve}", radius: 0}}
+        - bar: {id: med_sig_9, x: 332, y: 245, width: 16, height: 90, min_value: 0, max_value: 100, value: 0, styles: signal_balken, indicator: {bg_color: "${k_mauve}", radius: 0}}
+        - bar: {id: med_sig_10, x: 354, y: 245, width: 16, height: 90, min_value: 0, max_value: 100, value: 0, styles: signal_balken, indicator: {bg_color: "${k_mauve}", radius: 0}}
+        - bar: {id: med_sig_11, x: 376, y: 245, width: 16, height: 90, min_value: 0, max_value: 100, value: 0, styles: signal_balken, indicator: {bg_color: "${k_mauve}", radius: 0}}
+        - bar: {id: med_sig_12, x: 398, y: 245, width: 16, height: 90, min_value: 0, max_value: 100, value: 0, styles: signal_balken, indicator: {bg_color: "${c_gold}", radius: 0}}
+        - bar: {id: med_sig_13, x: 420, y: 245, width: 16, height: 90, min_value: 0, max_value: 100, value: 0, styles: signal_balken, indicator: {bg_color: "${c_gold}", radius: 0}}
+        - bar: {id: med_sig_14, x: 442, y: 245, width: 16, height: 90, min_value: 0, max_value: 100, value: 0, styles: signal_balken, indicator: {bg_color: "${c_gold}", radius: 0}}
+        - bar: {id: med_sig_15, x: 464, y: 245, width: 16, height: 90, min_value: 0, max_value: 100, value: 0, styles: signal_balken, indicator: {bg_color: "${c_gold}", radius: 0}}
+        - bar: {id: med_sig_16, x: 486, y: 245, width: 16, height: 90, min_value: 0, max_value: 100, value: 0, styles: signal_balken, indicator: {bg_color: "${c_gold}", radius: 0}}
+        - bar: {id: med_sig_17, x: 508, y: 245, width: 16, height: 90, min_value: 0, max_value: 100, value: 0, styles: signal_balken, indicator: {bg_color: "${c_gold}", radius: 0}}
+        - label: {id: med_state, x: 600, y: 250, width: 400, text_align: RIGHT, text_font: lcars_41, text_color: "${c_lila}", text: "BEREIT"}
+        - label: {x: 600, y: 302, width: 400, text_align: RIGHT, text_font: lcars_22, text_color: "${k_blau}", text: "SUBRAUM-KANAL 47-1701"}
+
+        # Steuertasten als LCARS-Leiste: Zurück | Play/Pause | Vor | Stopp
+        - button:
+            x: 130
+            y: 365
+            width: 210
+            height: 60
+            radius: 30
+            bg_color: ${c_lila}
+            styles: medien_taste
+            pressed: {bg_color: "${c_lila_hell}"}
+            widgets: [{label: {text: "\U000F04AE", styles: medien_icon}}]
+            on_click:
+              - script.execute: ton_taste
+              - media_player.previous: sendspin_group
+        - button:
+            x: 348
+            y: 365
+            width: 210
+            height: 60
+            bg_color: ${c_gold}
+            styles: medien_taste
+            pressed: {bg_color: "${c_peach}"}
+            widgets: [{label: {id: med_play_ic, text: "\U000F040A", styles: medien_icon}}]
+            on_click:
+              - script.execute: ton_taste
+              - if:
+                  condition:
+                    lambda: |-
+                      auto gs = id(sendspin_group).state;
+                      return gs == media_player::MEDIA_PLAYER_STATE_PLAYING || gs == media_player::MEDIA_PLAYER_STATE_PAUSED;
+                  then:
+                    - media_player.toggle: sendspin_group
+                  else:
+                    - media_player.toggle: enterprise_audio
+        - button:
+            x: 566
+            y: 365
+            width: 210
+            height: 60
+            bg_color: ${c_lila}
+            styles: medien_taste
+            pressed: {bg_color: "${c_lila_hell}"}
+            widgets: [{label: {text: "\U000F04AD", styles: medien_icon}}]
+            on_click:
+              - script.execute: ton_taste
+              - media_player.next: sendspin_group
+        - button:
+            x: 784
+            y: 365
+            width: 216
+            height: 60
+            radius: 30
+            bg_color: ${k_rot}
+            styles: medien_taste
+            pressed: {bg_color: "${c_salmon}"}
+            widgets: [{label: {text: "\U000F04DB", styles: medien_icon}}]
+            on_click:
+              - script.execute: ton_taste
+              - if:
+                  condition:
+                    lambda: |-
+                      auto gs = id(sendspin_group).state;
+                      return gs == media_player::MEDIA_PLAYER_STATE_PLAYING || gs == media_player::MEDIA_PLAYER_STATE_PAUSED;
+                  then:
+                    - media_player.stop: sendspin_group
+                  else:
+                    - media_player.stop: enterprise_audio
+        # die runden Tasten nur außen rund: innere Ecken eckig auffüllen
+        - obj: {x: 300, y: 365, width: 40, height: 60, bg_color: "${c_lila}", styles: lcars_block, clickable: false}
+        - obj: {x: 784, y: 365, width: 40, height: 60, bg_color: "${k_rot}", styles: lcars_block, clickable: false}
+
+        # Lautstärke als LCARS-Regler (Tile-Card-Stil): Pille füllt sich, Wert steht darin
+        - slider:
+            id: med_vol
+            x: 130
+            y: 450
+            width: 870
+            height: 50
+            min_value: 0
+            max_value: 100
+            value: 70
+            styles: tile_slider
+            indicator: {bg_color: "${k_blau}", radius: 25}
+            knob: {bg_opa: TRANSP, pad_all: 0, border_width: 0, shadow_width: 0}
+            on_value:
+              - lvgl.label.update:
+                  id: med_vol_txt
+                  text: !lambda 'char b[24]; snprintf(b, sizeof(b), "LAUTSTÄRKE  %d %%", (int) x); return std::string(b);'
+            on_release:
+              - media_player.volume_set:
+                  id: enterprise_audio
+                  volume: !lambda 'return x / 100.0;'
+        - label: {id: med_vol_txt, x: 130, y: 450, width: 870, height: 50, text: "LAUTSTÄRKE  70 %", styles: tile_text, clickable: false, align: TOP_LEFT, pad_top: 5}
+
+    # ---- LICHT – Rahmen-Variante C „Doppellinie“ --------------------------------
+    #  Mitte: Draufsicht der Enterprise-D (ent_blueprint), Pillen = Lichtbereiche darum herum,
+    #  je eine Linie mit Punkt zur Sektion (Endpunkte: Substitutionen ziel_*)
+    #  (Pillen schalten vorerst nur ihre Anzeige; die Lichter selbst kommen mit lights.yaml)
+    - id: page_licht
+      bg_color: 0x000000
+      pad_all: 0
+      scrollable: false
+      on_load:
+        - script.execute: nav_aktualisieren
+      widgets:
+        # Spalte: Kopfblock, Verzweigungsblock mit zwei Linien, darunter Felder
+        - obj: {x: 12, y: 10, width: 90, height: 78, bg_color: "${c_orange}", styles: lcars_block}
+        - obj: {x: 12, y: 92, width: 90, height: 46, bg_color: "${c_peach}", styles: lcars_block}
+        - obj: {x: 102, y: 92, width: 40, height: 46, bg_color: "${c_peach}", styles: lcars_block}
+        - obj: {x: 102, y: -100, width: 300, height: 200, radius: 8, bg_color: 0x000000, border_width: 0}
+        - obj: {x: 102, y: 130, width: 300, height: 200, radius: 8, bg_color: 0x000000, border_width: 0}
+        - obj: {x: 108, y: 112, width: 904, height: 6, radius: 3, bg_color: 0x000000, border_width: 0}
+        # obere Linie (y 100–112)
+        - obj: {x: 102, y: 100, width: 198, height: 12, bg_color: "${c_peach}", styles: lcars_block}
+        - obj: {x: 306, y: 100, width: 134, height: 12, bg_color: "${c_lila}", styles: lcars_block}
+        - obj: {x: 446, y: 100, width: 254, height: 12, bg_color: "${c_peach}", styles: lcars_block}
+        - obj: {x: 706, y: 100, width: 306, height: 12, bg_color: "${c_lila}", styles: lcars_block}
+        # untere Linie (y 118–130)
+        - obj: {x: 102, y: 118, width: 198, height: 12, bg_color: "${c_peach}", styles: lcars_block}
+        - obj: {x: 306, y: 118, width: 134, height: 12, bg_color: "${c_lila}", styles: lcars_block}
+        - obj: {x: 446, y: 118, width: 194, height: 12, bg_color: "${c_peach}", styles: lcars_block}
+        - obj: {x: 646, y: 118, width: 114, height: 12, bg_color: "${c_orange}", styles: lcars_block}
+        - obj: {x: 766, y: 118, width: 246, height: 12, bg_color: "${c_lila}", styles: lcars_block}
+        # Titel im Kopfbereich (Großbuchstaben y 50–86)
+        - label: {x: 400, y: 38, width: 612, text_align: RIGHT, text: "BELEUCHTUNG", text_font: lcars_41, text_color: "${c_orange}"}
+        # Spalte unten
+        - obj: {x: 12, y: 142, width: 90, height: 40, bg_color: "${c_lila}", styles: lcars_block, widgets: [{label: {text: "LICHT", styles: lcars_text}}]}
+        - obj: {x: 12, y: 186, width: 90, height: 120, bg_color: "${c_orange}", styles: lcars_block, widgets: [{label: {text: "04", styles: lcars_text}}]}
+        - obj: {x: 12, y: 310, width: 90, height: 60, bg_color: "${c_orange}", styles: lcars_block, widgets: [{label: {text: "21-450", styles: lcars_text}}]}
+        - obj: {x: 12, y: 374, width: 90, height: 212, bg_color: "${c_orange}", styles: lcars_block}
+
+        # Mitte: Draufsicht der Enterprise-D (ent_blueprint_quer.png), in LCARS-Gold eingefärbt
+        - image: {id: blueprint_bild, x: 355, y: 160, src: img_blueprint, image_recolor: "${c_gold}", image_recolor_opa: 100%}
+
+        # Verbindungslinien Pille -> Sektion, mit Punkt am Ziel (aus = gedimmt, an = leuchtet)
+        - line: {id: ln_position, styles: licht_linie, points: ["280,182", "472,182", "476,181", "479,180", "480,177", "481,174", "481,165"]}
+        - line: {id: ln_beacons, styles: licht_linie, points: ["507,470", "507,310"]}
+        - line: {id: ln_navigation, styles: licht_linie, points: ["280,310", "363,310"]}
+        - line: {id: ln_fenster_u, styles: licht_linie, points: ["280,400", "415,400"]}
+        - line: {id: ln_warp, styles: licht_linie, points: ["850,222", "715,222"]}
+        - line: {id: ln_bussard, styles: licht_linie, points: ["617,470", "617,393"]}
+        - line: {id: ln_impuls, styles: licht_linie, points: ["850,307", "590,307", "586,306", "583,304", "581,301", "580,297", "580,231"]}
+        - line: {id: ln_fenster_s, styles: licht_linie, points: ["850,362", "665,362", "661,361", "658,359", "656,356", "655,352", "655,333"]}
+        - obj: {id: pt_position, x: 476, y: 160, width: 10, height: 10, radius: 5, bg_color: "0x4A4A6A", border_width: 0, clickable: false}
+        - obj: {id: pt_beacons, x: 502, y: 305, width: 10, height: 10, radius: 5, bg_color: "0x4A4A6A", border_width: 0, clickable: false}
+        - obj: {id: pt_navigation, x: 358, y: 305, width: 10, height: 10, radius: 5, bg_color: "0x4A4A6A", border_width: 0, clickable: false}
+        - obj: {id: pt_fenster_u, x: 410, y: 395, width: 10, height: 10, radius: 5, bg_color: "0x4A4A6A", border_width: 0, clickable: false}
+        - obj: {id: pt_warp, x: 710, y: 217, width: 10, height: 10, radius: 5, bg_color: "0x4A4A6A", border_width: 0, clickable: false}
+        - obj: {id: pt_bussard, x: 612, y: 388, width: 10, height: 10, radius: 5, bg_color: "0x4A4A6A", border_width: 0, clickable: false}
+        - obj: {id: pt_impuls, x: 575, y: 226, width: 10, height: 10, radius: 5, bg_color: "0x4A4A6A", border_width: 0, clickable: false}
+        - obj: {id: pt_impuls2, x: 627, y: 302, width: 10, height: 10, radius: 5, bg_color: "0x4A4A6A", border_width: 0, clickable: false}
+        - obj: {id: pt_fenster_s, x: 650, y: 328, width: 10, height: 10, radius: 5, bg_color: "0x4A4A6A", border_width: 0, clickable: false}
+        # Pillen: links Untertasse, unten Beacons/Bussard, rechts Stardrive (Deflektor ohne Linie).
+        # Linien: gerade, wo die Pille auf Höhe des Ziels sitzt, sonst genau ein Knick (Radius 10).
+        # LVGL kennt keine Bögen in Linien, die Rundung ist als Polylinie angenähert. Impuls: eine Linie durch beide Punkte.
+        - button: {id: l_position, x: 130, y: 160, width: 150, height: 44, checkable: true, styles: licht_pille, bg_color: "0x6E5A48", checked: {bg_color: "${c_peach}"}, widgets: [{label: {text: "POSITION", align: CENTER}}], on_click: [script.execute: ton_taste], on_value: [lambda: 'lv_obj_set_style_line_color(id(ln_position)->obj, lv_color_hex(x ? ${c_peach} : 0x4A4A6A), LV_PART_MAIN); lv_obj_set_style_bg_color(id(pt_position), lv_color_hex(x ? ${c_peach} : 0x4A4A6A), LV_PART_MAIN);']}
+        - button: {id: l_beacons, x: 458, y: 470, width: 98, height: 44, checkable: true, styles: licht_pille, bg_color: "0x6E5A48", checked: {bg_color: "${c_peach}"}, widgets: [{label: {text: "BEACONS", align: CENTER}}], on_click: [script.execute: ton_taste], on_value: [lambda: 'lv_obj_set_style_line_color(id(ln_beacons)->obj, lv_color_hex(x ? ${c_peach} : 0x4A4A6A), LV_PART_MAIN); lv_obj_set_style_bg_color(id(pt_beacons), lv_color_hex(x ? ${c_peach} : 0x4A4A6A), LV_PART_MAIN);']}
+        - button: {id: l_navigation, x: 130, y: 288, width: 150, height: 44, checkable: true, styles: licht_pille, bg_color: "0x6E5A48", checked: {bg_color: "${c_peach}"}, widgets: [{label: {text: "NAVIGATION", align: CENTER}}], on_click: [script.execute: ton_taste], on_value: [lambda: 'lv_obj_set_style_line_color(id(ln_navigation)->obj, lv_color_hex(x ? ${c_peach} : 0x4A4A6A), LV_PART_MAIN); lv_obj_set_style_bg_color(id(pt_navigation), lv_color_hex(x ? ${c_peach} : 0x4A4A6A), LV_PART_MAIN);']}
+        - button: {id: l_fenster_u, x: 130, y: 378, width: 150, height: 44, checkable: true, styles: licht_pille, bg_color: "0x6E5A48", checked: {bg_color: "${c_peach}"}, widgets: [{label: {text: "FENSTER U.", align: CENTER}}], on_click: [script.execute: ton_taste], on_value: [lambda: 'lv_obj_set_style_line_color(id(ln_fenster_u)->obj, lv_color_hex(x ? ${c_peach} : 0x4A4A6A), LV_PART_MAIN); lv_obj_set_style_bg_color(id(pt_fenster_u), lv_color_hex(x ? ${c_peach} : 0x4A4A6A), LV_PART_MAIN);']}
+        - button: {id: l_warp, x: 850, y: 200, width: 152, height: 44, checkable: true, styles: licht_pille, bg_color: "0x4A4A6A", checked: {bg_color: "${c_lila}"}, widgets: [{label: {text: "WARP", align: CENTER}}], on_click: [script.execute: ton_taste], on_value: [lambda: 'lv_obj_set_style_line_color(id(ln_warp)->obj, lv_color_hex(x ? ${c_lila} : 0x4A4A6A), LV_PART_MAIN); lv_obj_set_style_bg_color(id(pt_warp), lv_color_hex(x ? ${c_lila} : 0x4A4A6A), LV_PART_MAIN);']}
+        - button: {id: l_bussard, x: 568, y: 470, width: 98, height: 44, checkable: true, styles: licht_pille, bg_color: "0x4A4A6A", checked: {bg_color: "${c_lila}"}, widgets: [{label: {text: "BUSSARD", align: CENTER}}], on_click: [script.execute: ton_taste], on_value: [lambda: 'lv_obj_set_style_line_color(id(ln_bussard)->obj, lv_color_hex(x ? ${c_lila} : 0x4A4A6A), LV_PART_MAIN); lv_obj_set_style_bg_color(id(pt_bussard), lv_color_hex(x ? ${c_lila} : 0x4A4A6A), LV_PART_MAIN);']}
+        - button: {id: l_impuls, x: 850, y: 285, width: 152, height: 44, checkable: true, styles: licht_pille, bg_color: "0x4A4A6A", checked: {bg_color: "${c_lila}"}, widgets: [{label: {text: "IMPULS", align: CENTER}}], on_click: [script.execute: ton_taste], on_value: [lambda: 'lv_obj_set_style_line_color(id(ln_impuls)->obj, lv_color_hex(x ? ${c_lila} : 0x4A4A6A), LV_PART_MAIN); lv_obj_set_style_bg_color(id(pt_impuls), lv_color_hex(x ? ${c_lila} : 0x4A4A6A), LV_PART_MAIN); lv_obj_set_style_bg_color(id(pt_impuls2), lv_color_hex(x ? ${c_lila} : 0x4A4A6A), LV_PART_MAIN);']}
+        - button: {id: l_deflektor, x: 850, y: 408, width: 152, height: 44, checkable: true, styles: licht_pille, bg_color: "0x4A4A6A", checked: {bg_color: "${c_lila}"}, widgets: [{label: {text: "DEFLEKTOR", align: CENTER}}], on_click: [script.execute: ton_taste]}
+        - button: {id: l_fenster_s, x: 850, y: 340, width: 152, height: 44, checkable: true, styles: licht_pille, bg_color: "0x4A4A6A", checked: {bg_color: "${c_lila}"}, widgets: [{label: {text: "FENSTER S.", align: CENTER}}], on_click: [script.execute: ton_taste], on_value: [lambda: 'lv_obj_set_style_line_color(id(ln_fenster_s)->obj, lv_color_hex(x ? ${c_lila} : 0x4A4A6A), LV_PART_MAIN); lv_obj_set_style_bg_color(id(pt_fenster_s), lv_color_hex(x ? ${c_lila} : 0x4A4A6A), LV_PART_MAIN);']}
+
+        # Fensterhelligkeit als LCARS-Regler (Tile-Card-Stil), gekoppelt an number "Fensterhelligkeit"
+        - slider:
+            id: licht_fenster
+            x: 130
+            y: 527
+            width: 670
+            height: 50
+            min_value: 0
+            max_value: 100
+            value: 80
+            styles: tile_slider
+            indicator: {bg_color: "${c_orange}", radius: 25}
+            knob: {bg_opa: TRANSP, pad_all: 0, border_width: 0, shadow_width: 0}
+            on_value:
+              - lvgl.label.update:
+                  id: licht_fenster_txt
+                  text: !lambda 'char b[24]; snprintf(b, sizeof(b), "FENSTER  %d %%", (int) x); return std::string(b);'
+            on_release:
+              - number.set:
+                  id: fenster_hell
+                  value: !lambda 'return x;'
+        - label: {id: licht_fenster_txt, x: 130, y: 527, width: 670, height: 50, text: "FENSTER  80 %", styles: tile_text, clickable: false, align: TOP_LEFT, pad_top: 5}
+
+        # weiter zu CONN (unten rechts)
+        - obj:
+            x: 822
+            y: 527
+            width: 160
+            height: 50
+            bg_color: ${c_orange}
+            styles: lcars_block
+            pressed: {bg_color: "${c_peach}"}
+            widgets: [{label: {text: "CONN", styles: lcars_text}}]
+            on_click:
+              - script.execute: {id: seite_weiter, ziel: 0}
+        - obj: {x: 988, y: 527, width: 24, height: 50, radius: 12, bg_color: "${c_orange}", border_width: 0}
+        - obj: {x: 988, y: 527, width: 12, height: 50, bg_color: "${c_orange}", styles: lcars_block}
+
+    # ---- ALARM – Rahmen-Variante B „T-Balken“ -----------------------------------
+    #  Rahmen und Grafik stehen (Farben: alarm_farben); bewegt sind nur „ALERT“ und ein Lichtband
+    #  mit Schweif, das im Takt des Klaxons von außen nach innen läuft (alarm_animation)
+    - id: page_alarm
+      bg_color: 0x000000
+      pad_all: 0
+      scrollable: false
+      on_load:
+        - script.execute: nav_aktualisieren
+      widgets:
+        # Spalte mit T-Abzweig
+        - obj: {id: af_0, x: 12, y: 10, width: 90, height: 46, bg_color: "${a_dunkel}", styles: lcars_block}
+        - obj: {id: af_1, x: 12, y: 62, width: 90, height: 170, bg_color: "${a_dunkel}", styles: lcars_block}
+        - obj: {id: af_1b, x: 102, y: 80, width: 60, height: 96, bg_color: "${a_dunkel}", styles: lcars_block}
+        - obj: {x: 102, y: -100, width: 300, height: 210, radius: 30, bg_color: 0x000000, border_width: 0}
+        - obj: {x: 102, y: 146, width: 300, height: 200, radius: 30, bg_color: 0x000000, border_width: 0}
+        # Balken (36 hoch) in Abschnitten, rechts rund
+        - obj: {id: af_1c, x: 102, y: 110, width: 368, height: 36, bg_color: "${a_dunkel}", styles: lcars_block}
+        - obj: {id: af_2, x: 476, y: 110, width: 44, height: 36, bg_color: "${a_dunkel}", styles: lcars_block}
+        - obj: {id: af_3, x: 526, y: 110, width: 174, height: 36, bg_color: "${a_dunkel}", styles: lcars_block}
+        - obj: {id: af_1d, x: 706, y: 110, width: 24, height: 36, bg_color: "${a_dunkel}", styles: lcars_block}
+        - obj: {id: af_4, x: 736, y: 110, width: 276, height: 36, radius: 18, bg_color: "${a_dunkel}", border_width: 0}
+        - obj: {id: af_be2, x: 736, y: 110, width: 40, height: 36, bg_color: "${a_dunkel}", styles: lcars_block}
+        # Titel im Kopfbereich (Großbuchstaben y 60–96)
+        - label: {id: alarm_titel, x: 400, y: 48, width: 612, text_align: RIGHT, text: "ALARMSTUFE ROT", text_font: lcars_41, text_color: "0xFF7766"}
+        # Spalte unten
+        - obj: {id: af_ba, x: 12, y: 238, width: 90, height: 120, bg_color: "${a_dunkel}", styles: lcars_block, widgets: [{label: {text: "ALARM", styles: lcars_text}}]}
+        - obj: {id: af_bb, x: 12, y: 364, width: 90, height: 40, bg_color: "${a_dunkel}", styles: lcars_block, widgets: [{label: {text: "1701", styles: lcars_text}}]}
+        - obj: {id: af_bc, x: 12, y: 410, width: 90, height: 30, bg_color: "${a_dunkel}", styles: lcars_block}
+        - obj: {id: af_bd, x: 12, y: 446, width: 90, height: 140, bg_color: "${a_dunkel}", styles: lcars_block}
+        - obj: {id: af_be, x: 108, y: 541, width: 904, height: 45, radius: 22, bg_color: "${a_dunkel}", border_width: 0}
+        # Alarmgrafik (eingefärbt) + Text
+        - image:
+            id: alarm_bild
+            x: 266
+            y: 170
+            src: img_alarm
+            image_recolor: 0xFF2A1A
+            image_recolor_opa: 75%
+        # Balken in den Fenstern der Grafik (Index 0 = außen, 8 = innen), Farbe setzt alarm_animation
+        - obj: {id: ab_o0, x: 469, y: 179, width: 211, height: 8, bg_color: "0x000000", styles: lcars_block, clickable: false}
+        - obj: {id: ab_o1, x: 469, y: 191, width: 211, height: 8, bg_color: "0x000000", styles: lcars_block, clickable: false}
+        - obj: {id: ab_o2, x: 469, y: 203, width: 211, height: 8, bg_color: "0x000000", styles: lcars_block, clickable: false}
+        - obj: {id: ab_o3, x: 469, y: 215, width: 211, height: 8, bg_color: "0x000000", styles: lcars_block, clickable: false}
+        - obj: {id: ab_o4, x: 469, y: 227, width: 211, height: 8, bg_color: "0x000000", styles: lcars_block, clickable: false}
+        - obj: {id: ab_o5, x: 469, y: 239, width: 211, height: 8, bg_color: "0x000000", styles: lcars_block, clickable: false}
+        - obj: {id: ab_o6, x: 469, y: 251, width: 211, height: 8, bg_color: "0x000000", styles: lcars_block, clickable: false}
+        - obj: {id: ab_o7, x: 469, y: 263, width: 211, height: 8, bg_color: "0x000000", styles: lcars_block, clickable: false}
+        - obj: {id: ab_o8, x: 469, y: 275, width: 211, height: 8, bg_color: "0x000000", styles: lcars_block, clickable: false}
+        - obj: {id: ab_u0, x: 469, y: 520, width: 211, height: 8, bg_color: "0x000000", styles: lcars_block, clickable: false}
+        - obj: {id: ab_u1, x: 469, y: 508, width: 211, height: 8, bg_color: "0x000000", styles: lcars_block, clickable: false}
+        - obj: {id: ab_u2, x: 469, y: 496, width: 211, height: 8, bg_color: "0x000000", styles: lcars_block, clickable: false}
+        - obj: {id: ab_u3, x: 469, y: 484, width: 211, height: 8, bg_color: "0x000000", styles: lcars_block, clickable: false}
+        - obj: {id: ab_u4, x: 469, y: 472, width: 211, height: 8, bg_color: "0x000000", styles: lcars_block, clickable: false}
+        - obj: {id: ab_u5, x: 469, y: 460, width: 211, height: 8, bg_color: "0x000000", styles: lcars_block, clickable: false}
+        - obj: {id: ab_u6, x: 469, y: 448, width: 211, height: 8, bg_color: "0x000000", styles: lcars_block, clickable: false}
+        - obj: {id: ab_u7, x: 469, y: 436, width: 211, height: 8, bg_color: "0x000000", styles: lcars_block, clickable: false}
+        - obj: {id: ab_u8, x: 469, y: 424, width: 211, height: 8, bg_color: "0x000000", styles: lcars_block, clickable: false}
+        - label: {id: alarm_alert, align: TOP_MID, x: 54, y: 293, text: "ALERT", text_font: lcars_b66, text_letter_space: 10, text_color: "0xFF3322"}
+        - label: {id: alarm_cond, align: TOP_MID, x: 54, y: 362, text: "CONDITION: RED", text_font: lcars_b30, text_letter_space: 2, text_color: "0xFF3322"}
+        # Tippen beendet den Alarm
+        - obj:
+            x: 0
+            y: 0
+            width: 1024
+            height: 600
+            bg_opa: TRANSP
+            border_width: 0
+            on_click:
+              - script.execute: alarm_beenden
+        # nur bei Rot: in die TAKTIK-Konsole wechseln, der Alarm läuft dort weiter
+        - button:
+            id: alarm_taktik
+            x: 862
+            y: 541
+            width: 150
+            height: 45
+            radius: 22
+            bg_color: 0xFF9988
+            shadow_width: 0
+            pressed: {bg_color: 0xFFFFFF}
+            widgets: [{label: {text: "TAKTIK", align: RIGHT_MID, x: -18, text_font: lcars_22, text_color: 0x000000}}]
+            on_click:
+              - script.execute: gefecht_start
+
+    # ---- COMPUTER – Sprache und Info (nur automatisch bzw. über die Navigation links) ----
+    #  nach dem Vorbild der Personalakte (preview_examples/Screen_research.png): Kopf mit Zahlen,
+    #  Titel, Status und Pillen, Doppel-Ellbogen; links Bildfeld mit Symbol und Tabelle,
+    #  rechts Titel und Feld mit Anfrage und Antwort bzw. Info (zeige_info aus HA)
+    - id: page_computer
+      bg_color: 0x000000
+      pad_all: 0
+      scrollable: false
+      on_load:
+        - script.execute: nav_aktualisieren
+        - script.execute: comp_status
+      widgets:
+        # Spalte oben + Doppel-Ellbogen (oben ┗, unten ┏) mit zwei Farbleisten nach rechts
+        - obj: {x: 12, y: 10, width: 90, height: 86, bg_color: "${c_lila}", styles: lcars_block, widgets: [{label: {text: "COMPUTER", styles: lcars_text}}]}
+        - obj: {x: 12, y: 100, width: 204, height: 62, radius: 31, bg_color: "${c_lila}", border_width: 0}
+        - obj: {x: 12, y: 100, width: 90, height: 31, bg_color: "${c_lila}", styles: lcars_block}
+        - obj: {x: 102, y: 146, width: 114, height: 16, bg_color: "${c_lila}", styles: lcars_block}
+        - obj: {x: 102, y: 60, width: 160, height: 86, radius: 16, bg_color: 0x000000, border_width: 0}
+        - obj: {x: 12, y: 168, width: 204, height: 62, radius: 31, bg_color: "${c_lila}", border_width: 0}
+        - obj: {x: 12, y: 199, width: 90, height: 31, bg_color: "${c_lila}", styles: lcars_block}
+        - obj: {x: 102, y: 168, width: 114, height: 16, bg_color: "${c_lila}", styles: lcars_block}
+        - obj: {x: 102, y: 184, width: 160, height: 86, radius: 16, bg_color: 0x000000, border_width: 0}
+        - obj: {x: 216, y: 146, width: 129, height: 16, bg_color: "${c_lila_hell}", styles: lcars_block}
+        - obj: {x: 349, y: 146, width: 129, height: 16, bg_color: "${k_blau}", styles: lcars_block}
+        - obj: {x: 482, y: 146, width: 129, height: 16, bg_color: "${c_peach}", styles: lcars_block}
+        - obj: {x: 615, y: 146, width: 129, height: 16, bg_color: "${c_lila}", styles: lcars_block}
+        - obj: {x: 748, y: 146, width: 129, height: 16, bg_color: "${k_mauve}", styles: lcars_block}
+        - obj: {x: 881, y: 146, width: 131, height: 16, bg_color: "${c_orange}", styles: lcars_block}
+        - obj: {x: 216, y: 168, width: 129, height: 16, bg_color: "${k_blau}", styles: lcars_block}
+        - obj: {x: 349, y: 168, width: 129, height: 16, bg_color: "${c_rust}", styles: lcars_block}
+        - obj: {x: 482, y: 168, width: 129, height: 16, bg_color: "${c_lila_hell}", styles: lcars_block}
+        - obj: {x: 615, y: 168, width: 129, height: 16, bg_color: "${c_orange}", styles: lcars_block}
+        - obj: {x: 748, y: 168, width: 129, height: 16, bg_color: "${c_lila}", styles: lcars_block}
+        - obj: {x: 881, y: 168, width: 131, height: 16, bg_color: "${k_blau}", styles: lcars_block}
+        # Spalte unten (oben liegt die Navigation darüber) mit Ellbogen zur Leiste unten
+        - obj: {x: 12, y: 236, width: 90, height: 52, bg_color: "${k_blau}", styles: lcars_block}
+        - obj: {x: 12, y: 292, width: 90, height: 52, bg_color: "${c_peach}", styles: lcars_block}
+        - obj: {x: 12, y: 348, width: 90, height: 52, bg_color: "${c_lila_hell}", styles: lcars_block}
+        - obj: {x: 12, y: 404, width: 90, height: 52, bg_color: "${c_rust}", styles: lcars_block, widgets: [{label: {text: "47", styles: lcars_text}}]}
+        - obj: {x: 12, y: 460, width: 90, height: 70, bg_color: "${c_lila}", styles: lcars_block}
+        - obj: {x: 12, y: 474, width: 99, height: 112, radius: 49, bg_color: "${c_lila}", border_width: 0}
+        - obj: {x: 62, y: 474, width: 49, height: 112, bg_color: "${c_lila}", styles: lcars_block}
+        - obj: {x: 102, y: 520, width: 9, height: 21, bg_color: "${c_lila}", styles: lcars_block}
+        - obj: {x: 102, y: 430, width: 200, height: 111, radius: 10, bg_color: 0x000000, border_width: 0}
+        - obj: {x: 118, y: 541, width: 681, height: 45, bg_color: "${c_sand}", styles: lcars_block}
+        - obj: {x: 966, y: 541, width: 46, height: 45, radius: 22, bg_color: "${c_lila}", border_width: 0}
+        - obj: {x: 966, y: 541, width: 23, height: 45, bg_color: "${c_lila}", styles: lcars_block}
+        # Kopf: wechselnde Zahlen, Titel „COMPUTER • DATENBANK“, Status und drei Deko-Pillen
+        - label: {id: comp_zahlen, x: 130, y: 4, text: "57 9171   898485   946-7   59222\n65 9623   199126   189-8   62359\n80 3050   098695   457-4   18585\n11 8825   848973   911-0   78045\n50 7421   685687   756-9   85206", text_font: lcars_22, text_color: "${k_blau}", text_line_space: -4}
+        - label: {x: 661, y: 0, text: "COMPUTER", text_font: lcars_41, text_color: "${c_lila_hell}"}
+        - obj: {x: 822, y: 20, width: 16, height: 16, radius: 8, bg_color: "${c_lila_hell}", border_width: 0}
+        - label: {x: 852, y: 0, text: "DATENBANK", text_font: lcars_41, text_color: "${c_lila_hell}"}
+        - obj:
+            id: comp_status_feld
+            x: 700
+            y: 52
+            width: 150
+            height: 40
+            radius: 20
+            bg_color: ${c_rust}
+            border_width: 0
+            pad_all: 0
+            clickable: false
+            widgets: [{label: {id: comp_status_txt, align: RIGHT_MID, x: -18, text: "BEREIT", text_font: lcars_22, text_color: 0x000000}}]
+        - obj: {x: 862, y: 52, width: 150, height: 40, radius: 20, bg_color: "${c_orange}", border_width: 0, clickable: false, widgets: [{label: {text: "BIBLIOTHEK", align: RIGHT_MID, x: -18, text_font: lcars_22, text_color: 0x000000}}]}
+        - obj: {x: 700, y: 98, width: 150, height: 40, radius: 20, bg_color: "${c_lila_hell}", border_width: 0, clickable: false, widgets: [{label: {text: "SUCHE", align: RIGHT_MID, x: -18, text_font: lcars_22, text_color: 0x000000}}]}
+        - obj: {x: 862, y: 98, width: 150, height: 40, radius: 20, bg_color: "${k_blau}", border_width: 0, clickable: false, widgets: [{label: {text: "1701-D", align: RIGHT_MID, x: -18, text_font: lcars_22, text_color: 0x000000}}]}
+        # links: Bildfeld mit Symbol (comp_status) und Tabelle (comp_details)
+        - obj:
+            id: comp_bild_rahmen
+            x: 130
+            y: 246
+            width: 270
+            height: 174
+            radius: 0
+            bg_color: 0x0A0A16
+            border_color: ${c_lila}
+            border_width: 3
+            pad_all: 0
+            clickable: false
+            scrollable: false
+            widgets: [{label: {id: comp_bild, align: CENTER, text: "\U000F01BC", text_font: mdi_gross, text_color: "${c_lila_hell}"}}]
+        - label: {x: 130, y: 430, text: "EINTRAG", text_font: lcars_22, text_color: "${c_orange}"}
+        - label: {id: comp_eintrag, x: 240, y: 430, text: "47-0000", text_font: lcars_22, text_color: "${c_peach}"}
+        - label: {x: 130, y: 456, text: "QUELLE", text_font: lcars_22, text_color: "${c_orange}"}
+        - label: {id: comp_quelle, x: 240, y: 456, text: "-", text_font: lcars_22, text_color: "${c_peach}"}
+        - label: {x: 130, y: 482, text: "ZEIT", text_font: lcars_22, text_color: "${c_orange}"}
+        - label: {id: comp_zeit, x: 240, y: 482, text: "--:--", text_font: lcars_22, text_color: "${c_peach}"}
+        - label: {x: 130, y: 508, text: "ZEICHEN", text_font: lcars_22, text_color: "${c_orange}"}
+        - label: {id: comp_laenge, x: 240, y: 508, text: "0", text_font: lcars_22, text_color: "${c_peach}"}
+        # rechts: Titel (ANTWORT bzw. Titel der Info) und Feld mit Anfrage und Text zum Scrollen
+        - label: {id: comp_titel, x: 420, y: 230, width: 592, height: 40, text_align: RIGHT, text: "ANTWORT", text_font: lcars_30, text_color: "${c_gold}", long_mode: DOT}
+        - obj: {x: 420, y: 276, width: 592, height: 255, radius: 14, bg_opa: TRANSP, border_color: "${c_lila}", border_width: 3, clickable: false}
+        - label: {x: 436, y: 286, text: "ANFRAGE", text_font: lcars_22, text_color: "${c_lila}"}
+        # eine feste Zeile (ohne Höhe würde LVGL lange Anfragen umbrechen und über die Antwort schreiben);
+        # zu lang -> Lauftext
+        - label: {id: comp_anfrage, x: 520, y: 282, width: 476, height: 38, text: "", text_font: lcars_30, text_color: "${c_gold}", long_mode: SCROLL_CIRCULAR}
+        - obj: {x: 436, y: 322, width: 560, height: 3, bg_color: "${c_lila}", styles: lcars_block}
+        - obj:
+            id: comp_scroll
+            x: 436
+            y: 330
+            width: 566
+            height: 194
+            bg_opa: TRANSP
+            border_width: 0
+            pad_all: 0
+            scrollable: true
+            scrollbar_mode: AUTO
+            on_scroll_end:
+              - if:
+                  condition:
+                    script.is_running: comp_zurueck
+                  then:
+                    - script.execute: comp_zurueck
+            widgets:
+              - label: {id: comp_antwort, x: 0, y: 0, width: 546, text: "", text_font: lcars_30, text_color: "${c_peach}", long_mode: WRAP, text_line_space: 4}
+        # unten rechts: schließen (Info weg) und zurück
+        - obj:
+            x: 805
+            y: 541
+            width: 155
+            height: 45
+            bg_color: ${c_lila}
+            styles: lcars_block
+            pressed: {bg_color: "${c_lila_hell}"}
+            widgets: [{label: {text: "SCHLIESSEN", styles: lcars_text}}]
+            on_click:
+              - script.execute: seite_ton
+              # hört der Computer gerade zu oder verarbeitet: abbrechen
+              - if:
+                  condition:
+                    lambda: return id(va_phase) == 1 || id(va_phase) == 2;
+                  then:
+                    - script.execute: sprache_abbrechen
+              - script.execute: info_schliessen
+
+    # ---- TIMER – nach dem Vorbild der LCARS-Uhr (preview_examples/screen_timer.png) ----
+    #  Mitte: Globus, große Restzeit des nächsten Timers, Name; rechte Klammer = Restzeit
+    #  rechts: weitere Timer; links: wechselnde Datenspalte (nur über die Navigation links)
+    - id: page_timer
+      bg_color: 0x000000
+      pad_all: 0
+      scrollable: false
+      on_load:
+        - script.execute: nav_aktualisieren
+        - script.execute: timer_seite
+      widgets:
+        # Rahmen-Variante A
+        - obj: {x: 12, y: 10, width: 160, height: 118, radius: 56, bg_color: "${c_orange}", border_width: 0}
+        - obj: {x: 68, y: 10, width: 813, height: 36, bg_color: "${c_orange}", styles: lcars_block}
+        - obj: {x: 12, y: 66, width: 90, height: 62, bg_color: "${c_orange}", styles: lcars_block}
+        - obj: {x: 102, y: 46, width: 160, height: 160, radius: 30, bg_color: 0x000000, border_width: 0}
+        - label: {x: 400, y: -2, width: 570, text_align: RIGHT, text: "TIMER", text_font: lcars_41, text_color: "${c_orange}"}
+        - obj: {x: 976, y: 10, width: 36, height: 36, radius: 18, bg_color: "${c_orange}", border_width: 0}
+        - obj: {x: 976, y: 10, width: 18, height: 36, bg_color: "${c_orange}", styles: lcars_block}
+        - obj: {x: 12, y: 138, width: 90, height: 63, bg_color: "${c_orange}", styles: lcars_block, widgets: [{label: {text: "TIMER", styles: lcars_text}}]}
+        - obj: {x: 12, y: 205, width: 90, height: 52, bg_color: "${c_peach}", styles: lcars_block, widgets: [{label: {text: "CHRONO", styles: lcars_text}}]}
+        - obj: {x: 12, y: 262, width: 90, height: 52, bg_color: "${c_salmon}", styles: lcars_block, widgets: [{label: {text: "11-02", styles: lcars_text}}]}
+        - obj: {x: 12, y: 319, width: 90, height: 52, bg_color: "${c_rust}", styles: lcars_block, widgets: [{label: {text: "7", styles: lcars_text}}]}
+        - obj: {x: 12, y: 381, width: 90, height: 150, bg_color: "${c_orange}", styles: lcars_block}
+        - obj: {x: 12, y: 474, width: 99, height: 112, radius: 49, bg_color: "${c_orange}", border_width: 0}
+        - obj: {x: 62, y: 474, width: 49, height: 112, bg_color: "${c_orange}", styles: lcars_block}
+        - obj: {x: 102, y: 520, width: 9, height: 21, bg_color: "${c_orange}", styles: lcars_block}
+        - obj: {x: 102, y: 430, width: 200, height: 111, radius: 10, bg_color: 0x000000, border_width: 0}
+        - obj: {x: 118, y: 541, width: 681, height: 45, bg_color: "${c_sand}", styles: lcars_block}
+        - obj: {x: 966, y: 541, width: 46, height: 45, radius: 22, bg_color: "${c_orange}", border_width: 0}
+        - obj: {x: 966, y: 541, width: 23, height: 45, bg_color: "${c_orange}", styles: lcars_block}
+        # Datenspalte links (wechselnde Werte)
+        - label: {id: tm_daten, x: 130, y: 70, text: "", text_font: lcars_22, text_color: "${c_lila}", text_line_space: -2}
+        # Globus hinter der Zeit
+        - obj: {x: 375, y: 135, width: 330, height: 330, radius: 165, bg_opa: TRANSP, border_color: "${c_rust}", border_width: 2, border_opa: 80%, clickable: false}
+        - line: {points: ["655,300", "654,322", "651,343", "646,363", "640,382", "631,400", "621,417", "610,431", "598,443", "584,452", "570,459", "555,464", "540,465", "525,464", "510,459", "496,452", "482,443", "470,431", "459,417", "449,400", "440,382", "434,363", "429,343", "426,322", "425,300", "426,278", "429,257", "434,237", "440,218", "449,200", "459,183", "470,169", "482,157", "496,148", "510,141", "525,136", "540,135", "555,136", "570,141", "584,148", "598,157", "610,169", "621,183", "631,200", "640,217", "646,237", "651,257", "654,278", "655,300"], line_width: 2, line_color: "${c_rust}", line_opa: 70%}
+        - line: {points: ["595,300", "595,322", "593,343", "591,363", "588,382", "584,400", "579,417", "573,431", "568,443", "561,452", "554,459", "547,464", "540,465", "533,464", "526,459", "519,452", "512,443", "507,431", "501,417", "496,400", "492,382", "489,363", "487,343", "485,322", "485,300", "485,278", "487,257", "489,237", "492,218", "496,200", "501,183", "507,169", "512,157", "519,148", "526,141", "533,136", "540,135", "547,136", "554,141", "561,148", "568,157", "573,169", "579,183", "584,200", "588,217", "591,237", "593,257", "595,278", "595,300"], line_width: 2, line_color: "${c_rust}", line_opa: 70%}
+        - line: {points: ["417,190", "663,190"], line_width: 2, line_color: "${c_rust}", line_opa: 70%}
+        - line: {points: ["384,245", "696,245"], line_width: 2, line_color: "${c_rust}", line_opa: 70%}
+        - line: {points: ["375,300", "705,300"], line_width: 2, line_color: "${c_rust}", line_opa: 70%}
+        - line: {points: ["384,355", "696,355"], line_width: 2, line_color: "${c_rust}", line_opa: 70%}
+        - line: {points: ["417,410", "663,410"], line_width: 2, line_color: "${c_rust}", line_opa: 70%}
+        - line: {points: ["540,135", "540,465"], line_width: 2, line_color: "${c_rust}", line_opa: 70%}
+        # Klammern: links Zierde, rechts Restzeit
+        - arc: {id: tm_klammer, x: 305, y: 65, width: 470, height: 470, rotation: 0, start_angle: 150, end_angle: 210, value: 0, arc_width: 14, arc_color: "${c_lila}", arc_rounded: false, indicator: {arc_opa: TRANSP}, knob: {bg_opa: TRANSP, pad_all: 0}, clickable: false}
+        - arc: {id: tm_rest, x: 305, y: 65, width: 470, height: 470, rotation: 330, start_angle: 0, end_angle: 60, min_value: 0, max_value: 1000, value: 0, mode: REVERSE, arc_width: 14, arc_color: "0x2A2A3E", arc_rounded: false, indicator: {arc_color: "${c_orange}", arc_width: 14, arc_rounded: false}, knob: {bg_opa: TRANSP, pad_all: 0}, clickable: false}
+        # Zeit + Name
+        - label: {id: tm_gross, x: 240, y: 190, width: 600, text_align: CENTER, text: "--:--", text_font: lcars_b110, text_color: "${c_peach}"}
+        - label: {id: tm_name, x: 240, y: 330, width: 600, text_align: CENTER, text: "KEIN TIMER AKTIV", text_font: lcars_41, text_color: "${c_orange}", long_mode: DOT}
+        - label: {id: tm_info, x: 240, y: 380, width: 600, text_align: CENTER, text: "", text_font: lcars_22, text_color: "${c_lila}"}
+        # weitere Timer rechts
+        - obj: {id: tm_w0, x: 832, y: 80, width: 170, height: 56, radius: 28, bg_color: "${c_lila_hell}", border_width: 0, pad_all: 0, hidden: true, clickable: false, widgets: [{label: {id: tm_wt0, align: RIGHT_MID, x: -18, text_align: RIGHT, text: "", text_font: lcars_22, text_color: 0x000000, text_line_space: -4}}]}
+        - obj: {id: tm_w1, x: 832, y: 142, width: 170, height: 56, radius: 28, bg_color: "${c_orange}", border_width: 0, pad_all: 0, hidden: true, clickable: false, widgets: [{label: {id: tm_wt1, align: RIGHT_MID, x: -18, text_align: RIGHT, text: "", text_font: lcars_22, text_color: 0x000000, text_line_space: -4}}]}
+        - obj: {id: tm_w2, x: 832, y: 204, width: 170, height: 56, radius: 28, bg_color: "${k_blau}", border_width: 0, pad_all: 0, hidden: true, clickable: false, widgets: [{label: {id: tm_wt2, align: RIGHT_MID, x: -18, text_align: RIGHT, text: "", text_font: lcars_22, text_color: 0x000000, text_line_space: -4}}]}
+        # unten rechts: weiter zu CONN
+        - obj:
+            x: 805
+            y: 541
+            width: 155
+            height: 45
+            bg_color: ${c_orange}
+            styles: lcars_block
+            pressed: {bg_color: "${c_peach}"}
+            widgets: [{label: {text: "CONN", styles: lcars_text}}]
+            on_click:
+              - script.execute: {id: seite_weiter, ziel: 0}
+
+    # ---- TAKTIK – Waffenkonsole (manuell: CONN -> TAKTIK -> LICHT) ----------------
+    # ---- TAKTIK – Schildkontrolle und Waffen (manuell: CONN -> TAKTIK -> LICHT) -----------
+    #  Aufbau nach dem Vorbild „TACTICAL • SHIELD CONTROL“: Kopf mit Werte-Tabelle und Tasten,
+    #  Doppel-Ellbogen mit zwei Farbleisten, darunter Schiff mit Schild-Ellipsen und Flugbahn-Anzeige.
+    #  Logik in projects/enterprise/taktik.yaml
+    - id: page_taktik
+      bg_color: 0x000000
+      pad_all: 0
+      scrollable: false
+      on_load:
+        - script.execute: nav_aktualisieren
+        - script.execute: tk_anzeige
+      widgets:
+        # Spalte oben + Doppel-Ellbogen (oben ┗, unten ┏) mit zwei Farbleisten nach rechts
+        - obj: {x: 12, y: 10, width: 90, height: 86, bg_color: "${c_orange}", styles: lcars_block, widgets: [{label: {text: "TAKTIK", styles: lcars_text}}]}
+        - obj: {x: 12, y: 100, width: 204, height: 62, radius: 31, bg_color: "${c_salmon}", border_width: 0}
+        - obj: {x: 12, y: 100, width: 90, height: 31, bg_color: "${c_salmon}", styles: lcars_block}
+        - obj: {x: 102, y: 146, width: 114, height: 16, bg_color: "${c_salmon}", styles: lcars_block}
+        - obj: {x: 102, y: 60, width: 160, height: 86, radius: 16, bg_color: 0x000000, border_width: 0}
+        - obj: {x: 12, y: 168, width: 204, height: 62, radius: 31, bg_color: "${c_salmon}", border_width: 0}
+        - obj: {x: 12, y: 199, width: 90, height: 31, bg_color: "${c_salmon}", styles: lcars_block}
+        - obj: {x: 102, y: 168, width: 114, height: 16, bg_color: "${c_salmon}", styles: lcars_block}
+        - obj: {x: 102, y: 184, width: 160, height: 86, radius: 16, bg_color: 0x000000, border_width: 0}
+        - obj: {x: 216, y: 146, width: 129, height: 16, bg_color: "${c_orange}", styles: lcars_block}
+        - obj: {x: 216, y: 168, width: 129, height: 16, bg_color: "${c_rust}", styles: lcars_block}
+        - obj: {x: 349, y: 146, width: 129, height: 16, bg_color: "${c_peach}", styles: lcars_block}
+        - obj: {x: 349, y: 168, width: 129, height: 16, bg_color: "${k_blau}", styles: lcars_block}
+        - obj: {x: 482, y: 146, width: 129, height: 16, bg_color: "${c_lila_hell}", styles: lcars_block}
+        - obj: {x: 482, y: 168, width: 129, height: 16, bg_color: "${c_rust}", styles: lcars_block}
+        - obj: {x: 615, y: 146, width: 129, height: 16, bg_color: "${k_blau}", styles: lcars_block}
+        - obj: {x: 615, y: 168, width: 129, height: 16, bg_color: "${c_orange}", styles: lcars_block}
+        - obj: {x: 748, y: 146, width: 129, height: 16, bg_color: "${c_orange}", styles: lcars_block}
+        - obj: {x: 748, y: 168, width: 129, height: 16, bg_color: "${c_rust}", styles: lcars_block}
+        - obj: {x: 881, y: 146, width: 131, height: 16, bg_color: "${c_rust}", styles: lcars_block}
+        - obj: {x: 881, y: 168, width: 131, height: 16, bg_color: "${k_blau}", styles: lcars_block}
+        - obj: {x: 12, y: 236, width: 90, height: 52, bg_color: "${k_blau}", styles: lcars_block, widgets: [{label: {id: tk_s0, text: "0.0", styles: lcars_text}}]}
+        - obj: {x: 12, y: 292, width: 90, height: 52, bg_color: "${c_orange}", styles: lcars_block, widgets: [{label: {id: tk_s1, text: "0.0", styles: lcars_text}}]}
+        - obj: {x: 12, y: 348, width: 90, height: 52, bg_color: "${c_lila_hell}", styles: lcars_block, widgets: [{label: {id: tk_s2, text: "0.0", styles: lcars_text}}]}
+        - obj: {x: 12, y: 404, width: 90, height: 52, bg_color: "${c_orange}", styles: lcars_block, widgets: [{label: {id: tk_s3, text: "0.0", styles: lcars_text}}]}
+        - obj: {x: 12, y: 460, width: 90, height: 130, bg_color: "${c_lila_hell}", styles: lcars_block, widgets: [{label: {text: "LADEN", styles: lcars_text}}], on_click: [script.execute: ton_taste, number.to_max: torp_stock]}
+        # Kopf: Werte-Tabelle (Name, Wert, wechselnde Zahlen)
+        - label: {x: 130, y: 4, text: "STATUS", text_font: lcars_22, text_color: "${c_orange}"}
+        - label: {id: tk_status_txt, x: 300, y: 4, text: "BEREIT", text_font: lcars_22, text_color: "${c_peach}"}
+        - label: {x: 130, y: 30, text: "SCHILDE", text_font: lcars_22, text_color: "${c_orange}"}
+        - label: {id: tk_schild_wert, x: 300, y: 30, text: "UNTEN", text_font: lcars_22, text_color: "${c_peach}"}
+        - label: {x: 130, y: 56, text: "MODULATION", text_font: lcars_22, text_color: "${c_orange}"}
+        - label: {id: tk_mod, x: 300, y: 56, text: "257.4", text_font: lcars_22, text_color: "${c_peach}"}
+        - label: {x: 130, y: 82, text: "TORPEDOS", text_font: lcars_22, text_color: "${c_orange}"}
+        - label: {id: tk_torp_txt, x: 300, y: 82, text: "250", text_font: lcars_22, text_color: "${c_peach}"}
+        - label: {x: 130, y: 108, text: "KURS", text_font: lcars_22, text_color: "${c_orange}"}
+        - label: {id: tk_kurs_txt, x: 300, y: 108, text: "045 MARK 12", text_font: lcars_22, text_color: "${c_peach}"}
+        - label: {id: tk_zahlen, x: 440, y: 4, width: 210, text_align: RIGHT, text: "", text_font: lcars_22, text_color: "${c_peach}", text_line_space: -4}
+        # Titel „TAKTIK • SCHILDE“ und vier Tasten
+        - label: {x: 765, y: 0, text: "TAKTIK", text_font: lcars_41, text_color: "${c_orange}"}
+        - obj: {x: 869, y: 20, width: 16, height: 16, radius: 8, bg_color: "${c_orange}", border_width: 0}
+        - label: {x: 899, y: 0, text: "SCHILDE", text_font: lcars_41, text_color: "${c_orange}"}
+        - button:
+            id: tk_torp_v
+            x: 680
+            y: 52
+            width: 162
+            height: 40
+            radius: 20
+            bg_color: ${k_blau}
+            shadow_width: 0
+            pressed: {bg_color: "${c_peach}"}
+            pad_all: 0
+            widgets: [{label: {text: "TORPEDO VORN", align: RIGHT_MID, x: -16, text_font: lcars_22, text_color: 0x000000}}]
+            on_click:
+              - script.execute: {id: torpedo_salve, rampe: 0, anzahl: 0}
+        - button:
+            id: tk_torp_a
+            x: 850
+            y: 52
+            width: 162
+            height: 40
+            radius: 20
+            bg_color: ${c_orange}
+            shadow_width: 0
+            pressed: {bg_color: "${c_peach}"}
+            pad_all: 0
+            widgets: [{label: {text: "TORPEDO ACHTERN", align: RIGHT_MID, x: -16, text_font: lcars_22, text_color: 0x000000}}]
+            on_click:
+              - script.execute: {id: torpedo_salve, rampe: 1, anzahl: 0}
+        - button:
+            id: tk_phaser_taste
+            x: 680
+            y: 98
+            width: 162
+            height: 40
+            radius: 20
+            bg_color: ${c_orange}
+            shadow_width: 0
+            pressed: {bg_color: "${c_peach}"}
+            pad_all: 0
+            widgets: [{label: {text: "PHASER", align: RIGHT_MID, x: -16, text_font: lcars_22, text_color: 0x000000}}]
+            on_click:
+              - script.execute: phaser
+        - button:
+            id: tk_schild_taste
+            x: 850
+            y: 98
+            width: 162
+            height: 40
+            radius: 20
+            bg_color: ${c_lila_hell}
+            shadow_width: 0
+            pressed: {bg_color: "${c_peach}"}
+            checkable: true
+            checked: {bg_color: "${k_hell}"}
+            pad_all: 0
+            widgets: [{label: {text: "SCHILDE", align: RIGHT_MID, x: -16, text_font: lcars_22, text_color: 0x000000}}]
+            on_click:
+              - switch.toggle: schilde_oben
+        # Schiff mit zwei Schild-Ellipsen
+        - line: {id: tk_schild_a, points: ["620,388", "618,406", "614,424", "606,441", "595,457", "582,473", "565,488", "547,501", "526,513", "503,523", "478,532", "453,539", "426,544", "398,547", "370,548", "342,547", "314,544", "287,539", "262,532", "237,523", "214,513", "193,501", "175,488", "158,473", "145,457", "134,441", "126,424", "122,406", "120,388", "122,370", "126,352", "134,335", "145,319", "158,303", "175,288", "193,275", "214,263", "237,253", "262,244", "287,237", "314,232", "342,229", "370,228", "398,229", "426,232", "453,237", "478,244", "503,253", "526,263", "547,275", "565,288", "582,303", "595,319", "606,335", "614,352", "618,370", "620,388"], line_width: 3, line_color: "0x4A4A6A", line_rounded: true}
+        - line: {id: tk_schild_b, points: ["638,385", "636,404", "631,423", "623,441", "612,459", "598,475", "581,491", "561,505", "539,518", "515,529", "490,538", "463,545", "434,551", "405,554", "376,555", "347,554", "318,551", "289,545", "262,538", "237,529", "213,518", "191,505", "171,491", "154,475", "140,459", "129,441", "121,423", "116,404", "114,385", "116,366", "121,347", "129,329", "140,311", "154,295", "171,279", "191,265", "213,252", "237,241", "262,232", "289,225", "318,219", "347,216", "376,215", "405,216", "434,219", "463,225", "490,232", "515,241", "539,252", "561,265", "581,279", "598,295", "612,311", "623,329", "631,347", "636,366", "638,385"], line_width: 3, line_color: "0x4A4A6A", line_rounded: true}
+        - image: {x: 150, y: 235, src: img_schiff_r, image_recolor: "${c_gold}", image_recolor_opa: 100%}
+        # Flugbahn rechts: Raster, Sterne (ziehen nach Fahrstufe vorbei), drei Klammerpaare, Kurs in der Mitte
+        - label: {x: 680, y: 200, text: "FLUGBAHN", text_font: lcars_22, text_color: "${c_orange}"}
+        - obj: {x: 672, y: 255, width: 326, height: 270, radius: 0, bg_color: 0x161616, border_width: 0, clickable: false}
+        - obj: {x: 750, y: 325, width: 170, height: 130, radius: 0, bg_color: 0x262626, border_width: 0, clickable: false}
+        - obj: {x: 753, y: 248, width: 2, height: 284, bg_color: "${c_rust}", bg_opa: 60%, styles: lcars_block, clickable: false}
+        - obj: {x: 834, y: 248, width: 2, height: 284, bg_color: "${c_rust}", bg_opa: 60%, styles: lcars_block, clickable: false}
+        - obj: {x: 915, y: 248, width: 2, height: 284, bg_color: "${c_rust}", bg_opa: 60%, styles: lcars_block, clickable: false}
+        - obj: {x: 665, y: 321, width: 340, height: 2, bg_color: "${c_rust}", bg_opa: 60%, styles: lcars_block, clickable: false}
+        - obj: {x: 665, y: 389, width: 340, height: 2, bg_color: "${c_rust}", bg_opa: 60%, styles: lcars_block, clickable: false}
+        - obj: {x: 665, y: 457, width: 340, height: 2, bg_color: "${c_rust}", bg_opa: 60%, styles: lcars_block, clickable: false}
+        - obj:
+            id: tk_sterne
+            x: 672
+            y: 255
+            width: 326
+            height: 270
+            radius: 0
+            bg_opa: TRANSP
+            border_width: 0
+            pad_all: 0
+            clickable: false
+            scrollable: false
+            widgets:
+              - obj: {x: 165, y: 77, width: 5, height: 5, radius: 2, bg_color: "${c_orange}", border_width: 0, clickable: false}
+              - obj: {x: 202, y: 24, width: 5, height: 5, radius: 2, bg_color: "${c_gold}", border_width: 0, clickable: false}
+              - obj: {x: 37, y: 48, width: 5, height: 5, radius: 2, bg_color: "${c_coral}", border_width: 0, clickable: false}
+              - obj: {x: 187, y: 29, width: 5, height: 5, radius: 2, bg_color: "${c_orange}", border_width: 0, clickable: false}
+              - obj: {x: 259, y: 109, width: 5, height: 5, radius: 2, bg_color: "${c_gold}", border_width: 0, clickable: false}
+              - obj: {x: 19, y: 44, width: 5, height: 5, radius: 2, bg_color: "${c_coral}", border_width: 0, clickable: false}
+              - obj: {x: 222, y: 214, width: 5, height: 5, radius: 2, bg_color: "${c_orange}", border_width: 0, clickable: false}
+              - obj: {x: 35, y: 123, width: 5, height: 5, radius: 2, bg_color: "${c_gold}", border_width: 0, clickable: false}
+              - obj: {x: 46, y: 217, width: 5, height: 5, radius: 2, bg_color: "${c_coral}", border_width: 0, clickable: false}
+              - obj: {x: 30, y: 63, width: 5, height: 5, radius: 2, bg_color: "${c_orange}", border_width: 0, clickable: false}
+              - obj: {x: 114, y: 31, width: 5, height: 5, radius: 2, bg_color: "${c_gold}", border_width: 0, clickable: false}
+              - obj: {x: 295, y: 203, width: 5, height: 5, radius: 2, bg_color: "${c_coral}", border_width: 0, clickable: false}
+              - obj: {x: 25, y: 113, width: 5, height: 5, radius: 2, bg_color: "${c_orange}", border_width: 0, clickable: false}
+              - obj: {x: 23, y: 68, width: 5, height: 5, radius: 2, bg_color: "${c_gold}", border_width: 0, clickable: false}
+              - obj: {x: 148, y: 214, width: 5, height: 5, radius: 2, bg_color: "${c_coral}", border_width: 0, clickable: false}
+              - obj: {x: 73, y: 60, width: 5, height: 5, radius: 2, bg_color: "${c_orange}", border_width: 0, clickable: false}
+              - obj: {x: 292, y: 157, width: 5, height: 5, radius: 2, bg_color: "${c_gold}", border_width: 0, clickable: false}
+              - obj: {x: 286, y: 92, width: 5, height: 5, radius: 2, bg_color: "${c_coral}", border_width: 0, clickable: false}
+              - obj: {x: 52, y: 96, width: 5, height: 5, radius: 2, bg_color: "${c_orange}", border_width: 0, clickable: false}
+              - obj: {x: 190, y: 49, width: 5, height: 5, radius: 2, bg_color: "${c_gold}", border_width: 0, clickable: false}
+              - obj: {x: 280, y: 32, width: 5, height: 5, radius: 2, bg_color: "${c_coral}", border_width: 0, clickable: false}
+              - obj: {x: 288, y: 30, width: 5, height: 5, radius: 2, bg_color: "${c_orange}", border_width: 0, clickable: false}
+              - obj: {x: 316, y: 105, width: 5, height: 5, radius: 2, bg_color: "${c_gold}", border_width: 0, clickable: false}
+              - obj: {x: 254, y: 218, width: 5, height: 5, radius: 2, bg_color: "${c_coral}", border_width: 0, clickable: false}
+        - line: {points: ["718,250", "702,250", "693,251", "685,255", "678,260", "673,267", "669,275", "668,284", "668,496", "669,505", "673,513", "678,520", "685,525", "693,529", "702,530", "718,530"], line_width: 8, line_color: "${c_orange}", line_rounded: true}
+        - line: {points: ["954,250", "970,250", "979,251", "987,255", "994,260", "999,267", "1003,275", "1004,284", "1004,496", "1003,505", "999,513", "994,520", "987,525", "979,529", "970,530", "954,530"], line_width: 8, line_color: "${c_orange}", line_rounded: true}
+        - line: {points: ["770,320", "762,320", "757,321", "753,322", "749,325", "746,329", "745,333", "744,338", "744,442", "745,447", "746,451", "749,455", "753,458", "757,459", "762,460", "770,460"], line_width: 6, line_color: "${c_orange}", line_rounded: true}
+        - line: {points: ["900,320", "908,320", "913,321", "917,322", "921,325", "924,329", "925,333", "926,338", "926,442", "925,447", "924,451", "921,455", "917,458", "913,459", "908,460", "900,460"], line_width: 6, line_color: "${c_orange}", line_rounded: true}
+        - line: {points: ["799,348", "795,348", "793,348", "790,349", "789,351", "787,352", "786,355", "786,357", "786,423", "786,425", "787,428", "789,429", "790,431", "793,432", "795,432", "799,432"], line_width: 3, line_color: "${c_orange}", line_rounded: true}
+        - line: {points: ["871,348", "875,348", "877,348", "880,349", "881,351", "883,352", "884,355", "884,357", "884,423", "884,425", "883,428", "881,429", "880,431", "877,432", "875,432", "871,432"], line_width: 3, line_color: "${c_orange}", line_rounded: true}
+        - obj: {x: 798, y: 350, width: 74, height: 30, radius: 0, bg_color: "0xC86464", border_width: 0, clickable: false, widgets: [{label: {id: tk_bahn_a, align: CENTER, text: "045.12", text_font: lcars_22, text_color: 0x000000}}]}
+        - obj: {x: 815, y: 384, width: 40, height: 14, radius: 0, bg_color: "0x6A2A2A", border_width: 0, clickable: false}
+        - obj: {x: 798, y: 402, width: 74, height: 30, radius: 0, bg_color: "0xC86464", border_width: 0, clickable: false, widgets: [{label: {id: tk_bahn_b, align: CENTER, text: "I 1/4", text_font: lcars_22, text_color: 0x000000}}]}
+        # Roter Alarm in der Konsole: kleiner Alarm statt der Zahlen im Kopf (Kinder: 5 Bänder oben,
+        # 5 unten, je von außen nach innen, dann „ALERT“ – Reihenfolge nutzt das 100-ms-Intervall)
+        - obj:
+            id: tk_alarm
+            x: 500
+            y: 4
+            width: 168
+            height: 136
+            radius: 0
+            bg_opa: TRANSP
+            border_width: 0
+            pad_all: 0
+            hidden: true
+            clickable: false
+            scrollable: false
+            widgets:
+              - obj: {x: 0, y: 0, width: 168, height: 6, bg_color: 0x1E0000, styles: lcars_block, clickable: false}
+              - obj: {x: 0, y: 9, width: 168, height: 6, bg_color: 0x1E0000, styles: lcars_block, clickable: false}
+              - obj: {x: 0, y: 18, width: 168, height: 6, bg_color: 0x1E0000, styles: lcars_block, clickable: false}
+              - obj: {x: 0, y: 27, width: 168, height: 6, bg_color: 0x1E0000, styles: lcars_block, clickable: false}
+              - obj: {x: 0, y: 36, width: 168, height: 6, bg_color: 0x1E0000, styles: lcars_block, clickable: false}
+              - obj: {x: 0, y: 130, width: 168, height: 6, bg_color: 0x1E0000, styles: lcars_block, clickable: false}
+              - obj: {x: 0, y: 121, width: 168, height: 6, bg_color: 0x1E0000, styles: lcars_block, clickable: false}
+              - obj: {x: 0, y: 112, width: 168, height: 6, bg_color: 0x1E0000, styles: lcars_block, clickable: false}
+              - obj: {x: 0, y: 103, width: 168, height: 6, bg_color: 0x1E0000, styles: lcars_block, clickable: false}
+              - obj: {x: 0, y: 94, width: 168, height: 6, bg_color: 0x1E0000, styles: lcars_block, clickable: false}
+              - label: {align: CENTER, text: "ALERT", text_font: lcars_b53, text_letter_space: 8, text_color: "0xFF3322"}
+        - button:
+            id: tk_alarm_taste
+            x: 850
+            y: 545
+            width: 162
+            height: 40
+            radius: 20
+            bg_color: "${k_rot}"
+            shadow_width: 0
+            pressed: {bg_color: "${c_peach}"}
+            pad_all: 0
+            widgets: [{label: {id: tk_alarm_txt, text: "ROTER ALARM", align: RIGHT_MID, x: -16, text_font: lcars_22, text_color: 0x000000}}]
+            on_click:
+              - if:
+                  condition:
+                    lambda: return id(gefecht);
+                  then:
+                    - script.execute: ton_taste
+                    - script.execute: alarm_beenden
+                  else:
+                    - script.execute: gefecht_start
+        # weiter zur LICHT-Seite (Reihenfolge CONN -> TAKTIK -> LICHT); der Alarm läuft dabei weiter
+        - button:
+            x: 680
+            y: 545
+            width: 162
+            height: 40
+            radius: 20
+            bg_color: "${k_mauve}"
+            shadow_width: 0
+            pad_all: 0
+            pressed: {bg_color: "${c_peach}"}
+            widgets: [{label: {text: "LICHT", align: RIGHT_MID, x: -16, text_font: lcars_22, text_color: 0x000000}}]
+            on_click:
+              - script.execute: {id: seite_weiter, ziel: 2}
+
+    # ---- EINSTELLUNGEN – über CONN (Taste unten links); Reiter in der Spalte links ----
+    #  Schalter zeigen AN/AUS, Zahlen mit − und +; Werte aus einstellungen.yaml, sprache.yaml,
+    #  timer.yaml, startsequenz.yaml, taktik.yaml, Diagnose aus common/diagnostics.yaml
+    - id: page_einst
+      bg_color: 0x000000
+      pad_all: 0
+      scrollable: false
+      on_load:
+        - script.execute: nav_aktualisieren
+        - script.execute: {id: einst_reiter, nr: !lambda return id(einst_nr);}
+      widgets:
+        # Rahmen-Variante A
+        - obj: {x: 12, y: 10, width: 160, height: 118, radius: 56, bg_color: "${k_blau}", border_width: 0}
+        - obj: {x: 68, y: 10, width: 640, height: 36, bg_color: "${k_blau}", styles: lcars_block}
+        - obj: {x: 12, y: 66, width: 90, height: 62, bg_color: "${k_blau}", styles: lcars_block}
+        - obj: {x: 102, y: 46, width: 160, height: 160, radius: 30, bg_color: 0x000000, border_width: 0}
+        - label: {x: 400, y: -2, width: 570, text_align: RIGHT, text: "EINSTELLUNGEN", text_font: lcars_41, text_color: "${c_lila_hell}"}
+        - obj: {x: 976, y: 10, width: 36, height: 36, radius: 18, bg_color: "${k_blau}", border_width: 0}
+        - obj: {x: 976, y: 10, width: 18, height: 36, bg_color: "${k_blau}", styles: lcars_block}
+        - obj:
+            id: e_r0
+            x: 12
+            y: 138
+            width: 90
+            height: 63
+            bg_color: ${k_blau}
+            styles: lcars_block
+            widgets: [{label: {text: "ANZEIGE", styles: lcars_text}}]
+            on_click:
+              - script.execute: ton_taste
+              - script.execute: {id: einst_reiter, nr: 0}
+        - obj:
+            id: e_r1
+            x: 12
+            y: 205
+            width: 90
+            height: 52
+            bg_color: ${k_blau}
+            styles: lcars_block
+            widgets: [{label: {text: "SPRACHE", styles: lcars_text}}]
+            on_click:
+              - script.execute: ton_taste
+              - script.execute: {id: einst_reiter, nr: 1}
+        - obj:
+            id: e_r2
+            x: 12
+            y: 262
+            width: 90
+            height: 52
+            bg_color: ${k_blau}
+            styles: lcars_block
+            widgets: [{label: {text: "TAKTIK", styles: lcars_text}}]
+            on_click:
+              - script.execute: ton_taste
+              - script.execute: {id: einst_reiter, nr: 2}
+        - obj:
+            id: e_r3
+            x: 12
+            y: 319
+            width: 90
+            height: 52
+            bg_color: ${k_blau}
+            styles: lcars_block
+            widgets: [{label: {text: "DIAGNOSE", styles: lcars_text}}]
+            on_click:
+              - script.execute: ton_taste
+              - script.execute: {id: einst_reiter, nr: 3}
+        - obj:
+            id: e_r4
+            x: 12
+            y: 376
+            width: 90
+            height: 52
+            bg_color: ${k_blau}
+            styles: lcars_block
+            widgets: [{label: {text: "AUDIO", styles: lcars_text}}]
+            on_click:
+              - script.execute: ton_taste
+              - script.execute: {id: einst_reiter, nr: 4}
+              - script.execute: bt_liste_holen
+        - obj:
+            id: e_r5
+            x: 12
+            y: 433
+            width: 90
+            height: 36
+            bg_color: ${k_blau}
+            styles: lcars_block
+            widgets: [{label: {text: "RUHE", styles: lcars_text}}]
+            on_click:
+              - script.execute: ton_taste
+              - script.execute: {id: einst_reiter, nr: 5}
+        - obj: {x: 12, y: 474, width: 90, height: 57, bg_color: "${k_blau}", styles: lcars_block}
+        - obj: {x: 12, y: 474, width: 99, height: 112, radius: 49, bg_color: "${k_blau}", border_width: 0}
+        - obj: {x: 62, y: 474, width: 49, height: 112, bg_color: "${k_blau}", styles: lcars_block}
+        - obj: {x: 102, y: 520, width: 9, height: 21, bg_color: "${k_blau}", styles: lcars_block}
+        - obj: {x: 102, y: 430, width: 200, height: 111, radius: 10, bg_color: 0x000000, border_width: 0}
+        - obj: {x: 118, y: 541, width: 681, height: 45, bg_color: "${c_lila_hell}", styles: lcars_block}
+        - obj: {x: 966, y: 541, width: 46, height: 45, radius: 22, bg_color: "${k_blau}", border_width: 0}
+        - obj: {x: 966, y: 541, width: 23, height: 45, bg_color: "${k_blau}", styles: lcars_block}
+        - obj:
+            id: e_t0
+            x: 130
+            y: 64
+            width: 870
+            height: 470
+            radius: 0
+            bg_opa: TRANSP
+            border_width: 0
+            pad_all: 0
+            scrollable: false
+            hidden: false
+            widgets:
+              - label: {x: 0, y: 0, text: "ANZEIGE UND TÖNE", text_font: lcars_22, text_color: "${k_blau}"}
+              - obj: {x: 0, y: 30, width: 870, height: 4, bg_color: "${k_blau}", styles: lcars_block}
+              - label: {x: 0, y: 58, text: "BILDSCHIRM-TÖNE", text_font: lcars_30, text_color: "${c_orange}"}
+              - button:
+                  id: e_vs_b
+                  x: 670
+                  y: 50
+                  width: 200
+                  height: 50
+                  radius: 25
+                  bg_color: "${c_rust}"
+                  shadow_width: 0
+                  pad_all: 0
+                  widgets: [{label: {id: e_vs_l, text: "AUS", align: RIGHT_MID, x: -20, text_font: lcars_30, text_color: 0x000000}}]
+                  on_click:
+                    - script.execute: ton_taste
+                    - switch.toggle: viewscreen_sounds
+                    - script.execute: einst_anzeige
+              - label: {x: 0, y: 126, text: "TASTENTÖNE", text_font: lcars_30, text_color: "${c_orange}"}
+              - button:
+                  id: e_tt_b
+                  x: 670
+                  y: 118
+                  width: 200
+                  height: 50
+                  radius: 25
+                  bg_color: "${c_rust}"
+                  shadow_width: 0
+                  pad_all: 0
+                  widgets: [{label: {id: e_tt_l, text: "AUS", align: RIGHT_MID, x: -20, text_font: lcars_30, text_color: 0x000000}}]
+                  on_click:
+                    - script.execute: ton_taste
+                    - switch.toggle: tasten_toene
+                    - script.execute: einst_anzeige
+              - label: {x: 0, y: 194, text: "STANDBY NACH", text_font: lcars_30, text_color: "${c_orange}"}
+              - button:
+                  x: 600
+                  y: 186
+                  width: 64
+                  height: 50
+                  radius: 25
+                  bg_color: "${k_blau}"
+                  shadow_width: 0
+                  pad_all: 0
+                  pressed: {bg_color: "${c_peach}"}
+                  widgets: [{label: {text: "-", align: CENTER, text_font: lcars_30, text_color: 0x000000}}]
+                  on_click:
+                    - script.execute: ton_taste
+                    - number.decrement: {id: standby_nach, cycle: false}
+                    - script.execute: einst_anzeige
+              - label: {id: e_sb_w, x: 668, y: 194, width: 136, text_align: CENTER, text: "", text_font: lcars_30, text_color: "${c_peach}"}
+              - button:
+                  x: 806
+                  y: 186
+                  width: 64
+                  height: 50
+                  radius: 25
+                  bg_color: "${k_blau}"
+                  shadow_width: 0
+                  pad_all: 0
+                  pressed: {bg_color: "${c_peach}"}
+                  widgets: [{label: {text: "+", align: CENTER, text_font: lcars_30, text_color: 0x000000}}]
+                  on_click:
+                    - script.execute: ton_taste
+                    - number.increment: {id: standby_nach, cycle: false}
+                    - script.execute: einst_anzeige
+              - label: {x: 0, y: 262, text: "DISPLAY AUS NACH", text_font: lcars_30, text_color: "${c_orange}"}
+              - button:
+                  x: 600
+                  y: 254
+                  width: 64
+                  height: 50
+                  radius: 25
+                  bg_color: "${k_blau}"
+                  shadow_width: 0
+                  pad_all: 0
+                  pressed: {bg_color: "${c_peach}"}
+                  widgets: [{label: {text: "-", align: CENTER, text_font: lcars_30, text_color: 0x000000}}]
+                  on_click:
+                    - script.execute: ton_taste
+                    - number.decrement: {id: aus_nach, cycle: false}
+                    - script.execute: einst_anzeige
+              - label: {id: e_da_w, x: 668, y: 262, width: 136, text_align: CENTER, text: "", text_font: lcars_30, text_color: "${c_peach}"}
+              - button:
+                  x: 806
+                  y: 254
+                  width: 64
+                  height: 50
+                  radius: 25
+                  bg_color: "${k_blau}"
+                  shadow_width: 0
+                  pad_all: 0
+                  pressed: {bg_color: "${c_peach}"}
+                  widgets: [{label: {text: "+", align: CENTER, text_font: lcars_30, text_color: 0x000000}}]
+                  on_click:
+                    - script.execute: ton_taste
+                    - number.increment: {id: aus_nach, cycle: false}
+                    - script.execute: einst_anzeige
+              - label: {x: 0, y: 330, text: "MEDIENSEITE BEI MUSIK", text_font: lcars_30, text_color: "${c_orange}"}
+              - button:
+                  id: e_ma_b
+                  x: 670
+                  y: 322
+                  width: 200
+                  height: 50
+                  radius: 25
+                  bg_color: "${c_rust}"
+                  shadow_width: 0
+                  pad_all: 0
+                  widgets: [{label: {id: e_ma_l, text: "AUS", align: RIGHT_MID, x: -20, text_font: lcars_30, text_color: 0x000000}}]
+                  on_click:
+                    - script.execute: ton_taste
+                    - switch.toggle: media_auto_show
+                    - script.execute: einst_anzeige
+              - label: {x: 0, y: 398, text: "PRÄSENZ-AUTOMATIK", text_font: lcars_30, text_color: "${c_orange}"}
+              - button:
+                  id: e_pa_b
+                  x: 670
+                  y: 390
+                  width: 200
+                  height: 50
+                  radius: 25
+                  bg_color: "${c_rust}"
+                  shadow_width: 0
+                  pad_all: 0
+                  widgets: [{label: {id: e_pa_l, text: "AUS", align: RIGHT_MID, x: -20, text_font: lcars_30, text_color: 0x000000}}]
+                  on_click:
+                    - script.execute: ton_taste
+                    - switch.toggle: presence_auto
+                    - script.execute: einst_anzeige
+        - obj:
+            id: e_t5
+            x: 130
+            y: 64
+            width: 870
+            height: 470
+            radius: 0
+            bg_opa: TRANSP
+            border_width: 0
+            pad_all: 0
+            scrollable: false
+            hidden: true
+            widgets:
+              - label: {x: 0, y: 0, text: "BITTE NICHT STÖREN", text_font: lcars_22, text_color: "${k_blau}"}
+              - obj: {x: 0, y: 30, width: 870, height: 4, bg_color: "${k_blau}", styles: lcars_block}
+              - label: {x: 0, y: 58, text: "NICHT STÖREN", text_font: lcars_30, text_color: "${c_orange}"}
+              - button:
+                  id: e_dn_b
+                  x: 670
+                  y: 50
+                  width: 200
+                  height: 50
+                  radius: 25
+                  bg_color: "${c_rust}"
+                  shadow_width: 0
+                  pad_all: 0
+                  widgets: [{label: {id: e_dn_l, text: "AUS", align: RIGHT_MID, x: -20, text_font: lcars_30, text_color: 0x000000}}]
+                  on_click:
+                    - script.execute: ton_taste
+                    - switch.toggle: dnd_switch
+                    - script.execute: einst_anzeige
+              - label: {x: 0, y: 126, text: "ZEITPLAN", text_font: lcars_30, text_color: "${c_orange}"}
+              - button:
+                  id: e_dz_b
+                  x: 670
+                  y: 118
+                  width: 200
+                  height: 50
+                  radius: 25
+                  bg_color: "${c_rust}"
+                  shadow_width: 0
+                  pad_all: 0
+                  widgets: [{label: {id: e_dz_l, text: "AUS", align: RIGHT_MID, x: -20, text_font: lcars_30, text_color: 0x000000}}]
+                  on_click:
+                    - script.execute: ton_taste
+                    - switch.toggle: dnd_schedule
+                    - script.execute: einst_anzeige
+              - label: {x: 0, y: 194, text: "BEGINN", text_font: lcars_30, text_color: "${c_orange}"}
+              - button:
+                  x: 600
+                  y: 186
+                  width: 64
+                  height: 50
+                  radius: 25
+                  bg_color: "${k_blau}"
+                  shadow_width: 0
+                  pad_all: 0
+                  pressed: {bg_color: "${c_peach}"}
+                  widgets: [{label: {text: "-", align: CENTER, text_font: lcars_30, text_color: 0x000000}}]
+                  on_click:
+                    - script.execute: ton_taste
+                    - script.execute: {id: dnd_zeit_aendern, ende: false, schritt: -15}
+              - label: {id: e_ds_w, x: 668, y: 194, width: 136, text_align: CENTER, text: "", text_font: lcars_30, text_color: "${c_peach}"}
+              - button:
+                  x: 806
+                  y: 186
+                  width: 64
+                  height: 50
+                  radius: 25
+                  bg_color: "${k_blau}"
+                  shadow_width: 0
+                  pad_all: 0
+                  pressed: {bg_color: "${c_peach}"}
+                  widgets: [{label: {text: "+", align: CENTER, text_font: lcars_30, text_color: 0x000000}}]
+                  on_click:
+                    - script.execute: ton_taste
+                    - script.execute: {id: dnd_zeit_aendern, ende: false, schritt: 15}
+              - label: {x: 0, y: 262, text: "ENDE", text_font: lcars_30, text_color: "${c_orange}"}
+              - button:
+                  x: 600
+                  y: 254
+                  width: 64
+                  height: 50
+                  radius: 25
+                  bg_color: "${k_blau}"
+                  shadow_width: 0
+                  pad_all: 0
+                  pressed: {bg_color: "${c_peach}"}
+                  widgets: [{label: {text: "-", align: CENTER, text_font: lcars_30, text_color: 0x000000}}]
+                  on_click:
+                    - script.execute: ton_taste
+                    - script.execute: {id: dnd_zeit_aendern, ende: true, schritt: -15}
+              - label: {id: e_de_w, x: 668, y: 262, width: 136, text_align: CENTER, text: "", text_font: lcars_30, text_color: "${c_peach}"}
+              - button:
+                  x: 806
+                  y: 254
+                  width: 64
+                  height: 50
+                  radius: 25
+                  bg_color: "${k_blau}"
+                  shadow_width: 0
+                  pad_all: 0
+                  pressed: {bg_color: "${c_peach}"}
+                  widgets: [{label: {text: "+", align: CENTER, text_font: lcars_30, text_color: 0x000000}}]
+                  on_click:
+                    - script.execute: ton_taste
+                    - script.execute: {id: dnd_zeit_aendern, ende: true, schritt: 15}
+              - label: {x: 0, y: 330, text: "MIKROFON BEI DND", text_font: lcars_30, text_color: "${c_orange}"}
+              - button:
+                  id: e_dm_b
+                  x: 670
+                  y: 322
+                  width: 200
+                  height: 50
+                  radius: 25
+                  bg_color: "${c_rust}"
+                  shadow_width: 0
+                  pad_all: 0
+                  widgets: [{label: {id: e_dm_l, text: "AUS", align: RIGHT_MID, x: -20, text_font: lcars_30, text_color: 0x000000}}]
+                  on_click:
+                    - script.execute: ton_taste
+                    - select.next: {id: dnd_mic, cycle: true}
+                    - script.execute: einst_anzeige
+        - obj:
+            id: e_t1
+            x: 130
+            y: 64
+            width: 870
+            height: 470
+            radius: 0
+            bg_opa: TRANSP
+            border_width: 0
+            pad_all: 0
+            scrollable: false
+            hidden: true
+            widgets:
+              - label: {x: 0, y: 0, text: "SPRACHE, TIMER UND START", text_font: lcars_22, text_color: "${k_blau}"}
+              - obj: {x: 0, y: 30, width: 870, height: 4, bg_color: "${k_blau}", styles: lcars_block}
+              - label: {x: 0, y: 58, text: "SPRACHSTEUERUNG", text_font: lcars_30, text_color: "${c_orange}"}
+              - button:
+                  id: e_sp_b
+                  x: 670
+                  y: 50
+                  width: 200
+                  height: 50
+                  radius: 25
+                  bg_color: "${c_rust}"
+                  shadow_width: 0
+                  pad_all: 0
+                  widgets: [{label: {id: e_sp_l, text: "AUS", align: RIGHT_MID, x: -20, text_font: lcars_30, text_color: 0x000000}}]
+                  on_click:
+                    - script.execute: ton_taste
+                    - switch.toggle: voice_enabled
+                    - script.execute: einst_anzeige
+              - label: {x: 0, y: 116, text: "AUFWACHWORT IN HOME ASSISTANT", text_font: lcars_30, text_color: "${c_orange}"}
+              - button:
+                  id: e_ww_b
+                  x: 670
+                  y: 108
+                  width: 200
+                  height: 50
+                  radius: 25
+                  bg_color: "${c_rust}"
+                  shadow_width: 0
+                  pad_all: 0
+                  widgets: [{label: {id: e_ww_l, text: "AUS", align: RIGHT_MID, x: -20, text_font: lcars_30, text_color: 0x000000}}]
+                  on_click:
+                    - script.execute: ton_taste
+                    - switch.toggle: ww_in_ha
+                    - script.execute: einst_anzeige
+              - label: {x: 0, y: 174, text: "AUFWACHWORT BEI MUSIK PAUSIEREN", text_font: lcars_30, text_color: "${c_orange}"}
+              - button:
+                  id: e_wm_b
+                  x: 670
+                  y: 166
+                  width: 200
+                  height: 50
+                  radius: 25
+                  bg_color: "${c_rust}"
+                  shadow_width: 0
+                  pad_all: 0
+                  widgets: [{label: {id: e_wm_l, text: "AUS", align: RIGHT_MID, x: -20, text_font: lcars_30, text_color: 0x000000}}]
+                  on_click:
+                    - script.execute: ton_taste
+                    - switch.toggle: ww_musik_pause
+                    - script.execute: einst_anzeige
+              - label: {x: 0, y: 232, text: "TIMER-ALARM WIEDERHOLUNGEN", text_font: lcars_30, text_color: "${c_orange}"}
+              - button:
+                  x: 600
+                  y: 224
+                  width: 64
+                  height: 50
+                  radius: 25
+                  bg_color: "${k_blau}"
+                  shadow_width: 0
+                  pad_all: 0
+                  pressed: {bg_color: "${c_peach}"}
+                  widgets: [{label: {text: "-", align: CENTER, text_font: lcars_30, text_color: 0x000000}}]
+                  on_click:
+                    - script.execute: ton_taste
+                    - number.decrement: {id: timer_ton_anzahl, cycle: false}
+                    - script.execute: einst_anzeige
+              - label: {id: e_tw_w, x: 668, y: 232, width: 136, text_align: CENTER, text: "", text_font: lcars_30, text_color: "${c_peach}"}
+              - button:
+                  x: 806
+                  y: 224
+                  width: 64
+                  height: 50
+                  radius: 25
+                  bg_color: "${k_blau}"
+                  shadow_width: 0
+                  pad_all: 0
+                  pressed: {bg_color: "${c_peach}"}
+                  widgets: [{label: {text: "+", align: CENTER, text_font: lcars_30, text_color: 0x000000}}]
+                  on_click:
+                    - script.execute: ton_taste
+                    - number.increment: {id: timer_ton_anzahl, cycle: false}
+                    - script.execute: einst_anzeige
+              - label: {x: 0, y: 290, text: "STARTSEQUENZ BEIM EINSCHALTEN", text_font: lcars_30, text_color: "${c_orange}"}
+              - button:
+                  id: e_sa_b
+                  x: 670
+                  y: 282
+                  width: 200
+                  height: 50
+                  radius: 25
+                  bg_color: "${c_rust}"
+                  shadow_width: 0
+                  pad_all: 0
+                  widgets: [{label: {id: e_sa_l, text: "AUS", align: RIGHT_MID, x: -20, text_font: lcars_30, text_color: 0x000000}}]
+                  on_click:
+                    - script.execute: ton_taste
+                    - switch.toggle: seq_auto
+                    - script.execute: einst_anzeige
+              - label: {x: 0, y: 348, text: "LICHTER MIT STARTSEQUENZ", text_font: lcars_30, text_color: "${c_orange}"}
+              - button:
+                  id: e_sl_b
+                  x: 670
+                  y: 340
+                  width: 200
+                  height: 50
+                  radius: 25
+                  bg_color: "${c_rust}"
+                  shadow_width: 0
+                  pad_all: 0
+                  widgets: [{label: {id: e_sl_l, text: "AUS", align: RIGHT_MID, x: -20, text_font: lcars_30, text_color: 0x000000}}]
+                  on_click:
+                    - script.execute: ton_taste
+                    - switch.toggle: seq_licht_an
+                    - script.execute: einst_anzeige
+              - label: {x: 0, y: 406, text: "ÜBERBLENDUNG LOGO ZU STANDBY", text_font: lcars_30, text_color: "${c_orange}"}
+              - button:
+                  x: 600
+                  y: 398
+                  width: 64
+                  height: 50
+                  radius: 25
+                  bg_color: "${k_blau}"
+                  shadow_width: 0
+                  pad_all: 0
+                  pressed: {bg_color: "${c_peach}"}
+                  widgets: [{label: {text: "-", align: CENTER, text_font: lcars_30, text_color: 0x000000}}]
+                  on_click:
+                    - script.execute: ton_taste
+                    - number.decrement: {id: seq_logo_blende, cycle: false}
+                    - script.execute: einst_anzeige
+              - label: {id: e_lb_w, x: 668, y: 406, width: 136, text_align: CENTER, text: "", text_font: lcars_30, text_color: "${c_peach}"}
+              - button:
+                  x: 806
+                  y: 398
+                  width: 64
+                  height: 50
+                  radius: 25
+                  bg_color: "${k_blau}"
+                  shadow_width: 0
+                  pad_all: 0
+                  pressed: {bg_color: "${c_peach}"}
+                  widgets: [{label: {text: "+", align: CENTER, text_font: lcars_30, text_color: 0x000000}}]
+                  on_click:
+                    - script.execute: ton_taste
+                    - number.increment: {id: seq_logo_blende, cycle: false}
+                    - script.execute: einst_anzeige
+        - obj:
+            id: e_t2
+            x: 130
+            y: 64
+            width: 870
+            height: 470
+            radius: 0
+            bg_opa: TRANSP
+            border_width: 0
+            pad_all: 0
+            scrollable: false
+            hidden: true
+            widgets:
+              - label: {x: 0, y: 0, text: "TAKTIK", text_font: lcars_22, text_color: "${k_blau}"}
+              - obj: {x: 0, y: 30, width: 870, height: 4, bg_color: "${k_blau}", styles: lcars_block}
+              - label: {x: 0, y: 58, text: "TREFFER LÖST ROTEN ALARM AUS", text_font: lcars_30, text_color: "${c_orange}"}
+              - button:
+                  id: e_ta_b
+                  x: 670
+                  y: 50
+                  width: 200
+                  height: 50
+                  radius: 25
+                  bg_color: "${c_rust}"
+                  shadow_width: 0
+                  pad_all: 0
+                  widgets: [{label: {id: e_ta_l, text: "AUS", align: RIGHT_MID, x: -20, text_font: lcars_30, text_color: 0x000000}}]
+                  on_click:
+                    - script.execute: ton_taste
+                    - switch.toggle: treffer_alarm
+                    - script.execute: einst_anzeige
+              - label: {x: 0, y: 126, text: "TREFFER DAUER", text_font: lcars_30, text_color: "${c_orange}"}
+              - button:
+                  x: 600
+                  y: 118
+                  width: 64
+                  height: 50
+                  radius: 25
+                  bg_color: "${k_blau}"
+                  shadow_width: 0
+                  pad_all: 0
+                  pressed: {bg_color: "${c_peach}"}
+                  widgets: [{label: {text: "-", align: CENTER, text_font: lcars_30, text_color: 0x000000}}]
+                  on_click:
+                    - script.execute: ton_taste
+                    - number.decrement: {id: treffer_dauer, cycle: false}
+                    - script.execute: einst_anzeige
+              - label: {id: e_td_w, x: 668, y: 126, width: 136, text_align: CENTER, text: "", text_font: lcars_30, text_color: "${c_peach}"}
+              - button:
+                  x: 806
+                  y: 118
+                  width: 64
+                  height: 50
+                  radius: 25
+                  bg_color: "${k_blau}"
+                  shadow_width: 0
+                  pad_all: 0
+                  pressed: {bg_color: "${c_peach}"}
+                  widgets: [{label: {text: "+", align: CENTER, text_font: lcars_30, text_color: 0x000000}}]
+                  on_click:
+                    - script.execute: ton_taste
+                    - number.increment: {id: treffer_dauer, cycle: false}
+                    - script.execute: einst_anzeige
+        - obj:
+            id: e_t3
+            x: 130
+            y: 64
+            width: 870
+            height: 470
+            radius: 0
+            bg_opa: TRANSP
+            border_width: 0
+            pad_all: 0
+            scrollable: false
+            hidden: true
+            widgets:
+              - label: {x: 0, y: 0, text: "DIAGNOSE", text_font: lcars_22, text_color: "${k_blau}"}
+              - obj: {x: 0, y: 30, width: 870, height: 4, bg_color: "${k_blau}", styles: lcars_block}
+              - label: {x: 0, y: 58, text: "LOG-STUFE", text_font: lcars_30, text_color: "${c_orange}"}
+              - button:
+                  x: 670
+                  y: 50
+                  width: 200
+                  height: 50
+                  radius: 25
+                  bg_color: "${c_lila}"
+                  shadow_width: 0
+                  pad_all: 0
+                  pressed: {bg_color: "${c_peach}"}
+                  widgets: [{label: {id: e_log_l, text: "", align: RIGHT_MID, x: -20, text_font: lcars_30, text_color: 0x000000}}]
+                  on_click:
+                    - script.execute: ton_taste
+                    - select.next: {id: log_stufe, cycle: true}
+                    - script.execute: einst_anzeige
+              - label: {x: 0, y: 122, text: "WLAN-SIGNAL", text_font: lcars_30, text_color: "${c_orange}"}
+              - label: {id: e_d_wlan, x: 330, y: 122, text: "-", text_font: lcars_30, text_color: "${c_peach}"}
+              - label: {x: 0, y: 166, text: "IP-ADRESSE", text_font: lcars_30, text_color: "${c_orange}"}
+              - label: {id: e_d_ip, x: 330, y: 166, text: "-", text_font: lcars_30, text_color: "${c_peach}"}
+              - label: {x: 0, y: 210, text: "LAUFZEIT", text_font: lcars_30, text_color: "${c_orange}"}
+              - label: {id: e_d_zeit, x: 330, y: 210, text: "-", text_font: lcars_30, text_color: "${c_peach}"}
+              - label: {x: 0, y: 254, text: "ESPHOME", text_font: lcars_30, text_color: "${c_orange}"}
+              - label: {id: e_d_ver, x: 330, y: 254, text: "-", text_font: lcars_30, text_color: "${c_peach}"}
+              - label: {x: 0, y: 298, text: "FREIER SPEICHER", text_font: lcars_30, text_color: "${c_orange}"}
+              - label: {id: e_d_ram, x: 330, y: 298, text: "-", text_font: lcars_30, text_color: "${c_peach}"}
+              - label: {x: 0, y: 342, text: "PRÄSENZ", text_font: lcars_30, text_color: "${c_orange}"}
+              - label: {id: e_d_pres, x: 330, y: 342, text: "-", text_font: lcars_30, text_color: "${c_peach}"}
+              - button:
+                  x: 670
+                  y: 400
+                  width: 200
+                  height: 50
+                  radius: 25
+                  bg_color: "${k_rot}"
+                  shadow_width: 0
+                  pad_all: 0
+                  pressed: {bg_color: "${c_peach}"}
+                  widgets: [{label: {text: "NEUSTART", align: RIGHT_MID, x: -20, text_font: lcars_30, text_color: 0x000000}}]
+                  on_long_press:
+                    - script.execute: ton_taste
+                    - delay: 500ms
+                    - lambda: App.safe_reboot();
+              - label: {x: 430, y: 412, width: 220, text_align: RIGHT, text: "LANGE DRÜCKEN", text_font: lcars_22, text_color: "${k_blau}"}
+        - obj:
+            id: e_t4
+            x: 130
+            y: 64
+            width: 870
+            height: 470
+            radius: 0
+            bg_opa: TRANSP
+            border_width: 0
+            pad_all: 0
+            scrollable: false
+            hidden: true
+            widgets:
+              - label: {x: 0, y: 0, text: "BLUETOOTH-AUDIO", text_font: lcars_22, text_color: "${k_blau}"}
+              - obj: {x: 0, y: 30, width: 870, height: 4, bg_color: "${k_blau}", styles: lcars_block}
+              - label: {x: 0, y: 58, text: "BRÜCKE", text_font: lcars_30, text_color: "${c_orange}"}
+              - label: {id: e_bt_z, x: 220, y: 58, width: 640, long_mode: DOT, text: "KEINE BRÜCKE", text_font: lcars_30, text_color: "${k_rot}"}
+              - label: {x: 0, y: 102, text: "GERÄT", text_font: lcars_30, text_color: "${c_orange}"}
+              - label: {id: e_bt_g, x: 220, y: 102, width: 640, long_mode: DOT, text: "-", text_font: lcars_30, text_color: "${c_peach}"}
+              - label: {x: 0, y: 152, text: "GEFUNDENE GERÄTE", text_font: lcars_22, text_color: "${k_blau}"}
+              - roller:
+                  id: e_bt_roller
+                  x: 0
+                  y: 182
+                  width: 620
+                  height: 220
+                  visible_row_count: 4
+                  options: ["KEINE GERÄTE GEFUNDEN"]
+                  text_font: lcars_30
+                  text_color: ${c_lila}
+                  bg_color: 0x000000
+                  border_width: 3
+                  border_color: ${k_blau}
+                  radius: 12
+                  selected:
+                    bg_color: ${k_blau}
+                    text_color: 0x000000
+              - button:
+                  x: 670
+                  y: 182
+                  width: 200
+                  height: 50
+                  radius: 25
+                  bg_color: "${c_orange}"
+                  shadow_width: 0
+                  pad_all: 0
+                  pressed: {bg_color: "${c_peach}"}
+                  widgets: [{label: {text: "VERBINDEN", align: RIGHT_MID, x: -20, text_font: lcars_30, text_color: 0x000000}}]
+                  on_click:
+                    - script.execute: ton_taste
+                    - script.execute:
+                        id: bt_waehle
+                        nr: !lambda return lv_roller_get_selected(id(e_bt_roller)->obj) + 1;
+              - button:
+                  x: 670
+                  y: 250
+                  width: 200
+                  height: 50
+                  radius: 25
+                  bg_color: "${c_lila}"
+                  shadow_width: 0
+                  pad_all: 0
+                  pressed: {bg_color: "${c_peach}"}
+                  widgets: [{label: {text: "LISTE", align: RIGHT_MID, x: -20, text_font: lcars_30, text_color: 0x000000}}]
+                  on_click:
+                    - script.execute: ton_taste
+                    - script.execute: bt_liste_holen
+              - button:
+                  x: 670
+                  y: 352
+                  width: 200
+                  height: 50
+                  radius: 25
+                  bg_color: "${k_rot}"
+                  shadow_width: 0
+                  pad_all: 0
+                  pressed: {bg_color: "${c_peach}"}
+                  widgets: [{label: {text: "VERGESSEN", align: RIGHT_MID, x: -20, text_font: lcars_30, text_color: 0x000000}}]
+                  on_long_press:
+                    - script.execute: ton_taste
+                    - script.execute: bt_vergessen
+              - label: {x: 330, y: 412, width: 540, text_align: RIGHT, text: "LANGE DRÜCKEN - DANACH NEUE SUCHE", text_font: lcars_22, text_color: "${k_blau}"}
+        # zurück zu CONN
+        - obj:
+            x: 805
+            y: 541
+            width: 155
+            height: 45
+            bg_color: ${k_blau}
+            styles: lcars_block
+            pressed: {bg_color: "${c_peach}"}
+            widgets: [{label: {text: "CONN", styles: lcars_text}}]
+            on_click:
+              - script.execute: {id: seite_weiter, ziel: 0}

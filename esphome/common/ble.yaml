@@ -1,0 +1,27 @@
+# ---------------------------------------------------------------------------
+# Bluetooth
+# ---------------------------------------------------------------------------
+esp32_ble:
+  io_capability: display_yes_no
+  auth_req_mode: sc_mitm_bond
+
+esp32_ble_tracker:
+
+bluetooth_proxy:
+  active: true
+  connection_slots: 4
+
+# ---------------------------------------------------------------------------
+# Switches
+# ---------------------------------------------------------------------------        
+switch:  
+  - platform: template
+    id: bluetooth_switch
+    name: Bluetooth
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    entity_category: config
+    turn_on_action:
+      - ble.enable:
+    turn_off_action:
+      - ble.disable:
