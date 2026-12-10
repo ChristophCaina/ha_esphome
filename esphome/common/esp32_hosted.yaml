@@ -3,11 +3,16 @@
 #
 #  Pflicht:  hosted_reset_pin, hosted_cmd_pin, hosted_clk_pin,
 #            hosted_d0_pin … hosted_d3_pin   (je Board verschieden!)
-#  Optional: hosted_variant (Std. ESP32C6)
+#  Optional: hosted_variant (Std. ESP32C6),
+#            hosted_firmware (Std. esp32c6 – Name des Manifests für das Firmware-Update)
+#
+#  Liefert:  Update-Entität „Co-Prozessor Firmware“ (WLAN-Chip), geprüft alle 6 h,
+#            installiert wird nur auf Knopfdruck in HA (fertige Firmware von ESPHome)
 #  (active_high ist in ESPHome veraltet und wird ignoriert – daher weggelassen)
 # ============================================================================
 substitutions:
   hosted_variant: ESP32C6
+  hosted_firmware: esp32c6
 
 esp32_hosted:
   variant: ${hosted_variant}
@@ -18,3 +23,18 @@ esp32_hosted:
   d1_pin: ${hosted_d1_pin}
   d2_pin: ${hosted_d2_pin}
   d3_pin: ${hosted_d3_pin}
+  # Übertragungspuffer zum Co-Prozessor ins PSRAM (spart internes RAM, z. B. für das Wake-Word);
+  # die Tasks bleiben im internen RAM
+  use_psram: true
+
+# Firmware des Co-Prozessors aktuell halten: passt sie nicht zur esp-hosted-Version des Hosts,
+# gibt es schwer zu findende WLAN-Aussetzer. ESPHome wählt aus dem Manifest die höchste Version,
+# die zum eingebauten esp-hosted passt.
+http_request:
+
+update:
+  - platform: esp32_hosted
+    name: Co-Prozessor Firmware
+    type: http
+    source: https://esphome.github.io/esp-hosted-firmware/manifest/${hosted_firmware}.json
+    update_interval: 6h
