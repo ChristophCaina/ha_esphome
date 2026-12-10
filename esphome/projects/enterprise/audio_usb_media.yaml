@@ -13,7 +13,7 @@
 #    packages:
 #      usb_media: !include projects/enterprise/audio_usb_media.yaml
 #  Ohne Dongle schaltet der Router auf den Ersatzausgang (Box3: interner
-#  Lautsprecher, Freenove: PCM5102A-Line-Out). Benötigt ESPHome ≥ 2026.12.
+#  Lautsprecher, Freenove: PCM5102A-Line-Out). Benötigt ESPHome ≥ 2027.1.
 #
 #  Hinweis: Im USB-Host-Betrieb gibt es kein Log über das USB-Kabel – Log per WLAN.
 # ============================================================================
@@ -24,7 +24,8 @@ substitutions:
   usb_rate: "48000"
   # Ab 2026.12.0 bringt ESPHome usb_host_uac 1.5.1 mit (Jabra-Fixes aus espressif/esp-usb #673/#675)
   # und legt den Ringpuffer des Treibers im PSRAM an (esphome/esphome #24036) – kein Fork mehr nötig.
-  min_version: "2026.12.0"
+  # Ab 2027.1.0 meldet der Hub, ob der Lautsprecher bereit ist (is_speaker_available, esphome/esphome #24057).
+  min_version: "2027.1.0"
 
 esp32:
   framework:
@@ -96,9 +97,9 @@ binary_sensor:
     name: "USB-Audio verbunden"
     icon: mdi:headphones
     device_class: connectivity
-    filters:
-      # Beim Einstecken erst den Hub, dann das Audioteil abwarten (ca. 2 s), sonst gibt der Router auf
-      - delayed_on: 4s
+    # true erst, wenn der Hub die Audio-Schnittstelle geöffnet hat (nicht schon, wenn irgendein USB-Gerät steckt);
+    # false beim Abziehen oder wenn der Treiber den Stream dauerhaft ablehnt (esphome/esphome #24057)
+    lambda: return id(usb_audio_hub).is_speaker_available();
     on_state:
       - script.execute: media_output_apply
 
@@ -178,17 +179,3 @@ script:
             - router.speaker.switch_output:
                 id: media_router
                 target_speaker: media_fallback_speaker
-
-interval:
-  - interval: 1s
-    then:
-      - lambda: |-
-          uint8_t addrs[8];
-          int n = 0;
-          bool present = usb_host_device_addr_list_fill(sizeof(addrs), addrs, &n) == ESP_OK && n > 0;
-          // nur bei Änderung des Rohwerts melden (der Filter verzögert den angezeigten Zustand)
-          static int8_t last = -1;
-          if (last != (int8_t) present) {
-            last = present;
-            id(usb_audio_present).publish_state(present);
-          }
