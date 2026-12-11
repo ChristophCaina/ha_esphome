@@ -6,8 +6,8 @@
 #  Entwurf: das Board ist noch nicht da – erst am Gerät testen, dann Schritt für Schritt
 #  weiter (Cover-Bild, Touch-Bedienung, Tastenleiste, Zahnradwerk, „Ulla“-Ton).
 #
-#  Die alte Handling Machine (ESP32 D1 Mini, nur Augen-LED) bleibt als
-#  twotw-martian-handling-machine.yaml unverändert, bis der Player sie ersetzt.
+#  Ersetzt die alte Handling Machine (ESP32 D1 Mini, nur Augen-LED), jetzt in
+#  archived/______twotw-martian-handling-machine.yaml.
 #
 #  Belegung 8-poliger Stecker:  IO18 Augen (WS2812)  ·  IO17 IR-Empfänger
 #                               IO16 Aufziehschlüssel-Motor (optional)

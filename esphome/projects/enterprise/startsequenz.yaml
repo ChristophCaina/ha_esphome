@@ -59,6 +59,7 @@ button:
           id: enterprise_audio
           media_url: "audio-file://main_theme"
           announcement: true
+      - lambda: id(theme_seit) = millis() | 1;   # | 1: nie 0
       - script.execute: licht_sequenz
   - platform: template
     name: "Modell-Lichter aus"
