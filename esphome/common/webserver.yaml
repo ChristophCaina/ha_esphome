@@ -3,5 +3,6 @@ web_server:
   version: 3
   include_internal: true
   auth:
+    type: digest          # ab 2027.1 Standard; basic schickt das Passwort fast im Klartext
     username: admin
     password: !secret web_password

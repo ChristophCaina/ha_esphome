@@ -16,7 +16,7 @@ light:
     pin: ${status_led_pin}
     num_leds: 1
     chipset: ws2812
-    rgb_order: ${status_led_order}
+    channel_colors: ${status_led_order}
     effects:
       - pulse:
           name: "Blinken"
