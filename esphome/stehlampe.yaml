@@ -1,6 +1,7 @@
 substitutions:
   name: "stehlampe"
   friendly_name: "Stehlampe"
+  min_version: "2026.12.0"
   device_comment: "Stehlempe Schlafzimmer (ehemals Tuya) [board: wb3l]"
   api_encryption: !secret stehlampe__encryption_key
   identify_light: lamp

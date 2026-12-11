@@ -14,6 +14,7 @@ substitutions:
   log_level: DEBUG          # Höchste Log-Stufe (Auswahl „Log-Stufe“ in HA, Start: INFO)
   name: enterprise-lcars
   friendly_name: Enterprise LCARS
+  min_version: "2026.12.0"
   comment: "LCARS-Testkonsole Enterprise-D [board: esp32-s3-box-3]"
   ip: enterprise-lcars.local
   # Pfade relativ zu /config/esphome
