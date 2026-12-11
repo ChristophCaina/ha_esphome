@@ -3,8 +3,9 @@
 #   test-stand = main + alle offenen PRs mit Label „in test“ oder „getestet“
 #  So gehen beim Testen eines PRs die Änderungen anderer, noch offener PRs
 #  nicht verloren.
-#   * wird neu gebaut bei: Push auf main, Label an/ab, neuer Push auf einen PR,
-#     PR geschlossen/gemergt – oder von Hand (Actions → Test-Stand → Run workflow)
+#   * wird neu gebaut bei: Push auf main und nach jedem Lauf von „Freigabe“
+#     (Label an/ab, neuer Push auf einen PR) – oder von Hand
+#     (Actions → Test-Stand → Run workflow)
 #   * PRs mit Konflikt werden ausgelassen und in der Zusammenfassung genannt
 #   * der Branch wird jedes Mal neu geschrieben – nichts darauf committen
 #  Liste der enthaltenen PRs: TEST-STAND.md im Branch und die Zusammenfassung des Laufs.
@@ -14,8 +15,11 @@ name: Test-Stand
 on:
   push:
     branches: [main]
-  pull_request_target:
-    types: [labeled, unlabeled, synchronize, closed, reopened]
+  # Freigabe läuft bei jeder Label-Änderung und jedem Push auf einen PR.
+  # (pull_request_target startete hier nur mit „startup_failure“.)
+  workflow_run:
+    workflows: [Freigabe]
+    types: [completed]
   workflow_dispatch:
 
 concurrency:
