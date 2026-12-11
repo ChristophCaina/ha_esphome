@@ -1,0 +1,26 @@
+# Automation „Tee, <Sorte>, heiß“ – fester lokaler Satz mit Sorte als Platzhalter, läuft ohne Gemini (schnell)
+# Voraussetzung: Skript „Replikator Tee“ (script.replikator_tee) und in der Pipeline
+# „Befehle lokal bevorzugen“ eingeschaltet.
+alias: "Sprache: Tee, <Sorte>, heiß"
+triggers:
+  - trigger: conversation
+    command:
+      # {sorte} nimmt die gesprochene Sorte auf („Tee Pfefferminz heiß“) – Satzzeichen ignoriert HA ohnehin
+      - "Tee {sorte} [(heiß|heißt|heiss)]"
+      # Klassiker auch ohne „Tee“ – STT macht aus „heiß“ gern „heißt“
+      - "(Earl Grey|Earl Gray|Earlgrey) (heiß|heißt|heiss)"
+actions:
+  - action: script.replikator_tee
+    data:
+      sorte: "{{ trigger.slots.sorte | default('Earl Grey') }}"
+      bestaetigt: true          # fester Satz = eindeutiger Befehl, keine Rückfrage
+    response_variable: tee
+  - set_conversation_response: >-
+      {% if tee.status == 'gestartet' %}{{ trigger.slots.sorte | default('Earl Grey') }}, heiß. Replikation läuft.
+      {% elif tee.status == 'unbekannter_tee' %}Diese Teesorte ist im Replikator nicht gespeichert.
+      {% elif tee.status == 'wasser_leer' %}Rohstoffreservoir des Replikators erschöpft – der Wassertank ist leer.
+      {% elif tee.status == 'tasse_fehlt' %}Bitte eine Tasse in den Replikator stellen.
+      {% elif tee.status == 'beschaeftigt' %}Der Replikator ist bereits in Betrieb.
+      {% elif tee.status == 'nicht_bereit' %}Replikator nicht bereit: {{ tee.grund }}.
+      {% else %}Replikator zurzeit außer Betrieb.{% endif %}
+mode: single

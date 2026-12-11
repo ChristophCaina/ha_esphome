@@ -1,0 +1,77 @@
+# Skript „Hauptschirm“ – Kontext-Anzeige auf der Enterprise-Konsole
+# Braucht die ESPHome-Aktion `hauptschirm` (Branch feature/hauptschirm, enterprise/ui/hauptschirm.yaml).
+# Ablauf: Titel + Text sofort anzeigen, Bild (Bibliothek oder KI) kommt danach.
+alias: Hauptschirm
+description: >-
+  Zeigt Informationen auf dem Hauptschirm der Enterprise-Konsole an.
+  Nutze das, wenn du über eine Person, ein Schiff, einen Planeten oder ein Ereignis sprichst.
+  Nimm ein passendes Bild aus der Bibliothek, wenn es eins gibt. Für ein KI-Bild bei Personen kein Porträt,
+  sondern ihr bekanntestes Schiff, ihren Ort oder ihr Ereignis.
+fields:
+  titel:
+    name: Titel
+    description: Kurzer Titel in Großbuchstaben, z. B. ZEFRAM COCHRANE
+    required: true
+    selector:
+      text: {}
+  text:
+    name: Text
+    description: Zwei bis drei kurze Datenzeilen, jede in einer eigenen Zeile (kein Punkt als Trenner)
+    required: true
+    selector:
+      text:
+        multiline: true
+  bild:
+    name: Bild aus der Bibliothek
+    description: >-
+      Passendes Bild aus der Bibliothek, falls vorhanden – sonst leer lassen
+    selector:
+      select:
+        options: ["", james-t-kirk.jpg, zefram_cochrane.jpg]   # ANPASSEN: Dateinamen in /config/www/lcars/ (PNG/JPEG)
+  bildbeschreibung:
+    name: Bildbeschreibung
+    description: >-
+      Nur wenn kein Bibliotheksbild passt: kurze Beschreibung für ein KI-Bild
+      (wird im Comic-Stil gezeichnet, Querformat 4:3, keine Schrift im Bild)
+    selector:
+      text: {}
+sequence:
+  # 1) Text sofort
+  #    ("pending" = Platzhalter „BILD WIRD BERECHNET“, wenn noch ein Bild kommt)
+  - action: esphome.enterprise_lcars_hauptschirm
+    data:
+      titel: "{{ titel }}"
+      inhalt: "{{ text }}"
+      bild_url: >-
+        {{ 'pending' if (bild | default('') != '' or bildbeschreibung | default('') != '') else '' }}
+  # 2) Bild aus der Bibliothek …
+  - if:
+      - condition: template
+        value_template: "{{ bild | default('') != '' }}"
+    then:
+      - action: esphome.enterprise_lcars_hauptschirm
+        data:
+          titel: "{{ titel }}"
+          inhalt: "{{ text }}"
+          bild_url: "/local/lcars/{{ bild }}"   # Bibliothek liegt in /config/www/lcars/ (ohne Anmeldung abrufbar)
+    # 3) … oder KI-Bild
+    else:
+      - if:
+          - condition: template
+            value_template: "{{ bildbeschreibung | default('') != '' }}"
+        then:
+          - action: ai_task.generate_image
+            data:
+              task_name: hauptschirm
+              entity_id: ai_task.google_ai_task
+              instructions: >-
+                {{ bildbeschreibung }}. Comic-Stil im Star-Trek-Look, kräftige Farben, Querformat 4:3, keine Schrift im Bild.
+            response_variable: bild_ki
+            continue_on_error: true     # sonst bliebe „BILD WIRD BERECHNET“ stehen
+          - action: esphome.enterprise_lcars_hauptschirm
+            data:
+              titel: "{{ titel }}"
+              inhalt: "{{ text }}"
+              bild_url: "{{ bild_ki.url if bild_ki is defined and bild_ki.url is defined else '' }}"
+mode: restart
+icon: mdi:monitor-screenshot

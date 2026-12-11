@@ -1,0 +1,157 @@
+# Skript „Replikator Kaffee“ – Siemens EQ (TI9578X1DE) über HomeConnect Alt
+# Schaltet die Maschine bei Bedarf ein, wartet bis sie bereit ist und startet das Getränk
+# über home_connect_alt.start_program (Programmschlüssel – unabhängig von der Übersetzungs-Einstellung).
+# Voraussetzung: Fernstart an der Maschine bzw. in der Home-Connect-App erlaubt.
+alias: Replikator Kaffee
+description: >-
+  Bereitet am Kaffeevollautomaten ein Getränk zu. Nutze das bei Bitten wie
+  „Kaffee, schwarz“, „einen Espresso“, „Cappuccino“ oder „Latte Macchiato“.
+  Liefert den Status zurück (bestaetigung_noetig, gestartet, aus, fernstart_aus, beschaeftigt,
+  bohnen_leer, tropfschale_voll, unbekanntes_getraenk). Bei bestaetigung_noetig kurz nachfragen
+  und nach einem Ja erneut mit bestaetigt: true aufrufen. Fehlt das Getränk, vorher nachfragen.
+  Nie nur die Maschine einschalten.
+fields:
+  getraenk:
+    name: Getränk
+    description: >-
+      Kaffee (= schwarz, Caffè Crema), Espresso, Ristretto, Espresso doppio, Americano,
+      großer Kaffee, Cappuccino, Latte Macchiato, Milchkaffee, Espresso Macchiato,
+      Milchschaum, warme Milch, heißes Wasser
+    example: Kaffee
+    required: true
+    selector:
+      select:
+        options:
+          - Kaffee
+          - Espresso
+          - Ristretto
+          - Espresso doppio
+          - Americano
+          - großer Kaffee
+          - Cappuccino
+          - Latte Macchiato
+          - Milchkaffee
+          - Espresso Macchiato
+          - Milchschaum
+          - warme Milch
+          - heißes Wasser
+  bestaetigt:
+    name: Bestätigt
+    description: >-
+      Nur auf true setzen, nachdem der Captain die Zubereitung ausdrücklich bestätigt hat
+      (z. B. „ja“, „bestätigt“). Beim ersten Aufruf weglassen oder false.
+    selector:
+      boolean: {}
+sequence:
+  - variables:
+      geraet: "{{ device_id('select.siemens_ti9578x1de_68a40e8445de_programs') }}"
+      power: "{{ states('select.siemens_ti9578x1de_68a40e8445de_bsh_common_setting_powerstate') }}"
+      betrieb_entity: sensor.siemens_ti9578x1de_68a40e8445de_bsh_common_status_operationstate
+      fernstart_entity: binary_sensor.siemens_ti9578x1de_68a40e8445de_bsh_common_status_remotecontrolstartallowed
+      programme:
+        Kaffee: ConsumerProducts.CoffeeMaker.Program.Beverage.Coffee
+        Espresso: ConsumerProducts.CoffeeMaker.Program.Beverage.Espresso
+        Ristretto: ConsumerProducts.CoffeeMaker.Program.Beverage.Ristretto
+        Espresso doppio: ConsumerProducts.CoffeeMaker.Program.Beverage.EspressoDoppio
+        Americano: ConsumerProducts.CoffeeMaker.Program.CoffeeWorld.Americano
+        großer Kaffee: ConsumerProducts.CoffeeMaker.Program.Beverage.XLCoffee
+        Cappuccino: ConsumerProducts.CoffeeMaker.Program.Beverage.Cappuccino
+        Latte Macchiato: ConsumerProducts.CoffeeMaker.Program.Beverage.LatteMacchiato
+        Milchkaffee: ConsumerProducts.CoffeeMaker.Program.Beverage.CaffeLatte
+        Espresso Macchiato: ConsumerProducts.CoffeeMaker.Program.Beverage.EspressoMacchiato
+        Milchschaum: ConsumerProducts.CoffeeMaker.Program.Beverage.MilkFroth
+        warme Milch: ConsumerProducts.CoffeeMaker.Program.Beverage.WarmMilk
+        heißes Wasser: ConsumerProducts.CoffeeMaker.Program.Beverage.HotWater
+      programm: "{{ programme.get(getraenk, '') }}"
+      # Zustand ist je nach Übersetzungs-Einstellung Schlüssel (…OperationState.Run) oder Text
+      laeuft: >-
+        {% set s = states(betrieb_entity) %}
+        {{ s.endswith('.Run') or s.endswith('.Pause') or s in ['Läuft', 'Pause', 'Aktiv'] }}
+  - if:
+      - condition: template
+        value_template: "{{ programm == '' }}"
+    then:
+      - variables:
+          ergebnis: {status: unbekanntes_getraenk, getraenk: "{{ getraenk }}"}
+      - stop: ""
+        response_variable: ergebnis
+  - if:
+      - condition: template
+        value_template: "{{ power in ['unavailable', 'unknown'] }}"
+    then:
+      - variables:
+          ergebnis: {status: aus}
+      - stop: ""
+        response_variable: ergebnis
+  - if:
+      - condition: template
+        value_template: "{{ laeuft }}"
+    then:
+      - variables:
+          ergebnis: {status: beschaeftigt}
+      - stop: ""
+        response_variable: ergebnis
+  - if:
+      - condition: template
+        value_template: "{{ is_state(fernstart_entity, 'off') }}"
+    then:
+      - variables:
+          ergebnis: {status: fernstart_aus}
+      - stop: ""
+        response_variable: ergebnis
+  # Füllstände: deine Helfer für die Einweg-Ereignisse (nicht vorhandene Entität = kein Problem)
+  - if:
+      - condition: template
+        value_template: "{{ is_state('input_boolean.kaffee_bohnen_leer', 'on') }}"       # ANPASSEN
+    then:
+      - variables:
+          ergebnis: {status: bohnen_leer}
+      - stop: ""
+        response_variable: ergebnis
+  - if:
+      - condition: template
+        value_template: "{{ is_state('input_boolean.kaffee_tropfschale_voll', 'on') }}"  # ANPASSEN
+    then:
+      - variables:
+          ergebnis: {status: tropfschale_voll}
+      - stop: ""
+        response_variable: ergebnis
+  # Rückfrage: ohne Bestätigung nur Zusammenfassung zurückgeben
+  - if:
+      - condition: template
+        value_template: "{{ not (bestaetigt | default(false)) }}"
+    then:
+      - variables:
+          ergebnis:
+            status: bestaetigung_noetig
+            getraenk: "{{ getraenk }}"
+            maschine_an: "{{ power.endswith('.On') or power == 'An' }}"
+      - stop: ""
+        response_variable: ergebnis
+  # Einschalten und warten, bis die Maschine bereit ist (Spülen nach dem Einschalten)
+  - if:
+      - condition: template
+        value_template: "{{ not (power.endswith('.On') or power == 'An') }}"
+    then:
+      - action: home_connect_alt.apply_setting
+        data:
+          device_id: "{{ geraet }}"
+          key: BSH.Common.Setting.PowerState
+          value: BSH.Common.EnumType.PowerState.On
+      - wait_template: >-
+          {% set s = states(betrieb_entity) %}
+          {{ s.endswith('.Ready') or s == 'Bereit' }}
+        timeout: "00:01:30"
+        continue_on_timeout: true
+  - action: home_connect_alt.start_program
+    data:
+      device_id: "{{ geraet }}"
+      program_key: "{{ programm }}"
+  - variables:
+      ergebnis:
+        status: gestartet
+        getraenk: "{{ getraenk }}"
+  - stop: ""
+    response_variable: ergebnis
+mode: single
+icon: mdi:coffee-maker

@@ -1,0 +1,52 @@
+# ============================================================================
+#  HA-Automation (Vorlage): Wandtablet auf LCARS, solange das Enterprise-Modell an ist
+#  Einfügen: Einstellungen → Automationen → Neu → ⋮ → „In YAML bearbeiten“.
+#
+#  Voraussetzungen (siehe README.md):
+#   - browser_mod (HACS), Tablet als Browser registriert (feste BrowserID)
+#   - LCARS-Theme (z. B. ha-lcars) installiert
+#  Anpassen: alle Stellen mit ANPASSEN
+# ============================================================================
+alias: "Wandtablet: LCARS-Theme mit dem Enterprise-Modell"
+description: "Tablet-weit (Seitenleiste + alle Dashboards) LCARS, solange das Modell an ist"
+mode: restart
+triggers:
+  # Modell eingeschaltet: Button „Einschalten“ in HA
+  - trigger: state
+    entity_id: button.enterprise_lcars_einschalten     # Freenove: button.enterprise_fuss_einschalten
+    not_from: [unavailable, unknown]
+    id: an
+  # Modell aus: ANPASSEN – z. B. Konsole/Display aus oder Energie „Kein Strom“
+  - trigger: state
+    entity_id: light.enterprise_lcars_beleuchtung      # ANPASSEN: Entität, die „Modell aus“ anzeigt
+    to: "off"
+    for: "00:01:00"
+    id: aus
+  # Konsole nicht mehr erreichbar (ausgesteckt) → ebenfalls zurück
+  - trigger: state
+    entity_id: button.enterprise_lcars_einschalten
+    to: unavailable
+    for: "00:01:00"
+    id: aus
+actions:
+  - choose:
+      - conditions:
+          - condition: trigger
+            id: an
+        sequence:
+          - action: browser_mod.set_theme
+            target:
+              device_id: DEIN_TABLET_BROWSER           # ANPASSEN: browser_mod-Gerät des Tablets
+            data:
+              theme: LCARS Default                     # ANPASSEN: Name deines LCARS-Themes
+              dark: dark
+      - conditions:
+          - condition: trigger
+            id: aus
+        sequence:
+          - action: browser_mod.set_theme
+            target:
+              device_id: DEIN_TABLET_BROWSER           # ANPASSEN
+            data:
+              theme: default                           # ANPASSEN: dein Alltags-Theme
+              dark: auto
