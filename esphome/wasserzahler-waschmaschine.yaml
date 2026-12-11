@@ -1,7 +1,7 @@
 substitutions:
   name: wasserzahler-waschmaschine
   friendly_name: Wasserzähler Waschmaschine
-  min_version: 2025.10.0
+  min_version: "2026.12.0"
   comment: ""
   ap_fallback_ssid: "Wasserzahler-Waschmaschine"
   status_led_pin: GPIO2
