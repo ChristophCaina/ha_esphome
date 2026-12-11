@@ -32,6 +32,12 @@ esphome:
             id: enterprise_audio
             volume: !lambda return id(enterprise_audio).volume;
 
+# Start des Haupt-Themes (millis, 0 = läuft nicht): kurze Töne unterbrechen es nicht
+globals:
+  - id: theme_seit
+    type: uint32_t
+    initial_value: "0"
+
 # Board-Resampler speist jetzt den Mischer statt direkt den Lautsprecher
 speaker:
   - platform: mixer
@@ -130,6 +136,8 @@ media_player:
             not:
               media_player.is_announcing: enterprise_audio
           then:
+            # nicht im Moment des Starts (Zustandswechsel des vorigen Tons noch unterwegs)
+            - lambda: if (millis() - id(theme_seit) > 2000) id(theme_seit) = 0;
             - mixer_speaker.apply_ducking:
                 id: media_mixer_input
                 decibel_reduction: 0

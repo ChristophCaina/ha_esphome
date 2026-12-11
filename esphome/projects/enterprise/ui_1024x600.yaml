@@ -360,7 +360,12 @@ script:
     then:
       - if:
           condition:
-            lambda: return !id(dnd_switch).state || name == "timer_alarm";
+            # nicht stören: Ruhe-Modus (außer Timer-Alarm), und das Haupt-Theme der Startsequenz
+            # nicht durch einen kurzen Ton abbrechen (z. B. Mikrofon stumm während des Themes)
+            lambda: |-
+              if (name == "timer_alarm") return true;
+              if (id(dnd_switch).state) return false;
+              return !(id(theme_seit) != 0 && id(enterprise_audio).state == media_player::MEDIA_PLAYER_STATE_ANNOUNCING);
           then:
             - if:
                 condition:
@@ -763,6 +768,7 @@ script:
           id: enterprise_audio
           media_url: "audio-file://main_theme"
           announcement: true
+      - lambda: id(theme_seit) = millis() | 1;   # | 1: nie 0
       - if:
           condition:
             switch.is_on: seq_licht_an
