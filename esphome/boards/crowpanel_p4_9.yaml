@@ -35,6 +35,7 @@ packages:
     file: ../common/audio/i2s_dac.yaml
     vars:
       i2s_dout_pin: GPIO23
+      keep_alive: "true"           # kein Knacken beim Start (Mikrofon hat seinen eigenen I²S-Bus)
   hosted: !include                    # WLAN/BT über den ESP32-C6 (SDIO)
     file: ../common/esp32_hosted.yaml
     vars:
