@@ -6,6 +6,7 @@ substitutions:
   min_version: 2025.5.0
   status_led_pin: GPIO21
   status_led_inverted: true
+  ble_start: "ON"              # BRU-Kopplung braucht Bluetooth
 
 packages:
   board: !include boards/xiao_esp32_s3.yaml

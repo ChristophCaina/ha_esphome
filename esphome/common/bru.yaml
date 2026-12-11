@@ -1,6 +1,7 @@
 # ---------------------------------------------------------------------------
 # BRU Maker One (Teemaschine) koppeln – Komponente bru_bond aus saschaludwig/bru-ha-bt
-# Braucht common/ble.yaml (aktiver Bluetooth-Proxy mit Pairing-Einstellungen).
+# Braucht common/ble.yaml (aktiver Bluetooth-Proxy mit Pairing-Einstellungen)
+# und im Gerät ble_start: "ON" (sonst ist Bluetooth nach dem Start aus).
 # Nur in EINEM Gerät gleichzeitig einbinden: die Maschine hält eine Kopplung.
 # ---------------------------------------------------------------------------
 substitutions:
