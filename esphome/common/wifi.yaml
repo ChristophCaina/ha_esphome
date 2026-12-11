@@ -10,5 +10,15 @@ wifi:
   ap:
     ssid: ${ap_fallback_ssid}
     password: !secret fallback_password
+  # Notfall-Hotspot an/aus merken (Status-LED zeigt ihn an, siehe statusled_rgb.yaml)
+  on_ap_start:
+    - lambda: id(ap_aktiv) = true;
+  on_ap_stop:
+    - lambda: id(ap_aktiv) = false;
+
+globals:
+  - id: ap_aktiv
+    type: bool
+    initial_value: "false"
 
 captive_portal:

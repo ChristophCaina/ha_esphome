@@ -7,7 +7,7 @@ substitutions:
   wifi_update_interval: 10s
   project_name: esphome.The War Of The Worlds Handling-Machine
   project_version: "1.3"
-  min_version: 2023.11.0
+  min_version: "2026.12.0"
   status_led_pin: GPIO2
 
 packages:

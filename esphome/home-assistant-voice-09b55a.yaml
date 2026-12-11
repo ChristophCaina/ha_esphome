@@ -2,7 +2,7 @@ substitutions:
   name: home-assistant-voice-09b55a
   friendly_name: Home Assistant Voice
   comment: ""
-  min_version:
+  min_version: "2026.12.0"
   ap_fallback_ssid: "VoicePE-Fallback"
   ip: 192.168.52.184
 

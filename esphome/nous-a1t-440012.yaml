@@ -2,7 +2,7 @@ substitutions:
   name: "nous-a1t-440012"
   friendly_name: "Nous a1T"
   comment: "Nous Smart Wifi Socket A1T (Tasmota) [board: esp8285]"
-  min_version: "2025.10"
+  min_version: "2026.12.0"
   ip: 192.168.52.176
   api_encryption: !secret nous_a1t_440012__encryption_key
   # Higher value gives lower watt readout
