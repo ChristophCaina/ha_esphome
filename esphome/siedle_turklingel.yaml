@@ -3,7 +3,7 @@ substitutions:
   friendly_name: Siedle Türklingel
   comment: Steuerung der Siedle Türsprechanlage
   ip: 192.168.52.196
-  min_version: "2026.12.0"
+  min_version: 2025.5.0
   status_led_pin: GPIO21
   status_led_inverted: true
   ble_start: "ON"              # BRU-Kopplung braucht Bluetooth
