@@ -17,3 +17,13 @@ esp32:
   framework:
     advanced:
       flash_chip: generic   # laut Boot-Log – nur der passende Flash-Treiber im IRAM
+
+# Das Voice-PE-Paket (Branch dev) holt api, micro_wake_word und voice_assistant noch aus einem
+# alten ESPHome-Commit (für wake_word_audio). Seit 2026.12.0b3 steckt das in ESPHome selbst,
+# und der alte api-Stand passt nicht mehr zum Rest -> Build-Fehler in api_connection.cpp.
+# Der zuletzt genannte Eintrag gewinnt: dieselben drei Komponenten aus der ESPHome-Version,
+# mit der gebaut wird. Bei einem anderen ESPHome-Stand den ref anpassen; entfernen, sobald
+# das Voice-PE-Paket den alten Commit nicht mehr einbindet.
+external_components:
+  - source: github://esphome/esphome@2026.12.0b3
+    components: [api, micro_wake_word, voice_assistant]

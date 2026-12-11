@@ -1,8 +1,12 @@
 # ============================================================================
 #  ESPHome-Prüfung
-#   * bei jedem PR / Push auf main:  YAML-Wächter + `esphome config` für jedes Gerät
-#   * auf Anforderung:               `esphome compile` (Actions-Tab „Run workflow“
-#                                    oder Label „build“ am PR)
+#   * bei jedem PR (nicht bei Entwürfen):  YAML-Wächter + `esphome config` für alle Geräte
+#                                          in EINEM Job (spart Actions-Minuten: ESPHome wird
+#                                          nur einmal installiert, ein Job statt 15)
+#   * Entwurf → „Ready for review“:        Prüfung läuft dann einmal
+#   * auf Anforderung:                     `esphome compile` (Actions-Tab „Run workflow“
+#                                          oder Label „build“ am PR)
+#  Kein Lauf mehr beim Push auf main – der PR wurde vorher schon geprüft.
 #  Fehlende Grafiken/Sounds/Schriften sind KEIN Fehler: sie liegen bewusst nur lokal
 #  in /config/esphome und werden für die Prüfung durch Platzhalter ersetzt (Hinweis).
 #  Details: tools/ci/esphome_pruefen.py
@@ -11,16 +15,7 @@ name: ESPHome
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened, labeled]
-    paths:
-      - "esphome/**"
-      - "HomeAssistant/**"
-      - "tools/ci/**"
-      - "tools/thread/**"
-      - ".github/workflows/esphome.yml"
-      - ".yamllint.yaml"
-  push:
-    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review, labeled]
     paths:
       - "esphome/**"
       - "HomeAssistant/**"
@@ -39,18 +34,21 @@ on:
         default: true
 
 concurrency:
-  group: esphome-${{ github.ref }}
+  # Label-Ereignisse in eigener Gruppe, sonst bricht ein neues Label die laufende Prüfung ab
+  group: esphome-${{ github.ref }}-${{ github.event.action == 'labeled' && 'label' || 'pruefen' }}
   cancel-in-progress: true
 
 env:
   ESPHOME_VERSION: "2026.12.0b3"   # vorübergehend Beta, vor dem Merge von #89 auf 2026.12.0 setzen
 
 jobs:
-  # ---- schnell: YAML-Fehler und versehentlich eingecheckte Geheimnisse ----------
-  waechter:
-    name: YAML + Geheimnisse
+  # ---- YAML-Wächter und `esphome config` für alle Geräte in einem Job ------------
+  pruefen:
+    name: YAML + config (alle Geräte)
     runs-on: ubuntu-latest
-    if: github.event.action != 'labeled'
+    if: >-
+      github.event.action != 'labeled' &&
+      (github.event_name != 'pull_request' || !github.event.pull_request.draft)
     steps:
       - uses: actions/checkout@v4
       - name: Keine secrets.yaml im Repo
@@ -66,42 +64,18 @@ jobs:
             echo "$treffer"
             echo "::error::Passwort/Schlüssel im Klartext – bitte !secret verwenden"; exit 1
           fi
-      - name: yamllint
-        run: |
-          pip install --quiet yamllint
-          yamllint -c .yamllint.yaml -f github esphome HomeAssistant
-
-  # ---- Liste der Geräte (jede .yaml direkt in esphome/) -------------------------
-  geraete:
-    name: Geräte finden
-    runs-on: ubuntu-latest
-    if: github.event.action != 'labeled'
-    outputs:
-      liste: ${{ steps.liste.outputs.liste }}
-    steps:
-      - uses: actions/checkout@v4
-      - id: liste
-        run: |
-          echo "liste=$(cd esphome && ls *.yaml | grep -vx secrets.yaml | jq -R . | jq -cs .)" >> "$GITHUB_OUTPUT"
-
-  # ---- esphome config je Gerät -------------------------------------------------
-  config:
-    name: config ${{ matrix.geraet }}
-    needs: geraete
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        geraet: ${{ fromJson(needs.geraete.outputs.liste) }}
-    steps:
-      - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: .github/workflows/esphome.yml
+      - name: yamllint
+        run: |
+          pip install --quiet yamllint
+          yamllint -c .yamllint.yaml -f github esphome HomeAssistant
       - run: pip install "esphome==${ESPHOME_VERSION}" cairosvg
-      - run: python3 tools/ci/esphome_pruefen.py "${{ matrix.geraet }}"
+      # alle .yaml direkt in esphome/ (ohne Argument prüft das Skript alle Geräte)
+      - run: python3 tools/ci/esphome_pruefen.py
 
   # ---- esphome compile (auf Anforderung) ----------------------------------------
   compile:

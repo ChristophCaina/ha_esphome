@@ -67,6 +67,10 @@ text_sensor:
     channel:
       name: Thread-Kanal
       entity_category: diagnostic
+    # feste IPv6-Adresse des Border Routers im Thread-Netz (Mesh-Local-Präfix + eigene Kennung),
+    # hilfreich bei der Fehlersuche, z. B. für ping aus dem Netz
+    mesh_local_eid:
+      name: Thread Mesh-Local-Adresse
 
 # ---------------------------------------------------------------------------
 # Teelicht-Ladestation
