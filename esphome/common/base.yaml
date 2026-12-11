@@ -22,7 +22,10 @@ api:
 
 ota:
   - platform: esphome
-    password: !secret ota_password
+    # OTA verschlüsselt mit dem API-Schlüssel des Geräts (kein Passwort mehr).
+    # Ein Gerät, das noch mit Passwort läuft, muss vorher einmal den Stand mit
+    # allow_plaintext_upload bekommen haben – sonst per USB flashen.
+    encryption: {}
 
 safe_mode: 
 
