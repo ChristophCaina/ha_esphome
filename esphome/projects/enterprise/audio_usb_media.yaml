@@ -13,7 +13,7 @@
 #    packages:
 #      usb_media: !include projects/enterprise/audio_usb_media.yaml
 #  Ohne Dongle schaltet der Router auf den Ersatzausgang (Box3: interner
-#  Lautsprecher, Freenove: PCM5102A-Line-Out). Benötigt ESPHome ≥ 2027.1.
+#  Lautsprecher, Freenove: PCM5102A-Line-Out). Benötigt ESPHome ≥ 2026.12.
 #
 #  Hinweis: Im USB-Host-Betrieb gibt es kein Log über das USB-Kabel – Log per WLAN.
 # ============================================================================
@@ -24,8 +24,8 @@ substitutions:
   usb_rate: "48000"
   # Ab 2026.12.0 bringt ESPHome usb_host_uac 1.5.1 mit (Jabra-Fixes aus espressif/esp-usb #673/#675)
   # und legt den Ringpuffer des Treibers im PSRAM an (esphome/esphome #24036) – kein Fork mehr nötig.
-  # Ab 2027.1.0 meldet der Hub, ob der Lautsprecher bereit ist (is_speaker_available, esphome/esphome #24057).
-  min_version: "2027.1.0"
+  # Ab 2026.12.0 meldet der Hub, ob der Lautsprecher bereit ist (is_speaker_available, esphome/esphome #24057).
+  min_version: "2026.12.0"
 
 esp32:
   framework:
