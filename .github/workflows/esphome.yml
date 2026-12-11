@@ -39,7 +39,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  ESPHOME_VERSION: "2026.12.0b3"   # vorübergehend Beta, vor dem Merge von #89 auf 2026.12.0 setzen
+  ESPHOME_VERSION: "2026.12.0b3"   # vorübergehend Beta, vor dem Merge von #3 auf 2026.12.0 setzen
 
 jobs:
   # ---- YAML-Wächter und `esphome config` für alle Geräte in einem Job ------------
