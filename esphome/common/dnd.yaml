@@ -1,0 +1,116 @@
+# ============================================================================
+#  „Bitte nicht stören“ (DnD) – Kern: Schalter + Zeitplan (geräteunabhängig)
+#
+#  Entitäten in HA:
+#    Schalter  „Bitte nicht stören“    – an/aus per Hand, Skript, Automation, Sprachbefehl
+#    Schalter  „DnD Zeitplan“          – Zeitsteuerung an/aus                        (Konfiguration)
+#    Uhrzeit   „DnD Startzeit“ / „DnD Endzeit“ – auch über Mitternacht              (Konfiguration)
+#
+#  Was DnD bewirkt, legt das Gerät selbst fest: Es hängt seine Aktionen an das Skript
+#  dnd_apply an (läuft bei jedem Wechsel von „Bitte nicht stören“):
+#    script:
+#      - id: !extend dnd_apply
+#        then:
+#          - ...                       # switch.is_on: dnd_switch → DnD aktiv
+#  Ohne Erweiterung gibt es nur den Schalter, z. B. zum Abfragen in Automationen.
+#
+#  Zeitplan: zur Startzeit an, zur Endzeit aus. Eine Handänderung dazwischen bleibt
+#  bis zur nächsten Grenze bestehen. Die Uhr läuft auf dem Gerät (ha_time aus base.yaml).
+#
+#  Einbinden (nach base.yaml):
+#    packages:
+#      dnd_kern: !include common/dnd.yaml
+#  Andere Standardzeiten im Gerät unter substitutions: dnd_start_standard / dnd_ende_standard
+# ============================================================================
+
+substitutions:
+  dnd_start_standard: "22:00:00"
+  dnd_ende_standard: "07:00:00"
+
+switch:
+  - platform: template
+    id: dnd_switch
+    name: "Bitte nicht stören"
+    icon: mdi:sleep
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    on_turn_on:
+      - script.execute: dnd_apply
+    on_turn_off:
+      - script.execute: dnd_apply
+
+  - platform: template
+    id: dnd_schedule
+    name: "DnD Zeitplan"
+    icon: mdi:calendar-clock
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    on_turn_on:
+      - script.execute: dnd_schedule_sync
+
+datetime:
+  - platform: template
+    id: dnd_start
+    type: time
+    name: "DnD Startzeit"
+    icon: mdi:clock-start
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    initial_value: ${dnd_start_standard}
+    time_id: ha_time
+    on_time:
+      - if:
+          condition:
+            switch.is_on: dnd_schedule
+          then:
+            - switch.turn_on: dnd_switch
+
+  - platform: template
+    id: dnd_end
+    type: time
+    name: "DnD Endzeit"
+    icon: mdi:clock-end
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    initial_value: ${dnd_ende_standard}
+    time_id: ha_time
+    on_time:
+      - if:
+          condition:
+            switch.is_on: dnd_schedule
+          then:
+            - switch.turn_off: dnd_switch
+
+# Nach Zeitsynchronisierung (Start, Neuverbindung): Zustand zum Zeitplan passend setzen
+time:
+  - id: !extend ha_time
+    on_time_sync:
+      - script.execute: dnd_schedule_sync
+
+script:
+  # Wirkung von DnD – das Gerät hängt seine Aktionen per !extend an
+  - id: dnd_apply
+    mode: queued
+    then: []
+
+  # Zeitplan aktiv: DnD so setzen, wie es zur aktuellen Uhrzeit passt
+  - id: dnd_schedule_sync
+    then:
+      - if:
+          condition:
+            switch.is_on: dnd_schedule
+          then:
+            - lambda: |-
+                auto now = id(ha_time).now();
+                if (!now.is_valid()) return;
+                int n = now.hour * 60 + now.minute;
+                int s = id(dnd_start).hour * 60 + id(dnd_start).minute;
+                int e = id(dnd_end).hour * 60 + id(dnd_end).minute;
+                if (s == e) return;
+                bool inside = s < e ? (n >= s && n < e) : (n >= s || n < e);   // über Mitternacht
+                if (inside != id(dnd_switch).state) {
+                  if (inside) id(dnd_switch).turn_on(); else id(dnd_switch).turn_off();
+                }

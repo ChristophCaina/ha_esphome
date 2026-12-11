@@ -64,6 +64,7 @@ packages:
   einstellungen: !include projects/enterprise/einstellungen.yaml
   presence: !include common/presence/ld2410.yaml
   praesenz: !include projects/enterprise/praesenz.yaml
+  dnd_kern: !include common/dnd.yaml
   dnd: !include projects/enterprise/dnd.yaml
   # Bluetooth-Proxy über den ESP32-C6 (esp32_hosted); Bluetooth-Stack im PSRAM (siehe esp32_ble unten)
   ble: !include common/ble.yaml
