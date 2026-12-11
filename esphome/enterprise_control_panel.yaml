@@ -39,6 +39,7 @@ substitutions:
   presence_tx: GPIO34                 # LD2410B an UART3-IN (XH2.54): Sensor-RX
   presence_rx: GPIO33                 # Sensor-TX
   presence_hold: 30s
+  ble_start: "ON"                    # BRU-Kopplung braucht Bluetooth
 
 packages:
   base: !include common/base.yaml
