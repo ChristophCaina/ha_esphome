@@ -1307,6 +1307,8 @@ script:
           lv_label_set_text(id(e_ds_w), b);
           snprintf(b, sizeof(b), "%02d:%02d", id(dnd_end).hour, id(dnd_end).minute);
           lv_label_set_text(id(e_de_w), b);
+          snprintf(b, sizeof(b), "%.0f %%", id(effekt_lautstaerke).state);
+          lv_label_set_text(id(e_ev_w), b);
           snprintf(b, sizeof(b), "%.0f MIN", id(standby_nach).state);
           lv_label_set_text(id(e_sb_w), b);
           snprintf(b, sizeof(b), "%.0f MIN", id(aus_nach).state);
@@ -3014,11 +3016,11 @@ lvgl:
                     - script.execute: ton_taste
                     - switch.toggle: viewscreen_sounds
                     - script.execute: einst_anzeige
-              - label: {x: 0, y: 126, text: "TASTENTÖNE", text_font: lcars_30, text_color: "${c_orange}"}
+              - label: {x: 0, y: 118, text: "TASTENTÖNE", text_font: lcars_30, text_color: "${c_orange}"}
               - button:
                   id: e_tt_b
                   x: 670
-                  y: 118
+                  y: 110
                   width: 200
                   height: 50
                   radius: 25
@@ -3030,10 +3032,42 @@ lvgl:
                     - script.execute: ton_taste
                     - switch.toggle: tasten_toene
                     - script.execute: einst_anzeige
-              - label: {x: 0, y: 194, text: "STANDBY NACH", text_font: lcars_30, text_color: "${c_orange}"}
+              - label: {x: 0, y: 178, text: "EFFEKT-LAUTSTÄRKE", text_font: lcars_30, text_color: "${c_orange}"}
               - button:
                   x: 600
-                  y: 186
+                  y: 170
+                  width: 64
+                  height: 50
+                  radius: 25
+                  bg_color: "${k_blau}"
+                  shadow_width: 0
+                  pad_all: 0
+                  pressed: {bg_color: "${c_peach}"}
+                  widgets: [{label: {text: "-", align: CENTER, text_font: lcars_30, text_color: 0x000000}}]
+                  on_click:
+                    - number.decrement: {id: effekt_lautstaerke, cycle: false}
+                    - script.execute: einst_anzeige
+                    - script.execute: ton_taste
+              - label: {id: e_ev_w, x: 668, y: 178, width: 136, text_align: CENTER, text: "", text_font: lcars_30, text_color: "${c_peach}"}
+              - button:
+                  x: 806
+                  y: 170
+                  width: 64
+                  height: 50
+                  radius: 25
+                  bg_color: "${k_blau}"
+                  shadow_width: 0
+                  pad_all: 0
+                  pressed: {bg_color: "${c_peach}"}
+                  widgets: [{label: {text: "+", align: CENTER, text_font: lcars_30, text_color: 0x000000}}]
+                  on_click:
+                    - number.increment: {id: effekt_lautstaerke, cycle: false}
+                    - script.execute: einst_anzeige
+                    - script.execute: ton_taste
+              - label: {x: 0, y: 238, text: "STANDBY NACH", text_font: lcars_30, text_color: "${c_orange}"}
+              - button:
+                  x: 600
+                  y: 230
                   width: 64
                   height: 50
                   radius: 25
@@ -3046,10 +3080,10 @@ lvgl:
                     - script.execute: ton_taste
                     - number.decrement: {id: standby_nach, cycle: false}
                     - script.execute: einst_anzeige
-              - label: {id: e_sb_w, x: 668, y: 194, width: 136, text_align: CENTER, text: "", text_font: lcars_30, text_color: "${c_peach}"}
+              - label: {id: e_sb_w, x: 668, y: 238, width: 136, text_align: CENTER, text: "", text_font: lcars_30, text_color: "${c_peach}"}
               - button:
                   x: 806
-                  y: 186
+                  y: 230
                   width: 64
                   height: 50
                   radius: 25
@@ -3062,10 +3096,10 @@ lvgl:
                     - script.execute: ton_taste
                     - number.increment: {id: standby_nach, cycle: false}
                     - script.execute: einst_anzeige
-              - label: {x: 0, y: 262, text: "DISPLAY AUS NACH", text_font: lcars_30, text_color: "${c_orange}"}
+              - label: {x: 0, y: 298, text: "DISPLAY AUS NACH", text_font: lcars_30, text_color: "${c_orange}"}
               - button:
                   x: 600
-                  y: 254
+                  y: 290
                   width: 64
                   height: 50
                   radius: 25
@@ -3078,10 +3112,10 @@ lvgl:
                     - script.execute: ton_taste
                     - number.decrement: {id: aus_nach, cycle: false}
                     - script.execute: einst_anzeige
-              - label: {id: e_da_w, x: 668, y: 262, width: 136, text_align: CENTER, text: "", text_font: lcars_30, text_color: "${c_peach}"}
+              - label: {id: e_da_w, x: 668, y: 298, width: 136, text_align: CENTER, text: "", text_font: lcars_30, text_color: "${c_peach}"}
               - button:
                   x: 806
-                  y: 254
+                  y: 290
                   width: 64
                   height: 50
                   radius: 25
@@ -3094,11 +3128,11 @@ lvgl:
                     - script.execute: ton_taste
                     - number.increment: {id: aus_nach, cycle: false}
                     - script.execute: einst_anzeige
-              - label: {x: 0, y: 330, text: "MEDIENSEITE BEI MUSIK", text_font: lcars_30, text_color: "${c_orange}"}
+              - label: {x: 0, y: 358, text: "MEDIENSEITE BEI MUSIK", text_font: lcars_30, text_color: "${c_orange}"}
               - button:
                   id: e_ma_b
                   x: 670
-                  y: 322
+                  y: 350
                   width: 200
                   height: 50
                   radius: 25
@@ -3110,11 +3144,11 @@ lvgl:
                     - script.execute: ton_taste
                     - switch.toggle: media_auto_show
                     - script.execute: einst_anzeige
-              - label: {x: 0, y: 398, text: "PRÄSENZ-AUTOMATIK", text_font: lcars_30, text_color: "${c_orange}"}
+              - label: {x: 0, y: 418, text: "PRÄSENZ-AUTOMATIK", text_font: lcars_30, text_color: "${c_orange}"}
               - button:
                   id: e_pa_b
                   x: 670
-                  y: 390
+                  y: 410
                   width: 200
                   height: 50
                   radius: 25

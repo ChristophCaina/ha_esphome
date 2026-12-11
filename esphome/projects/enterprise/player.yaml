@@ -20,6 +20,7 @@ substitutions:
   # Lautstärke für Durchsagen, Effekte und TTS, wenn gerade nichts spielt (Regler 0–100 %);
   # danach gilt wieder die eingestellte Lautstärke
   durchsage_lautstaerke: "60%"
+  effekt_lautstaerke_start: "60"   # Startwert des Reglers (wie durchsage_lautstaerke)
 
 # Nach dem Start gespeicherte Lautstärke noch einmal aktiv setzen,
 # damit Codec und Regler in HA sicher übereinstimmen
@@ -134,6 +135,26 @@ media_player:
                 id: media_mixer_input
                 decibel_reduction: 0
                 duration: 1.0s
+
+# Lautstärke der Effekte/Ansagen, wenn keine Musik läuft (in HA und auf der Einstellungsseite).
+# Läuft Musik, spielen Effekte in der Musik-Lautstärke und die Musik wird abgesenkt.
+number:
+  - platform: template
+    id: effekt_lautstaerke
+    name: "Effekt-Lautstärke"
+    icon: mdi:volume-source
+    entity_category: config
+    unit_of_measurement: "%"
+    min_value: 0
+    max_value: 100
+    step: 5
+    initial_value: ${effekt_lautstaerke_start}
+    optimistic: true
+    restore_value: true
+    on_value:
+      - speaker_source.set_announcement_volume:
+          id: enterprise_audio
+          volume: !lambda return x / 100.0f;
 
 # Bekannte Einschränkung: Während Musik läuft, kommt das Wakeword-Mikrofon nicht hinterher
 # ("Not enough free bytes in ring buffer …" im Sekundentakt). Warnungen ausblenden, Fehler bleiben.
