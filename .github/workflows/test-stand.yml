@@ -1,0 +1,85 @@
+# ============================================================================
+#  Test-Stand: ein Branch zum Kopieren nach /config/esphome
+#   test-stand = main + alle offenen PRs mit Label „in test“ oder „getestet“
+#  So gehen beim Testen eines PRs die Änderungen anderer, noch offener PRs
+#  nicht verloren.
+#   * wird neu gebaut bei: Push auf main, Label an/ab, neuer Push auf einen PR,
+#     PR geschlossen/gemergt – oder von Hand (Actions → Test-Stand → Run workflow)
+#   * PRs mit Konflikt werden ausgelassen und in der Zusammenfassung genannt
+#   * der Branch wird jedes Mal neu geschrieben – nichts darauf committen
+#  Liste der enthaltenen PRs: TEST-STAND.md im Branch und die Zusammenfassung des Laufs.
+# ============================================================================
+name: Test-Stand
+
+on:
+  push:
+    branches: [main]
+  pull_request_target:
+    types: [labeled, unlabeled, synchronize, closed, reopened]
+  workflow_dispatch:
+
+concurrency:
+  group: test-stand
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+  pull-requests: read
+
+jobs:
+  bauen:
+    name: test-stand bauen
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: main + PRs zusammenführen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B test-stand origin/main
+
+          # offene PRs aus diesem Repo mit „in test“ oder „getestet“, nach Nummer
+          gh api "repos/$GITHUB_REPOSITORY/pulls?state=open&per_page=100" --jq '
+            [.[] | select(.head.repo.full_name == "'"$GITHUB_REPOSITORY"'")
+                 | select([.labels[].name] | any(. == "in test" or . == "getestet"))]
+            | sort_by(.number)[] | "\(.number)\t\(.title)"' > prs.tsv
+
+          drin=""; konflikt=""
+          while IFS=$'\t' read -r nr titel; do
+            git fetch -q origin "pull/$nr/head"
+            if git merge -q --no-ff --no-edit -m "Test-Stand: #$nr $titel" FETCH_HEAD; then
+              drin+="- #$nr $titel"$'\n'
+            else
+              git merge --abort
+              konflikt+="- #$nr $titel"$'\n'
+            fi
+          done < prs.tsv
+          rm -f prs.tsv
+
+          {
+            echo "# Test-Stand"
+            echo
+            echo "Automatisch gebaut aus \`main\` ($(git rev-parse --short origin/main)) – nicht von Hand ändern."
+            echo
+            echo "## Enthalten"
+            echo "${drin:-– keine PRs –}"
+            if [ -n "$konflikt" ]; then
+              echo "## Ausgelassen (Konflikt)"
+              echo "$konflikt"
+            fi
+          } > TEST-STAND.md
+          git add TEST-STAND.md
+          git commit -q -m "Test-Stand: Liste der PRs"
+          cat TEST-STAND.md >> "$GITHUB_STEP_SUMMARY"
+          if [ -n "$konflikt" ]; then
+            echo "::warning::PRs mit Konflikt ausgelassen – siehe Zusammenfassung"
+          fi
+
+          git push -f origin test-stand
