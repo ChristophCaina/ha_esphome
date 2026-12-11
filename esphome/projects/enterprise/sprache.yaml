@@ -359,12 +359,17 @@ voice_assistant:
               condition:
                 media_player.is_announcing: enterprise_audio
               timeout: 0.5s
+          # Ansage-Kanal des Mischers statt i2s_speaker: mit keep_alive (CrowPanel) läuft der
+          # I²S-Lautsprecher dauerhaft, dann würde hier ewig gewartet (Seite bleibt stehen,
+          # Aufwachwort startet nicht neu). Zeitlimit als Notbremse.
           - wait_until:
-              and:
-                - not:
-                    media_player.is_announcing: enterprise_audio
-                - not:
-                    speaker.is_playing: i2s_speaker
+              condition:
+                and:
+                  - not:
+                      media_player.is_announcing: enterprise_audio
+                  - not:
+                      speaker.is_playing: announcement_mixer_input
+              timeout: 60s
     # Ohne gesprochene Antwort kommt der Befehl aus HA (z. B. alarm_rot) oft erst kurz nach dem
     # Ende der Anfrage an: etwas warten, damit die Prüfung unten ihn sieht
     - if:
