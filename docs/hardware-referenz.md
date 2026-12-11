@@ -54,7 +54,7 @@ Hauptaufgabe **stören** kann.
 | `thread-border-router.yaml` | ESP32-C6-Zero | Thread-Border-Router | – (Funk ist ausgelastet) | WLAN-lastige Zusatzaufgaben |
 | `siedle_turklingel.yaml` | XIAO ESP32-S3 | Klingel + Türöffner | BLE-Proxy, BRU-Anbindung, LD2410 (falls dort) | Experimente – Türöffner muss laufen |
 | `schreibtischlampe.yaml` | ESP32-S3-Zero | Lampe + Qi-Ladestation | BLE-Proxy (schon drin), Präsenz/Helligkeit am Schreibtisch | – |
-| `twotw-martian-handling-machine.yaml` | ESP32 D1 mini | Modell (Licht/Ton) | BLE-Proxy (schon drin) | – |
+| `twotw-martian-handling-machine.yaml` | ESP32 D1 mini | archiviert – ersetzt durch `twotw-player.yaml`; Board frei für anderes Projekt | – | – |
 | `enterprise-control.yaml` | ESP32-S3-Zero | (alter) Modell-Controller | wird durch Konsole ersetzt → frei für anderes Projekt | – |
 | `s3_box3_enterprise_display_test.yaml` | ESP32-S3-Box3 | Konsolen-Prototyp, USB-Audio | nach P4-Umstieg: Sprach-Satellit in einem anderen Raum | Dauerbetrieb + ständiges Testen |
 | `home-assistant-voice-09b55a.yaml` | Voice PE | Sprachassistent + Player | Nachtmodus (fertig), Präsenz (LD2410) | – |
