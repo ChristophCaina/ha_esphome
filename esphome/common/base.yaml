@@ -3,7 +3,7 @@ substitutions:
   api_encryption: !secret default_encryption_key
   ip: ${name}.local
   comment: ""
-  min_version: "2025.10.0"
+  min_version: "2026.12.0"   # WLAN-Kanal-Sensor, on_ap_start/on_ap_stop (diagnostics.yaml, wifi.yaml)
 
 esphome:
   name: ${name}
@@ -22,7 +22,10 @@ api:
 
 ota:
   - platform: esphome
-    password: !secret ota_password
+    # OTA verschlüsselt mit dem API-Schlüssel des Geräts (kein Passwort mehr).
+    # Ein Gerät, das noch mit Passwort läuft, muss vorher einmal den Stand mit
+    # allow_plaintext_upload bekommen haben – sonst per USB flashen.
+    encryption: {}
 
 safe_mode: 
 

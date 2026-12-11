@@ -7,6 +7,12 @@ sensor:
     update_interval: 60s
     entity_category: "diagnostic"
 
+  - platform: wifi_info
+    channel:
+      id: diag_kanal
+      name: "WLAN-Kanal"          # gleicher Kanal überall nötig für ESP-NOW
+      entity_category: "diagnostic"
+
   - platform: uptime
     id: diag_laufzeit
     name: "Laufzeit"

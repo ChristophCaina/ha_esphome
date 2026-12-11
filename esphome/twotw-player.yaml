@@ -6,8 +6,8 @@
 #  Entwurf: das Board ist noch nicht da – erst am Gerät testen, dann Schritt für Schritt
 #  weiter (Cover-Bild, Touch-Bedienung, Tastenleiste, Zahnradwerk, „Ulla“-Ton).
 #
-#  Die alte Handling Machine (ESP32 D1 Mini, nur Augen-LED) bleibt als
-#  twotw-martian-handling-machine.yaml unverändert, bis der Player sie ersetzt.
+#  Ersetzt die alte Handling Machine (ESP32 D1 Mini, nur Augen-LED), jetzt in
+#  archived/______twotw-martian-handling-machine.yaml.
 #
 #  Belegung 8-poliger Stecker:  IO18 Augen (WS2812)  ·  IO17 IR-Empfänger
 #                               IO16 Aufziehschlüssel-Motor (optional)
@@ -18,7 +18,7 @@ substitutions:
   name: twotw-player
   friendly_name: TWOTW Player
   comment: "The War of the Worlds – Player und Sprachsatellit [board: waveshare-esp32-s3-touch-amoled-1.75]"
-  min_version: "2026.11.0"
+  min_version: "2026.12.0"
   augen_pin: GPIO18
   augen_anzahl: "2"
   ir_pin: GPIO17
