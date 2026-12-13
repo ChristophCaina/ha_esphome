@@ -211,6 +211,56 @@ def leiste():
     return rahmen, schrift, deko, xm, stuecke
 
 
+def magnete(xm, stuecke):
+    _, ys = stahl_nuten()
+    return [(x, y) for y in ys for x in (-80.0, -30.0, 30.0, 80.0)] + [(xm, (a + b) / 2) for a, b in stuecke if b - a > 8]
+
+
+def holz_bauteile():
+    """Bauteile, die vor die Platine ins Holz ragen (hinten Tasche ins Holz)."""
+    return list(bauteile(lambda q: q[2] < PCB_Z0 and (abs(q[0]) > GLAS_W / 2 or abs(q[3]) > GLAS_W / 2
+                                                     or q[1] < -GLAS_H / 2 or q[4] > GLAS_H / 2)))
+
+
+# ---- Anriss- und Bohrlehre (2 Hälften, Schwalbenschwanz) ---------------------------------------------
+LEHRE_T, LEHRE_RAND = 4.0, 10.0
+LEHRE_TEIL_X = -20.0                      # Trennfuge (zwischen Magnet x=-30 und Schraube x=0)
+SCHWALBE = (8.0, 14.0, 8.0)               # Hals, Kopf, Tiefe
+SCHWALBE_LUFT = 0.15
+
+
+def lehre(deko, xm, stuecke):
+    """Durchgehende Löcher markieren dieselbe Holzstelle von vorne und (umgedreht) von hinten."""
+    x0, x1 = L_X0 - LEHRE_RAND, max(B_X1, PCB_W / 2 + TR_RAND) + LEHRE_RAND
+    y1 = max(B_Y1, PCB_H / 2 + TR_RAND) + LEHRE_RAND
+    platte_2d = box(x0, -y1, x1, y1)
+    loecher = [box(-AUS_W / 2, -AUS_H / 2, AUS_W / 2, AUS_H / 2)]                  # Ausschnitt: Innenkante = Anriss
+    loecher += [Point(x, y).buffer(1.05, 32) for x, y in schrauben_traeger()]      # 2-mm-Bohrer (von hinten)
+    loecher += [Point(x, y).buffer(MAGNET_D / 2 + 0.1, 48) for x, y in magnete(xm, stuecke)]
+    loecher += [Point(x, y).buffer(PASSSTIFT_D / 2 + 0.15, 32) for x, y in passstifte()]
+    # Taschen hinten; der vermutete USB-C-Stecker unten mittig (ragt bis vorne durchs Holz) bleibt draußen, bis klar ist,
+    # ob dort ein Kabel hinkommt
+    loecher += [box(a - 0.5, b - 0.5, c + 0.5, d + 0.5) for a, b, z0, c, d, _ in holz_bauteile() if z0 > 0.5]
+    b = deko.bounds
+    loecher.append(box(b[0] - 1, b[1] - 1, b[2] + 1, b[3] + 1))                    # Lichtschlitz Schriftleiste
+    # Mittenkerben aussen zum Ausrichten an angezeichneten Mittellinien
+    loecher += [box(-1, y1 - 3, 1, y1 + 1), box(-1, -y1 - 1, 1, -y1 + 3), box(x0 - 1, -1, x0 + 3, 1), box(x1 - 3, -1, x1 + 1, 1)]
+    ring = platte_2d.difference(unary_union(loecher))
+
+    hals, kopf, tiefe = SCHWALBE
+    def schwalbe(yc, luft):
+        return Polygon([(LEHRE_TEIL_X - 0.01, yc - hals / 2 - luft), (LEHRE_TEIL_X + tiefe + luft, yc - kopf / 2 - luft),
+                        (LEHRE_TEIL_X + tiefe + luft, yc + kopf / 2 + luft), (LEHRE_TEIL_X - 0.01, yc + hals / 2 + luft)])
+    ym = (AUS_H / 2 + y1) / 2
+    links = ring.intersection(box(x0 - 1, -y1 - 1, LEHRE_TEIL_X, y1 + 1))
+    rechts = ring.intersection(box(LEHRE_TEIL_X, -y1 - 1, x1 + 1, y1 + 1))
+    for yc in (ym, -ym):
+        links = links.union(schwalbe(yc, 0).intersection(ring))
+        rechts = rechts.difference(schwalbe(yc, SCHWALBE_LUFT))
+    beschriftung = aus_shapely(translate(text_poly("VORNE  oben", 6), (x0 + x1) / 2 + 40, y1 - 9), LEHRE_T - 0.6, LEHRE_T + 1)
+    return [aus_shapely(t, 0, LEHRE_T) - beschriftung for t in (links, rechts)]
+
+
 # ---- Schablone fürs Holz (Ansicht von vorne, 1:1) ----------------------------------------------------
 def holz_schablone(deko, xm, stuecke):
     x_min, x_max = L_X0 - 20, max(B_X1, PCB_W / 2 + TR_RAND) + 20
@@ -228,14 +278,11 @@ def holz_schablone(deko, xm, stuecke):
          rect(L_X0, B_Y0, B_X1, B_Y1, "#999", 'stroke-dasharray="2 2"')]
     for x, y in schrauben_traeger():
         s.append(f'<circle cx="{px(x):.2f}" cy="{py(y):.2f}" r="1" fill="none" stroke="red" stroke-width="0.3"/>')
-    _, ys = stahl_nuten()
-    magnete = [(x, y) for y in ys for x in (-80.0, -30.0, 30.0, 80.0)] + [(xm, (a + b) / 2) for a, b in stuecke if b - a > 8]
-    for x, y in magnete:
+    for x, y in magnete(xm, stuecke):
         s.append(f'<circle cx="{px(x):.2f}" cy="{py(y):.2f}" r="{MAGNET_D / 2:.2f}" fill="none" stroke="blue" stroke-width="0.3"/>')
     for x, y in passstifte():
         s.append(f'<circle cx="{px(x):.2f}" cy="{py(y):.2f}" r="{PASSSTIFT_D / 2 + 0.1:.2f}" fill="none" stroke="purple" stroke-width="0.3"/>')
-    for x0, y0, z0, x1, y1, z1 in bauteile(lambda q: q[2] < PCB_Z0 and (abs(q[0]) > GLAS_W / 2 or abs(q[3]) > GLAS_W / 2
-                                                                         or q[1] < -GLAS_H / 2 or q[4] > GLAS_H / 2)):
+    for x0, y0, z0, x1, y1, z1 in holz_bauteile():
         s.append(rect(x0 - 0.5, y0 - 0.5, x1 + 0.5, y1 + 0.5, "orange"))
     b = deko.bounds
     s.append(rect(b[0] - 1, b[1] - 1, b[2] + 1, b[3] + 1, "#c0c"))
@@ -251,11 +298,12 @@ def holz_schablone(deko, xm, stuecke):
     (OUT / "holz_schablone.svg").write_text("\n".join(s))
 
 
-def speichern(m, name, umdrehen=False, off=None):
+def speichern(m, name, umdrehen=False, off=None, spiegeln=True):
     me = m.to_mesh()
     t = trimesh.Trimesh(vertices=me.vert_properties[:, :3], faces=me.tri_verts, process=False)
-    t.vertices[:, 0] *= -1                # Vorderansicht -> echte Lage (siehe BAUTEILE)
-    t.faces = t.faces[:, ::-1]
+    if spiegeln:                          # Vorderansicht -> echte Lage (siehe BAUTEILE)
+        t.vertices[:, 0] *= -1
+        t.faces = t.faces[:, ::-1]
     if umdrehen:
         t.apply_transform(trimesh.transformations.rotation_matrix(np.pi, [1, 0, 0]))
     off = -t.bounds[0] if off is None else off
@@ -278,5 +326,8 @@ if __name__ == "__main__":
     speichern(ecke(traeger()), "test_ecke_traeger", umdrehen=True)
     speichern(ecke(blende()), "test_ecke_blende")
     holz_schablone(deko, xm, st)
+    for i, t in enumerate(lehre(deko, xm, st)):
+        # Lehre liegt mit z nach vorne (zum Betrachter): Vorderansicht = Ansicht von oben, nicht spiegeln
+        speichern(t, f"4_lehre_{'links' if i == 0 else 'rechts'}", spiegeln=False)
     print(f"Holzausschnitt {AUS_W:.1f} x {AUS_H:.1f} mm, Träger {PCB_W + 2 * TR_RAND:.1f} x {PCB_H + 2 * TR_RAND:.1f} mm, "
           f"Blende {B_X1 - B_X0:.1f} x {B_Y1 - B_Y0:.1f} mm")
