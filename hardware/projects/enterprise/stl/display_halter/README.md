@@ -1,0 +1,39 @@
+# Display-Halter CrowPanel 9" (Enterprise-Fuß)
+
+Halter für das CrowPanel Advanced 9" (ESP32-P4) in der Holzfront des Enterprise-Fußes.
+Das Display wird **von hinten** eingesetzt: Glas und Panel stecken durch den Ausschnitt im Holz,
+die Platine liegt an der Holzrückseite an.
+
+| Datei | Teil | Status |
+|---|---|---|
+| `stl/1_traeger.stl` | Träger hinten: hält die Platine, 4 Stifte in den Platinenlöchern, 8 Holzschrauben | ✅ gedruckt, passt |
+| `stl/2_blende.stl` | Blende vorne: deckt Schnittkante ab, Nuten für Flachstahl (Magnete im Holz), 2 Passstifte | ⏳ noch nicht getestet |
+| `stl/3_leiste_mehrfarbig.3mf` | Schriftleiste „1701 D“ links: ein Objekt, 4 Teile (Rahmen, Schrift, Kappe oben, Kappe unten), Filament je Teil | ⏳ noch nicht getestet |
+| `stl/3_leiste_rahmen.stl`, `stl/3_leiste_schrift.stl` | dieselbe Leiste als einzelne STL | ⏳ |
+| `stl/holz_schablone.svg` | Bohr-/Ausschnitt-Schablone fürs Holz, Ansicht von vorne, 1:1 | ⏳ |
+
+## Drucken
+
+- Material: PETG.
+- Träger: liegt so, wie er exportiert ist.
+- Blende und Schriftleiste: Vorderseite auf dem Bett (glatte Sichtfläche), Nuten oben.
+
+## Maße
+
+Alle Maße des Displays stammen aus der STEP-Datei von Elecrow (`crow9_bauteile.json` = Quader der Bauteile).
+Achtung: In der STEP-Datei zeigt das Glas nach −z, von vorne gesehen ist +x also **links**.
+Das Skript konstruiert in der Vorderansicht und spiegelt beim Export zurück.
+
+- Holzausschnitt: 211,5 × 127,3 mm (Glas + 0,4 mm Luft je Seite)
+- Platine sitzt 7,6 mm hinter der Glasvorderseite; Holz angenommen 8 mm (`HOLZ` im Skript)
+- Bauteile, die in echt größer sind als im STEP-Modell (UART3-Stecker, SD-Slot), stehen in `KOLLISION_EXTRA`
+
+## Neu erzeugen
+
+```bash
+pip install manifold3d trimesh shapely matplotlib numpy
+python3 display_halter.py     # STL + Schablone nach stl/
+python3 leiste_3mf.py         # 3MF der Schriftleiste
+```
+
+Schrift: Antonio Bold (SIL Open Font License).

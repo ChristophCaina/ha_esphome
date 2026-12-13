@@ -1,0 +1,282 @@
+"""Display-Rahmen v4 für das CrowPanel 9" – Maße aus der STEP-Datei von Elecrow
+(ESP32-P4-9_0-inch-20251230.stp, Koordinaten: Modulmitte = Mitte der Schraublöcher).
+
+Einbau von HINTEN:
+  - Glas und Panel stecken von hinten durch den Holzausschnitt (Ausschnitt = Glasmaß + Luft)
+  - die Platine liegt an der Holzrückseite an; ihr Abstand zur Glasvorderseite ist 7,6 mm
+    -> bei 7,6 mm Holz ist das Glas genau bündig
+    -> dünneres Holz: der Träger gleicht automatisch aus (Distanz)
+    -> dickeres Holz: hinten eine Tasche bis auf 7,6 mm Restdicke fräsen (Fläche in der Schablone)
+  - der Träger hinten drückt die Platine ans Holz, vier Stifte in den Platinenlöchern richten sie aus,
+    acht Schrauben halten den Träger am Holz
+  - Blende vorne (optional): deckt Schnittkante und Spalt ab, hält per Magnet; Schriftleiste links
+
+Teile: 1_traeger.stl, 2_blende.stl, 3_leiste_rahmen.stl + 3_leiste_schrift.stl, holz_schablone.svg
+Koordinaten: x rechts, y oben (Frontansicht), z = 0 Glasvorderseite, +z nach hinten.
+"""
+import json
+from pathlib import Path
+
+import numpy as np
+import trimesh
+from manifold3d import CrossSection, JoinType, Manifold
+from matplotlib.font_manager import FontProperties
+from matplotlib.textpath import TextPath
+from shapely.affinity import scale, translate
+from shapely.geometry import Point, Polygon, box
+from shapely.geometry.polygon import orient
+from shapely.ops import unary_union
+
+HIER = Path(__file__).parent
+OUT = HIER / "stl"
+SEG = 48
+FONT = FontProperties(fname=str(Path(__file__).parent / "Antonio-Bold.ttf"))
+
+# ---- Modul (STEP) ----------------------------------------------------------------------
+GLAS_W, GLAS_H = 210.7, 126.5            # Glas + Panel, mittig
+PCB_W, PCB_H = 222.7, 130.5              # Platine, mittig
+PCB_Z0, PCB_Z1 = 7.6, 9.2                # Platine ab Glasvorderseite
+LOECHER = [(x, y) for x in (-108.35, 108.35) for y in (-62.25, 62.25)]   # Ø 3,2
+FENSTER_W, FENSTER_H = 200.1, 117.6       # sichtbare Fläche (aus der alten Front)
+FENSTER_DX, FENSTER_DY = 1.45, -2.5         # Vorderansicht (STEP-x gespiegelt)
+# STEP: Glas zeigt nach -z, von vorne gesehen ist +x also LINKS. Konstruiert wird in der Vorderansicht
+# (x nach rechts), daher STEP-x hier spiegeln und beim Export zurückspiegeln.
+BAUTEILE = [[-q[3], q[1], q[2], -q[0], q[4], q[5], q[6]]
+            for q in json.loads((HIER / "crow9_bauteile.json").read_text())]
+STEP_Z = 2.0                              # STEP: Glasvorderseite bei z = -2
+
+# ---- Holz ------------------------------------------------------------------------------------
+HOLZ = 8.0                                # tatsächliche Stärke, sobald bekannt
+LUFT_GLAS = 0.4                           # Luft je Seite im Ausschnitt
+
+# ---- Träger ------------------------------------------------------------------------------------
+TR_RAND = 14.0                            # Flansch um die Platine
+TR_T = 3.0                                # Dicke hinter der Platine
+AUFLAGE = 3.0                             # so weit greift der Träger hinter den Platinenrand
+LUFT_PCB = 0.3
+STIFT_D = 2.9                             # Stifte durch die Platinenlöcher (Ø 3,2)
+HOLZSCHRAUBE_D = 3.5
+KOLLISION_LUFT = 0.6
+# Bauteile, die in echt größer sind als in der STEP-Datei: (Mitte x, Mitte y in Vorderansicht, zusätzliche Luft)
+# je Seite: links, rechts, unten, oben
+KOLLISION_EXTRA = [(106.5, 32.19, (1.0, 1.0, 1.0, 1.0)),    # UART3-Stecker (Test 13.12.: Träger lag auf)
+                   (-91.98, 55.15, (1.0, 1.0, 1.0, 5.0))]    # SD-Slot (TF) an der oberen Kante: bis zur Platinenkante frei
+
+# ---- Blende ---------------------------------------------------------------------------------------
+BLENDE_T = 4.0
+RAND = 15.0                               # oben, unten, rechts über dem Holz
+UEBERLAPP = 7.0
+LEISTE_B = 30.0
+ZIFFER_H, R_KAPPE, SCHRIFT_VORNE = 12.0, 9.0, 0.0
+STAHL_B, STAHL_T = 10.0, 1.0
+MAGNET_D, MAGNET_H = 6.0, 2.0
+PASSSTIFT_D, PASSSTIFT_L = 3.0, 3.0       # 2 Stifte in Bohrungen im Holz zum Ausrichten
+
+AUS_W, AUS_H = GLAS_W + 2 * LUFT_GLAS, GLAS_H + 2 * LUFT_GLAS
+X_LINKS = -AUS_W / 2 - 4.0                # Stoßfuge Blende/Leiste (4 mm Holz neben dem Ausschnitt)
+B_X0, B_X1 = X_LINKS - UEBERLAPP, AUS_W / 2 + RAND
+B_Y0, B_Y1 = -AUS_H / 2 - RAND, AUS_H / 2 + RAND
+L_X0 = X_LINKS - LEISTE_B
+VERSATZ = max(0.0, HOLZ - PCB_Z0)        # Holz dicker als 7,6 mm: Glas sitzt um so viel zurück (kein Fräsen nötig)
+PCB_Z0 += VERSATZ
+PCB_Z1 += VERSATZ
+TR_FRONT = HOLZ                           # Vorderseite Träger = Holzrückseite
+
+
+def rrect(w, h, r=1.0):
+    r = min(r, min(w, h) / 2 - 0.01)
+    return CrossSection.square([w - 2 * r, h - 2 * r], center=True).offset(r, JoinType.Round, circular_segments=SEG)
+
+
+def platte(cs, z0, z1):
+    return cs.extrude(z1 - z0).translate([0, 0, z0])
+
+
+def cyl(d, z0, z1, x=0.0, y=0.0):
+    return Manifold.cylinder(z1 - z0, d / 2, d / 2, SEG).translate([x, y, z0])
+
+
+def quader(x0, y0, z0, x1, y1, z1):
+    return Manifold.cube([x1 - x0, y1 - y0, z1 - z0]).translate([x0, y0, z0])
+
+
+def bauteile(bed):
+    for x0, y0, z0, x1, y1, z1, _ in BAUTEILE:
+        q = (x0, y0, z0 + STEP_Z + VERSATZ, x1, y1, z1 + STEP_Z + VERSATZ)
+        if (q[3] - q[0]) < 200 and bed(q):
+            yield q
+
+
+# ---------------------------------------------------------------------------------------------------
+def traeger():
+    aussen = rrect(PCB_W + 2 * TR_RAND, PCB_H + 2 * TR_RAND, 3.0)
+    pcb = rrect(PCB_W + 2 * LUFT_PCB, PCB_H + 2 * LUFT_PCB, 0.5)
+    innen = rrect(PCB_W - 2 * AUFLAGE, PCB_H - 2 * AUFLAGE, 1.0)
+    hinten = PCB_Z1 + TR_T
+    teil = platte(aussen - pcb, TR_FRONT, PCB_Z1) + platte(aussen - innen, PCB_Z1, hinten)
+    for x, y in LOECHER:                                     # Stifte durch die Platine
+        teil += cyl(STIFT_D, PCB_Z0 + 0.2, PCB_Z1, x, y)
+    # Aussparungen für Bauteile hinter der Platine bzw. am Rand
+    for x0, y0, z0, x1, y1, z1 in bauteile(lambda q: q[5] > PCB_Z0):
+        k = KOLLISION_LUFT
+        el, er, eu, eo = next((e for xm, ym, e in KOLLISION_EXTRA if x0 < xm < x1 and y0 < ym < y1), (0, 0, 0, 0))
+        y_u = max(y0 - k - eu, -PCB_H / 2 - LUFT_PCB)        # höchstens bis zur Platinenkante
+        y_o = min(y1 + k + eo, PCB_H / 2 + LUFT_PCB)
+        teil -= quader(x0 - k - el, y_u, max(z0, TR_FRONT) - k, x1 + k + er, y_o, hinten + 1)
+    for x, y in LOECHER:                                     # Ring um die Stifte bleibt immer stehen
+        sy = 1 if y > 0 else -1
+        y_a, y_i = sy * (PCB_H / 2 + LUFT_PCB), sy * (PCB_H / 2 - AUFLAGE - 1.5)
+        teil += quader(x - 3.0, min(y_a, y_i), PCB_Z1, x + 3.0, max(y_a, y_i), hinten)
+        teil += cyl(STIFT_D, PCB_Z0 + 0.2, PCB_Z1, x, y)
+    for x, y in schrauben_traeger():
+        teil -= cyl(HOLZSCHRAUBE_D, TR_FRONT - 0.1, hinten + 0.1, x, y)
+        teil -= Manifold.cylinder(1.8, HOLZSCHRAUBE_D / 2, 3.6, SEG).translate([x, y, hinten - 1.8])
+    return teil
+
+
+def schrauben_traeger():
+    xa, ya = PCB_W / 2 + TR_RAND / 2, PCB_H / 2 + TR_RAND / 2
+    return [(x, y) for x in (-90.0, 0.0, 90.0) for y in (ya, -ya)] + [(xa, 0.0), (-xa, 0.0)]
+
+
+def stahl_nuten():
+    b = STAHL_B + 0.4
+    y_o = AUS_H / 2 + (RAND - b) / 2
+    m = Manifold()
+    for y0 in (y_o, -y_o - b):
+        m += quader(B_X0 + 1.0, y0, -STAHL_T - 0.05, B_X1 - 1.0, y0 + b, 0.1)
+    return m, [y_o + b / 2, -(y_o + b / 2)]
+
+
+def passstifte():
+    return [(B_X1 - RAND / 2, AUS_H / 2 - 20), (B_X1 - RAND / 2, -AUS_H / 2 + 20)]
+
+
+def blende():
+    # Blende liegt vor dem Holz: z von -BLENDE_T .. 0 (Holzvorderseite = Glasvorderseite)
+    teil = quader(X_LINKS, B_Y0, -BLENDE_T, B_X1, B_Y1, 0) + quader(B_X0, B_Y0, -BLENDE_T / 2, X_LINKS + 0.01, B_Y1, 0)
+    teil -= platte(rrect(FENSTER_W, FENSTER_H, 1.0).translate([FENSTER_DX, FENSTER_DY]), -BLENDE_T - 1, 1)
+    nuten, _ = stahl_nuten()
+    teil -= nuten
+    for x, y in passstifte():
+        teil += cyl(PASSSTIFT_D, 0, PASSSTIFT_L, x, y)
+    return teil
+
+
+def text_poly(s, hoehe):
+    tp = TextPath((0, 0), s, size=10, prop=FONT)
+    polys = sorted((Polygon(p) for p in tp.to_polygons() if len(p) > 2), key=lambda p: -p.area)
+    g = Polygon()
+    for p in polys:
+        g = g.difference(p) if g.contains(p) else g.union(p)
+    b = g.bounds
+    f = hoehe / (b[3] - b[1])
+    g = scale(g, f, f, origin=(0, 0))
+    b = g.bounds
+    return translate(g, -(b[0] + b[2]) / 2, -b[1])
+
+
+def aus_shapely(g, z0, z1):
+    m = Manifold()
+    for p in (list(g.geoms) if hasattr(g, "geoms") else [g]):
+        p = orient(p, 1.0)
+        cs = CrossSection([np.array(p.exterior.coords[:-1])] + [np.array(i.coords[:-1]) for i in p.interiors])
+        m += platte(cs, z0, z1)
+    return m
+
+
+def leiste():
+    xm = L_X0 + (LEISTE_B - UEBERLAPP) / 2
+    ym = (B_Y0 + B_Y1) / 2
+    zeichen, abstand = ["1", "7", "0", "1", "", "D"], ZIFFER_H + 3.0
+    gesamt = (len(zeichen) - 1) * abstand + ZIFFER_H
+    y, teile = ym + gesamt / 2 - ZIFFER_H, []
+    for z in zeichen:
+        if z:
+            teile.append(translate(text_poly(z, ZIFFER_H), xm, y))
+        y -= abstand
+    oben, unten = ym + gesamt / 2 + 6, ym - gesamt / 2 - 6
+    teile.append(Point(xm, oben).buffer(R_KAPPE, resolution=64).intersection(box(xm - 20, oben, xm + 20, oben + 20)))
+    teile.append(Point(xm, unten).buffer(R_KAPPE, resolution=64).intersection(box(xm - 20, unten - 20, xm + 20, unten)))
+    deko = unary_union(teile)
+    rahmen = quader(L_X0, B_Y0, -BLENDE_T, X_LINKS, B_Y1, -BLENDE_T / 2) \
+        + quader(L_X0, B_Y0, -BLENDE_T / 2, X_LINKS - UEBERLAPP - 0.15, B_Y1, 0)
+    schrift = aus_shapely(deko, -BLENDE_T + SCHRIFT_VORNE, 0)
+    rahmen -= schrift
+    b = STAHL_B + 0.4
+    stuecke = [(oben + R_KAPPE + 3, B_Y1 - 2), (B_Y0 + 2, unten - R_KAPPE - 3)]
+    for y0, y1 in stuecke:
+        if y1 - y0 > 8:
+            rahmen -= quader(xm - b / 2, y0, -STAHL_T - 0.05, xm + b / 2, y1, 0.1)
+    return rahmen, schrift, deko, xm, stuecke
+
+
+# ---- Schablone fürs Holz (Ansicht von vorne, 1:1) ----------------------------------------------------
+def holz_schablone(deko, xm, stuecke):
+    x_min, x_max = L_X0 - 20, max(B_X1, PCB_W / 2 + TR_RAND) + 20
+    y_min, y_max = min(B_Y0, -PCB_H / 2 - TR_RAND) - 30, max(B_Y1, PCB_H / 2 + TR_RAND) + 20
+    w, h = x_max - x_min, y_max - y_min
+    px = lambda x: x - x_min  # noqa: E731
+    py = lambda y: y_max - y  # noqa: E731
+
+    def rect(x0, y0, x1, y1, farbe, extra=""):
+        return (f'<rect x="{px(x0):.2f}" y="{py(y1):.2f}" width="{x1 - x0:.2f}" height="{y1 - y0:.2f}" '
+                f'fill="none" stroke="{farbe}" stroke-width="0.3" {extra}/>')
+
+    s = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{w:.1f}mm" height="{h:.1f}mm" viewBox="0 0 {w:.1f} {h:.1f}">',
+         rect(-AUS_W / 2, -AUS_H / 2, AUS_W / 2, AUS_H / 2, "black"),
+         rect(L_X0, B_Y0, B_X1, B_Y1, "#999", 'stroke-dasharray="2 2"')]
+    for x, y in schrauben_traeger():
+        s.append(f'<circle cx="{px(x):.2f}" cy="{py(y):.2f}" r="1" fill="none" stroke="red" stroke-width="0.3"/>')
+    _, ys = stahl_nuten()
+    magnete = [(x, y) for y in ys for x in (-80.0, -30.0, 30.0, 80.0)] + [(xm, (a + b) / 2) for a, b in stuecke if b - a > 8]
+    for x, y in magnete:
+        s.append(f'<circle cx="{px(x):.2f}" cy="{py(y):.2f}" r="{MAGNET_D / 2:.2f}" fill="none" stroke="blue" stroke-width="0.3"/>')
+    for x, y in passstifte():
+        s.append(f'<circle cx="{px(x):.2f}" cy="{py(y):.2f}" r="{PASSSTIFT_D / 2 + 0.1:.2f}" fill="none" stroke="purple" stroke-width="0.3"/>')
+    for x0, y0, z0, x1, y1, z1 in bauteile(lambda q: q[2] < PCB_Z0 and (abs(q[0]) > GLAS_W / 2 or abs(q[3]) > GLAS_W / 2
+                                                                         or q[1] < -GLAS_H / 2 or q[4] > GLAS_H / 2)):
+        s.append(rect(x0 - 0.5, y0 - 0.5, x1 + 0.5, y1 + 0.5, "orange"))
+    b = deko.bounds
+    s.append(rect(b[0] - 1, b[1] - 1, b[2] + 1, b[3] + 1, "#c0c"))
+    legende = [f"Ansicht von VORNE, 1:1 drucken. Holz angenommen {HOLZ} mm.",
+               f"Schwarz: Ausschnitt {AUS_W:.1f} x {AUS_H:.1f} mm. Grau gestrichelt: Blende + Schriftleiste.",
+               "Rot: Träger-Schrauben (von hinten, vorbohren 2 mm). Violett: Passstift-Bohrungen Ø3,2 x 3,5 tief.",
+               f"Blau: Magnete Ø{MAGNET_D:.0f} x {MAGNET_H:.0f} mm. Pink: Lichtschlitz hinter der Schrift.",
+               "Orange: Bauteile ragen vor die Platine ins Holz -> hinten kleine Tasche fräsen.",
+               f"Glas sitzt {VERSATZ:.1f} mm hinter der Holzoberfläche (Holz {HOLZ} mm, Platine 7,6 mm hinter dem Glas)."]
+    for i, t in enumerate(legende):
+        s.append(f'<text x="3" y="{h - 26 + i * 4.2:.1f}" font-size="3.2" font-family="sans-serif">{t}</text>')
+    s.append("</svg>")
+    (OUT / "holz_schablone.svg").write_text("\n".join(s))
+
+
+def speichern(m, name, umdrehen=False, off=None):
+    me = m.to_mesh()
+    t = trimesh.Trimesh(vertices=me.vert_properties[:, :3], faces=me.tri_verts, process=False)
+    t.vertices[:, 0] *= -1                # Vorderansicht -> echte Lage (siehe BAUTEILE)
+    t.faces = t.faces[:, ::-1]
+    if umdrehen:
+        t.apply_transform(trimesh.transformations.rotation_matrix(np.pi, [1, 0, 0]))
+    off = -t.bounds[0] if off is None else off
+    t.apply_translation(off)
+    OUT.mkdir(exist_ok=True)
+    t.export(OUT / f"{name}.stl")
+    print(f"{name:20s} {t.extents.round(1)}  wasserdicht={t.is_watertight}")
+    return off
+
+
+if __name__ == "__main__":
+    speichern(traeger(), "1_traeger", umdrehen=True)        # Flansch-Vorderseite aufs Bett? -> Rückseite oben
+    speichern(blende(), "2_blende")
+    lr, ls, deko, xm, st = leiste()
+    off = speichern(lr, "3_leiste_rahmen")
+    speichern(ls, "3_leiste_schrift", off=off)
+    def ecke(m, g=75.0):
+        b = m.bounding_box()
+        return m ^ quader(b[3] - g, b[4] - g, -100, b[3] + 1, b[4] + 1, 100)
+    speichern(ecke(traeger()), "test_ecke_traeger", umdrehen=True)
+    speichern(ecke(blende()), "test_ecke_blende")
+    holz_schablone(deko, xm, st)
+    print(f"Holzausschnitt {AUS_W:.1f} x {AUS_H:.1f} mm, Träger {PCB_W + 2 * TR_RAND:.1f} x {PCB_H + 2 * TR_RAND:.1f} mm, "
+          f"Blende {B_X1 - B_X0:.1f} x {B_Y1 - B_Y0:.1f} mm")
