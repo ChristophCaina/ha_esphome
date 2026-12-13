@@ -10,7 +10,17 @@ die Platine liegt an der Holzrückseite an.
 | `stl/2_blende.stl` | Blende vorne: deckt Schnittkante ab, Nuten für Flachstahl (Magnete im Holz), 2 Passstifte | ⏳ noch nicht getestet |
 | `stl/3_leiste_mehrfarbig.3mf` | Schriftleiste „1701 D“ links: ein Objekt, 4 Teile (Rahmen, Schrift, Kappe oben, Kappe unten), Filament je Teil | ⏳ noch nicht getestet |
 | `stl/3_leiste_rahmen.stl`, `stl/3_leiste_schrift.stl` | dieselbe Leiste als einzelne STL | ⏳ |
-| `stl/holz_schablone.svg` | Bohr-/Ausschnitt-Schablone fürs Holz, Ansicht von vorne, 1:1 | ⏳ |
+| `stl/holz_schablone.svg` | Bohr-/Ausschnitt-Schablone fürs Holz, Ansicht von vorne, 1:1 (Papier, A3) | ⏳ |
+| `stl/4_lehre_links.stl`, `stl/4_lehre_rechts.stl` | Anriss- und Bohrlehre, 2 Hälften mit Schwalbenschwanz | ⏳ noch nicht getestet |
+
+## Lehre benutzen
+
+- Hälften zusammenstecken, Mittellinien aufs Holz zeichnen, Lehre über die Kerben ausrichten und festklemmen.
+- **Vorderseite** (Schrift „VORNE oben“ lesbar): Ausschnitt an der Innenkante anreißen, Passstifte Ø 3,2 und
+  Magnete Ø 6 bohren, Lichtschlitz der Schriftleiste anreißen.
+- **Rückseite**: Lehre um die senkrechte Achse umdrehen (oben bleibt oben), an denselben Linien ausrichten.
+  Löcher für die Trägerschrauben mit 2 mm vorbohren, die kleinen Fenster am Ausschnitt als Taschen anreißen.
+- Ausschnitt mit Stichsäge und Führungsschiene sägen.
 
 ## Drucken
 
