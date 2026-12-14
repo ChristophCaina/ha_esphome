@@ -69,6 +69,10 @@ UEBERLAPP = 7.0
 LEISTE_B = 30.0
 ZIFFER_H, R_KAPPE, SCHRIFT_VORNE = 12.0, 9.0, 0.0
 STAHL_B, STAHL_T = 10.0, 1.0
+STAHL_DECKEL = 0.4                        # Stahl eingeschlossen: 2 Schichten à 0,2 mm darüber (Druckpause)
+R_ECKE = 6.0                              # Außenecken in der Draufsicht
+R_KANTE = 2.5                             # Vorderkante außen
+R_FENSTER = 2.0                           # Vorderkante am Sichtfenster
 MAGNET_D, MAGNET_H = 6.0, 2.0
 PASSSTIFT_D, PASSSTIFT_L = 3.0, 3.0       # 2 Stifte in Bohrungen im Holz zum Ausrichten
 
@@ -144,7 +148,7 @@ def stahl_nuten():
     y_o = AUS_H / 2 + (RAND - b) / 2
     m = Manifold()
     for y0 in (y_o, -y_o - b):
-        m += quader(B_X0 + 1.0, y0, -STAHL_T - 0.05, B_X1 - 1.0, y0 + b, 0.1)
+        m += quader(X_LINKS + 1.0, y0, -STAHL_DECKEL - STAHL_T - 0.1, B_X1 - R_ECKE, y0 + b, -STAHL_DECKEL)
     return m, [y_o + b / 2, -(y_o + b / 2)]
 
 
@@ -152,10 +156,41 @@ def passstifte():
     return [(B_X1 - RAND / 2, AUS_H / 2 - 20), (B_X1 - RAND / 2, -AUS_H / 2 + 20)]
 
 
+def kanten_profil(r, n=16):
+    """(dz, Versatz) von der Vorderseite aus: Rundung, am Druckbett als 45°-Fase (druckbar ohne Stütze)."""
+    t = r * (1 - 2 ** -0.5)
+    out = []
+    for i in range(n):
+        dz = (i + 0.5) / n * r
+        v = r - (r * r - (r - dz) ** 2) ** 0.5 if dz >= t else t + (t - dz)
+        out.append((i / n * r, (i + 1) / n * r, v))
+    return out
+
+
+def huelle():
+    """Gemeinsame Außenform von Blende + Schriftleiste: runde Ecken, gerundete Vorderkante."""
+    w, h = B_X1 - L_X0, B_Y1 - B_Y0
+    grund = rrect(w, h, R_ECKE).translate([(L_X0 + B_X1) / 2, (B_Y0 + B_Y1) / 2])
+    z0 = -BLENDE_T
+    m = platte(grund, z0 + R_KANTE, 1)
+    for a, b, v in kanten_profil(R_KANTE):
+        m += platte(grund.offset(-v, JoinType.Round, circular_segments=SEG), z0 + a, z0 + b)
+    return m
+
+
+def fenster_schnitt():
+    f = rrect(FENSTER_W, FENSTER_H, 1.0).translate([FENSTER_DX, FENSTER_DY])
+    z0 = -BLENDE_T
+    m = platte(f, z0 + R_FENSTER - 0.01, 1)
+    for a, b, v in kanten_profil(R_FENSTER):
+        m += platte(f.offset(v, JoinType.Round, circular_segments=SEG), z0 - 1 if a == 0 else z0 + a, z0 + b)
+    return m
+
+
 def blende():
     # Blende liegt vor dem Holz: z von -BLENDE_T .. 0 (Holzvorderseite = Glasvorderseite)
     teil = quader(X_LINKS, B_Y0, -BLENDE_T, B_X1, B_Y1, 0) + quader(B_X0, B_Y0, -BLENDE_T / 2, X_LINKS + 0.01, B_Y1, 0)
-    teil -= platte(rrect(FENSTER_W, FENSTER_H, 1.0).translate([FENSTER_DX, FENSTER_DY]), -BLENDE_T - 1, 1)
+    teil = (teil ^ huelle()) - fenster_schnitt()
     nuten, _ = stahl_nuten()
     teil -= nuten
     for x, y in passstifte():
@@ -203,11 +238,13 @@ def leiste():
         + quader(L_X0, B_Y0, -BLENDE_T / 2, X_LINKS - UEBERLAPP - 0.15, B_Y1, 0)
     schrift = aus_shapely(deko, -BLENDE_T + SCHRIFT_VORNE, 0)
     rahmen -= schrift
+    rahmen ^= huelle()
+    schrift ^= huelle()
     b = STAHL_B + 0.4
     stuecke = [(oben + R_KAPPE + 3, B_Y1 - 2), (B_Y0 + 2, unten - R_KAPPE - 3)]
     for y0, y1 in stuecke:
         if y1 - y0 > 8:
-            rahmen -= quader(xm - b / 2, y0, -STAHL_T - 0.05, xm + b / 2, y1, 0.1)
+            rahmen -= quader(xm - b / 2, y0, -STAHL_DECKEL - STAHL_T - 0.1, xm + b / 2, y1, -STAHL_DECKEL)
     return rahmen, schrift, deko, xm, stuecke
 
 
