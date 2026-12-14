@@ -69,6 +69,8 @@ BLENDE_T = 4.0
 RAND = 15.0                               # oben und rechts über dem Holz
 RAND_UNTEN = 30.0                         # unten breiter: dahinter Platz für den Präsenzsensor
 UEBERLAPP = 7.0
+FUGE = 0.2                                # Luft in der Stoßfuge Blende/Leiste (vorne und unter der Zunge)
+FUGE_FASE = 0.8                           # 45°-Fase an beiden Kanten vorne: Schattenfuge
 LEISTE_B = 34.0                           # sichtbare Breite der Schriftleiste (inkl. Überlappung)
 ZIFFER_H, R_KAPPE, SCHRIFT_VORNE = 12.0, 9.0, 0.0
 STAHL_B, STAHL_T = 10.0, 1.0
@@ -197,10 +199,20 @@ def steckpins():
     return [(x, y) for y in (B_Y1 - 20.0, (B_Y0 + B_Y1) / 2, B_Y0 + 20.0)]
 
 
+def schattenfuge():
+    """V-Nut vorne an der Stoßfuge: 45°-Fase an beiden Kanten, versteckt die Toleranz."""
+    x0, x1, z = X_LINKS - FUGE, X_LINKS, -BLENDE_T
+    v = CrossSection([np.array([(x0 - FUGE_FASE, z - 0.01), (x1 + FUGE_FASE, z - 0.01),
+                                (x1, z + FUGE_FASE), (x0, z + FUGE_FASE)])])
+    lang = B_Y1 - B_Y0 + 2
+    return v.extrude(lang).rotate([90, 0, 0]).translate([0, B_Y1 + 1, 0])
+
+
 def blende():
     # Blende liegt vor dem Holz: z von -BLENDE_T .. 0 (Holzvorderseite = Glasvorderseite)
-    teil = quader(X_LINKS, B_Y0, -BLENDE_T, B_X1, B_Y1, 0) + quader(B_X0, B_Y0, -BLENDE_T / 2, X_LINKS + 0.01, B_Y1, 0)
-    teil = (teil ^ huelle()) - fenster_schnitt()
+    teil = quader(X_LINKS, B_Y0, -BLENDE_T, B_X1, B_Y1, 0) \
+        + quader(B_X0 + FUGE, B_Y0, -BLENDE_T / 2 + FUGE, X_LINKS + 0.01, B_Y1, 0)
+    teil = (teil ^ huelle()) - fenster_schnitt() - schattenfuge()
     nuten, _ = stahl_nuten()
     teil -= nuten
     for x, y in passstifte():
@@ -246,11 +258,12 @@ def leiste():
     teile.append(Point(xm, oben).buffer(R_KAPPE, resolution=64).intersection(box(xm - 20, oben, xm + 20, oben + 20)))
     teile.append(Point(xm, unten).buffer(R_KAPPE, resolution=64).intersection(box(xm - 20, unten - 20, xm + 20, unten)))
     deko = unary_union(teile)
-    rahmen = quader(L_X0, B_Y0, -BLENDE_T, X_LINKS, B_Y1, -BLENDE_T / 2) \
-        + quader(L_X0, B_Y0, -BLENDE_T / 2, X_LINKS - UEBERLAPP - 0.15, B_Y1, 0)
+    rahmen = quader(L_X0, B_Y0, -BLENDE_T, X_LINKS - FUGE, B_Y1, -BLENDE_T / 2) \
+        + quader(L_X0, B_Y0, -BLENDE_T / 2, X_LINKS - UEBERLAPP - FUGE, B_Y1, 0)
     schrift = aus_shapely(deko, -BLENDE_T + SCHRIFT_VORNE, 0)
     rahmen -= schrift
     rahmen ^= huelle()
+    rahmen -= schattenfuge()
     schrift ^= huelle()
     for x, y in steckpins():
         rahmen += cyl(STECK_D, -BLENDE_T / 2 - 0.01, -BLENDE_T / 2 + STECK_H, x, y)
