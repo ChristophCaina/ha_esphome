@@ -10,7 +10,7 @@ from pathlib import Path
 
 import trimesh
 
-STL = Path(__file__).parent / "stl"
+STL = Path(__file__).resolve().parents[3] / "hardware/projects/enterprise/stl/display_halter"
 # Filament-Vorbelegung: 1 = getönt (Front), 2 = Rahmen (schwarz), 3 = Schrift-Kern, 4/5 = Kappen
 GETOENT, RAHMEN, SCHRIFT, KAPPE_O, KAPPE_U = 1, 2, 3, 4, 5
 
