@@ -5,7 +5,7 @@ Die Spalte **Status** ist Christophs Stand. Wer nachbaut, ignoriert sie.
 
 Status: ✅ vorhanden · 🛒 fehlt / bestellen · ❓ prüfen · ➖ optional / später
 
-Stand: 09.12.2026
+Stand: 14.12.2026
 
 ---
 
@@ -23,8 +23,8 @@ Stand: 09.12.2026
 |---|---|---|---|---|
 | 2 | **Lautsprecher Samsung BN96-45632C** (6 Ω, 10 W, Bassreflex-Gehäuse) | Effekte, Sprache, Musik | ✅ | aus einem Samsung-TV; am Onboard-Verstärker (NS4168) ca. 1,5–1,8 W pro Kanal |
 | 2 | Kabel mit **PH2.0-2P-Stecker** | Lautsprecher an SPK-L/SPK-R des CrowPanel | 🛒 | Polung beachten, keinen Pol an GND |
-| 1 | **I²S-DAC PCM5102A** mit Cinch + 3,5-mm-Klinke (z. B. „PCM5102MK 2.0“) | Musik mit voller Qualität, Line-Out zur Anlage, Eingang für den Verstärker | 🛒 | an J7 (IO2/IO3/IO4) |
-| 1 | **Stereo-Verstärker 24 V**, z. B. TPA3116D2 oder TPA3118 (2 × 30–50 W) | Lautsprecher mit voller Leistung (statt Onboard-Verstärker) | ➖ | nur falls der Onboard-Verstärker zu leise ist; läuft am 24-V-Netzteil, z. B. FiMix-Board mit Lautstärkeregler (als Obergrenze) |
+| 1 | **I²S-DAC PCM5102A** mit Cinch + 3,5-mm-Klinke (z. B. „PCM5102MK 2.0“) | Musik mit voller Qualität, Line-Out zur Anlage, Eingang für den Verstärker | 🛒 | an J7 (IO2/IO3/IO4); FMT-Jumper auf I²S; im Warenkorb (14.12.) |
+| 1 | **Stereo-Verstärker**, z. B. TPA3116D2 oder TPA3118 | Lautsprecher mit voller Leistung (statt Onboard-Verstärker) | ➖ | nur falls der Onboard-Verstärker zu leise ist; läuft an den ca. 13 V des TV-Netzteils (dort weniger Leistung als an 24 V, für 10-W-Lautsprecher reicht das), z. B. FiMix-Board mit Lautstärkeregler (als Obergrenze) |
 | 1 | klassischer **ESP32** (WROOM, z. B. DevKit oder D1 Mini ESP32) | Bluetooth-Brücke zu Kopfhörern (A2DP) | ✅ | Firmware `tools/bt_bruecke/`, hängt am selben I²S wie der DAC |
 | 1 | Jabra-Link-Dongle | Headset per USB | ➖ | USB am CrowPanel liefert keinen Strom → Bluetooth-Brücke, oder Hub mit Netzteil (siehe unten) |
 | 1 | Seeed reSpeaker Flex XVF3800 Linear-4 (SKU 100099135) | mehrere Mikros + Echounterdrückung | ➖ | Idee, noch nicht entschieden |
@@ -61,57 +61,38 @@ geregelt wird über ESPHome. Der TPA3116 darf nie an Cinch oder Klinke, beide La
 
 ## 4. Beleuchtung im Fuß (LCARS-Folie und Akzente)
 
-**Prinzip:** Direkt von hinten beleuchtet (Direct-Lit), wie im Denver-TV. Der Stab zum Modell geht mitten durch
-den Leuchtkasten; Licht von der Kante würde an ihm einen Schatten werfen. Aufbau von hinten nach vorne:
-Rückwand mit Reflektorfolie → COB-Streifen in parallelen Reihen → Luftraum → Diffusorplatte aus dem TV →
-Diffusorfolie(n) → LCARS-Folie → Dead Front.
+**Prinzip (Entscheidung 12.12.2026):** Die komplette **Backlight-Wanne eines Samsung 43" (Direct-LED)** ist Unterbau,
+Kühlkörper und Leuchtkasten in einem (ca. 95 × 55 cm, flach liegend). Reflektorfolie, Linsen, Abstandsstifte,
+Diffusorplatte und Folien bleiben, wie sie im TV abgestimmt waren. Der Stab zum Modell geht durch ein kleines Loch;
+seine Halterung liegt unter dem Blech. Aufbau von unten nach oben: Wanne mit LED-Leisten → Diffusorplatte +
+Folien → LCARS-Folie → Dead Front. Edge-lit (Lichtleiter) und COB-Streifen sind verworfen.
 
 | Anz. | Teil | Wozu | Status | Hinweis |
 |---|---|---|---|---|
-| 1 | **Innenleben Denver-TV** (Diffusorplatte, Diffusor- und Prismenfolien, Reflektorfolie) | gleichmäßiges Licht hinter der Folie | ✅ | Folien liegend lagern, nur an den Kanten anfassen; Reihenfolge der Folien beim Ausbau notieren |
-| 1 | **LCARS-Folie** „Master Systems Display“, ca. 70 cm | Oberseite | ✅ | |
-| ? m | **COB-LED-Streifen 24 V, neutralweiß 4000 K, CRI ≥ 90**, ca. 10 W/m | Lichtquelle, in Reihen auf der Rückwand | 🛒 | Länge = Anzahl Reihen × Länge einer Reihe, siehe Faustregel unten |
-| – | Alu-Flachprofil oder Alu-Blech als Träger für die Reihen | Wärme ableiten, Streifen gerade halten | 🛒 | bei 10 W/m und gedimmtem Betrieb reicht auch die Reflektorfolie auf einer Platte |
-| – | Abstandshalter (gedruckt) zwischen Rückwand und Diffusorplatte | gleicher Abstand überall | 🛒 | um den Stab herum eine Hülse, innen mit Reflektorfolie beklebt |
-| 1 | **MOSFET** AO3400A (SOT-23) oder fertiges Modul, das ab 3,3 V schaltet | COB-Streifen dimmen | 🛒 | IRLZ44N und IRF520-Module schalten an 3,3 V nicht sauber durch; dazu 100 Ω in die Gate-Leitung, 10 kΩ Gate → GND |
-| 0,5 m | **COB-Streifen 24 V** (Rest vom selben Streifen) | Akzente: Amethyst-Streifen und „1701-D“ (bernstein) am Rahmen | ➖ | zweiter PWM-Kanal + zweiter MOSFET, damit die Akzente getrennt dimmbar sind |
-| 1 | LED-Acryl schwarz (gegossen) | Dead Front über der Folie | 🛒 | erst Muster bestellen |
-| – | Litze 0,5 mm² | Reihen parallel verdrahten | 🛒 | jede Reihe einzeln an die 24-V-Schiene, nicht hintereinander durchschleifen |
+| 1 | **Backlight-Wanne Samsung 43"** mit Reflektorfolie, Linsen, Abstandsstiften, Diffusorplatte und Folien | Leuchtkasten | ✅ | Folien liegend lagern, nur an den Kanten anfassen; 40"- und 43"-Diffusor vorhanden |
+| 1 Satz | **Ersatz-LED-Leisten** für die Wanne (mit Linsen) | Lichtquelle | 🛒 | alte LEDs teils blau (Phosphor verbrannt); Teilenummer von den Leisten ablesen; **alle Leisten anschließen**, der Treiber im Netzteil erwartet die volle Kette |
+| 1 | **LCARS-Folie** „Master Systems Display“ (Backlit-Folie), ca. 70 cm | Oberseite | ✅ | Loch für den Stab ist schon drin; Rest der Fläche mit blickdichtem schwarzem Vinyl kaschieren |
+| – | Vinyl schwarz, blickdicht | Fläche um die Folie | 🛒 | |
+| 1 | **Dead Front:** getöntes Hochglanz-Acryl 3 mm (z. B. polyvantis 7C83 GT grau 21 % oder 7C27 GT umbra 20 %) | Abdeckung über der Folie | ❓ | Muster bestellt; „DC“ = satiniert, nicht gewünscht |
+| 1 | NPN-Transistor oder kleiner MOSFET (z. B. AO3400A) + Widerstände | BL_ON und DIM des TV-Netzteils vom ESP ziehen | 🛒 | erst die Pins am Mainboard-Stecker messen (offen = an/voll?) |
+| ➖ | Akzent-Licht hinter der Schriftleiste „1701 D“ (amber, ggf. RGB) | Schrift in der Display-Blende leuchtet | ➖ | Farbe kommt von der LED, Schrift ist naturfarben/transparent hinter getönter Front |
 
-**Faustregel für gleichmäßiges Licht:** Abstand zwischen zwei Reihen höchstens so groß wie der Abstand
-LED → Diffusorplatte. Bei 30 mm Luft also Reihen alle 30 mm. Mehr Luft gibt gleichmäßigeres Licht,
-braucht aber mehr Bauhöhe. COB-Streifen eignen sich dafür gut, weil sie keine Lichtpunkte bilden.
-
-**Beispiel:** Leuchtfläche 70 × 15 cm, 30 mm Luft → 5 Reihen à 70 cm = 3,5 m Streifen, rund 35 W bei voller
-Helligkeit. Hinter einer Folie und einer Dead Front reicht meist ein Bruchteil davon.
-
-**Offen:** Größe der Leuchtfläche und mögliche Bauhöhe (Luftraum) festlegen, dann stehen Anzahl der Reihen
-und Meter fest. Alternative: die originalen LED-Leisten des Denver-TV mit ihren Streulinsen weiterverwenden.
-Die sind genau dafür gebaut und kommen mit weniger Bauhöhe aus, brauchen aber einen Konstantstrom-Treiber.
-
-**Ansteuerung in ESPHome:** `output: ledc` auf dem Pin, Frequenz etwa 20 kHz (kein Flimmern, kein Pfeifen),
-darüber `light: monochromatic` mit Gamma-Korrektur.
+**Ansteuerung in ESPHome:** Helligkeit über den DIM-Eingang des Netzteils per PWM (`output: ledc`, Frequenz nach
+Messung), darüber `light: monochromatic`; im Dauerbetrieb höchstens 70–80 % (`max_power`). BL_ON schaltet das
+Backlight ganz aus.
 
 ## 5. Stromversorgung
 
 | Anz. | Teil | Wozu | Status | Hinweis |
 |---|---|---|---|---|
-| 1 | **Netzteil 24 V, 90 W**, z. B. Mean Well GST90A24-P1M (3,75 A) | COB-Streifen, Verstärker, 5-V-Wandler | 🛒 | Tischnetzteil mit Kaltgerätestecker, Hohlstecker 5,5/2,5 mm; Rechnung siehe unten |
-| 1 | **Abwärtswandler 24 V → 5 V**, mindestens 5 A Dauerstrom (z. B. vergossenes Modul 5 V/8–10 A) | CrowPanel, Modell-LEDs, Bluetooth-Brücke | 🛒 | billige XL4015-Platinen schaffen 5 A nur mit Kühlkörper; lieber Reserve |
-| 1 | **Sicherung 24 V** (Flachsicherung 5 A mit Halter) | Schutz der 24-V-Leitung | 🛒 | direkt hinter der Einbaubuchse |
+| 1 | **Netzteil aus dem Samsung-TV** | Backlight (eigener LED-Treiber) und ca. 13 V für alles andere | ✅ | läuft ohne Mainboard sofort an (getestet); sitzt hinten auf der Wanne, im Holzrahmen verborgen; Abdeckung über der Platine (Rest der TV-Rückwand oder PETG-Haube mit Lüftung) |
+| 1 | **Kaltgeräte-Einbaubuchse C8** + kurzes Kabel mit C7-Stecker | 230 V in der Rückwand | 🛒 | falls die Buchse fest auf der Netzteilplatine sitzt; Zugentlastung |
+| 1 | **Abwärtswandler ca. 13 V → 5 V**, mindestens 5 A Dauerstrom | CrowPanel, Modell-LEDs, Bluetooth-Brücke | 🛒 | billige XL4015-Platinen schaffen 5 A nur mit Kühlkörper; lieber Reserve |
 | 1 | Sicherung + Elko (≥ 470 µF) am 5-V-Ausgang | Schutz, Spannungsspitzen | 🛒 | Elko auch an jedem Modul im Modell |
-| 1 | Einbaubuchse Netzteil (Hohlstecker 5,5/2,5 mm) | Rückwand | 🛒 | |
-| – | Litze 0,75 mm² (24 V), 0,5 mm² (5 V) | Verkabelung | 🛒 | |
+| – | Litze 0,75 mm² (13 V), 0,5 mm² (5 V) | Verkabelung | 🛒 | |
 
-**Leistung (Schätzung):**
-
-| Verbraucher | Leistung |
-|---|---|
-| COB-Streifen Leuchtkasten (Beispiel 3,5 m, gedimmt auf ca. 50 %) | 18 W |
-| COB-Akzente (ca. 0,5 m) | 5 W |
-| Verstärker, Lautsprecher normal laut / Spitzen | 10 W / 25 W |
-| 5-V-Seite (CrowPanel, Modell, Brücke ca. 3,5 A) über den Wandler | 20 W |
-| **Summe** | **ca. 55 W normal, 80 W Spitze** → 90 W reicht knapp; bei mehr Streifen oder voller Helligkeit 120 W nehmen (z. B. GST120A24, 5 A) |
+**Offen:** Belastbarkeit der 13-V-Schiene vom Aufkleber ablesen, dann die Leistungsrechnung neu machen
+(5-V-Seite ca. 3,5 A ≈ 20 W, Verstärker nur falls nötig).
 
 ## 6. Gehäuse und Mechanik
 
@@ -119,7 +100,13 @@ darüber `light: monochromatic` mit Gamma-Korrektur.
 |---|---|---|---|---|
 | 1 | Alu-Rundrohr (Blende) + Alu-Vierkantrohr + Gewindestange + Einpressgewinde | Stab zum Modell | ✅ | Kabel im Spalt zwischen Rund- und Vierkantrohr |
 | – | Walnuss 3 mm, Hartwachsöl | Außenhülle | 🛒 | |
-| – | PETG-CF / ASA | Gestell, Rahmen | ✅ | 3D-Druck |
+| – | PETG schwarz | Display-Blende, Träger, Gestell | ✅ | 3D-Druck, Sichtteile 100 % Infill |
+| 1 | **PETG transluzent grau** (getönt, z. B. Anycubic „Transluzent Grau“) | durchgehende Frontschicht der Blende (Dead-Front) | 🛒 | Stärke mit `5_testkachel.3mf` festlegen (0,4–1,2 mm) |
+| 1 | PETG naturfarben oder transparent | Kern von Schrift und Kappen der Schriftleiste | ❓ | naturfarben streut das Licht gleichmäßiger |
+| 2 + 2 | **Flachstahl 10 × 1 mm**, 2 × ca. 222 mm + 2 × ca. 14 mm | in Blende und Schriftleiste eingedruckt (Druckpause bei 3,8 mm) | 🛒 | Gegenstück zu den Magneten im Holz |
+| 10 | **Magnete Ø 6 × 2 mm** | im Holz, halten Blende und Leiste | ❓ | vorhandene Magnete ausmessen, Maß im Skript anpassen |
+| 8 | Holzschrauben ca. 3,5 mm (Senkkopf) | Display-Träger an die Holzrückseite | ❓ | |
+| – | Holzplatte für die Front | Display-Ausschnitt 211,5 × 127,3 mm | ❓ | Stärke noch offen (Skript rechnet mit 8 mm) |
 | – | M3-Linsenkopfschrauben (ISO 7380, M3 × 8) + Messing-Einschmelzmuttern M3 | Verschraubung | ✅ | |
 | ➖ | Poti B10K + ADS1115 | Lautstärkeknopf | ➖ | Idee, ESPHome-Seite fehlt noch |
 
@@ -135,7 +122,14 @@ darüber `light: monochromatic` mit Gamma-Korrektur.
 | J7 Pin 9/11/13 (IO2/IO3/IO4) | I²S zu PCM5102A und Bluetooth-Brücke (BCLK/WS/Daten) |
 | J7 Pin 15/17 (IO5/IO25) | UART zur Bluetooth-Brücke (Befehle/Meldungen) |
 | J7 Pin 2 (5 V), Pin 7 (GND) | Strom für die Bluetooth-Brücke |
-| J7 IO49 | PWM für die COB-Streifen im Leuchtkasten (MOSFET) |
-| J7 IO50 | PWM für die COB-Akzente (MOSFET, optional) |
+| J7 IO49 | PWM für DIM des TV-Netzteils (Backlight-Helligkeit) |
+| J7 IO50 | BL_ON des TV-Netzteils bzw. Akzent-Licht Schriftleiste (offen) |
 
 Freie Pins an J7 danach: IO51–IO54.
+
+## 7. Display-Halter
+
+Gedruckte Teile, Bohrlehre und Holzschablone für das CrowPanel in der Holzfront:
+[`hardware/projects/enterprise/stl/display_halter/`](../../hardware/projects/enterprise/stl/display_halter/)
+(PR #28). Einbau von hinten, Blende vorne mit Schriftleiste „1701 D“ links und 30 mm breitem unterem Rand für den
+Präsenzsensor.
