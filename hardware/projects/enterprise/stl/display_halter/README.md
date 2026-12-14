@@ -26,7 +26,9 @@ die Platine liegt an der Holzrückseite an.
 
 - Material: PETG.
 - Träger: liegt so, wie er exportiert ist.
-- Blende und Schriftleiste: Vorderseite auf dem Bett (glatte Sichtfläche), Nuten oben.
+- Blende und Schriftleiste: Vorderseite auf dem Bett (glatte Sichtfläche).
+- Der Flachstahl (10 × 1 mm) liegt **eingeschlossen** im Teil: im Slicer eine **Pause vor der Schicht bei 3,8 mm**
+  einfügen (Schichthöhe 0,2 mm), Stahl in die offenen Taschen legen, weiterdrucken. Darüber kommen 2 Schichten.
 
 ## Maße
 
