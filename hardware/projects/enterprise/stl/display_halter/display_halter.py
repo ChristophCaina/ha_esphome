@@ -69,7 +69,7 @@ BLENDE_T = 4.0
 RAND = 15.0                               # oben und rechts über dem Holz
 RAND_UNTEN = 30.0                         # unten breiter: dahinter Platz für den Präsenzsensor
 UEBERLAPP = 7.0
-LEISTE_B = 30.0
+LEISTE_B = 34.0                           # sichtbare Breite der Schriftleiste (inkl. Überlappung)
 ZIFFER_H, R_KAPPE, SCHRIFT_VORNE = 12.0, 9.0, 0.0
 STAHL_B, STAHL_T = 10.0, 1.0
 STAHL_DECKEL = 0.4                        # Stahl eingeschlossen: 2 Schichten à 0,2 mm darüber (Druckpause)
@@ -233,7 +233,7 @@ def aus_shapely(g, z0, z1):
 
 
 def leiste():
-    xm = L_X0 + (LEISTE_B - UEBERLAPP) / 2
+    xm = L_X0 + LEISTE_B / 2                 # Schrift mittig in der sichtbaren Leiste
     ym = (B_Y0 + B_Y1) / 2
     zeichen, abstand = ["1", "7", "0", "1", "", "D"], ZIFFER_H + 3.0
     gesamt = (len(zeichen) - 1) * abstand + ZIFFER_H
