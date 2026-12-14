@@ -26,7 +26,6 @@ Alle Dateien in diesem Ordner werden gedruckt. `einzelteile/` enthält nur die B
   Löcher für die Trägerschrauben mit 2 mm vorbohren, die kleinen Fenster am Ausschnitt als Taschen anreißen.
 - Ausschnitt mit Stichsäge und Führungsschiene sägen.
 
- `einzelteile/` enthält nur die Bausteine, aus denen `leiste_3mf.py` die 3MF-Dateien zusammensetzt.
 
 ## Drucken
 
