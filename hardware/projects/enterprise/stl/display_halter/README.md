@@ -15,6 +15,8 @@ die Platine liegt an der Holzrückseite an.
 | `holz_schablone.svg` | Bohr-/Ausschnitt-Schablone fürs Holz, Ansicht von vorne, 1:1 (Papier, A3) | ⏳ |
 | `4_lehre_links.stl`, `4_lehre_rechts.stl` | Anriss- und Bohrlehre, 2 Hälften mit Schwalbenschwanz | ⏳ noch nicht getestet |
 
+Alle Dateien in diesem Ordner werden gedruckt. `einzelteile/` enthält nur die Bausteine, aus denen die 3MF-Dateien zusammengesetzt werden.
+
 ## Lehre benutzen
 
 - Hälften zusammenstecken, Mittellinien aufs Holz zeichnen, Lehre über die Kerben ausrichten und festklemmen.
@@ -51,10 +53,13 @@ Das Skript konstruiert in der Vorderansicht und spiegelt beim Export zurück.
 
 ## Neu erzeugen
 
+Die Skripte liegen in [`tools/enterprise/display_halter/`](../../../../../tools/enterprise/display_halter/),
+zusammen mit den Bauteil-Maßen aus der STEP-Datei und der Schrift. Aufruf aus dem Repo-Stamm:
+
 ```bash
 pip install manifold3d trimesh shapely matplotlib numpy
-python3 display_halter.py     # STL + Schablone nach stl/
-python3 leiste_3mf.py         # 3MF der Schriftleiste
+python3 tools/enterprise/display_halter/display_halter.py   # STL + Schablone in diesen Ordner
+python3 tools/enterprise/display_halter/leiste_3mf.py       # 3MF-Dateien
 ```
 
 Schrift: Antonio Bold (SIL Open Font License).
