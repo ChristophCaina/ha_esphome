@@ -243,6 +243,9 @@ def blende():
     return teil
 
 
+SCHRIFT_ECKE = 0.4                        # Radius für Innenecken der Schrift
+
+
 def text_poly(s, hoehe):
     tp = TextPath((0, 0), s, size=10, prop=FONT)
     polys = sorted((Polygon(p) for p in tp.to_polygons() if len(p) > 2), key=lambda p: -p.area)
@@ -252,6 +255,8 @@ def text_poly(s, hoehe):
     b = g.bounds
     f = hoehe / (b[3] - b[1])
     g = scale(g, f, f, origin=(0, 0))
+    # spitze Innenecken (z. B. im Loch des „D“) leicht runden, sonst bleibt im Slicer ein Spalt in der Ecke
+    g = g.buffer(SCHRIFT_ECKE, quad_segs=8).buffer(-SCHRIFT_ECKE, quad_segs=8)
     b = g.bounds
     return translate(g, -(b[0] + b[2]) / 2, -b[1])
 
