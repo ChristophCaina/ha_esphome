@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="305.1mm" height="208.5mm" viewBox="0 0 305.1 208.5">
+<svg xmlns="http://www.w3.org/2000/svg" width="305.1mm" height="222.9mm" viewBox="0 0 305.1 222.9">
 <rect x="54.00" y="35.60" width="211.50" height="127.30" fill="none" stroke="black" stroke-width="0.3" />
-<rect x="20.00" y="20.60" width="260.50" height="157.30" fill="none" stroke="#999" stroke-width="0.3" stroke-dasharray="2 2"/>
+<rect x="20.00" y="20.60" width="260.50" height="172.30" fill="none" stroke="#999" stroke-width="0.3" stroke-dasharray="2 2"/>
 <circle cx="69.75" cy="27.00" r="1" fill="none" stroke="red" stroke-width="0.3"/>
 <circle cx="69.75" cy="171.50" r="1" fill="none" stroke="red" stroke-width="0.3"/>
 <circle cx="159.75" cy="27.00" r="1" fill="none" stroke="red" stroke-width="0.3"/>
@@ -17,17 +17,17 @@
 <circle cx="129.75" cy="170.40" r="3.00" fill="none" stroke="blue" stroke-width="0.3"/>
 <circle cx="189.75" cy="170.40" r="3.00" fill="none" stroke="blue" stroke-width="0.3"/>
 <circle cx="239.75" cy="170.40" r="3.00" fill="none" stroke="blue" stroke-width="0.3"/>
-<circle cx="31.50" cy="30.17" r="3.00" fill="none" stroke="blue" stroke-width="0.3"/>
-<circle cx="31.50" cy="168.32" r="3.00" fill="none" stroke="blue" stroke-width="0.3"/>
+<circle cx="31.50" cy="33.92" r="3.00" fill="none" stroke="blue" stroke-width="0.3"/>
+<circle cx="31.50" cy="179.57" r="3.00" fill="none" stroke="blue" stroke-width="0.3"/>
 <circle cx="273.00" cy="55.60" r="1.60" fill="none" stroke="purple" stroke-width="0.3"/>
 <circle cx="273.00" cy="142.90" r="1.60" fill="none" stroke="purple" stroke-width="0.3"/>
-<rect x="262.90" y="60.31" width="6.70" height="13.50" fill="none" stroke="orange" stroke-width="0.3" />
-<rect x="153.00" y="155.50" width="13.50" height="26.25" fill="none" stroke="orange" stroke-width="0.3" />
-<rect x="21.50" y="39.75" width="20.00" height="119.00" fill="none" stroke="#c0c" stroke-width="0.3" />
-<text x="3" y="182.5" font-size="3.2" font-family="sans-serif">Ansicht von VORNE, 1:1 drucken. Holz angenommen 8.0 mm.</text>
-<text x="3" y="186.7" font-size="3.2" font-family="sans-serif">Schwarz: Ausschnitt 211.5 x 127.3 mm. Grau gestrichelt: Blende + Schriftleiste.</text>
-<text x="3" y="190.9" font-size="3.2" font-family="sans-serif">Rot: Träger-Schrauben (von hinten, vorbohren 2 mm). Violett: Passstift-Bohrungen Ø3,2 x 3,5 tief.</text>
-<text x="3" y="195.1" font-size="3.2" font-family="sans-serif">Blau: Magnete Ø6 x 2 mm. Pink: Lichtschlitz hinter der Schrift.</text>
-<text x="3" y="199.3" font-size="3.2" font-family="sans-serif">Orange: Bauteile ragen vor die Platine ins Holz -> hinten kleine Tasche fräsen.</text>
-<text x="3" y="203.5" font-size="3.2" font-family="sans-serif">Glas sitzt 0.4 mm hinter der Holzoberfläche (Holz 8.0 mm, Platine 7,6 mm hinter dem Glas).</text>
+<rect x="49.90" y="124.69" width="6.70" height="13.50" fill="none" stroke="orange" stroke-width="0.3" />
+<rect x="153.00" y="16.75" width="13.50" height="26.25" fill="none" stroke="orange" stroke-width="0.3" />
+<rect x="21.50" y="47.25" width="20.00" height="119.00" fill="none" stroke="#c0c" stroke-width="0.3" />
+<text x="3" y="196.9" font-size="3.2" font-family="sans-serif">Ansicht von VORNE, 1:1 drucken. Holz angenommen 8.0 mm.</text>
+<text x="3" y="201.1" font-size="3.2" font-family="sans-serif">Schwarz: Ausschnitt 211.5 x 127.3 mm. Grau gestrichelt: Blende + Schriftleiste.</text>
+<text x="3" y="205.3" font-size="3.2" font-family="sans-serif">Rot: Träger-Schrauben (von hinten, vorbohren 2 mm). Violett: Passstift-Bohrungen Ø3,2 x 3,5 tief.</text>
+<text x="3" y="209.5" font-size="3.2" font-family="sans-serif">Blau: Magnete Ø6 x 2 mm. Pink: Lichtschlitz hinter der Schrift.</text>
+<text x="3" y="213.7" font-size="3.2" font-family="sans-serif">Orange: Bauteile ragen vor die Platine ins Holz -> hinten kleine Tasche fräsen.</text>
+<text x="3" y="217.9" font-size="3.2" font-family="sans-serif">Glas sitzt 0.4 mm hinter der Holzoberfläche (Holz 8.0 mm, Platine 7,6 mm hinter dem Glas).</text>
 </svg>

@@ -38,10 +38,12 @@ PCB_W, PCB_H = 222.7, 130.5              # Platine, mittig
 PCB_Z0, PCB_Z1 = 7.6, 9.2                # Platine ab Glasvorderseite
 LOECHER = [(x, y) for x in (-108.35, 108.35) for y in (-62.25, 62.25)]   # Ø 3,2
 FENSTER_W, FENSTER_H = 200.1, 117.6       # sichtbare Fläche (aus der alten Front)
-FENSTER_DX, FENSTER_DY = 1.45, -2.5         # Vorderansicht (STEP-x gespiegelt)
 # STEP: Glas zeigt nach -z, von vorne gesehen ist +x also LINKS. Konstruiert wird in der Vorderansicht
-# (x nach rechts), daher STEP-x hier spiegeln und beim Export zurückspiegeln.
-BAUTEILE = [[-q[3], q[1], q[2], -q[0], q[4], q[5], q[6]]
+# (x nach rechts, y nach oben); beim Export wird x zurückgespiegelt.
+# Einbaulage: Display 180° gedreht, damit der breite schwarze Glasrand unten liegt
+# (STEP-Mirror in x und Drehung heben sich in x auf: x bleibt, y kehrt sich um).
+FENSTER_DX, FENSTER_DY = -1.45, 2.5       # sichtbare Fläche, Vorderansicht
+BAUTEILE = [[q[0], -q[4], q[2], q[3], -q[1], q[5], q[6]]
             for q in json.loads((HIER / "crow9_bauteile.json").read_text())]
 STEP_Z = 2.0                              # STEP: Glasvorderseite bei z = -2
 
@@ -59,12 +61,13 @@ HOLZSCHRAUBE_D = 3.5
 KOLLISION_LUFT = 0.6
 # Bauteile, die in echt größer sind als in der STEP-Datei: (Mitte x, Mitte y in Vorderansicht, zusätzliche Luft)
 # je Seite: links, rechts, unten, oben
-KOLLISION_EXTRA = [(106.5, 32.19, (1.0, 1.0, 1.0, 1.0)),    # UART3-Stecker (Test 13.12.: Träger lag auf)
-                   (-91.98, 55.15, (1.0, 1.0, 1.0, 5.0))]    # SD-Slot (TF) an der oberen Kante: bis zur Platinenkante frei
+KOLLISION_EXTRA = [(-106.5, -32.19, (1.0, 1.0, 1.0, 1.0)),  # UART3-Stecker (Test 13.12.: Träger lag auf)
+                   (91.98, -55.15, (1.0, 1.0, 5.0, 1.0))]    # SD-Slot (TF) an der unteren Kante: bis zur Platinenkante frei
 
 # ---- Blende ---------------------------------------------------------------------------------------
 BLENDE_T = 4.0
-RAND = 15.0                               # oben, unten, rechts über dem Holz
+RAND = 15.0                               # oben und rechts über dem Holz
+RAND_UNTEN = 30.0                         # unten breiter: dahinter Platz für den Präsenzsensor
 UEBERLAPP = 7.0
 LEISTE_B = 30.0
 ZIFFER_H, R_KAPPE, SCHRIFT_VORNE = 12.0, 9.0, 0.0
@@ -79,7 +82,7 @@ PASSSTIFT_D, PASSSTIFT_L = 3.0, 3.0       # 2 Stifte in Bohrungen im Holz zum Au
 AUS_W, AUS_H = GLAS_W + 2 * LUFT_GLAS, GLAS_H + 2 * LUFT_GLAS
 X_LINKS = -AUS_W / 2 - 4.0                # Stoßfuge Blende/Leiste (4 mm Holz neben dem Ausschnitt)
 B_X0, B_X1 = X_LINKS - UEBERLAPP, AUS_W / 2 + RAND
-B_Y0, B_Y1 = -AUS_H / 2 - RAND, AUS_H / 2 + RAND
+B_Y0, B_Y1 = -AUS_H / 2 - RAND_UNTEN, AUS_H / 2 + RAND
 L_X0 = X_LINKS - LEISTE_B
 VERSATZ = max(0.0, HOLZ - PCB_Z0)        # Holz dicker als 7,6 mm: Glas sitzt um so viel zurück (kein Fräsen nötig)
 PCB_Z0 += VERSATZ
@@ -145,7 +148,7 @@ def schrauben_traeger():
 
 def stahl_nuten():
     b = STAHL_B + 0.4
-    y_o = AUS_H / 2 + (RAND - b) / 2
+    y_o = AUS_H / 2 + (RAND - b) / 2         # unten gleich weit vom Ausschnitt; darunter bleibt Platz für den Sensor
     m = Manifold()
     for y0 in (y_o, -y_o - b):
         m += quader(X_LINKS + 1.0, y0, -STAHL_DECKEL - STAHL_T - 0.1, B_X1 - R_ECKE, y0 + b, -STAHL_DECKEL)
@@ -270,7 +273,8 @@ def lehre(deko, xm, stuecke):
     """Durchgehende Löcher markieren dieselbe Holzstelle von vorne und (umgedreht) von hinten."""
     x0, x1 = L_X0 - LEHRE_RAND, max(B_X1, PCB_W / 2 + TR_RAND) + LEHRE_RAND
     y1 = max(B_Y1, PCB_H / 2 + TR_RAND) + LEHRE_RAND
-    platte_2d = box(x0, -y1, x1, y1)
+    y0 = min(B_Y0, -PCB_H / 2 - TR_RAND) - LEHRE_RAND
+    platte_2d = box(x0, y0, x1, y1)
     loecher = [box(-AUS_W / 2, -AUS_H / 2, AUS_W / 2, AUS_H / 2)]                  # Ausschnitt: Innenkante = Anriss
     loecher += [Point(x, y).buffer(1.05, 32) for x, y in schrauben_traeger()]      # 2-mm-Bohrer (von hinten)
     loecher += [Point(x, y).buffer(MAGNET_D / 2 + 0.1, 48) for x, y in magnete(xm, stuecke)]
@@ -281,17 +285,17 @@ def lehre(deko, xm, stuecke):
     b = deko.bounds
     loecher.append(box(b[0] - 1, b[1] - 1, b[2] + 1, b[3] + 1))                    # Lichtschlitz Schriftleiste
     # Mittenkerben aussen zum Ausrichten an angezeichneten Mittellinien
-    loecher += [box(-1, y1 - 3, 1, y1 + 1), box(-1, -y1 - 1, 1, -y1 + 3), box(x0 - 1, -1, x0 + 3, 1), box(x1 - 3, -1, x1 + 1, 1)]
+    loecher += [box(-1, y1 - 3, 1, y1 + 1), box(-1, y0 - 1, 1, y0 + 3), box(x0 - 1, -1, x0 + 3, 1), box(x1 - 3, -1, x1 + 1, 1)]
     ring = platte_2d.difference(unary_union(loecher))
 
     hals, kopf, tiefe = SCHWALBE
     def schwalbe(yc, luft):
         return Polygon([(LEHRE_TEIL_X - 0.01, yc - hals / 2 - luft), (LEHRE_TEIL_X + tiefe + luft, yc - kopf / 2 - luft),
                         (LEHRE_TEIL_X + tiefe + luft, yc + kopf / 2 + luft), (LEHRE_TEIL_X - 0.01, yc + hals / 2 + luft)])
-    ym = (AUS_H / 2 + y1) / 2
-    links = ring.intersection(box(x0 - 1, -y1 - 1, LEHRE_TEIL_X, y1 + 1))
-    rechts = ring.intersection(box(LEHRE_TEIL_X, -y1 - 1, x1 + 1, y1 + 1))
-    for yc in (ym, -ym):
+    ym_o, ym_u = (AUS_H / 2 + y1) / 2, (-AUS_H / 2 + y0) / 2
+    links = ring.intersection(box(x0 - 1, y0 - 1, LEHRE_TEIL_X, y1 + 1))
+    rechts = ring.intersection(box(LEHRE_TEIL_X, y0 - 1, x1 + 1, y1 + 1))
+    for yc in (ym_o, ym_u):
         links = links.union(schwalbe(yc, 0).intersection(ring))
         rechts = rechts.difference(schwalbe(yc, SCHWALBE_LUFT))
     beschriftung = aus_shapely(translate(text_poly("VORNE  oben", 6), (x0 + x1) / 2 + 40, y1 - 9), LEHRE_T - 0.6, LEHRE_T + 1)
