@@ -36,6 +36,8 @@ Alle Maße des Displays stammen aus der STEP-Datei von Elecrow (`crow9_bauteile.
 Achtung: In der STEP-Datei zeigt das Glas nach −z, von vorne gesehen ist +x also **links**.
 Das Skript konstruiert in der Vorderansicht und spiegelt beim Export zurück.
 
+- Einbaulage: Display 180° gedreht gegenüber der STEP-Datei, der breite schwarze Glasrand liegt unten
+- Blende: links Schriftleiste, unten 30 mm (Platz für den Präsenzsensor dahinter), oben und rechts 15 mm
 - Holzausschnitt: 211,5 × 127,3 mm (Glas + 0,4 mm Luft je Seite)
 - Platine sitzt 7,6 mm hinter der Glasvorderseite; Holz angenommen 8 mm (`HOLZ` im Skript)
 - Bauteile, die in echt größer sind als im STEP-Modell (UART3-Stecker, SD-Slot), stehen in `KOLLISION_EXTRA`
