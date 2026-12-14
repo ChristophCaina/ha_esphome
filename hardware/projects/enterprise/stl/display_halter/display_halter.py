@@ -74,6 +74,7 @@ FUGE_FASE = 0.8                           # 45°-Fase an beiden Kanten vorne: Sc
 LEISTE_B = 34.0                           # sichtbare Breite der Schriftleiste (inkl. Überlappung)
 ZIFFER_H, R_KAPPE, SCHRIFT_VORNE = 12.0, 9.0, 0.0
 STAHL_B, STAHL_T = 10.0, 1.0
+FRONT_SCHICHT = 0.6                       # durchgehende getönte Frontschicht (Dead-Front), Rest dahinter
 STAHL_DECKEL = 0.4                        # Stahl eingeschlossen: 2 Schichten à 0,2 mm darüber (Druckpause)
 STECK_D, STECK_H, STECK_LUFT = 3.0, 1.4, 0.15   # Pins Leiste -> Blende (in der Überlappung)
 R_ECKE = 6.0                              # Außenecken in der Draufsicht
@@ -206,6 +207,26 @@ def schattenfuge():
                                 (x1, z + FUGE_FASE), (x0, z + FUGE_FASE)])])
     lang = B_Y1 - B_Y0 + 2
     return v.extrude(lang).rotate([90, 0, 0]).translate([0, B_Y1 + 1, 0])
+
+
+def front_teilen(m, d=FRONT_SCHICHT):
+    """(Frontschicht, Rest): Frontschicht = die ersten d mm ab der Sichtseite (z = -BLENDE_T)."""
+    schicht = quader(-500, -500, -BLENDE_T - 1, 500, 500, -BLENDE_T + d)
+    return m ^ schicht, m - schicht
+
+
+def testkachel(dicken=(0.4, 0.6, 0.8, 1.2), feld=20.0, t=BLENDE_T):
+    """Felder nebeneinander, je andere Frontschicht; Kern wie ein Schriftbalken. Rückseite: Punkte = Feldnummer."""
+    front, rahmen, kern = Manifold(), Manifold(), Manifold()
+    for i, d in enumerate(dicken):
+        x0 = i * feld
+        f = quader(x0, 0, 0, x0 + feld, feld, d)
+        k = quader(x0 + 7, 3, d, x0 + feld - 7, feld - 3, t)
+        r = quader(x0, 0, d, x0 + feld, feld, t) - k
+        for j in range(i + 1):
+            r -= cyl(1.5, t - 0.6, t + 1, x0 + 3 + j * 3, 2.0)
+        front, rahmen, kern = front + f, rahmen + r, kern + k
+    return front, rahmen, kern
 
 
 def blende():
@@ -363,7 +384,7 @@ def holz_schablone(deko, xm, stuecke):
     (OUT / "holz_schablone.svg").write_text("\n".join(s))
 
 
-def speichern(m, name, umdrehen=False, off=None, spiegeln=True):
+def speichern(m, name, umdrehen=False, off=None, spiegeln=True, schreiben=True):
     me = m.to_mesh()
     t = trimesh.Trimesh(vertices=me.vert_properties[:, :3], faces=me.tri_verts, process=False)
     if spiegeln:                          # Vorderansicht -> echte Lage (siehe BAUTEILE)
@@ -373,6 +394,8 @@ def speichern(m, name, umdrehen=False, off=None, spiegeln=True):
         t.apply_transform(trimesh.transformations.rotation_matrix(np.pi, [1, 0, 0]))
     off = -t.bounds[0] if off is None else off
     t.apply_translation(off)
+    if not schreiben:
+        return off
     OUT.mkdir(exist_ok=True)
     t.export(OUT / f"{name}.stl")
     print(f"{name:20s} {t.extents.round(1)}  wasserdicht={t.is_watertight}")
@@ -381,10 +404,20 @@ def speichern(m, name, umdrehen=False, off=None, spiegeln=True):
 
 if __name__ == "__main__":
     speichern(traeger(), "1_traeger", umdrehen=True)        # Flansch-Vorderseite aufs Bett? -> Rückseite oben
-    speichern(blende(), "2_blende")
+    b = blende()
+    off = speichern(b, "2_blende")
+    for teil, name in zip(front_teilen(b), ("front", "koerper")):
+        speichern(teil, f"2_blende_{name}", off=off)
     lr, ls, deko, xm, st = leiste()
-    off = speichern(lr, "3_leiste_rahmen")
+    off = speichern(lr + ls, "", schreiben=False)
+    speichern(lr, "3_leiste_rahmen", off=off)
     speichern(ls, "3_leiste_schrift", off=off)
+    (lr_f, lr_k), (ls_f, ls_k) = front_teilen(lr), front_teilen(ls)
+    speichern(lr_f + ls_f, "3_leiste_front", off=off)
+    speichern(lr_k, "3_leiste_rahmen_koerper", off=off)
+    speichern(ls_k, "3_leiste_schrift_kern", off=off)
+    for teil, name in zip(testkachel(), ("front", "rahmen", "kern")):
+        speichern(teil, f"5_testkachel_{name}", off=np.zeros(3), spiegeln=False)
     def ecke(m, g=75.0):
         b = m.bounding_box()
         return m ^ quader(b[3] - g, b[4] - g, -100, b[3] + 1, b[4] + 1, 100)

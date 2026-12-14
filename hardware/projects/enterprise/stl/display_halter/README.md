@@ -7,9 +7,11 @@ die Platine liegt an der Holzrückseite an.
 | Datei | Teil | Status |
 |---|---|---|
 | `stl/1_traeger.stl` | Träger hinten: hält die Platine, 4 Stifte in den Platinenlöchern, 8 Holzschrauben | ✅ gedruckt, passt |
-| `stl/2_blende.stl` | Blende vorne: deckt Schnittkante ab, Nuten für Flachstahl (Magnete im Holz), 2 Passstifte | ⏳ noch nicht getestet |
-| `stl/3_leiste_mehrfarbig.3mf` | Schriftleiste „1701 D“ links: ein Objekt, 4 Teile (Rahmen, Schrift, Kappe oben, Kappe unten), Filament je Teil | ⏳ noch nicht getestet |
-| `stl/3_leiste_rahmen.stl`, `stl/3_leiste_schrift.stl` | dieselbe Leiste als einzelne STL | ⏳ |
+| `stl/2_blende_mehrfarbig.3mf` | Blende vorne: Teile „Front“ (getönt, 0,6 mm) + „Körper“; Nuten für Flachstahl (Magnete im Holz), 2 Passstifte, Löcher für die Steckpins der Leiste | ⏳ Testdruck einfarbig ok |
+| `stl/2_blende.stl` | dieselbe Blende einfarbig | ⏳ |
+| `stl/3_leiste_mehrfarbig.3mf` | Schriftleiste „1701 D“ links: Teile Front (getönt), Rahmen, Schrift, Kappe oben, Kappe unten | ⏳ |
+| `stl/3_leiste_einfach.3mf` | Schriftleiste ohne getönte Frontschicht | ⏳ Testdruck ok |
+| `stl/5_testkachel.3mf` | 4 Felder mit 0,4 / 0,6 / 0,8 / 1,2 mm getönter Front (Punkte hinten = Feld 1–4) | ⏳ |
 | `stl/holz_schablone.svg` | Bohr-/Ausschnitt-Schablone fürs Holz, Ansicht von vorne, 1:1 (Papier, A3) | ⏳ |
 | `stl/4_lehre_links.stl`, `stl/4_lehre_rechts.stl` | Anriss- und Bohrlehre, 2 Hälften mit Schwalbenschwanz | ⏳ noch nicht getestet |
 
@@ -27,6 +29,9 @@ die Platine liegt an der Holzrückseite an.
 - Material: PETG.
 - Träger: liegt so, wie er exportiert ist.
 - Blende und Schriftleiste: Vorderseite auf dem Bett (glatte Sichtfläche).
+- Mehrfarbig (Dead-Front): Filament 1 = getönt transluzent (durchgehende Front), 2 = schwarz (Rahmen),
+  3 = Schrift-Kern naturfarben oder transparent, 4/5 = Kappen. Ausgeschaltet wirkt alles dunkel,
+  die LED dahinter lässt nur Schrift und Kappen leuchten. Stärke der Front: `FRONT_SCHICHT`.
 - Der Flachstahl (10 × 1 mm) liegt **eingeschlossen** im Teil: im Slicer eine **Pause vor der Schicht bei 3,8 mm**
   einfügen (Schichthöhe 0,2 mm), Stahl in die offenen Taschen legen, weiterdrucken. Darüber kommen 2 Schichten.
 
