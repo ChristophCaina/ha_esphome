@@ -24,6 +24,8 @@ die Platine liegt an der Holzrückseite an.
   Löcher für die Trägerschrauben mit 2 mm vorbohren, die kleinen Fenster am Ausschnitt als Taschen anreißen.
 - Ausschnitt mit Stichsäge und Führungsschiene sägen.
 
+Alles unter `stl/` wird gedruckt. `stl/einzelteile/` enthält nur die Bausteine, aus denen `leiste_3mf.py` die 3MF-Dateien zusammensetzt.
+
 ## Drucken
 
 - Material: PETG.

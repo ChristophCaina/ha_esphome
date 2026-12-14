@@ -389,7 +389,8 @@ def holz_schablone(deko, xm, stuecke):
     (OUT / "holz_schablone.svg").write_text("\n".join(s))
 
 
-def speichern(m, name, umdrehen=False, off=None, spiegeln=True, schreiben=True):
+def speichern(m, name, umdrehen=False, off=None, spiegeln=True, schreiben=True, einzelteil=False):
+    """einzelteil=True: nur Baustein für eine 3MF-Datei, landet in stl/einzelteile/."""
     me = m.to_mesh()
     t = trimesh.Trimesh(vertices=me.vert_properties[:, :3], faces=me.tri_verts, process=False)
     if spiegeln:                          # Vorderansicht -> echte Lage (siehe BAUTEILE)
@@ -401,8 +402,9 @@ def speichern(m, name, umdrehen=False, off=None, spiegeln=True, schreiben=True):
     t.apply_translation(off)
     if not schreiben:
         return off
-    OUT.mkdir(exist_ok=True)
-    t.export(OUT / f"{name}.stl")
+    ziel = OUT / "einzelteile" if einzelteil else OUT
+    ziel.mkdir(parents=True, exist_ok=True)
+    t.export(ziel / f"{name}.stl")
     print(f"{name:20s} {t.extents.round(1)}  wasserdicht={t.is_watertight}")
     return off
 
@@ -412,22 +414,17 @@ if __name__ == "__main__":
     b = blende()
     off = speichern(b, "2_blende")
     for teil, name in zip(front_teilen(b), ("front", "koerper")):
-        speichern(teil, f"2_blende_{name}", off=off)
+        speichern(teil, f"2_blende_{name}", off=off, einzelteil=True)
     lr, ls, deko, xm, st = leiste()
     off = speichern(lr + ls, "", schreiben=False)
-    speichern(lr, "3_leiste_rahmen", off=off)
-    speichern(ls, "3_leiste_schrift", off=off)
+    speichern(lr, "3_leiste_rahmen", off=off, einzelteil=True)
+    speichern(ls, "3_leiste_schrift", off=off, einzelteil=True)
     (lr_f, lr_k), (ls_f, ls_k) = front_teilen(lr), front_teilen(ls)
-    speichern(lr_f + ls_f, "3_leiste_front", off=off)
-    speichern(lr_k, "3_leiste_rahmen_koerper", off=off)
-    speichern(ls_k, "3_leiste_schrift_kern", off=off)
+    speichern(lr_f + ls_f, "3_leiste_front", off=off, einzelteil=True)
+    speichern(lr_k, "3_leiste_rahmen_koerper", off=off, einzelteil=True)
+    speichern(ls_k, "3_leiste_schrift_kern", off=off, einzelteil=True)
     for teil, name in zip(testkachel(), ("front", "rahmen", "kern")):
-        speichern(teil, f"5_testkachel_{name}", off=np.zeros(3), spiegeln=False)
-    def ecke(m, g=75.0):
-        b = m.bounding_box()
-        return m ^ quader(b[3] - g, b[4] - g, -100, b[3] + 1, b[4] + 1, 100)
-    speichern(ecke(traeger()), "test_ecke_traeger", umdrehen=True)
-    speichern(ecke(blende()), "test_ecke_blende")
+        speichern(teil, f"5_testkachel_{name}", off=np.zeros(3), spiegeln=False, einzelteil=True)
     holz_schablone(deko, xm, st)
     for i, t in enumerate(lehre(deko, xm, st)):
         # Lehre liegt mit z nach vorne (zum Betrachter): Vorderansicht = Ansicht von oben, nicht spiegeln

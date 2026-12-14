@@ -16,7 +16,7 @@ GETOENT, RAHMEN, SCHRIFT, KAPPE_O, KAPPE_U = 1, 2, 3, 4, 5
 
 
 def lade(name):
-    return trimesh.load(STL / f"{name}.stl")
+    return trimesh.load(STL / "einzelteile" / f"{name}.stl")
 
 
 def schrift_teilen(m):
