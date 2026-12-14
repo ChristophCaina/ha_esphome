@@ -6,14 +6,14 @@ die Platine liegt an der Holzrückseite an.
 
 | Datei | Teil | Status |
 |---|---|---|
-| `stl/1_traeger.stl` | Träger hinten: hält die Platine, 4 Stifte in den Platinenlöchern, 8 Holzschrauben | ✅ gedruckt, passt |
-| `stl/2_blende_mehrfarbig.3mf` | Blende vorne: Teile „Front“ (getönt, 0,6 mm) + „Körper“; Nuten für Flachstahl (Magnete im Holz), 2 Passstifte, Löcher für die Steckpins der Leiste | ⏳ Testdruck einfarbig ok |
-| `stl/2_blende.stl` | dieselbe Blende einfarbig | ⏳ |
-| `stl/3_leiste_mehrfarbig.3mf` | Schriftleiste „1701 D“ links: Teile Front (getönt), Rahmen, Schrift, Kappe oben, Kappe unten | ⏳ |
-| `stl/3_leiste_einfach.3mf` | Schriftleiste ohne getönte Frontschicht | ⏳ Testdruck ok |
-| `stl/5_testkachel.3mf` | 4 Felder mit 0,4 / 0,6 / 0,8 / 1,2 mm getönter Front (Punkte hinten = Feld 1–4) | ⏳ |
-| `stl/holz_schablone.svg` | Bohr-/Ausschnitt-Schablone fürs Holz, Ansicht von vorne, 1:1 (Papier, A3) | ⏳ |
-| `stl/4_lehre_links.stl`, `stl/4_lehre_rechts.stl` | Anriss- und Bohrlehre, 2 Hälften mit Schwalbenschwanz | ⏳ noch nicht getestet |
+| `1_traeger.stl` | Träger hinten: hält die Platine, 4 Stifte in den Platinenlöchern, 8 Holzschrauben | ✅ gedruckt, passt |
+| `2_blende_mehrfarbig.3mf` | Blende vorne: Teile „Front“ (getönt, 0,6 mm) + „Körper“; Nuten für Flachstahl (Magnete im Holz), 2 Passstifte, Löcher für die Steckpins der Leiste | ⏳ Testdruck einfarbig ok |
+| `2_blende.stl` | dieselbe Blende einfarbig | ⏳ |
+| `3_leiste_mehrfarbig.3mf` | Schriftleiste „1701 D“ links: Teile Front (getönt), Rahmen, Schrift, Kappe oben, Kappe unten | ⏳ |
+| `3_leiste_einfach.3mf` | Schriftleiste ohne getönte Frontschicht | ⏳ Testdruck ok |
+| `5_testkachel.3mf` | 4 Felder mit 0,4 / 0,6 / 0,8 / 1,2 mm getönter Front (Punkte hinten = Feld 1–4) | ⏳ |
+| `holz_schablone.svg` | Bohr-/Ausschnitt-Schablone fürs Holz, Ansicht von vorne, 1:1 (Papier, A3) | ⏳ |
+| `4_lehre_links.stl`, `4_lehre_rechts.stl` | Anriss- und Bohrlehre, 2 Hälften mit Schwalbenschwanz | ⏳ noch nicht getestet |
 
 ## Lehre benutzen
 
@@ -24,7 +24,7 @@ die Platine liegt an der Holzrückseite an.
   Löcher für die Trägerschrauben mit 2 mm vorbohren, die kleinen Fenster am Ausschnitt als Taschen anreißen.
 - Ausschnitt mit Stichsäge und Führungsschiene sägen.
 
-Alles unter `stl/` wird gedruckt. `stl/einzelteile/` enthält nur die Bausteine, aus denen `leiste_3mf.py` die 3MF-Dateien zusammensetzt.
+ `einzelteile/` enthält nur die Bausteine, aus denen `leiste_3mf.py` die 3MF-Dateien zusammensetzt.
 
 ## Drucken
 
@@ -39,7 +39,7 @@ Alles unter `stl/` wird gedruckt. `stl/einzelteile/` enthält nur die Bausteine,
 
 ## Maße
 
-Alle Maße des Displays stammen aus der STEP-Datei von Elecrow (`crow9_bauteile.json` = Quader der Bauteile).
+Alle Maße des Displays stammen aus der STEP-Datei von Elecrow (`tools/enterprise/display_halter/crow9_bauteile.json` = Quader der Bauteile).
 Achtung: In der STEP-Datei zeigt das Glas nach −z, von vorne gesehen ist +x also **links**.
 Das Skript konstruiert in der Vorderansicht und spiegelt beim Export zurück.
 

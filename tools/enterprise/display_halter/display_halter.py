@@ -27,10 +27,10 @@ from shapely.geometry import Point, Polygon, box
 from shapely.geometry.polygon import orient
 from shapely.ops import unary_union
 
-HIER = Path(__file__).parent
-OUT = HIER / "stl"
+HIER = Path(__file__).resolve().parent
+OUT = HIER.parents[2] / "hardware/projects/enterprise/stl/display_halter"   # Druckdateien im Repo
 SEG = 48
-FONT = FontProperties(fname=str(Path(__file__).parent / "Antonio-Bold.ttf"))
+FONT = FontProperties(fname=str(HIER / "Antonio-Bold.ttf"))
 
 # ---- Modul (STEP) ----------------------------------------------------------------------
 GLAS_W, GLAS_H = 210.7, 126.5            # Glas + Panel, mittig
