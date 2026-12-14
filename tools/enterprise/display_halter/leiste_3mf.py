@@ -1,7 +1,7 @@
 """Mehrfarbige 3MF-Dateien: je ein Objekt aus mehreren Teilen, Filament je Teil im Slicer wählbar.
 
 - 2_blende_mehrfarbig.3mf: Front (getönt) + Körper
-- 3_leiste_mehrfarbig.3mf: Front (getönt) + Rahmen + Schrift + Kappe oben + Kappe unten
+- 3_leiste_mehrfarbig.3mf: Front (getönt) + Rahmen + Schrift + Kappe oben + Kappe unten + Streuer (weiß, hinten)
 - 3_leiste_einfach.3mf:    ohne Frontschicht (Rahmen, Schrift, Kappen durchgehend)
 - 5_testkachel.3mf:        4 Felder mit 0,4 / 0,6 / 0,8 / 1,2 mm Frontschicht (Punkte hinten = Feld 1..4)
 """
@@ -12,7 +12,7 @@ import trimesh
 
 STL = Path(__file__).resolve().parents[3] / "hardware/projects/enterprise/stl/display_halter"
 # Filament-Vorbelegung: 1 = getönt (Front), 2 = Rahmen (schwarz), 3 = Schrift-Kern, 4/5 = Kappen
-GETOENT, RAHMEN, SCHRIFT, KAPPE_O, KAPPE_U = 1, 2, 3, 4, 5
+GETOENT, RAHMEN, SCHRIFT, KAPPE_O, KAPPE_U, STREUER = 1, 2, 3, 4, 5, 6
 
 
 def lade(name):
@@ -69,7 +69,8 @@ schreibe_3mf("2_blende_mehrfarbig.3mf", "Blende",
 s, ko, ku = schrift_teilen(lade("3_leiste_schrift_kern"))
 schreibe_3mf("3_leiste_mehrfarbig.3mf", "Schriftleiste 1701 D",
              [("Front", lade("3_leiste_front"), GETOENT), ("Rahmen", lade("3_leiste_rahmen_koerper"), RAHMEN),
-              ("Schrift", s, SCHRIFT), ("Kappe oben", ko, KAPPE_O), ("Kappe unten", ku, KAPPE_U)])
+              ("Schrift", s, SCHRIFT), ("Kappe oben", ko, KAPPE_O), ("Kappe unten", ku, KAPPE_U),
+              ("Streuer", lade("3_leiste_streuer"), STREUER)])
 
 s, ko, ku = schrift_teilen(lade("3_leiste_schrift"))
 schreibe_3mf("3_leiste_einfach.3mf", "Schriftleiste 1701 D (ohne Front)",
@@ -78,4 +79,5 @@ schreibe_3mf("3_leiste_einfach.3mf", "Schriftleiste 1701 D (ohne Front)",
 
 schreibe_3mf("5_testkachel.3mf", "Testkachel Frontschicht",
              [("Front", lade("5_testkachel_front"), GETOENT), ("Rahmen", lade("5_testkachel_rahmen"), RAHMEN),
-              ("Kern", lade("5_testkachel_kern"), SCHRIFT)])
+              ("Kern", lade("5_testkachel_kern"), SCHRIFT),
+              ("Streuer", lade("5_testkachel_streuer"), 4)])

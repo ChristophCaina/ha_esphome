@@ -9,7 +9,7 @@ die Platine liegt an der Holzrückseite an.
 | `1_traeger.stl` | Träger hinten: hält die Platine, 4 Stifte in den Platinenlöchern, 8 Holzschrauben | ✅ gedruckt, passt |
 | `2_blende_mehrfarbig.3mf` | Blende vorne: Teile „Front“ (getönt, 0,6 mm) + „Körper“; Nuten für Flachstahl (Magnete im Holz), 2 Passstifte, Löcher für die Steckpins der Leiste | ⏳ Testdruck einfarbig ok |
 | `2_blende.stl` | dieselbe Blende einfarbig | ⏳ |
-| `3_leiste_mehrfarbig.3mf` | Schriftleiste „1701 D“ links: Teile Front (getönt), Rahmen, Schrift, Kappe oben, Kappe unten | ⏳ |
+| `3_leiste_mehrfarbig.3mf` | Schriftleiste „1701 D“ links: Teile Front (getönt), Rahmen, Schrift, Kappe oben, Kappe unten, Streuer (0,4 mm weiß hinten an Schrift und Kappen) | ⏳ |
 | `3_leiste_einfach.3mf` | Schriftleiste ohne getönte Frontschicht | ⏳ Testdruck ok |
 | `5_testkachel.3mf` | 4 Felder mit 0,4 / 0,6 / 0,8 / 1,2 mm getönter Front (Punkte hinten = Feld 1–4) | ⏳ |
 | `holz_schablone.svg` | Bohr-/Ausschnitt-Schablone fürs Holz, Ansicht von vorne, 1:1 (Papier, A3) | ⏳ |
@@ -33,7 +33,7 @@ Alle Dateien in diesem Ordner werden gedruckt. `einzelteile/` enthält nur die B
 - Träger: liegt so, wie er exportiert ist.
 - Blende und Schriftleiste: Vorderseite auf dem Bett (glatte Sichtfläche).
 - Mehrfarbig (Dead-Front): Filament 1 = getönt transluzent (durchgehende Front), 2 = schwarz (Rahmen),
-  3 = Schrift-Kern naturfarben oder transparent, 4/5 = Kappen. Ausgeschaltet wirkt alles dunkel,
+  3 = Schrift-Kern naturfarben oder transparent, 4/5 = Kappen, 6 = Streuer weiß (LED-Seite). Ausgeschaltet wirkt alles dunkel,
   die LED dahinter lässt nur Schrift und Kappen leuchten. Stärke der Front: `FRONT_SCHICHT`.
 - Der Flachstahl (10 × 1 mm) liegt **eingeschlossen** im Teil: im Slicer eine **Pause vor der Schicht bei 3,8 mm**
   einfügen (Schichthöhe 0,2 mm), Stahl in die offenen Taschen legen, weiterdrucken. Darüber kommen 2 Schichten.

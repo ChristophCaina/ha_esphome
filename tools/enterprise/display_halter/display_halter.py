@@ -74,6 +74,7 @@ FUGE_FASE = 0.8                           # 45°-Fase an beiden Kanten vorne: Sc
 LEISTE_B = 34.0                           # sichtbare Breite der Schriftleiste (inkl. Überlappung)
 ZIFFER_H, R_KAPPE, SCHRIFT_VORNE = 12.0, 9.0, 0.0
 STAHL_B, STAHL_T = 10.0, 1.0
+STREU_SCHICHT = 0.4                       # weiße Streuschicht hinten an Schrift/Kappen (LED-Seite)
 FRONT_SCHICHT = 0.6                       # durchgehende getönte Frontschicht (Dead-Front), Rest dahinter
 STAHL_DECKEL = 0.4                        # Stahl eingeschlossen: 2 Schichten à 0,2 mm darüber (Druckpause)
 STECK_D, STECK_H, STECK_LUFT = 3.0, 1.4, 0.15   # Pins Leiste -> Blende (in der Überlappung)
@@ -215,6 +216,12 @@ def front_teilen(m, d=FRONT_SCHICHT):
     return m ^ schicht, m - schicht
 
 
+def hinten_teilen(m, d=STREU_SCHICHT):
+    """(Rest, Hinterschicht): Hinterschicht = die letzten d mm zur Rückseite (z = 0)."""
+    schicht = quader(-500, -500, -d, 500, 500, 1)
+    return m - schicht, m ^ schicht
+
+
 def testkachel(dicken=(0.4, 0.6, 0.8, 1.2), feld=20.0, t=BLENDE_T):
     """Felder nebeneinander, je andere Frontschicht; Kern wie ein Schriftbalken. Rückseite: Punkte = Feldnummer."""
     front, rahmen, kern = Manifold(), Manifold(), Manifold()
@@ -226,7 +233,8 @@ def testkachel(dicken=(0.4, 0.6, 0.8, 1.2), feld=20.0, t=BLENDE_T):
         for j in range(i + 1):
             r -= cyl(1.5, t - 0.6, t + 1, x0 + 3 + j * 3, 2.0)
         front, rahmen, kern = front + f, rahmen + r, kern + k
-    return front, rahmen, kern
+    streuer = kern ^ quader(-1, -1, t - STREU_SCHICHT, len(dicken) * feld + 1, feld + 1, t + 1)
+    return front, rahmen, kern - streuer, streuer
 
 
 def blende():
@@ -422,8 +430,10 @@ if __name__ == "__main__":
     (lr_f, lr_k), (ls_f, ls_k) = front_teilen(lr), front_teilen(ls)
     speichern(lr_f + ls_f, "3_leiste_front", off=off, einzelteil=True)
     speichern(lr_k, "3_leiste_rahmen_koerper", off=off, einzelteil=True)
-    speichern(ls_k, "3_leiste_schrift_kern", off=off, einzelteil=True)
-    for teil, name in zip(testkachel(), ("front", "rahmen", "kern")):
+    ls_kern, ls_streu = hinten_teilen(ls_k)
+    speichern(ls_kern, "3_leiste_schrift_kern", off=off, einzelteil=True)
+    speichern(ls_streu, "3_leiste_streuer", off=off, einzelteil=True)
+    for teil, name in zip(testkachel(), ("front", "rahmen", "kern", "streuer")):
         speichern(teil, f"5_testkachel_{name}", off=np.zeros(3), spiegeln=False, einzelteil=True)
     holz_schablone(deko, xm, st)
     for i, t in enumerate(lehre(deko, xm, st)):
