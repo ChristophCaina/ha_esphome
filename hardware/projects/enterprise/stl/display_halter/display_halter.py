@@ -73,6 +73,7 @@ LEISTE_B = 30.0
 ZIFFER_H, R_KAPPE, SCHRIFT_VORNE = 12.0, 9.0, 0.0
 STAHL_B, STAHL_T = 10.0, 1.0
 STAHL_DECKEL = 0.4                        # Stahl eingeschlossen: 2 Schichten à 0,2 mm darüber (Druckpause)
+STECK_D, STECK_H, STECK_LUFT = 3.0, 1.4, 0.15   # Pins Leiste -> Blende (in der Überlappung)
 R_ECKE = 6.0                              # Außenecken in der Draufsicht
 R_KANTE = 2.5                             # Vorderkante außen
 R_FENSTER = 2.0                           # Vorderkante am Sichtfenster
@@ -190,6 +191,12 @@ def fenster_schnitt():
     return m
 
 
+def steckpins():
+    """Pins auf der Überlappung der Leiste (z = -BLENDE_T/2), Löcher in der Zunge der Blende."""
+    x = X_LINKS - UEBERLAPP / 2
+    return [(x, y) for y in (B_Y1 - 20.0, (B_Y0 + B_Y1) / 2, B_Y0 + 20.0)]
+
+
 def blende():
     # Blende liegt vor dem Holz: z von -BLENDE_T .. 0 (Holzvorderseite = Glasvorderseite)
     teil = quader(X_LINKS, B_Y0, -BLENDE_T, B_X1, B_Y1, 0) + quader(B_X0, B_Y0, -BLENDE_T / 2, X_LINKS + 0.01, B_Y1, 0)
@@ -198,6 +205,8 @@ def blende():
     teil -= nuten
     for x, y in passstifte():
         teil += cyl(PASSSTIFT_D, 0, PASSSTIFT_L, x, y)
+    for x, y in steckpins():
+        teil -= cyl(STECK_D + 2 * STECK_LUFT, -BLENDE_T / 2 - 0.1, -BLENDE_T / 2 + STECK_H + 0.2, x, y)
     return teil
 
 
@@ -243,6 +252,8 @@ def leiste():
     rahmen -= schrift
     rahmen ^= huelle()
     schrift ^= huelle()
+    for x, y in steckpins():
+        rahmen += cyl(STECK_D, -BLENDE_T / 2 - 0.01, -BLENDE_T / 2 + STECK_H, x, y)
     b = STAHL_B + 0.4
     stuecke = [(oben + R_KAPPE + 3, B_Y1 - 2), (B_Y0 + 2, unten - R_KAPPE - 3)]
     for y0, y1 in stuecke:
