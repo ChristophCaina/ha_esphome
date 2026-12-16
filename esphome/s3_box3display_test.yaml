@@ -36,6 +36,8 @@ packages:
   wifi: !include common/wifi.yaml
   diag: !include common/diagnostics.yaml
   board: !include boards/esp32_s3_box3.yaml
+  # TEST ESP-NOW: Ping/Pong zwischen Konsole und Box3 (Taste + Text-Sensor unter Diagnose)
+  espnow_test: !include common/espnow_test.yaml
   player: !include projects/enterprise/player.yaml
   sounds: !include projects/enterprise/sounds.yaml
   # TEST Musik über USB (Jabra-Link-Dongle am Dock) – nur eins von beiden einbinden
