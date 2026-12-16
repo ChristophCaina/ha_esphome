@@ -12,6 +12,9 @@
 #  Aus-Farben = ~70 % Helligkeit derselben Farbe (Kontrast zu schwarzer Schrift >= 5:1)
 # ---------------------------------------------------------------------------
 substitutions:
+  # Signal-Deko auf der Medienseite: "true" = tanzt bei Wiedergabe (alle 400 ms neu gezeichnet),
+  # "false" = feste Balken (entlastet LVGL, z. B. auf der Box3)
+  medien_tanz: "true"
   ops_gold: "0xFFCC66"
   ops_gold_off: "0xAD8A45"
   ops_peach: "0xFFCC99"
@@ -461,8 +464,10 @@ interval:
           // Signal-Deko: tanzt bei Wiedergabe, sinkt sonst ab
           static lv_obj_t *sig[] = {id(med_sig_0), id(med_sig_1), id(med_sig_2), id(med_sig_3), id(med_sig_4), id(med_sig_5),
                                     id(med_sig_6), id(med_sig_7), id(med_sig_8), id(med_sig_9), id(med_sig_10), id(med_sig_11)};
-          for (auto *b : sig) {
-            int v = play ? 15 + random_uint32() % 86 : (pause ? 8 : 0);
+          static const uint8_t fest[] = {55, 70, 85, 65, 90, 75, 60, 80, 95, 70, 55, 40};
+          for (size_t i = 0; i < sizeof(sig) / sizeof(sig[0]); i++) {
+            lv_obj_t *b = sig[i];
+            int v = play ? (${medien_tanz} ? 15 + (int) (random_uint32() % 86) : fest[i % 12]) : (pause ? 8 : 0);
             if (lv_bar_get_value(b) != v) lv_bar_set_value(b, v, LV_ANIM_OFF);  // ohne Animation: weniger Neuzeichnen
           }
           if (!lv_obj_has_state(id(med_vol), LV_STATE_PRESSED))

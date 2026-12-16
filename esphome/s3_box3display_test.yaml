@@ -11,6 +11,7 @@
 # ============================================================================
 
 substitutions:
+  medien_tanz: "false"   # Signal-Deko auf der Medienseite fest (LVGL entlasten, USB/Sendspin stabiler)
   log_level: DEBUG          # Höchste Log-Stufe (Auswahl „Log-Stufe“ in HA, Start: INFO)
   name: enterprise-lcars
   friendly_name: Enterprise LCARS
