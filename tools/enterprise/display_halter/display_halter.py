@@ -76,6 +76,7 @@ ZIFFER_H, R_KAPPE, SCHRIFT_VORNE = 12.0, 9.0, 0.0
 STAHL_B, STAHL_T = 10.0, 1.0
 STREU_SCHICHT = 0.4                       # weiße Streuschicht hinten an Schrift/Kappen (LED-Seite)
 FRONT_SCHICHT = 0.6                       # durchgehende getönte Frontschicht (Dead-Front), Rest dahinter
+WAND = 1.6                                # getönte Außenwand ringsum (Kante außen, Fenster, Stoßfuge): von außen kein Schwarz
 STAHL_DECKEL = 0.4                        # Stahl eingeschlossen: 2 Schichten à 0,2 mm darüber (Druckpause)
 STECK_D, STECK_H, STECK_LUFT = 3.0, 1.4, 0.15   # Pins Leiste -> Blende (in der Überlappung)
 R_ECKE = 6.0                              # Außenecken in der Draufsicht
@@ -214,6 +215,19 @@ def front_teilen(m, d=FRONT_SCHICHT):
     """(Frontschicht, Rest): Frontschicht = die ersten d mm ab der Sichtseite (z = -BLENDE_T)."""
     schicht = quader(-500, -500, -BLENDE_T - 1, 500, 500, -BLENDE_T + d)
     return m ^ schicht, m - schicht
+
+
+def huelle_kern(m, x0, x1, fenster=False, d=FRONT_SCHICHT, w=WAND):
+    """(getönte Hülle, schwarzer Kern): Hülle = Frontschicht + Wand w an allen sichtbaren Kanten.
+    Der Kern liegt innen zwischen x0 und x1 (Stoßfuge freihalten) und reicht hinten bis zur Holzseite."""
+    grund = rrect(B_X1 - L_X0, B_Y1 - B_Y0, R_ECKE).translate([(L_X0 + B_X1) / 2, (B_Y0 + B_Y1) / 2])
+    innen = (grund.offset(-w, JoinType.Round, circular_segments=SEG)
+             ^ CrossSection.square([x1 - x0, 1000]).translate([x0, -500]))
+    if fenster:
+        f = rrect(FENSTER_W, FENSTER_H, 1.0).translate([FENSTER_DX, FENSTER_DY])
+        innen -= f.offset(R_FENSTER + w, JoinType.Round, circular_segments=SEG)
+    kern = m ^ platte(innen, -BLENDE_T + d, 1)
+    return m - kern, kern
 
 
 def hinten_teilen(m, d=STREU_SCHICHT):
@@ -421,15 +435,15 @@ if __name__ == "__main__":
     speichern(traeger(), "1_traeger", umdrehen=True)        # Flansch-Vorderseite aufs Bett? -> Rückseite oben
     b = blende()
     off = speichern(b, "2_blende")
-    for teil, name in zip(front_teilen(b), ("front", "koerper")):
+    for teil, name in zip(huelle_kern(b, X_LINKS + WAND, 500, fenster=True), ("huelle", "kern")):
         speichern(teil, f"2_blende_{name}", off=off, einzelteil=True)
     lr, ls, deko, xm, st = leiste()
     off = speichern(lr + ls, "", schreiben=False)
     speichern(lr, "3_leiste_rahmen", off=off, einzelteil=True)
     speichern(ls, "3_leiste_schrift", off=off, einzelteil=True)
-    (lr_f, lr_k), (ls_f, ls_k) = front_teilen(lr), front_teilen(ls)
-    speichern(lr_f + ls_f, "3_leiste_front", off=off, einzelteil=True)
-    speichern(lr_k, "3_leiste_rahmen_koerper", off=off, einzelteil=True)
+    (lr_h, lr_k), (ls_f, ls_k) = huelle_kern(lr, -500, X_LINKS - FUGE - WAND), front_teilen(ls)
+    speichern(lr_h + ls_f, "3_leiste_huelle", off=off, einzelteil=True)
+    speichern(lr_k, "3_leiste_rahmen_kern", off=off, einzelteil=True)
     ls_kern, ls_streu = hinten_teilen(ls_k)
     speichern(ls_kern, "3_leiste_schrift_kern", off=off, einzelteil=True)
     speichern(ls_streu, "3_leiste_streuer", off=off, einzelteil=True)

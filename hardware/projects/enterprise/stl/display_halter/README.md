@@ -7,9 +7,9 @@ die Platine liegt an der Holzrückseite an.
 | Datei | Teil | Status |
 |---|---|---|
 | `1_traeger.stl` | Träger hinten: hält die Platine, 4 Stifte in den Platinenlöchern, 8 Holzschrauben | ✅ gedruckt, passt |
-| `2_blende_mehrfarbig.3mf` | Blende vorne: Teile „Front“ (getönt, 0,6 mm) + „Körper“; Nuten für Flachstahl (Magnete im Holz), 2 Passstifte, Löcher für die Steckpins der Leiste | ⏳ Testdruck einfarbig ok |
+| `2_blende_mehrfarbig.3mf` | Blende vorne: Teile „Hülle“ (getönt: Front 0,6 mm + 1,6 mm Wand an allen sichtbaren Kanten) + „Kern“ (schwarz, innen); Nuten für Flachstahl (Magnete im Holz), 2 Passstifte, Löcher für die Steckpins der Leiste | ⏳ Testdruck einfarbig ok |
 | `2_blende.stl` | dieselbe Blende einfarbig | ⏳ |
-| `3_leiste_mehrfarbig.3mf` | Schriftleiste „1701 D“ links: Teile Front (getönt), Rahmen, Schrift, Kappe oben, Kappe unten, Streuer (0,4 mm weiß hinten an Schrift und Kappen) | ⏳ |
+| `3_leiste_mehrfarbig.3mf` | Schriftleiste „1701 D“ links: Teile Hülle (getönt, wie bei der Blende), Rahmen (schwarzer Kern), Schrift, Kappe oben, Kappe unten, Streuer (0,4 mm weiß hinten an Schrift und Kappen) | ⏳ |
 | `3_leiste_einfach.3mf` | Schriftleiste ohne getönte Frontschicht | ⏳ Testdruck ok |
 | `5_testkachel.3mf` | 4 Felder mit 0,4 / 0,6 / 0,8 / 1,2 mm getönter Front (Punkte hinten = Feld 1–4) | ⏳ |
 | `holz_schablone.svg` | Bohr-/Ausschnitt-Schablone fürs Holz, Ansicht von vorne, 1:1 (Papier, A3) | ⏳ |
@@ -32,9 +32,9 @@ Alle Dateien in diesem Ordner werden gedruckt. `einzelteile/` enthält nur die B
 - Material: PETG.
 - Träger: liegt so, wie er exportiert ist.
 - Blende und Schriftleiste: Vorderseite auf dem Bett (glatte Sichtfläche).
-- Mehrfarbig (Dead-Front): Filament 1 = getönt transluzent (durchgehende Front), 2 = schwarz (Rahmen),
+- Mehrfarbig (Dead-Front): Filament 1 = getönt transluzent (Hülle: Front und alle sichtbaren Kanten, von außen kein Schwarz), 2 = schwarz (Kern innen),
   3 = Schrift-Kern naturfarben oder transparent, 4/5 = Kappen, 6 = Streuer weiß (LED-Seite). Ausgeschaltet wirkt alles dunkel,
-  die LED dahinter lässt nur Schrift und Kappen leuchten. Stärke der Front: `FRONT_SCHICHT`.
+  die LED dahinter lässt nur Schrift und Kappen leuchten. Stärke der Front: `FRONT_SCHICHT`, Wandstärke der Hülle: `WAND`.
 - Der Flachstahl (10 × 1 mm) liegt **eingeschlossen** im Teil: im Slicer eine **Pause vor der Schicht bei 3,8 mm**
   einfügen (Schichthöhe 0,2 mm), Stahl in die offenen Taschen legen, weiterdrucken. Darüber kommen 2 Schichten.
 
