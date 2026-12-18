@@ -74,8 +74,8 @@ FUGE_FASE = 0.8                           # 45°-Fase an beiden Kanten vorne: Sc
 LEISTE_B = 34.0                           # sichtbare Breite der Schriftleiste (inkl. Überlappung)
 ZIFFER_H, R_KAPPE, SCHRIFT_VORNE = 12.0, 9.0, 0.0
 STAHL_B, STAHL_T = 10.0, 1.0
-STREU_SCHICHT = 0.4                       # weiße Streuschicht hinten an Schrift/Kappen (LED-Seite)
-FRONT_SCHICHT = 0.6                       # durchgehende getönte Frontschicht (Dead-Front), Rest dahinter
+STREU_SCHICHT = 0.4                       # nur noch Testkachel: weiße Streuschicht schimmerte ausgeschaltet durch (Test 18.12.)
+FRONT_SCHICHT = 1.2                       # durchgehende getönte Frontschicht (Dead-Front); Testkachel 18.12.: 1,2 mm am besten
 WAND = 1.6                                # getönte Außenwand ringsum (Kante außen, Fenster, Stoßfuge): von außen kein Schwarz
 STAHL_DECKEL = 0.4                        # Stahl eingeschlossen: 2 Schichten à 0,2 mm darüber (Druckpause)
 STECK_D, STECK_H, STECK_LUFT = 3.0, 1.4, 0.15   # Pins Leiste -> Blende (in der Überlappung)
@@ -444,9 +444,7 @@ if __name__ == "__main__":
     (lr_h, lr_k), (ls_f, ls_k) = huelle_kern(lr, -500, X_LINKS - FUGE - WAND), front_teilen(ls)
     speichern(lr_h + ls_f, "3_leiste_huelle", off=off, einzelteil=True)
     speichern(lr_k, "3_leiste_rahmen_kern", off=off, einzelteil=True)
-    ls_kern, ls_streu = hinten_teilen(ls_k)
-    speichern(ls_kern, "3_leiste_schrift_kern", off=off, einzelteil=True)
-    speichern(ls_streu, "3_leiste_streuer", off=off, einzelteil=True)
+    speichern(ls_k, "3_leiste_schrift_kern", off=off, einzelteil=True)
     for teil, name in zip(testkachel(), ("front", "rahmen", "kern", "streuer")):
         speichern(teil, f"5_testkachel_{name}", off=np.zeros(3), spiegeln=False, einzelteil=True)
     holz_schablone(deko, xm, st)
