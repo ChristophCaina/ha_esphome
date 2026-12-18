@@ -12,6 +12,7 @@ die Platine liegt an der Holzrückseite an.
 | `3_leiste_mehrfarbig.3mf` | Schriftleiste „1701 D“ links: Teile Hülle (getönt, wie bei der Blende), Rahmen (schwarzer Kern), Schrift, Kappe oben, Kappe unten | ⏳ |
 | `3_leiste_einfach.3mf` | Schriftleiste ohne getönte Frontschicht | ⏳ Testdruck ok |
 | `5_testkachel.3mf` | 4 Felder mit 0,4 / 0,6 / 0,8 / 1,2 mm getönter Front (Punkte hinten = Feld 1–4) | ⏳ |
+| `5_testkachel_rauchglas.3mf` | dieselben 4 Felder, nur Rauchglas (Front und Fenster) + Schwarz (Rahmen) | ⏳ |
 | `holz_schablone.svg` | Bohr-/Ausschnitt-Schablone fürs Holz, Ansicht von vorne, 1:1 (Papier, A3) | ⏳ |
 | `4_lehre_links.stl`, `4_lehre_rechts.stl` | Anriss- und Bohrlehre, 2 Hälften mit Schwalbenschwanz | ⏳ noch nicht getestet |
 
