@@ -4,6 +4,7 @@
 - 3_leiste_mehrfarbig.3mf: Hülle (getönt: Front + Außenkanten) + Rahmen (Kern) + Schrift + Kappe oben + Kappe unten (ohne weiße Streuschicht)
 - 3_leiste_einfach.3mf:    ohne Frontschicht (Rahmen, Schrift, Kappen durchgehend)
 - 5_testkachel.3mf:        4 Felder mit 0,4 / 0,6 / 0,8 / 1,2 mm Frontschicht (Punkte hinten = Feld 1..4)
+- 5_testkachel_rauchglas.3mf: dieselbe Kachel nur aus Rauchglas (Front + Fenster) und Schwarz (Rahmen)
 """
 import zipfile
 from pathlib import Path
@@ -80,3 +81,8 @@ schreibe_3mf("5_testkachel.3mf", "Testkachel Frontschicht",
              [("Front", lade("5_testkachel_front"), GETOENT), ("Rahmen", lade("5_testkachel_rahmen"), RAHMEN),
               ("Kern", lade("5_testkachel_kern"), SCHRIFT),
               ("Streuer", lade("5_testkachel_streuer"), 4)])
+
+schreibe_3mf("5_testkachel_rauchglas.3mf", "Testkachel nur Rauchglas + Schwarz",
+             [("Rauchglas", trimesh.util.concatenate([lade("5_testkachel_front"), lade("5_testkachel_kern"),
+                                                      lade("5_testkachel_streuer")]), GETOENT),
+              ("Rahmen", lade("5_testkachel_rahmen"), RAHMEN)])
