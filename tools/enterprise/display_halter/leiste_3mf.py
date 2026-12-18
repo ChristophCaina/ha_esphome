@@ -1,7 +1,7 @@
 """Mehrfarbige 3MF-Dateien: je ein Objekt aus mehreren Teilen, Filament je Teil im Slicer wählbar.
 
-- 2_blende_mehrfarbig.3mf: Front (getönt) + Körper
-- 3_leiste_mehrfarbig.3mf: Front (getönt) + Rahmen + Schrift + Kappe oben + Kappe unten + Streuer (weiß, hinten)
+- 2_blende_mehrfarbig.3mf: Hülle (getönt: Front + Außenkanten) + Kern (schwarz, innen)
+- 3_leiste_mehrfarbig.3mf: Hülle (getönt: Front + Außenkanten) + Rahmen (Kern) + Schrift + Kappe oben + Kappe unten + Streuer (weiß, hinten)
 - 3_leiste_einfach.3mf:    ohne Frontschicht (Rahmen, Schrift, Kappen durchgehend)
 - 5_testkachel.3mf:        4 Felder mit 0,4 / 0,6 / 0,8 / 1,2 mm Frontschicht (Punkte hinten = Feld 1..4)
 """
@@ -64,11 +64,11 @@ def schreibe_3mf(datei, objektname, teile):
 
 
 schreibe_3mf("2_blende_mehrfarbig.3mf", "Blende",
-             [("Front", lade("2_blende_front"), GETOENT), ("Körper", lade("2_blende_koerper"), RAHMEN)])
+             [("Hülle", lade("2_blende_huelle"), GETOENT), ("Kern", lade("2_blende_kern"), RAHMEN)])
 
 s, ko, ku = schrift_teilen(lade("3_leiste_schrift_kern"))
 schreibe_3mf("3_leiste_mehrfarbig.3mf", "Schriftleiste 1701 D",
-             [("Front", lade("3_leiste_front"), GETOENT), ("Rahmen", lade("3_leiste_rahmen_koerper"), RAHMEN),
+             [("Hülle", lade("3_leiste_huelle"), GETOENT), ("Rahmen", lade("3_leiste_rahmen_kern"), RAHMEN),
               ("Schrift", s, SCHRIFT), ("Kappe oben", ko, KAPPE_O), ("Kappe unten", ku, KAPPE_U),
               ("Streuer", lade("3_leiste_streuer"), STREUER)])
 
