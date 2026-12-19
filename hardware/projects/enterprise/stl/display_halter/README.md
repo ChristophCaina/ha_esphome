@@ -44,7 +44,7 @@ Alle Dateien in diesem Ordner werden gedruckt. `einzelteile/` enthält nur die B
 - Front 1,2 mm Rauchglas-PETG (`FRONT_SCHICHT = 1.2`), Hülle aus Rauchglas mit 1,6 mm Wand (`WAND = 1.6`), Kern schwarz
 - Kein weißer Streuer hinter der Schrift
 - Ergebnis: ausgeschaltet einheitlich dunkel, kein Farbunterschied zwischen Rahmen und Kern; eingeschaltet leuchten Schrift und Kappen klar
-- Leichtes Durchscheinen an den Rändern kommt vom Rauchglas-Rahmen, wenn der LED-Streifen dahinter länger ist als das Bauteil – im Einbau verdeckt, keine Änderung nötig
+- Leichtes Durchscheinen an den Rändern kommt vom Rauchglas-Rahmen, wenn der LED-Streifen dahinter länger ist als das Bauteil – liegt am Testaufbau, keine Änderung nötig
 
 ## Maße
 
