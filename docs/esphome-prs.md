@@ -36,16 +36,20 @@ an `speaker_level`, hat sich der PR geändert – dann hier nachsehen.
 | [#24278](https://github.com/esphome/esphome/pull/24278) / [#24282](https://github.com/esphome/esphome/pull/24282) / [#24353](https://github.com/esphome/esphome/pull/24353) | `openthread`/`api`: schlafende Thread-Geräte, API-Schleife im Leerlauf aus | Teelichter (XIAO nRF52840, Thread) – Akkulaufzeit | wenn die Teelichter auf Akkubetrieb mit Schlaf umgestellt werden |
 | [#23026](https://github.com/esphome/esphome/pull/23026) | `usb_bluetooth`: USB-Bluetooth-Dongles am USB-Host (P4/S3) – bisher nur Erkennung, noch keine Nutzung durch BLE/Bluetooth | Konsole: langfristig Bluetooth ohne C6 bzw. ohne die BT-Brücke (ESP32) – braucht aber noch Folge-PRs, A2DP-Kopfhörer kann ESPHome generell nicht | nur beobachten |
 | [#22924](https://github.com/esphome/esphome/pull/22924) (mit #22921–#22923) | `audio_analyzer`: Klanganalyse mit 12 Frequenzbändern + Pegel, als Zwischen-Lautsprecher oder am Mikro | Konsole: echtes Spektrum (Bass … Höhen) statt nur Pegel auf COMM; Modell-Lichter im Takt | als Alternative zu #23803 ausprobieren |
+| [#22782](https://github.com/esphome/esphome/pull/22782) | `voice_assistant`: `on_idle` kommt nach einer einzelnen Anfrage zuverlässig | Konsole (`sprache.yaml`): evtl. weniger „hört zu“-Hänger; die Notbremse dort bleibt trotzdem | kommt automatisch mit dem Update |
 
 ## Achtung bei Updates (ändern Verhalten)
 
 - [#24434](https://github.com/esphome/esphome/pull/24434) `sendspin`: Zugriff ohne Kopplung ist künftig standardmäßig aus, wenn eine
   Quelle eingerichtet ist → nach dem Update prüfen, ob Music Assistant die Konsole/Box3 noch findet; sonst koppeln bzw. Option setzen
+- [#22784](https://github.com/esphome/esphome/pull/22784) `sendspin`: statt `sample_rate`/`bits_per_sample` eine Liste `formats` (bis 192 kHz)
+  → `player.yaml` (Konsole, Box3, Steampunk) bei `media_source: sendspin` anpassen; Hi-Res bringt uns nichts (Ausgabe mono, feste Rate)
 - [#23791](https://github.com/esphome/esphome/pull/23791) OTA-Passwort wird abgekündigt → betrifft uns nicht, `common/base.yaml` nutzt schon Verschlüsselung
 
 ## Geprüft, für uns ohne Nutzen
 
 - #23850 (`speaker`-Media-Player-Pipeline) – wir nutzen `speaker_source`
+- #22819 (WLAN über den Co-Prozessor bei Chips mit eigenem Funk), #22920 (WPA2-Enterprise über den C6) – nur bei Enterprise-WLAN
 - Kamera (`esp32_camera` #24411–#24429), Ethernet, Modem, STM32, BK72xx/RTL87xx, Bluetooth Classic (nur Controller, kein A2DP)
 - #24574 (PDM-Mikro, nur klassischer ESP32), #24565 (USB-Steuerpakete für Webcams),
   #24389 (Thread mit externem Funkchip), #24305 / #24452 (interne Umbauten)
