@@ -11,11 +11,12 @@
 #
 #  Braucht den I²C-Bus des Boards (CrowPanel: bus_a = I2C1, IO45/46).
 #  Einbinden:  akku: !include common/battery/crowpanel_stc8.yaml
-#  Optional:   akku_i2c_id (Std. bus_a), akku_interval (Std. 30s)
+#  Optional:   akku_i2c_id (Std. bus_a), akku_interval (Std. 5s – Wechsel auf Akkubetrieb schnell erkennen;
+#              an HA geht nur, was sich ändert)
 # ============================================================================
 substitutions:
   akku_i2c_id: bus_a
-  akku_interval: 30s
+  akku_interval: 5s
 
 sensor:
   - platform: template
@@ -26,6 +27,8 @@ sensor:
     state_class: measurement
     accuracy_decimals: 0
     update_interval: never
+    filters:
+      - delta: 1
   - platform: template
     id: akku_spannung
     name: "Akku Spannung"
@@ -35,6 +38,8 @@ sensor:
     accuracy_decimals: 2
     entity_category: diagnostic
     update_interval: never
+    filters:
+      - delta: 0.02
 
 text_sensor:
   - platform: template
