@@ -41,6 +41,7 @@ speaker:
     bits_per_sample: 16bit
     channel: stereo
     buffer_duration: 300ms
+    keep_alive: true          # eigener Bus: Takt nach dem ersten Ton weiterlaufen lassen, kein Knacken beim Start
   # ESPHome hängt Listen bei !extend an: hier nur den neuen Ausgang ergänzen
   - id: !extend media_router
     output_speakers:
