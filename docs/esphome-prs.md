@@ -30,12 +30,14 @@ an `speaker_level`, hat sich der PR geändert – dann hier nachsehen.
 | [#22789](https://github.com/esphome/esphome/pull/22789) | `mipi_dsi`: Bildschirmfotos | Konsole: echte Vorschaubilder für `docs/enterprise/screens/` statt nachgezeichneter | nach dem Merge |
 | [#17851](https://github.com/esphome/esphome/pull/17851) / [#23227](https://github.com/esphome/esphome/pull/23227) | `lvgl`: Diagramm-Widget | Konsole: Verlauf (Akku, Pegel, Temperatur) im LCARS-Stil | nach dem Merge |
 | [#22206](https://github.com/esphome/esphome/pull/22206) | `lvgl`: Software-Drehung in Kacheln (weniger RAM) | Wand-Panel (Waveshare 3.49 hochkant = 90°-Drehung per Software) – nur 90°/270°; 180° und der P4 (PPA) bleiben unverändert, die Konsole profitiert also nicht | wenn das Wand-Panel gebaut wird |
-| [#12015](https://github.com/esphome/esphome/pull/12015) | `display`: Schlafen/Aufwachen zum Stromsparen | Wand-Panel mit Akku; Konsole im Akkubetrieb (passt zum Akku-Sparmodus) | nach dem Merge |
+| [#12015](https://github.com/esphome/esphome/pull/12015) | `display`: Aktionen `display.sleep`/`display.wakeup` – vorerst nur für ILI9341, JC4827W543, GUITION-4848S040 | Wand-Panel mit Akku; Konsole im Akkubetrieb – aber weder CrowPanel (`mipi_dsi`) noch Waveshare 3.49 sind bisher unterstützt | erst wenn unsere Displays dazukommen |
 | [#23328](https://github.com/esphome/esphome/pull/23328) | `ota`: Delta-Updates (nur Änderungen übertragen) | Konsole (große Firmware, OTA dauert lange) | nach dem Merge |
 | [#24278](https://github.com/esphome/esphome/pull/24278) / [#24282](https://github.com/esphome/esphome/pull/24282) / [#24353](https://github.com/esphome/esphome/pull/24353) | `openthread`/`api`: schlafende Thread-Geräte, API-Schleife im Leerlauf aus | Teelichter (XIAO nRF52840, Thread) – Akkulaufzeit | wenn die Teelichter auf Akkubetrieb mit Schlaf umgestellt werden |
 | [#23026](https://github.com/esphome/esphome/pull/23026) | `usb_bluetooth`: USB-Bluetooth-Dongles am USB-Host (P4/S3) – bisher nur Erkennung, noch keine Nutzung durch BLE/Bluetooth | Konsole: langfristig Bluetooth ohne C6 bzw. ohne die BT-Brücke (ESP32) – braucht aber noch Folge-PRs, A2DP-Kopfhörer kann ESPHome generell nicht | nur beobachten |
 | [#22924](https://github.com/esphome/esphome/pull/22924) (mit #22921–#22923) | `audio_analyzer`: Klanganalyse mit 12 Frequenzbändern + Pegel, als Zwischen-Lautsprecher oder am Mikro | Konsole: echtes Spektrum (Bass … Höhen) statt nur Pegel auf COMM; Modell-Lichter im Takt | als Alternative zu #23803 ausprobieren |
 | [#22782](https://github.com/esphome/esphome/pull/22782) | `voice_assistant`: `on_idle` kommt nach einer einzelnen Anfrage zuverlässig | Konsole (`sprache.yaml`): evtl. weniger „hört zu“-Hänger; die Notbremse dort bleibt trotzdem | kommt automatisch mit dem Update |
+| [#21074](https://github.com/esphome/esphome/pull/21074) | Aufwachen per GPIO aus dem Light-Sleep (`enable_gpio_wakeup`) | Wand-Panel mit Akku: Touch-Interrupt weckt den S3 | wenn das Wand-Panel gebaut wird |
+| [#16489](https://github.com/esphome/esphome/pull/16489) | `speaker_source`: Media Player mit Ein/Aus (Ein/Aus-Taste in HA, Aus stoppt alle Pipelines) | Konsole/Box3: „Sound aus“ z. B. im Standby oder Akkubetrieb | nach dem Merge |
 
 ## Achtung bei Updates (ändern Verhalten)
 
@@ -48,6 +50,8 @@ an `speaker_level`, hat sich der PR geändert – dann hier nachsehen.
 ## Geprüft, für uns ohne Nutzen
 
 - #23850, #21459 (`speaker`-Media-Player-Pipeline) – wir nutzen `speaker_source`
+- #21107 (`i2s_audio` `keep_tx_active` für Vollduplex-Busse, bessere Echounterdrückung) – Konsole hat getrennte Busse; erst interessant, falls die Box3 mal Echounterdrückung bekommt
+- #15579 (Bluetooth Classic neben `esp32_ble`) – der C6 der Konsole kann kein Bluetooth Classic, die BT-Brücke läuft ohne ESPHome
 - #22117 (`voice_assistant`: freier Platz im Mikrofon-Puffer, für Wiedergabe von Audio vor dem Aufwachwort) – nur C++, kein Anwendungsfall bei uns
 - #22819 (WLAN über den Co-Prozessor bei Chips mit eigenem Funk), #22920 (WPA2-Enterprise über den C6) – nur bei Enterprise-WLAN
 - Kamera (`esp32_camera` #24411–#24429), Ethernet, Modem, STM32, BK72xx/RTL87xx, Bluetooth Classic (nur Controller, kein A2DP)
