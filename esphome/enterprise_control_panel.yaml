@@ -66,6 +66,8 @@ packages:
   startsequenz: !include projects/enterprise/startsequenz.yaml
   taktik: !include projects/enterprise/taktik.yaml
   einstellungen: !include projects/enterprise/einstellungen.yaml
+  # Akku an der BAT-Buchse: Akkustand, Spannung und Ladezustand vom Hilfsprozessor STC8H (I²C 0x2F)
+  akku: !include common/battery/crowpanel_stc8.yaml
   presence: !include common/presence/ld2410.yaml
   praesenz: !include projects/enterprise/praesenz.yaml
   dnd_kern: !include common/dnd.yaml

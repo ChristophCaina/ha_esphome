@@ -1,0 +1,68 @@
+# ============================================================================
+#  Akku am CrowPanel Advanced (ESP32-P4): Werte vom Hilfsprozessor STC8H1K08
+#
+#  Der Akku (3,7 V LiPo, Buchse BAT, PH2.0) wird vom Board selbst geladen. Die Spannung misst
+#  nicht der P4, sondern der STC8H auf der Platine; der P4 liest seine Werte über I²C
+#  (Adresse 0x2F, Register 0x00 ff., Aufbau wie Battery_info_t in Elecrows bsp_stc8h1kxx.h):
+#    0–3  ADC-Spannung (mV)        4–7  Akkuspannung (mV)
+#    8    Akkustand (%)            9    Ladezustand (0 –, 1 lädt, 2 voll, 3 lädt nicht, 4 Fehler)
+#    10   LED-Zustand
+#  Ohne Akku liefert der STC8H trotzdem Werte (dann meist 0 % bzw. „lädt nicht“).
+#
+#  Braucht den I²C-Bus des Boards (CrowPanel: bus_a = I2C1, IO45/46).
+#  Einbinden:  akku: !include common/battery/crowpanel_stc8.yaml
+#  Optional:   akku_i2c_id (Std. bus_a), akku_interval (Std. 30s)
+# ============================================================================
+substitutions:
+  akku_i2c_id: bus_a
+  akku_interval: 30s
+
+sensor:
+  - platform: template
+    id: akku_stand
+    name: "Akkustand"
+    unit_of_measurement: "%"
+    device_class: battery
+    state_class: measurement
+    accuracy_decimals: 0
+    update_interval: never
+  - platform: template
+    id: akku_spannung
+    name: "Akku Spannung"
+    unit_of_measurement: V
+    device_class: voltage
+    state_class: measurement
+    accuracy_decimals: 2
+    entity_category: diagnostic
+    update_interval: never
+
+text_sensor:
+  - platform: template
+    id: akku_ladezustand
+    name: "Akku Ladezustand"
+    icon: mdi:battery-charging
+    update_interval: never
+
+interval:
+  - interval: ${akku_interval}
+    startup_delay: 5s
+    then:
+      - lambda: |-
+          uint8_t b[11];
+          for (uint8_t reg = 0; reg < sizeof(b); reg++) {
+            if (id(${akku_i2c_id})->write_readv(0x2F, &reg, 1, &b[reg], 1) != i2c::ERROR_OK) {
+              ESP_LOGW("akku", "STC8H (0x2F) antwortet nicht");
+              id(akku_stand).publish_state(NAN);
+              id(akku_spannung).publish_state(NAN);
+              return;
+            }
+          }
+          uint32_t mv = encode_uint32(b[7], b[6], b[5], b[4]);   // little endian wie im ESP-IDF-Beispiel
+          ESP_LOGD("akku", "Rohdaten %02X %02X %02X %02X  %02X %02X %02X %02X  %u %u %u -> %u mV",
+                   b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7], b[8], b[9], b[10], (unsigned) mv);
+          id(akku_spannung).publish_state(mv / 1000.0f);
+          id(akku_stand).publish_state(b[8] <= 100 ? b[8] : NAN);
+          static const char *const ZUSTAND[] = {"—", "Lädt", "Voll", "Lädt nicht", "Fehler"};
+          const char *z = b[9] < 5 ? ZUSTAND[b[9]] : "Unbekannt";
+          if (id(akku_ladezustand).state != z)
+            id(akku_ladezustand).publish_state(z);
