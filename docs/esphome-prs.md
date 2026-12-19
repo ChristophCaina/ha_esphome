@@ -35,6 +35,7 @@ an `speaker_level`, hat sich der PR geändert – dann hier nachsehen.
 | [#23328](https://github.com/esphome/esphome/pull/23328) | `ota`: Delta-Updates (nur Änderungen übertragen) | Konsole (große Firmware, OTA dauert lange) | nach dem Merge |
 | [#24278](https://github.com/esphome/esphome/pull/24278) / [#24282](https://github.com/esphome/esphome/pull/24282) / [#24353](https://github.com/esphome/esphome/pull/24353) | `openthread`/`api`: schlafende Thread-Geräte, API-Schleife im Leerlauf aus | Teelichter (XIAO nRF52840, Thread) – Akkulaufzeit | wenn die Teelichter auf Akkubetrieb mit Schlaf umgestellt werden |
 | [#23026](https://github.com/esphome/esphome/pull/23026) | `usb_bluetooth`: USB-Bluetooth-Dongles am USB-Host (P4/S3) – bisher nur Erkennung, noch keine Nutzung durch BLE/Bluetooth | Konsole: langfristig Bluetooth ohne C6 bzw. ohne die BT-Brücke (ESP32) – braucht aber noch Folge-PRs, A2DP-Kopfhörer kann ESPHome generell nicht | nur beobachten |
+| [#22924](https://github.com/esphome/esphome/pull/22924) (mit #22921–#22923) | `audio_analyzer`: Klanganalyse mit 12 Frequenzbändern + Pegel, als Zwischen-Lautsprecher oder am Mikro | Konsole: echtes Spektrum (Bass … Höhen) statt nur Pegel auf COMM; Modell-Lichter im Takt | als Alternative zu #23803 ausprobieren |
 
 ## Achtung bei Updates (ändern Verhalten)
 
