@@ -11,7 +11,12 @@
 #  Den Akkustand rechnen wir selbst aus der Spannung (Ruhespannungs-Kurve einer LiPo-Zelle):
 #  der STC8H setzt 100 % erst bei 4,2 V an – nach dem Laden sinkt die Zelle aber von selbst auf ~4,15 V,
 #  die Anzeige fiel dann auf ~94 %, obwohl der Akku voll war. Meldet der Lader „voll“, gilt 100 %.
-#  Beim Laden liegt die Spannung etwas höher, der Wert ist dann leicht zu hoch.
+#  Die Spannung springt beim Wechsel: ohne USB bricht sie unter Last ein (das Board zieht viel Strom aus
+#  der kleinen Zelle), beim Laden liegt sie höher. Darum:
+#    - den Sprung beim Ab-/Anstecken messen und herausrechnen (max. 0,5 V bzw. 0,3 V)
+#    - die Anzeige darf sich nur langsam ändern: im Akkubetrieb nur fallen (max. 3 %/min),
+#      beim Laden nur steigen (max. 2 %/min)
+#  Nach einem Neustart im Akkubetrieb ist der Sprung unbekannt, der Wert dann eher zu niedrig.
 #
 #  Braucht den I²C-Bus des Boards (CrowPanel: bus_a = I2C1, IO45/46).
 #  Einbinden:  akku: !include common/battery/crowpanel_stc8.yaml
@@ -74,17 +79,51 @@ interval:
           static constexpr uint16_t KURVE[][2] = {{3450, 0},  {3680, 10}, {3740, 20}, {3770, 30}, {3790, 40},
                                                   {3820, 50}, {3870, 60}, {3920, 70}, {3980, 80}, {4060, 90},
                                                   {4150, 100}};
-          float pct;
-          if (b[9] == 2 || mv >= KURVE[10][0]) {
-            pct = 100;
-          } else if (mv <= KURVE[0][0]) {
-            pct = 0;
+          static float einbruch = 0, anstieg = 0;          // gemessene Sprünge (mV)
+          static float netz_v[2] = {NAN, NAN}, akku_v[2] = {NAN, NAN};   // letzte Werte vor dem Wechsel
+          static uint8_t zustand_vorher = 255;
+          static float anzeige = NAN;
+          static uint32_t zeit_vorher = 0;
+          const bool akkubetrieb = b[9] == 3, laedt = b[9] == 1;
+          if (zustand_vorher != 255 && b[9] != zustand_vorher) {
+            // den älteren Wert nehmen: die Spannung springt oft schon eine Messung vor der Zustandsmeldung
+            if (akkubetrieb && !std::isnan(netz_v[0]))
+              einbruch = std::clamp(netz_v[0] - mv, 0.0f, 500.0f);
+            if (laedt && zustand_vorher == 3 && !std::isnan(akku_v[0]))
+              anstieg = std::clamp(mv - akku_v[0], 0.0f, 300.0f);
+            ESP_LOGI("akku", "Wechsel %u -> %u: Einbruch %.0f mV, Anstieg %.0f mV", zustand_vorher, b[9], einbruch,
+                     anstieg);
+          }
+          zustand_vorher = b[9];
+          float *verlauf = akkubetrieb ? akku_v : netz_v;
+          verlauf[0] = std::isnan(verlauf[1]) ? (float) mv : verlauf[1];
+          verlauf[1] = mv;
+          const float v = mv + (akkubetrieb ? einbruch : 0) - (laedt ? anstieg : 0);
+          float ziel;
+          if (b[9] == 2 || v >= KURVE[10][0]) {
+            ziel = 100;
+          } else if (v <= KURVE[0][0]) {
+            ziel = 0;
           } else {
             uint8_t i = 1;
-            while (mv > KURVE[i][0]) i++;
-            pct = KURVE[i - 1][1] + (KURVE[i][1] - KURVE[i - 1][1]) * float(mv - KURVE[i - 1][0]) /
-                                        float(KURVE[i][0] - KURVE[i - 1][0]);
+            while (v > KURVE[i][0]) i++;
+            ziel = KURVE[i - 1][1] + (KURVE[i][1] - KURVE[i - 1][1]) * (v - KURVE[i - 1][0]) /
+                                         float(KURVE[i][0] - KURVE[i - 1][0]);
           }
+          const uint32_t jetzt = millis();
+          if (std::isnan(anzeige)) {
+            anzeige = ziel;
+          } else {
+            const float min = (jetzt - zeit_vorher) / 60000.0f;
+            if (akkubetrieb)
+              anzeige = std::min(anzeige, std::max(ziel, anzeige - 3 * min));
+            else if (laedt)
+              anzeige = std::max(anzeige, std::min(ziel, anzeige + 2 * min));
+            else
+              anzeige = std::clamp(ziel, anzeige - 2 * min, anzeige + 2 * min);
+          }
+          zeit_vorher = jetzt;
+          const float pct = anzeige;
           id(akku_stand).publish_state(mv > 1000 ? roundf(pct) : NAN);   // ohne Akku keine Prozente
           static const char *const ZUSTAND[] = {"—", "Lädt", "Voll", "Lädt nicht", "Fehler"};
           const char *z = b[9] < 5 ? ZUSTAND[b[9]] : "Unbekannt";
