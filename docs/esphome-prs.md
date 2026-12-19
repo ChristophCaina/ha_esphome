@@ -30,8 +30,8 @@ an `speaker_level`, hat sich der PR geändert – dann hier nachsehen.
 | [#21459](https://github.com/esphome/esphome/pull/21459) | `speaker`: hängengebliebener Stopp verhindert keine neue Wiedergabe mehr | Konsole, Box3 | kommt automatisch mit dem Update |
 | [#22789](https://github.com/esphome/esphome/pull/22789) | `mipi_dsi`: Bildschirmfotos | Konsole: echte Vorschaubilder für `docs/enterprise/screens/` statt nachgezeichneter | nach dem Merge |
 | [#17851](https://github.com/esphome/esphome/pull/17851) / [#23227](https://github.com/esphome/esphome/pull/23227) | `lvgl`: Diagramm-Widget | Konsole: Verlauf (Akku, Pegel, Temperatur) im LCARS-Stil | nach dem Merge |
-| [#22206](https://github.com/esphome/esphome/pull/22206) | `lvgl`: Software-Drehung in Kacheln (weniger RAM) | Wand-Panel (Waveshare 3.49 hochkant = Drehung per Software) | wenn das Wand-Panel gebaut wird |
-| [#12015](https://github.com/esphome/esphome/pull/12015) | `display`: Schlafen/Aufwachen zum Stromsparen | Wand-Panel mit Akku, Konsole im Akkubetrieb | nach dem Merge |
+| [#22206](https://github.com/esphome/esphome/pull/22206) | `lvgl`: Software-Drehung in Kacheln (weniger RAM) | Wand-Panel (Waveshare 3.49 hochkant = Drehung per Software); Konsole, falls das herausgenommene Panel in der Hand gedreht wird (Lagesensor nötig) | wenn das Wand-Panel gebaut wird bzw. bei Konsole v2 |
+| [#12015](https://github.com/esphome/esphome/pull/12015) | `display`: Schlafen/Aufwachen zum Stromsparen | Wand-Panel mit Akku; Konsole im Akkubetrieb (passt zum Akku-Sparmodus) | nach dem Merge |
 | [#23328](https://github.com/esphome/esphome/pull/23328) | `ota`: Delta-Updates (nur Änderungen übertragen) | Konsole (große Firmware, OTA dauert lange) | nach dem Merge |
 | [#24278](https://github.com/esphome/esphome/pull/24278) / [#24282](https://github.com/esphome/esphome/pull/24282) / [#24353](https://github.com/esphome/esphome/pull/24353) | `openthread`/`api`: schlafende Thread-Geräte, API-Schleife im Leerlauf aus | Teelichter (XIAO nRF52840, Thread) – Akkulaufzeit | wenn die Teelichter auf Akkubetrieb mit Schlaf umgestellt werden |
 
