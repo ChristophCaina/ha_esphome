@@ -26,6 +26,7 @@ substitutions:
   log_level: DEBUG
   name: enterprise-crowpanel
   friendly_name: Enterprise-D Konsole
+  espnow_station: KONSOLE
   min_version: "2026.12.0"   # USB-Audio ohne Fork + Lautsprecher-Erkennung (siehe audio_usb_media.yaml)
   comment: "Enterprise-D Konsole 9\" – Neuaufbau [board: elecrow-crowpanel-advanced-p4-9]"
   snd: projects/enterprise/audio
@@ -46,6 +47,9 @@ packages:
   wifi: !include common/wifi.yaml
   diag: !include common/diagnostics.yaml
   board: !include boards/crowpanel_p4_9.yaml
+  # TEST ESP-NOW: Ping/Pong zwischen Konsole und Box3 (Taste + Text-Sensor unter Diagnose)
+  espnow: !include common/espnow.yaml
+  ui_stationen: !include projects/enterprise/ui_stationen.yaml   # ESP-NOW-Stationen auf der Diagnose-Seite
   player: !include projects/enterprise/player.yaml
   # Musik über einen USB-Dongle an der USB-2.0-Buchse (z. B. Jabra Link), automatische Erkennung;
   # ohne Dongle spielt die Musik über den eingebauten Lautsprecher. Zum Abschalten auskommentieren.

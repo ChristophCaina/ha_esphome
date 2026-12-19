@@ -1,0 +1,39 @@
+# ============================================================================
+#  Konsole (1024 x 600): ESP-NOW-Stationen unter EINSTELLUNGEN → DIAGNOSE (rechte Spalte)
+#  Braucht: common/espnow.yaml (Stationstabelle) und ui_1024x600.yaml (Reiter e_t3).
+#  Die Beschriftungen werden beim ersten Anzeigen angelegt, damit ui_1024x600.yaml unverändert bleibt.
+# ============================================================================
+interval:
+  - interval: 2s
+    then:
+      - if:
+          condition:
+            lambda: return id(einst_nr) == 3 && id(lvgl_comp)->get_current_page() == ${s_einst};
+          then:
+            - lambda: |-
+                static lv_obj_t *liste = nullptr;
+                if (liste == nullptr) {
+                  lv_obj_t *titel = lv_label_create(id(e_t3));
+                  lv_obj_set_pos(titel, 680, 122);
+                  lv_obj_set_style_text_font(titel, id(lcars_30)->get_lv_font(), 0);
+                  lv_obj_set_style_text_color(titel, lv_color_hex(${c_orange}), 0);
+                  lv_label_set_text(titel, "STATIONEN");
+                  liste = lv_label_create(id(e_t3));
+                  lv_obj_set_pos(liste, 680, 166);
+                  lv_obj_set_width(liste, 190);
+                  lv_obj_set_style_text_font(liste, id(lcars_22)->get_lv_font(), 0);
+                  lv_obj_set_style_text_color(liste, lv_color_hex(${c_peach}), 0);
+                  lv_obj_set_style_text_line_space(liste, 8, 0);
+                }
+                // Schrift lcars_22 hat nur Großbuchstaben, Ziffern und wenige Zeichen
+                std::string t;
+                for (int i = 0; i < 8; i++) {
+                  if (id(espnow_st_zeit)[i] == 0) continue;
+                  char z[40];
+                  snprintf(z, sizeof(z), "%-.12s  %d DBM\n", id(espnow_st_name)[i].data(), id(espnow_st_rssi)[i]);
+                  for (char *p = z; *p; p++) *p = toupper((unsigned char) *p);
+                  t += z;
+                }
+                if (t.empty()) t = "KEINE";
+                else t.pop_back();
+                lv_label_set_text(liste, t.c_str());
