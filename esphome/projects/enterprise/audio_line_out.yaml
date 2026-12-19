@@ -1,0 +1,122 @@
+# ============================================================================
+#  Line-Out: PCM5102A-DAC („PCM5102MK 2.0“) am Funkmodul-Sockel J7 des CrowPanels
+#  Ausgänge am DAC: Cinch L/R und 3,5-mm-Klinke (z. B. Aktivlautsprecher, Kopfhörer, Verstärker)
+#
+#  Verkabelung (J7, Schaltplan V1.2):
+#    DAC VCC  → J7 Pin 2  (5 V – das Board hat eigene Spannungsregler)
+#    DAC GND  → J7 Pin 7  (GND)
+#    DAC BCK  → J7 Pin 9  = ${line_bclk_pin}
+#    DAC LRCK → J7 Pin 11 = ${line_lrclk_pin}
+#    DAC DATA → J7 Pin 13 = ${line_dout_pin}
+#    DAC FLT  frei lassen, Jumper „FMT“ auf I2S
+#  Der DAC erzeugt seinen Takt selbst (kein SCK/MCLK nötig).
+#
+#  Einbinden in der Gerätedatei NACH audio_usb_media.yaml (nutzt dessen Umschalter):
+#    packages:
+#      line_out: !include projects/enterprise/audio_line_out.yaml
+#  Dann gibt es im Auswahlfeld „Musikausgang“ zusätzlich „Line-Out“. Nur der Medienkanal
+#  (Music Assistant/Sendspin, HA-Streams) geht dorthin; Effekte, Sprache und Alarm bleiben
+#  auf den eingebauten Lautsprechern. „Automatisch“ wählt nie den Line-Out (er kann nicht
+#  erkennen, ob etwas angesteckt ist).
+# ============================================================================
+substitutions:
+  line_rate: "48000"
+  line_bclk_pin: GPIO2
+  line_lrclk_pin: GPIO3
+  line_dout_pin: GPIO4
+
+# Eigener I²S-Bus für den DAC; das CrowPanel gibt den Takt vor
+i2s_audio:
+  - id: i2s_line
+    i2s_bclk_pin: ${line_bclk_pin}
+    i2s_lrclk_pin: ${line_lrclk_pin}
+
+speaker:
+  - platform: i2s_audio
+    id: line_out_speaker
+    i2s_audio_id: i2s_line
+    i2s_dout_pin: ${line_dout_pin}
+    dac_type: external
+    sample_rate: ${line_rate}
+    bits_per_sample: 16bit
+    channel: stereo
+    buffer_duration: 300ms
+  # Liste ersetzt die aus audio_usb_media.yaml – der erste Eintrag bleibt der Start-Ausgang
+  - id: !extend media_router
+    output_speakers:
+      - usb_media_speaker
+      - media_fallback_speaker
+      - line_out_speaker
+
+select:
+  - id: !extend media_output_select
+    options:
+      - "Automatisch"
+      - "USB"
+      - "Line-Out"
+      - "Ersatzausgang"
+
+# Ersetzt das Skript aus audio_usb_media.yaml: zusätzlich der Zweig für den Line-Out
+script:
+  - id: !extend media_output_apply
+    then:
+      - if:
+          condition:
+            lambda: 'return id(media_output_select).current_option() == "Line-Out";'
+          then:
+            - logger.log: "Musikausgang → Line-Out"
+            - router.speaker.switch_output:
+                id: media_router
+                target_speaker: line_out_speaker
+          else:
+            - if:
+                condition:
+                  lambda: |-
+                    auto opt = id(media_output_select).current_option();
+                    if (opt == "USB") return true;
+                    if (opt == "Ersatzausgang") return false;
+                    return id(usb_audio_present).state;   // Automatisch
+                then:
+                  - logger.log: "Musikausgang → USB"
+                  # Wechsel → USB klappt bei laufender Wiedergabe nicht (USB startet nicht mitten im
+                  # Stream). Darum wie von Hand: kurz pausieren, umschalten, weiter.
+                  - lambda: |-
+                      id(usb_switch_resume) =
+                          id(sendspin_group).state == media_player::MEDIA_PLAYER_STATE_PLAYING ? 1 :
+                          id(enterprise_audio).state == media_player::MEDIA_PLAYER_STATE_PLAYING ? 2 : 0;
+                  - if:
+                      condition:
+                        lambda: 'return id(usb_switch_resume) == 1;'
+                      then:
+                        - media_player.pause: sendspin_group
+                  - if:
+                      condition:
+                        lambda: 'return id(usb_switch_resume) == 2;'
+                      then:
+                        - media_player.pause: enterprise_audio
+                  - if:
+                      condition:
+                        lambda: 'return id(usb_switch_resume) != 0;'
+                      then:
+                        - delay: 700ms
+                  - router.speaker.switch_output:
+                      id: media_router
+                      target_speaker: usb_media_speaker
+                  - if:
+                      condition:
+                        lambda: 'return id(usb_switch_resume) != 0;'
+                      then:
+                        - delay: 500ms
+                        - if:
+                            condition:
+                              lambda: 'return id(usb_switch_resume) == 1;'
+                            then:
+                              - media_player.play: sendspin_group
+                            else:
+                              - media_player.play: enterprise_audio
+                        - lambda: 'id(usb_switch_resume) = 0;'
+                else:
+                  - logger.log: "Musikausgang → Ersatzausgang"
+                  - router.speaker.switch_output:
+                      id: media_router
+                      target_speaker: media_fallback_speaker
