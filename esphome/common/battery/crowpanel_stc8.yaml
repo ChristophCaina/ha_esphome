@@ -8,6 +8,10 @@
 #    8    Akkustand (%)            9    Ladezustand (0 –, 1 lädt, 2 voll, 3 lädt nicht, 4 Fehler)
 #    10   LED-Zustand
 #  Ohne Akku liefert der STC8H trotzdem Werte (dann meist 0 % bzw. „lädt nicht“).
+#  Den Akkustand rechnen wir selbst aus der Spannung (Ruhespannungs-Kurve einer LiPo-Zelle):
+#  der STC8H setzt 100 % erst bei 4,2 V an – nach dem Laden sinkt die Zelle aber von selbst auf ~4,15 V,
+#  die Anzeige fiel dann auf ~94 %, obwohl der Akku voll war. Meldet der Lader „voll“, gilt 100 %.
+#  Beim Laden liegt die Spannung etwas höher, der Wert ist dann leicht zu hoch.
 #
 #  Braucht den I²C-Bus des Boards (CrowPanel: bus_a = I2C1, IO45/46).
 #  Einbinden:  akku: !include common/battery/crowpanel_stc8.yaml
@@ -66,7 +70,22 @@ interval:
           ESP_LOGD("akku", "Rohdaten %02X %02X %02X %02X  %02X %02X %02X %02X  %u %u %u -> %u mV",
                    b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7], b[8], b[9], b[10], (unsigned) mv);
           id(akku_spannung).publish_state(mv / 1000.0f);
-          id(akku_stand).publish_state(b[8] <= 100 ? b[8] : NAN);
+          // Ruhespannung (mV) -> % ; dazwischen linear
+          static constexpr uint16_t KURVE[][2] = {{3450, 0},  {3680, 10}, {3740, 20}, {3770, 30}, {3790, 40},
+                                                  {3820, 50}, {3870, 60}, {3920, 70}, {3980, 80}, {4060, 90},
+                                                  {4150, 100}};
+          float pct;
+          if (b[9] == 2 || mv >= KURVE[10][0]) {
+            pct = 100;
+          } else if (mv <= KURVE[0][0]) {
+            pct = 0;
+          } else {
+            uint8_t i = 1;
+            while (mv > KURVE[i][0]) i++;
+            pct = KURVE[i - 1][1] + (KURVE[i][1] - KURVE[i - 1][1]) * float(mv - KURVE[i - 1][0]) /
+                                        float(KURVE[i][0] - KURVE[i - 1][0]);
+          }
+          id(akku_stand).publish_state(mv > 1000 ? roundf(pct) : NAN);   // ohne Akku keine Prozente
           static const char *const ZUSTAND[] = {"—", "Lädt", "Voll", "Lädt nicht", "Fehler"};
           const char *z = b[9] < 5 ? ZUSTAND[b[9]] : "Unbekannt";
           if (id(akku_ladezustand).state != z)
