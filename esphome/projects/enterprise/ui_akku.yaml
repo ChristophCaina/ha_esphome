@@ -7,6 +7,7 @@
 #    eigenes Feld in der Spalte, direkt unter dem MIKRO-Feld bzw. an dessen Platz,
 #    wenn das Mikro als Kappe oben rechts sitzt
 #  - Standby/Alarm (ohne Spalte): Pille oben links, neben dem Timer-Feld
+#  - EINSTELLUNGEN → DIAGNOSE: Zeile AKKU mit Stand, Spannung und Ladezustand
 #
 #  Braucht: common/battery/crowpanel_stc8.yaml (akku_stand, akku_spannung, akku_ladezustand)
 #           und projects/enterprise/ui_1024x600.yaml (Farben, Schriften, mikro_feld, timer_feld)
@@ -101,8 +102,21 @@ text_sensor:
     on_value:
       - script.execute: akku_anzeige
 
-# Seitenwechsel, Mikro- und Timer-Feld nachziehen
+# Seitenwechsel, Mikro- und Timer-Feld nachziehen; EINSTELLUNGEN → DIAGNOSE: Zeile AKKU
 interval:
   - interval: 2s
     then:
       - script.execute: akku_anzeige
+      - if:
+          condition:
+            lambda: return id(einst_nr) == 3 && id(lvgl_comp)->get_current_page() == ${s_einst};
+          then:
+            - lambda: |-
+                char b[48];
+                float v = id(akku_spannung).state, p = id(akku_stand).state;
+                const std::string &z = id(akku_ladezustand).state;
+                const char *zt = z == "Lädt" ? "LÄDT" : z == "Voll" ? "VOLL" : z == "Lädt nicht" ? "AKKUBETRIEB" :
+                                 z == "Fehler" ? "FEHLER" : "-";
+                if (std::isnan(v) || v < 2.5f) snprintf(b, sizeof(b), "KEIN AKKU");
+                else snprintf(b, sizeof(b), "%.0f %%   %.2f V   %s", p, v, zt);
+                lv_label_set_text(id(e_d_akku), b);
