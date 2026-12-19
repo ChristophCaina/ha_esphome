@@ -3,7 +3,7 @@
 Offene Pull Requests im ESPHome-Projekt, die wir nutzen oder später nutzen wollen.
 Bei jedem ESPHome-Update kurz prüfen: gemergt? In welcher Version (Release Notes)?
 
-Stand: 19.12.2026, gebaut wird mit ESPHome 2026.12.0.
+Stand: 19.12.2026 (alle 507 offenen PRs nach Titel durchgesehen), gebaut wird mit ESPHome 2026.12.0.
 
 ## Im Einsatz (als externe Komponente)
 
@@ -25,9 +25,25 @@ an `speaker_level`, hat sich der PR geändert – dann hier nachsehen.
 | [#24068](https://github.com/esphome/esphome/pull/24068) / [#24364](https://github.com/esphome/esphome/pull/24364) | `usb_devices`: angeschlossene USB-Geräte und belegte Host-Kanäle als Diagnose | Konsole | wenn USB-Audio wieder Probleme macht |
 | [#23990](https://github.com/esphome/esphome/pull/23990) | `dyplayer`: DY-Player-Soundmodule (DY-SV17F) | Konsole v2 (`docs/enterprise/idee-konsole-v2.md`) | wenn Effekt-Sounds ins Modell wandern |
 | [#23799](https://github.com/esphome/esphome/pull/23799) | `lvgl_ortho`: schnellere LVGL-Darstellung auf dem P4 | Konsole / Konsole v2 | erst nach dem Merge (baut tief an `mipi_dsi` um) |
+| [#24359](https://github.com/esphome/esphome/pull/24359) | `micro_wake_word`: Aufwachwort aus der eigenen Wiedergabe ignorieren | Konsole, Voice PE (Effekte/Musik lösen „Computer“ nicht mehr aus) | sobald in einer Version; dann ggf. „Aufwachwort bei Musik“ wieder zulassen |
+| [#22121](https://github.com/esphome/esphome/pull/22121) | `esp32_hosted`: Verbindung zum Co-Prozessor (C6) überwachen | Konsole (WLAN/BLE/ESP-NOW über den C6) | als Diagnose-Sensor, wenn der C6 mal hängt |
+| [#21459](https://github.com/esphome/esphome/pull/21459) | `speaker`: hängengebliebener Stopp verhindert keine neue Wiedergabe mehr | Konsole, Box3 | kommt automatisch mit dem Update |
+| [#22789](https://github.com/esphome/esphome/pull/22789) | `mipi_dsi`: Bildschirmfotos | Konsole: echte Vorschaubilder für `docs/enterprise/screens/` statt nachgezeichneter | nach dem Merge |
+| [#17851](https://github.com/esphome/esphome/pull/17851) / [#23227](https://github.com/esphome/esphome/pull/23227) | `lvgl`: Diagramm-Widget | Konsole: Verlauf (Akku, Pegel, Temperatur) im LCARS-Stil | nach dem Merge |
+| [#22206](https://github.com/esphome/esphome/pull/22206) | `lvgl`: Software-Drehung in Kacheln (weniger RAM) | Wand-Panel (Waveshare 3.49 hochkant = Drehung per Software) | wenn das Wand-Panel gebaut wird |
+| [#12015](https://github.com/esphome/esphome/pull/12015) | `display`: Schlafen/Aufwachen zum Stromsparen | Wand-Panel mit Akku, Konsole im Akkubetrieb | nach dem Merge |
+| [#23328](https://github.com/esphome/esphome/pull/23328) | `ota`: Delta-Updates (nur Änderungen übertragen) | Konsole (große Firmware, OTA dauert lange) | nach dem Merge |
+| [#24278](https://github.com/esphome/esphome/pull/24278) / [#24282](https://github.com/esphome/esphome/pull/24282) / [#24353](https://github.com/esphome/esphome/pull/24353) | `openthread`/`api`: schlafende Thread-Geräte, API-Schleife im Leerlauf aus | Teelichter (XIAO nRF52840, Thread) – Akkulaufzeit | wenn die Teelichter auf Akkubetrieb mit Schlaf umgestellt werden |
+
+## Achtung bei Updates (ändern Verhalten)
+
+- [#24434](https://github.com/esphome/esphome/pull/24434) `sendspin`: Zugriff ohne Kopplung ist künftig standardmäßig aus, wenn eine
+  Quelle eingerichtet ist → nach dem Update prüfen, ob Music Assistant die Konsole/Box3 noch findet; sonst koppeln bzw. Option setzen
+- [#23791](https://github.com/esphome/esphome/pull/23791) OTA-Passwort wird abgekündigt → betrifft uns nicht, `common/base.yaml` nutzt schon Verschlüsselung
 
 ## Geprüft, für uns ohne Nutzen
 
 - #23850 (`speaker`-Media-Player-Pipeline) – wir nutzen `speaker_source`
+- Kamera (`esp32_camera` #24411–#24429), Ethernet, Modem, STM32, BK72xx/RTL87xx, Bluetooth Classic (nur Controller, kein A2DP)
 - #24574 (PDM-Mikro, nur klassischer ESP32), #24565 (USB-Steuerpakete für Webcams),
   #24389 (Thread mit externem Funkchip), #24305 / #24452 (interne Umbauten)
