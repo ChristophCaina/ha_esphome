@@ -9,10 +9,10 @@ die Platine liegt an der Holzrückseite an.
 | `1_traeger.stl` | Träger hinten: hält die Platine, 4 Stifte in den Platinenlöchern, 8 Holzschrauben | ✅ gedruckt, passt |
 | `2_blende_mehrfarbig.3mf` | Blende vorne: Teile „Hülle“ (getönt: Front 1,2 mm + 1,6 mm Wand an allen sichtbaren Kanten) + „Kern“ (schwarz, innen); Nuten für Flachstahl (Magnete im Holz), 2 Passstifte, Löcher für die Steckpins der Leiste | ⏳ Testdruck einfarbig ok |
 | `2_blende.stl` | dieselbe Blende einfarbig | ⏳ |
-| `3_leiste_mehrfarbig.3mf` | Schriftleiste „1701 D“ links: Teile Hülle (getönt, wie bei der Blende), Rahmen (schwarzer Kern), Schrift, Kappe oben, Kappe unten | ⏳ |
+| `3_leiste_mehrfarbig.3mf` | Schriftleiste „1701 D“ links: Teile Hülle (getönt, wie bei der Blende), Rahmen (schwarzer Kern), Schrift, Kappe oben, Kappe unten | ✅ gedruckt 19.12., Dead-Front funktioniert |
 | `3_leiste_einfach.3mf` | Schriftleiste ohne getönte Frontschicht | ⏳ Testdruck ok |
 | `5_testkachel.3mf` | 4 Felder mit 0,4 / 0,6 / 0,8 / 1,2 mm getönter Front (Punkte hinten = Feld 1–4) | ⏳ |
-| `5_testkachel_rauchglas.3mf` | dieselben 4 Felder, nur Rauchglas (Front und Fenster) + Schwarz (Rahmen) | ⏳ |
+| `5_testkachel_rauchglas.3mf` | dieselben 4 Felder, nur Rauchglas (Front und Fenster) + Schwarz (Rahmen) | ✅ erledigt, Ergebnis siehe „Bewährte Einstellung“ |
 | `holz_schablone.svg` | Bohr-/Ausschnitt-Schablone fürs Holz, Ansicht von vorne, 1:1 (Papier, A3) | ⏳ |
 | `4_lehre_links.stl`, `4_lehre_rechts.stl` | Anriss- und Bohrlehre, 2 Hälften mit Schwalbenschwanz | ⏳ noch nicht getestet |
 
@@ -38,6 +38,13 @@ Alle Dateien in diesem Ordner werden gedruckt. `einzelteile/` enthält nur die B
   die LED dahinter lässt nur Schrift und Kappen leuchten. Stärke der Front: `FRONT_SCHICHT`, Wandstärke der Hülle: `WAND`.
 - Der Flachstahl (10 × 1 mm) liegt **eingeschlossen** im Teil: im Slicer eine **Pause vor der Schicht bei 3,8 mm**
   einfügen (Schichthöhe 0,2 mm), Stahl in die offenen Taschen legen, weiterdrucken. Darüber kommen 2 Schichten.
+
+## Bewährte Einstellung (Druck 19.12.)
+
+- Front 1,2 mm Rauchglas-PETG (`FRONT_SCHICHT = 1.2`), Hülle aus Rauchglas mit 1,6 mm Wand (`WAND = 1.6`), Kern schwarz
+- Kein weißer Streuer hinter der Schrift
+- Ergebnis: ausgeschaltet einheitlich dunkel, kein Farbunterschied zwischen Rahmen und Kern; eingeschaltet leuchten Schrift und Kappen klar
+- Leichtes Durchscheinen an den Rändern kommt vom Rauchglas-Rahmen, wenn der LED-Streifen dahinter länger ist als das Bauteil – im Einbau verdeckt, keine Änderung nötig
 
 ## Maße
 
