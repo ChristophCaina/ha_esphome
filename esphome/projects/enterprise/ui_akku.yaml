@@ -1,12 +1,15 @@
 # ============================================================================
-#  Akku-Anzeige für die LCARS-Oberfläche 1024 × 600 (über allen Seiten, oben links)
+#  Akku-Anzeige für die LCARS-Oberfläche 1024 × 600 (auf jeder Seite)
 #
-#  Sichtbar, solange der Akku lädt („LÄDT  85 %“) oder das Gerät ohne USB/5 V läuft
-#  („AKKU  85 %“, unter 20 % rot). Bei vollem Akku am Netz und ohne Akku bleibt sie aus.
-#  Läuft gerade ein Timer, rückt sie neben das Timer-Feld.
+#  Sichtbar, solange der Akku lädt („LÄDT 85 %“, gold) oder das Gerät ohne USB/5 V läuft
+#  („AKKU 85 %“, unter 20 % rot). Bei vollem Akku am Netz und ohne Akku bleibt sie aus.
+#  - Seiten mit linker Spalte (CONN, COMM, LICHT, COMPUTER, TIMER, TAKTIK, EINSTELLUNGEN):
+#    eigenes Feld in der Spalte, direkt unter dem MIKRO-Feld bzw. an dessen Platz,
+#    wenn das Mikro als Kappe oben rechts sitzt
+#  - Standby/Alarm (ohne Spalte): Pille oben links, neben dem Timer-Feld
 #
 #  Braucht: common/battery/crowpanel_stc8.yaml (akku_stand, akku_spannung, akku_ladezustand)
-#           und projects/enterprise/ui_1024x600.yaml (Farben, Schrift lcars_30, timer_feld)
+#           und projects/enterprise/ui_1024x600.yaml (Farben, Schriften, mikro_feld, timer_feld)
 #  Einbinden NACH beiden:  ui_akku: !include projects/enterprise/ui_akku.yaml
 # ============================================================================
 
@@ -29,6 +32,18 @@ lvgl:
           scrollable: false
           widgets:
             - label: {id: akku_txt, align: CENTER, text: "AKKU", text_font: lcars_30, text_color: 0x000000}
+      - obj:
+          id: akku_block
+          x: 12
+          y: 433
+          width: 90
+          height: 52
+          bg_color: ${c_peach}
+          styles: lcars_block
+          hidden: true
+          clickable: false
+          scrollable: false
+          widgets: [{label: {id: akku_block_txt, text: "AKKU", styles: lcars_text, text_align: RIGHT}}]
 
 script:
   - id: akku_anzeige
@@ -40,26 +55,41 @@ script:
           float v = id(akku_spannung).state;
           bool laedt = z == "Lädt";
           bool akku = z == "Lädt nicht" && !std::isnan(v) && v > 2.5f;   // ohne Akku meldet der STC8H ~0 V
-          bool zeigen = (laedt || akku) && id(lvgl_comp)->get_current_page() != ${s_logo};
-          static int8_t war_sichtbar = -1;
-          if (!zeigen) {
-            if (war_sichtbar != 0) lv_obj_add_flag(id(akku_feld), LV_OBJ_FLAG_HIDDEN);
-            war_sichtbar = 0;
-            return;
-          }
+          int cur = id(lvgl_comp)->get_current_page();
+          bool spalte = cur == ${s_conn} || cur == ${s_comm} || cur == ${s_licht} || cur == ${s_computer} ||
+                        cur == ${s_timer} || cur == ${s_taktik} || cur == ${s_einst};
+          bool zeigen = (laedt || akku) && cur != ${s_logo};
+          // 0 = aus, 1 = Feld in der linken Spalte, 2 = Pille oben links
+          int8_t modus = !zeigen ? 0 : (spalte ? 1 : 2);
           char t[20];
-          if (std::isnan(p)) snprintf(t, sizeof(t), laedt ? "LÄDT" : "AKKU");
-          else snprintf(t, sizeof(t), laedt ? "LÄDT  %d %%" : "AKKU  %d %%", (int) lroundf(p));
-          uint32_t farbe = laedt ? ${c_gold} : (!std::isnan(p) && p < 20 ? ${k_rot} : ${c_peach});
-          int x = lv_obj_has_flag(id(timer_feld), LV_OBJ_FLAG_HIDDEN) ? 20 : 332;
+          int prozent = std::isnan(p) ? -1 : (int) lroundf(p);
+          const char *wort = laedt ? "LÄDT" : "AKKU";
+          if (prozent < 0) snprintf(t, sizeof(t), "%s", wort);
+          else if (modus == 1) snprintf(t, sizeof(t), "%s\n%d %%", wort, prozent);
+          else snprintf(t, sizeof(t), "%s  %d %%", wort, prozent);
+          uint32_t farbe = laedt ? ${c_gold} : (prozent >= 0 && prozent < 20 ? ${k_rot} : ${c_peach});
+          int pos;
+          if (modus == 1) {
+            int basis = (cur == ${s_taktik} || cur == ${s_computer}) ? 407 : 376;   // wie mikro_anzeige
+            pos = lv_obj_has_flag(id(mikro_feld), LV_OBJ_FLAG_HIDDEN) ? basis : basis + 57;
+          } else {
+            pos = lv_obj_has_flag(id(timer_feld), LV_OBJ_FLAG_HIDDEN) ? 20 : 332;
+          }
+          // nur bei Änderungen zeichnen
+          static int8_t war_modus = -1;
           static std::string war_text;
           static uint32_t war_farbe = 0;
-          static int war_x = -1;
-          if (war_text != t) { lv_label_set_text(id(akku_txt), t); war_text = t; }
-          if (war_farbe != farbe) { lv_obj_set_style_bg_color(id(akku_feld), lv_color_hex(farbe), LV_PART_MAIN); war_farbe = farbe; }
-          if (war_x != x) { lv_obj_set_x(id(akku_feld), x); war_x = x; }
-          if (war_sichtbar != 1) lv_obj_remove_flag(id(akku_feld), LV_OBJ_FLAG_HIDDEN);
-          war_sichtbar = 1;
+          static int war_pos = -1;
+          if (modus == war_modus && war_text == t && war_farbe == farbe && war_pos == pos) return;
+          lv_obj_add_flag(id(akku_feld), LV_OBJ_FLAG_HIDDEN);
+          lv_obj_add_flag(id(akku_block), LV_OBJ_FLAG_HIDDEN);
+          war_modus = modus; war_text = t; war_farbe = farbe; war_pos = pos;
+          if (modus == 0) return;
+          lv_obj_t *feld = modus == 1 ? id(akku_block) : id(akku_feld);
+          lv_label_set_text(modus == 1 ? id(akku_block_txt) : id(akku_txt), t);
+          lv_obj_set_style_bg_color(feld, lv_color_hex(farbe), LV_PART_MAIN);
+          if (modus == 1) lv_obj_set_y(feld, pos); else lv_obj_set_x(feld, pos);
+          lv_obj_remove_flag(feld, LV_OBJ_FLAG_HIDDEN);
 
 sensor:
   - id: !extend akku_stand
@@ -71,7 +101,7 @@ text_sensor:
     on_value:
       - script.execute: akku_anzeige
 
-# Seitenwechsel (Logo-Seite) und Timer-Feld nachziehen
+# Seitenwechsel, Mikro- und Timer-Feld nachziehen
 interval:
   - interval: 2s
     then:
