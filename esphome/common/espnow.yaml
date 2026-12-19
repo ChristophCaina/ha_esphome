@@ -1,0 +1,139 @@
+# ============================================================================
+#  ESP-NOW – Funk direkt zwischen den Enterprise-Geräten (ohne Home Assistant)
+#
+#  Stationen: Jedes Gerät meldet sich alle 10 s mit „hallo|<Station>“ (Broadcast).
+#    Die anderen merken sich Name, Absender und Signalstärke. Wer 35 s nichts sendet, fällt raus.
+#    Sensor „ESP-NOW Stationen“ (Diagnose): z. B. „BOX3 (-38 dBm)“ – ohne das Gerät selbst.
+#    Grundlage für spätere Stationen (Bridge, EngRoom …), die dasselbe Paket einbinden.
+#  Ping:     Taste „ESP-NOW Ping“ (Diagnose) sendet „ping <Gerät>“, jedes Gerät antwortet mit „pong <Gerät>“.
+#            Sensor „ESP-NOW zuletzt empfangen“ zeigt Nachricht, Absender und Signalstärke.
+#
+#  Nachrichten: Text „<typ>|<daten>“ (ping/pong ohne „|“, aus dem ersten Test).
+#  Einbinden:   espnow: !include common/espnow.yaml
+#  Optional:    espnow_station – kurzer Name in Großbuchstaben (Std. ${name}); erscheint bei den anderen
+#
+#  Voraussetzung: alle Geräte im selben WLAN – ESP-NOW nutzt den Kanal des WLANs.
+#  ESP32-P4 (CrowPanel): läuft über den Co-Prozessor (esp32_hosted), ab ESPHome 2026.12.
+# ============================================================================
+substitutions:
+  espnow_station: ${name}
+
+globals:
+  # Stationstabelle (8 Plätze). Zeit 0 = Platz frei.
+  - id: espnow_st_name
+    type: std::array<std::array<char, 16>, 8>
+  - id: espnow_st_mac
+    type: std::array<std::array<uint8_t, 6>, 8>
+  - id: espnow_st_rssi
+    type: std::array<int8_t, 8>
+  - id: espnow_st_zeit
+    type: std::array<uint32_t, 8>
+
+espnow:
+  id: espnow_bus
+  auto_add_peer: true   # Absender automatisch als Gegenstelle merken (für die Antwort)
+  on_broadcast:
+    - lambda: |-
+        static constexpr char HALLO[] = "hallo|";
+        static constexpr size_t HALLO_LEN = sizeof(HALLO) - 1;
+        if (size > HALLO_LEN && memcmp(data, HALLO, HALLO_LEN) == 0) {
+          auto &zeit = id(espnow_st_zeit);
+          const uint32_t jetzt = millis();
+          int platz = -1, aeltester = 0;
+          for (int i = 0; i < 8; i++) {
+            if (zeit[i] != 0 && memcmp(id(espnow_st_mac)[i].data(), info.src_addr, 6) == 0) { platz = i; break; }
+            if (zeit[aeltester] != 0 && (zeit[i] == 0 || zeit[i] < zeit[aeltester])) aeltester = i;
+          }
+          if (platz < 0) {
+            platz = aeltester;
+            ESP_LOGI("espnow", "Neue Station %.*s (%s)", (int) std::min<size_t>(size - HALLO_LEN, 15),
+                     (const char *) data + HALLO_LEN, format_mac_address_pretty(info.src_addr).c_str());
+          }
+          auto &n = id(espnow_st_name)[platz];
+          const size_t len = std::min<size_t>(size - HALLO_LEN, n.size() - 1);
+          memcpy(n.data(), data + HALLO_LEN, len);
+          n[len] = '\0';
+          memcpy(id(espnow_st_mac)[platz].data(), info.src_addr, 6);
+          id(espnow_st_rssi)[platz] = info.rx_ctrl->rssi;
+          zeit[platz] = jetzt == 0 ? 1 : jetzt;
+          return;
+        }
+        ESP_LOGI("espnow", "Broadcast von %s: '%.*s' (RSSI %d)", format_mac_address_pretty(info.src_addr).c_str(),
+                 (int) size, (const char *) data, info.rx_ctrl->rssi);
+        id(espnow_zuletzt).publish_state(std::string((const char *) data, size) + " – " +
+                                         format_mac_address_pretty(info.src_addr) + ", " +
+                                         std::to_string(info.rx_ctrl->rssi) + " dBm");
+    - if:
+        condition:
+          lambda: return size >= 4 && memcmp(data, "ping", 4) == 0;
+        then:
+          - espnow.send:
+              address: !lambda |-
+                espnow::peer_address_t a;
+                memcpy(a.data(), info.src_addr, a.size());
+                return a;
+              data: "pong ${name}"
+              continue_on_error: true
+  on_receive:
+    - logger.log:
+        format: "ESP-NOW von %s: '%s' (RSSI %d)"
+        args:
+          - format_mac_address_pretty(info.src_addr).c_str()
+          - std::string((const char *) data, size).c_str()
+          - info.rx_ctrl->rssi
+    - text_sensor.template.publish:
+        id: espnow_zuletzt
+        state: !lambda |-
+          return std::string((const char *) data, size) + " – " +
+                 format_mac_address_pretty(info.src_addr) + ", " +
+                 std::to_string(info.rx_ctrl->rssi) + " dBm";
+
+interval:
+  - interval: 10s
+    startup_delay: 3s
+    then:
+      - if:
+          condition:
+            wifi.connected:
+          then:
+            - espnow.broadcast:
+                data: "hallo|${espnow_station}"
+                continue_on_error: true
+      # Liste auffrischen, verschwundene Stationen austragen
+      - lambda: |-
+          const uint32_t jetzt = millis();
+          std::string liste;
+          for (int i = 0; i < 8; i++) {
+            auto &z = id(espnow_st_zeit)[i];
+            if (z == 0) continue;
+            if (jetzt - z > 35000) {
+              ESP_LOGI("espnow", "Station %s nicht mehr erreichbar", id(espnow_st_name)[i].data());
+              z = 0;
+              continue;
+            }
+            if (!liste.empty()) liste += ", ";
+            liste += std::string(id(espnow_st_name)[i].data()) + " (" + std::to_string(id(espnow_st_rssi)[i]) + " dBm)";
+          }
+          if (liste.empty()) liste = "keine";
+          if (id(espnow_stationen).state != liste) id(espnow_stationen).publish_state(liste);
+
+button:
+  - platform: template
+    name: "ESP-NOW Ping"
+    icon: mdi:access-point
+    entity_category: diagnostic
+    on_press:
+      - espnow.broadcast:
+          data: "ping ${name}"
+
+text_sensor:
+  - platform: template
+    id: espnow_zuletzt
+    name: "ESP-NOW zuletzt empfangen"
+    icon: mdi:message-arrow-left
+    entity_category: diagnostic
+  - platform: template
+    id: espnow_stationen
+    name: "ESP-NOW Stationen"
+    icon: mdi:access-point-network
+    entity_category: diagnostic
