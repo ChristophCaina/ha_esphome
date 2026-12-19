@@ -26,11 +26,10 @@ an `speaker_level`, hat sich der PR geändert – dann hier nachsehen.
 | [#23990](https://github.com/esphome/esphome/pull/23990) | `dyplayer`: DY-Player-Soundmodule (DY-SV17F) | Konsole v2 (`docs/enterprise/idee-konsole-v2.md`) | wenn Effekt-Sounds ins Modell wandern |
 | [#23799](https://github.com/esphome/esphome/pull/23799) | `lvgl_ortho`: schnellere LVGL-Darstellung auf dem P4 | Konsole / Konsole v2 | erst nach dem Merge (baut tief an `mipi_dsi` um) |
 | [#24359](https://github.com/esphome/esphome/pull/24359) | `micro_wake_word`: Aufwachwort aus der eigenen Wiedergabe ignorieren | Konsole, Voice PE (Effekte/Musik lösen „Computer“ nicht mehr aus) | sobald in einer Version; dann ggf. „Aufwachwort bei Musik“ wieder zulassen |
-| [#22121](https://github.com/esphome/esphome/pull/22121) | `esp32_hosted`: Verbindung zum Co-Prozessor (C6) überwachen | Konsole (WLAN/BLE/ESP-NOW über den C6) | als Diagnose-Sensor, wenn der C6 mal hängt |
-| [#21459](https://github.com/esphome/esphome/pull/21459) | `speaker`: hängengebliebener Stopp verhindert keine neue Wiedergabe mehr | Konsole, Box3 | kommt automatisch mit dem Update |
+| [#22121](https://github.com/esphome/esphome/pull/22121) | `esp32_hosted`: Verbindung zum Co-Prozessor (C6) abfragen (`is_linked()`, Rückmeldung bei Wechsel) – nur C++, kein fertiger Sensor | Konsole: eigener Diagnose-Sensor per Lambda; wichtig für die SD-Karten-Idee (SD am zweiten Steckplatz desselben SD/MMC-Hosts wie der C6) | wenn die SD-Karte kommt oder der C6 hängt |
 | [#22789](https://github.com/esphome/esphome/pull/22789) | `mipi_dsi`: Bildschirmfotos | Konsole: echte Vorschaubilder für `docs/enterprise/screens/` statt nachgezeichneter | nach dem Merge |
 | [#17851](https://github.com/esphome/esphome/pull/17851) / [#23227](https://github.com/esphome/esphome/pull/23227) | `lvgl`: Diagramm-Widget | Konsole: Verlauf (Akku, Pegel, Temperatur) im LCARS-Stil | nach dem Merge |
-| [#22206](https://github.com/esphome/esphome/pull/22206) | `lvgl`: Software-Drehung in Kacheln (weniger RAM) | Wand-Panel (Waveshare 3.49 hochkant = Drehung per Software); Konsole, falls das herausgenommene Panel in der Hand gedreht wird (Lagesensor nötig) | wenn das Wand-Panel gebaut wird bzw. bei Konsole v2 |
+| [#22206](https://github.com/esphome/esphome/pull/22206) | `lvgl`: Software-Drehung in Kacheln (weniger RAM) | Wand-Panel (Waveshare 3.49 hochkant = 90°-Drehung per Software) – nur 90°/270°; 180° und der P4 (PPA) bleiben unverändert, die Konsole profitiert also nicht | wenn das Wand-Panel gebaut wird |
 | [#12015](https://github.com/esphome/esphome/pull/12015) | `display`: Schlafen/Aufwachen zum Stromsparen | Wand-Panel mit Akku; Konsole im Akkubetrieb (passt zum Akku-Sparmodus) | nach dem Merge |
 | [#23328](https://github.com/esphome/esphome/pull/23328) | `ota`: Delta-Updates (nur Änderungen übertragen) | Konsole (große Firmware, OTA dauert lange) | nach dem Merge |
 | [#24278](https://github.com/esphome/esphome/pull/24278) / [#24282](https://github.com/esphome/esphome/pull/24282) / [#24353](https://github.com/esphome/esphome/pull/24353) | `openthread`/`api`: schlafende Thread-Geräte, API-Schleife im Leerlauf aus | Teelichter (XIAO nRF52840, Thread) – Akkulaufzeit | wenn die Teelichter auf Akkubetrieb mit Schlaf umgestellt werden |
@@ -48,7 +47,8 @@ an `speaker_level`, hat sich der PR geändert – dann hier nachsehen.
 
 ## Geprüft, für uns ohne Nutzen
 
-- #23850 (`speaker`-Media-Player-Pipeline) – wir nutzen `speaker_source`
+- #23850, #21459 (`speaker`-Media-Player-Pipeline) – wir nutzen `speaker_source`
+- #22117 (`voice_assistant`: freier Platz im Mikrofon-Puffer, für Wiedergabe von Audio vor dem Aufwachwort) – nur C++, kein Anwendungsfall bei uns
 - #22819 (WLAN über den Co-Prozessor bei Chips mit eigenem Funk), #22920 (WPA2-Enterprise über den C6) – nur bei Enterprise-WLAN
 - Kamera (`esp32_camera` #24411–#24429), Ethernet, Modem, STM32, BK72xx/RTL87xx, Bluetooth Classic (nur Controller, kein A2DP)
 - #24574 (PDM-Mikro, nur klassischer ESP32), #24565 (USB-Steuerpakete für Webcams),
