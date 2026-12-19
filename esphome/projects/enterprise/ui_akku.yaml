@@ -1,0 +1,78 @@
+# ============================================================================
+#  Akku-Anzeige für die LCARS-Oberfläche 1024 × 600 (über allen Seiten, oben links)
+#
+#  Sichtbar, solange der Akku lädt („LÄDT  85 %“) oder das Gerät ohne USB/5 V läuft
+#  („AKKU  85 %“, unter 20 % rot). Bei vollem Akku am Netz und ohne Akku bleibt sie aus.
+#  Läuft gerade ein Timer, rückt sie neben das Timer-Feld.
+#
+#  Braucht: common/battery/crowpanel_stc8.yaml (akku_stand, akku_spannung, akku_ladezustand)
+#           und projects/enterprise/ui_1024x600.yaml (Farben, Schrift lcars_30, timer_feld)
+#  Einbinden NACH beiden:  ui_akku: !include projects/enterprise/ui_akku.yaml
+# ============================================================================
+
+lvgl:
+  top_layer:
+    widgets:
+      - obj:
+          id: akku_feld
+          x: 20
+          y: 4
+          width: 180
+          height: 46
+          radius: 23
+          bg_color: ${c_peach}
+          border_color: 0x000000
+          border_width: 4
+          pad_all: 0
+          hidden: true
+          clickable: false
+          scrollable: false
+          widgets:
+            - label: {id: akku_txt, align: CENTER, text: "AKKU", text_font: lcars_30, text_color: 0x000000}
+
+script:
+  - id: akku_anzeige
+    then:
+      - lambda: |-
+          if (id(akku_feld) == nullptr) return;
+          const std::string &z = id(akku_ladezustand).state;
+          float p = id(akku_stand).state;
+          float v = id(akku_spannung).state;
+          bool laedt = z == "Lädt";
+          bool akku = z == "Lädt nicht" && !std::isnan(v) && v > 2.5f;   // ohne Akku meldet der STC8H ~0 V
+          bool zeigen = (laedt || akku) && id(lvgl_comp)->get_current_page() != ${s_logo};
+          static int8_t war_sichtbar = -1;
+          if (!zeigen) {
+            if (war_sichtbar != 0) lv_obj_add_flag(id(akku_feld), LV_OBJ_FLAG_HIDDEN);
+            war_sichtbar = 0;
+            return;
+          }
+          char t[20];
+          if (std::isnan(p)) snprintf(t, sizeof(t), laedt ? "LÄDT" : "AKKU");
+          else snprintf(t, sizeof(t), laedt ? "LÄDT  %d %%" : "AKKU  %d %%", (int) lroundf(p));
+          uint32_t farbe = laedt ? ${c_gold} : (!std::isnan(p) && p < 20 ? ${k_rot} : ${c_peach});
+          int x = lv_obj_has_flag(id(timer_feld), LV_OBJ_FLAG_HIDDEN) ? 20 : 332;
+          static std::string war_text;
+          static uint32_t war_farbe = 0;
+          static int war_x = -1;
+          if (war_text != t) { lv_label_set_text(id(akku_txt), t); war_text = t; }
+          if (war_farbe != farbe) { lv_obj_set_style_bg_color(id(akku_feld), lv_color_hex(farbe), LV_PART_MAIN); war_farbe = farbe; }
+          if (war_x != x) { lv_obj_set_x(id(akku_feld), x); war_x = x; }
+          if (war_sichtbar != 1) lv_obj_remove_flag(id(akku_feld), LV_OBJ_FLAG_HIDDEN);
+          war_sichtbar = 1;
+
+sensor:
+  - id: !extend akku_stand
+    on_value:
+      - script.execute: akku_anzeige
+
+text_sensor:
+  - id: !extend akku_ladezustand
+    on_value:
+      - script.execute: akku_anzeige
+
+# Seitenwechsel (Logo-Seite) und Timer-Feld nachziehen
+interval:
+  - interval: 2s
+    then:
+      - script.execute: akku_anzeige

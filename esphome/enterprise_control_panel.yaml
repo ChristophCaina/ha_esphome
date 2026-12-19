@@ -65,6 +65,7 @@ packages:
   sprache: !include projects/enterprise/sprache.yaml
   timer: !include projects/enterprise/timer.yaml
   ui: !include projects/enterprise/ui_1024x600.yaml
+  ui_akku: !include projects/enterprise/ui_akku.yaml   # Akku-Anzeige oben links (braucht akku + ui)
   lights: !include projects/enterprise/lights.yaml
   licht_ausgaenge: !include projects/enterprise/outputs_dummy.yaml
   startsequenz: !include projects/enterprise/startsequenz.yaml
