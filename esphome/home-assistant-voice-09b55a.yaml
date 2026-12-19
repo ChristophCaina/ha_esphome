@@ -6,6 +6,7 @@ substitutions:
   ap_fallback_ssid: "VoicePE-Fallback"
   ip: 192.168.52.184
   dnd_ende_standard: "08:00:00"
+  espnow_station: VOICEPE
 
 packages:
   Nabu Casa.Home Assistant Voice PE: github://esphome/home-assistant-voice-pe/home-assistant-voice.yaml
@@ -14,6 +15,7 @@ packages:
   webserver: !include common/webserver.yaml
   dnd_kern: !include common/dnd.yaml          # „Bitte nicht stören“ mit Zeitplan
   dnd: !include projects/voice_pe/dnd.yaml    # Wirkung auf dem Voice PE
+  espnow: !include common/espnow.yaml         # ESP-NOW-Station (Liste an Konsole/Box3)
 
 esp32:
   framework:

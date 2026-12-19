@@ -14,6 +14,7 @@ substitutions:
   log_level: DEBUG          # Höchste Log-Stufe (Auswahl „Log-Stufe“ in HA, Start: INFO)
   name: enterprise-lcars
   friendly_name: Enterprise LCARS
+  espnow_station: BOX3
   min_version: "2026.12.0"
   comment: "LCARS-Testkonsole Enterprise-D [board: esp32-s3-box-3]"
   ip: enterprise-lcars.local
@@ -36,6 +37,8 @@ packages:
   wifi: !include common/wifi.yaml
   diag: !include common/diagnostics.yaml
   board: !include boards/esp32_s3_box3.yaml
+  # ESP-NOW: Stationen + Ping/Pong mit der Konsole (Sensoren unter Diagnose)
+  espnow: !include common/espnow.yaml
   player: !include projects/enterprise/player.yaml
   sounds: !include projects/enterprise/sounds.yaml
   # TEST Musik über USB (Jabra-Link-Dongle am Dock) – nur eins von beiden einbinden
