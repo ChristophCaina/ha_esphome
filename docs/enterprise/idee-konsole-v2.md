@@ -38,3 +38,12 @@ ESP-NOW-Test aus PR #31 läuft). Der jetzige Aufbau (CrowPanel steuert alles) wi
 - Akku: eine 700-mAh-Zelle reicht für ca. 30–60 min; beim ersten Test ging das Board ohne USB sofort aus
   (Akku leer oder liefert zu wenig Strom) → nach dem Vollladen erneut testen, ggf. größere Zelle
   (≥ 2000 mAh oder 18650)
+
+## Passende ESPHome-PRs (Stand 19.12.2026, noch nicht gemergt)
+
+- **#23990 `dyplayer`** – Komponente für DY-Player-Soundmodule (z. B. DY-SV17F, wie in badboogers Bridge),
+  per UART. Passt zu Variante 2 (Bridge/EngRoom in ESPHome): Effekt-Sounds direkt im Modell, unabhängig vom
+  Display. Mehrere Player an einem ESP möglich.
+- **#23799 `lvgl_ortho`** – schnellere LVGL-Darstellung auf dem ESP32-P4 (direkter Zugriff auf den
+  Bildspeicher des DSI-Displays). Interessant für das CrowPanel als DataPad; baut aber tief an `mipi_dsi` um –
+  erst nach dem Merge nutzen, nicht als externe Komponente.
