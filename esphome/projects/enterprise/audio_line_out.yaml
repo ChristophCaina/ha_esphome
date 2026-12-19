@@ -41,22 +41,17 @@ speaker:
     bits_per_sample: 16bit
     channel: stereo
     buffer_duration: 300ms
-  # Liste ersetzt die aus audio_usb_media.yaml – der erste Eintrag bleibt der Start-Ausgang
+  # ESPHome hängt Listen bei !extend an: hier nur den neuen Ausgang ergänzen
   - id: !extend media_router
     output_speakers:
-      - usb_media_speaker
-      - media_fallback_speaker
       - line_out_speaker
 
 select:
   - id: !extend media_output_select
     options:
-      - "Automatisch"
-      - "USB"
       - "Line-Out"
-      - "Ersatzausgang"
 
-# Ersetzt das Skript aus audio_usb_media.yaml: zusätzlich der Zweig für den Line-Out
+# Wird an das Skript aus audio_usb_media.yaml angehängt (das „Line-Out“ dort überspringt)
 script:
   - id: !extend media_output_apply
     then:
@@ -68,55 +63,3 @@ script:
             - router.speaker.switch_output:
                 id: media_router
                 target_speaker: line_out_speaker
-          else:
-            - if:
-                condition:
-                  lambda: |-
-                    auto opt = id(media_output_select).current_option();
-                    if (opt == "USB") return true;
-                    if (opt == "Ersatzausgang") return false;
-                    return id(usb_audio_present).state;   // Automatisch
-                then:
-                  - logger.log: "Musikausgang → USB"
-                  # Wechsel → USB klappt bei laufender Wiedergabe nicht (USB startet nicht mitten im
-                  # Stream). Darum wie von Hand: kurz pausieren, umschalten, weiter.
-                  - lambda: |-
-                      id(usb_switch_resume) =
-                          id(sendspin_group).state == media_player::MEDIA_PLAYER_STATE_PLAYING ? 1 :
-                          id(enterprise_audio).state == media_player::MEDIA_PLAYER_STATE_PLAYING ? 2 : 0;
-                  - if:
-                      condition:
-                        lambda: 'return id(usb_switch_resume) == 1;'
-                      then:
-                        - media_player.pause: sendspin_group
-                  - if:
-                      condition:
-                        lambda: 'return id(usb_switch_resume) == 2;'
-                      then:
-                        - media_player.pause: enterprise_audio
-                  - if:
-                      condition:
-                        lambda: 'return id(usb_switch_resume) != 0;'
-                      then:
-                        - delay: 700ms
-                  - router.speaker.switch_output:
-                      id: media_router
-                      target_speaker: usb_media_speaker
-                  - if:
-                      condition:
-                        lambda: 'return id(usb_switch_resume) != 0;'
-                      then:
-                        - delay: 500ms
-                        - if:
-                            condition:
-                              lambda: 'return id(usb_switch_resume) == 1;'
-                            then:
-                              - media_player.play: sendspin_group
-                            else:
-                              - media_player.play: enterprise_audio
-                        - lambda: 'id(usb_switch_resume) = 0;'
-                else:
-                  - logger.log: "Musikausgang → Ersatzausgang"
-                  - router.speaker.switch_output:
-                      id: media_router
-                      target_speaker: media_fallback_speaker

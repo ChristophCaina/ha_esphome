@@ -128,10 +128,13 @@ script:
   - id: media_output_apply
     mode: restart
     then:
+      # Weitere Ausgänge (z. B. „Line-Out“ aus audio_line_out.yaml) hängen ihren Zweig hinten an;
+      # dieser Teil lässt den Router dann in Ruhe.
       - if:
           condition:
             lambda: |-
               auto opt = id(media_output_select).current_option();
+              if (opt == "Line-Out") return false;
               if (opt == "USB") return true;
               if (opt == "Ersatzausgang") return false;
               return id(usb_audio_present).state;   // Automatisch
@@ -175,7 +178,11 @@ script:
                         - media_player.play: enterprise_audio
                   - lambda: 'id(usb_switch_resume) = 0;'
           else:
-            - logger.log: "Musikausgang → Ersatzausgang"
-            - router.speaker.switch_output:
-                id: media_router
-                target_speaker: media_fallback_speaker
+            - if:
+                condition:
+                  lambda: 'return id(media_output_select).current_option() != "Line-Out";'
+                then:
+                  - logger.log: "Musikausgang → Ersatzausgang"
+                  - router.speaker.switch_output:
+                      id: media_router
+                      target_speaker: media_fallback_speaker
