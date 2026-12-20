@@ -49,6 +49,8 @@ an `speaker_level`, hat sich der PR geändert – dann hier nachsehen.
 
 ## Geprüft, für uns ohne Nutzen
 
+- [#21408](https://github.com/esphome/esphome/pull/21408) / [#21782](https://github.com/esphome/esphome/pull/21782) / [#21783](https://github.com/esphome/esphome/pull/21783) `esp32_ble` Classic + `a2dp_source`: Bluetooth-Kopfhörer direkt aus ESPHome, aber nur auf dem klassischen ESP32 (P4/C6 können kein Classic). Bluetooth-Brücke ist eingestellt, Kopfhörer laufen über den Jabra-Link-Dongle am USB. Ältere Variante: [#15579](https://github.com/esphome/esphome/pull/15579) (eingeschlafen)
+
 - #23850, #21459 (`speaker`-Media-Player-Pipeline) – wir nutzen `speaker_source`
 - #21107 (`i2s_audio` `keep_tx_active` für Vollduplex-Busse, bessere Echounterdrückung) – Konsole hat getrennte Busse; erst interessant, falls die Box3 mal Echounterdrückung bekommt
 - #15579 (Bluetooth Classic neben `esp32_ble`) – der C6 der Konsole kann kein Bluetooth Classic, die BT-Brücke läuft ohne ESPHome
