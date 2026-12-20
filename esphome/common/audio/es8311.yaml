@@ -1,5 +1,5 @@
 # ============================================================================
-#  Audio mit ES8311-Codec (ESP32-S3-Box3, Freenove 4" …)
+#  Audio mit ES8311-Codec (ESP32-S3-Box3 …)
 #  Erweitert den I²S-Bus aus common/i2s.yaml um MCLK (+ Vollduplex),
 #  dazu ES8311-DAC + Lautsprecher + Resampler.
 #  Voraussetzung: common/i2s.yaml ist ebenfalls eingebunden.
