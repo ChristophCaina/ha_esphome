@@ -2,7 +2,7 @@
 #  Konsole (1024 x 600): EINSTELLUNGEN → AUDIO, oberer Teil „MUSIKAUSGANG“
 #
 #  Eine Taste je Möglichkeit des Auswahlfelds „Musikausgang“ (media_output_select), z. B.
-#  AUTOMATISCH · USB · ERSATZAUSGANG · LINE-OUT. Die Tasten werden beim Start aus den Optionen gebaut –
+#  INTERN / USB (Dongle steckt → USB, sonst intern) · LINE-OUT. Die Tasten werden beim Start aus den Optionen gebaut –
 #  kommt ein Ausgang per Paket dazu (z. B. Line-Out), erscheint seine Taste von selbst.
 #  Gewählter Ausgang orange, die anderen lila. Gleiche Wirkung wie das Auswahlfeld in HA.
 #
