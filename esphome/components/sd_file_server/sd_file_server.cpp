@@ -19,7 +19,11 @@ static const char *TAG = "sd_file_server";
 
 SDFileServer::SDFileServer(web_server_base::WebServerBase *base) : base_(base) {}
 
-void SDFileServer::setup() { this->base_->add_handler(this); }
+void SDFileServer::setup() {
+  // ha_esphome: start the HTTP server; without web_server or an open captive portal nobody else does
+  this->base_->init();
+  this->base_->add_handler(this);
+}
 
 void SDFileServer::dump_config() {
   ESP_LOGCONFIG(TAG, "SD File Server:");
