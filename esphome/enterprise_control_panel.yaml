@@ -63,6 +63,7 @@ packages:
   bt: !include projects/enterprise/bt_bruecke.yaml
   bt_link: !include projects/enterprise/bt_bruecke_uart.yaml
   sprache: !include projects/enterprise/sprache.yaml
+  va_cancel: !include projects/enterprise/va_cancel.yaml   # voice_assistant.cancel – ESPHome-PR #23798 (siehe docs/esphome-prs.md)
   timer: !include projects/enterprise/timer.yaml
   ui: !include projects/enterprise/ui_1024x600.yaml
   ui_akku: !include projects/enterprise/ui_akku.yaml   # Akku-Anzeige oben links (braucht akku + ui)
