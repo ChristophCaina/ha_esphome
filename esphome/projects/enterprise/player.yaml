@@ -166,7 +166,7 @@ number:
 
 # Bekannte Einschränkung: Während Musik läuft, kommt das Wakeword-Mikrofon nicht hinterher
 # ("Not enough free bytes in ring buffer …" im Sekundentakt). Warnungen ausblenden, Fehler bleiben.
-# (Hier statt in console.yaml, damit es nicht mit dem logger-Block der Log-Stufe kollidiert.)
+# (Hier, damit es nicht mit dem logger-Block der Log-Stufe kollidiert.)
 logger:
   logs:
     micro_wake_word: ERROR

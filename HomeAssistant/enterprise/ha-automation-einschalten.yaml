@@ -3,8 +3,7 @@
 #  In HA: Einstellungen → Automationen → Neu → ⋮ → „In YAML bearbeiten“, einfügen.
 #
 #  Anpassen:
-#   - Entitäts-IDs: hängen vom Gerätenamen ab (Box3-Test: enterprise_lcars,
-#     Konsole: enterprise_crowpanel – oder nach Umbenennung entsprechend)
+#   - Entitäts-IDs: hängen vom Gerätenamen ab (Konsole: enterprise_crowpanel – oder nach Umbenennung entsprechend)
 #   - media_content_id: Pfad zum Theme im HA-Medienordner
 #   - Ausgang: media_player.<gerät>_sound = Konsole. Deren Musik-Router entscheidet
 #     selbst: USB-Dongle, sonst interner Lautsprecher (Konsole wahlweise Line-Out).

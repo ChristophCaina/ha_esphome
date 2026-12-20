@@ -14,7 +14,7 @@
 #                    resampling_speaker, p4_mic
 # ============================================================================
 substitutions:
-  mic_id: p4_mic            # für projects/enterprise/console.yaml (Aufwachwort, Sprache)
+  mic_id: p4_mic            # für Aufwachwort und Sprache
   # Mikrofon (PDM) hat einen eigenen I²S-Port -> Lautsprecher kann bei 48 kHz laufen
   audio_rate: "48000"
 
