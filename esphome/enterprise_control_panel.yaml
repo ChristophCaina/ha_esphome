@@ -59,6 +59,7 @@ packages:
   # Auswahl „Line-Out“ im Feld „Musikausgang“. Braucht usb_media (Umschalter) davor.
   line_out: !include projects/enterprise/audio_line_out.yaml
   sprache: !include projects/enterprise/sprache.yaml
+  va_cancel: !include projects/enterprise/va_cancel.yaml   # voice_assistant.cancel – ESPHome-PR #23798 (siehe docs/esphome-prs.md)
   # Aufwachwort aus eigener Wiedergabe ignorieren – ESPHome-PR #24359 (siehe docs/esphome-prs.md)
   aufwachwort_echo: !include projects/enterprise/aufwachwort_echo.yaml
   # Spektrum für die Signalbalken auf COMM – audio_analyzer aus ESPHome-PR #22924 (siehe docs/esphome-prs.md)
