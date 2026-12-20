@@ -4,6 +4,9 @@
 #include "esphome/core/hal.h"
 #include "esphome/core/log.h"
 
+// Image cache functions are only in the private API of LVGL 9
+#include <lvgl_private.h>
+
 #include <cstdio>
 #include <cstring>
 
