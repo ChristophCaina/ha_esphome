@@ -2,10 +2,10 @@
 #  TEST: Musik über eine USB-Soundkarte statt über den eingebauten Lautsprecher
 #  z. B. Jabra-Link-Dongle (Evolve/Evolve2) → Bluetooth-Headset
 #
-#  Box3: Dongle in die USB-A-Buchse des Docks (Host-Anschluss).
+#  CrowPanel: Dongle an den USB-Host-Anschluss (braucht Hub mit Netzteil, der Port liefert keinen Strom).
 #  CrowPanel P4: Dongle an die USB-2.0-Buchse (USB-OTG des P4). Das Board dann über den
 #  IO-Header oder die UART0-Buchse versorgen – die USB-2.0-Buchse ist sonst der Stromeingang.
-#  Effekte, Sprache und Alarm bleiben auf dem Box3-Lautsprecher (16 kHz),
+#  Effekte, Sprache und Alarm bleiben auf dem internen Lautsprecher,
 #  nur der Medienkanal (Music Assistant/Sendspin, HA-Streams) geht über USB
 #  in 48 kHz Stereo.
 #
@@ -46,7 +46,7 @@ speaker:
     sample_rate: ${usb_rate}
     num_channels: 2
     buffer_size: 96000        # ≈0,5 s Puffer (Standard ≈33 ms) – überbrückt kurze Rechen-Spitzen
-  # Interner Ausgang ohne Dongle. Box3: interner Lautsprecher (48 kHz stereo → 16 kHz, Mischer macht mono).
+  # Interner Ausgang ohne Dongle: interner Lautsprecher (über den Mischer).
   - platform: resampler
     id: media_fallback_speaker
     output_speaker: media_mixer_input
