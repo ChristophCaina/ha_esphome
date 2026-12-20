@@ -24,13 +24,19 @@ void SDFileServer::dump_config() {
 }
 
 bool SDFileServer::canHandle(AsyncWebServerRequest *request) const {
-  ESP_LOGD(TAG, "can handle %s %u", request->url().c_str(),
-           str_startswith(std::string(request->url().c_str()), this->build_prefix()));
   return str_startswith(std::string(request->url().c_str()), this->build_prefix());
 }
 
+bool SDFileServer::check_auth_(AsyncWebServerRequest *request) const {
+  if (this->username_ == nullptr || request->authenticate(this->username_, this->password_))
+    return true;
+  request->requestAuthentication();
+  return false;
+}
+
 void SDFileServer::handleRequest(AsyncWebServerRequest *request) {
-  ESP_LOGD(TAG, "%s", request->url().c_str());
+  if (!this->check_auth_(request))
+    return;
   if (str_startswith(std::string(request->url().c_str()), this->build_prefix())) {
     if (request->method() == HTTP_GET) {
       this->handle_get(request);
@@ -45,6 +51,12 @@ void SDFileServer::handleRequest(AsyncWebServerRequest *request) {
 
 void SDFileServer::handleUpload(AsyncWebServerRequest *request, const std::string &filename, size_t index, uint8_t *data,
                                 size_t len, bool final) {
+  // checked for every piece, so a refused upload cannot append to a file either
+  if (this->username_ != nullptr && !request->authenticate(this->username_, this->password_)) {
+    if (index == 0)
+      request->requestAuthentication();
+    return;
+  }
   if (!this->upload_enabled_) {
     request->send(401, "application/json", "{ \"error\": \"file upload is disabled\" }");
     return;

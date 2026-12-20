@@ -2,9 +2,7 @@ import esphome.codegen as cg
 import esphome.config_validation as cv
 from esphome.components import web_server_base
 from esphome.components.web_server_base import CONF_WEB_SERVER_BASE_ID
-from esphome.const import (
-    CONF_ID
-)
+from esphome.const import CONF_ID, CONF_PASSWORD, CONF_USERNAME
 from esphome.core import coroutine_with_priority, CORE
 from .. import sd_mmc_card
 
@@ -34,6 +32,9 @@ CONFIG_SCHEMA = cv.All(
             cv.Optional(CONF_ENABLE_DELETION, default=False): cv.boolean,
             cv.Optional(CONF_ENABLE_DOWNLOAD, default=False): cv.boolean,
             cv.Optional(CONF_ENABLE_UPLOAD, default=False): cv.boolean,
+            # ha_esphome: optional login (the original page has none)
+            cv.Inclusive(CONF_USERNAME, "auth"): cv.string_strict,
+            cv.Inclusive(CONF_PASSWORD, "auth"): cv.string_strict,
         }
     ).extend(cv.COMPONENT_SCHEMA),
 )
@@ -51,5 +52,7 @@ async def to_code(config):
     cg.add(var.set_deletion_enabled(config[CONF_ENABLE_DELETION]))
     cg.add(var.set_download_enabled(config[CONF_ENABLE_DOWNLOAD]))
     cg.add(var.set_upload_enabled(config[CONF_ENABLE_UPLOAD]))
+    if CONF_USERNAME in config:
+        cg.add(var.set_auth(config[CONF_USERNAME], config[CONF_PASSWORD]))
     
     cg.add_define("USE_SD_CARD_WEBSERVER")
