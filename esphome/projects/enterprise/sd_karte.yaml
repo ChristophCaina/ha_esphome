@@ -57,3 +57,18 @@ text_sensor:
     sd_card_type:
       name: "SD-Karte Typ"
       entity_category: diagnostic
+
+# Test: schreibt eine kleine Datei, liest sie zurück und listet das Hauptverzeichnis ins Log
+button:
+  - platform: template
+    name: "SD-Karte testen"
+    entity_category: diagnostic
+    on_press:
+      - lambda: |-
+          static constexpr char TEXT[] = "Enterprise Konsole – SD-Test";
+          id(sd_karte).write_file("/sd_test.txt", reinterpret_cast<const uint8_t *>(TEXT), sizeof(TEXT) - 1);
+          auto inhalt = id(sd_karte).read_file("/sd_test.txt");
+          ESP_LOGI("sd_karte", "Test gelesen (%u Byte): %.*s", (unsigned) inhalt.size(), (int) inhalt.size(),
+                   (const char *) inhalt.data());
+          for (auto &name : id(sd_karte).list_directory("/", 0))
+            ESP_LOGI("sd_karte", "  %s", name.c_str());
