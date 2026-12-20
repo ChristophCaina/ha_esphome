@@ -7,11 +7,17 @@ mit dem Label „esphome-prs“. Hat sich seit dem letzten Lauf etwas geändert 
 neuer Meilenstein = ESPHome-Version), kommt zusätzlich ein Kommentar – nur dann gibt es eine
 Benachrichtigung. Der letzte Stand steht unsichtbar im Issue (HTML-Kommentar).
 
+Spalte „Bei uns“: wo wir den PR schon nutzen –
+  * im Repo (main): Dateien unter esphome/, die ihn per external_components (`github://pr#<nr>`) einbinden
+  * in offenen PRs dieses Repos, deren Beschreibung ihn unter „relevant PRs“ verlinkt
+  * im Sammel-Branch `esphome-dev` (alles, was ESPHome dev braucht)
+
 Umgebung: GITHUB_TOKEN, GITHUB_REPOSITORY (setzt GitHub Actions).
 """
 
 from __future__ import annotations
 
+import base64
 import json
 import os
 import re
@@ -67,13 +73,74 @@ def stand_holen(nr: int) -> dict:
     return {"titel": pr.get("title", ""), "zustand": zustand, "version": meilenstein}
 
 
+DEV_BRANCH = "esphome-dev"
+
+
+def im_repo() -> dict[int, list[str]]:
+    """ESPHome-PR-Nummer -> Dateien (ohne esphome/-Präfix), die ihn per external_components holen."""
+    treffer: dict[int, list[str]] = {}
+    for datei in sorted(Path("esphome").rglob("*.yaml")):
+        if any(teil in ("archive", "archived") for teil in datei.parts):
+            continue
+        for nr in set(re.findall(r"github://pr#(\d+)", datei.read_text(encoding="utf-8", errors="ignore"))):
+            treffer.setdefault(int(nr), []).append(str(datei.relative_to("esphome")))
+    return treffer
+
+
+def in_offenen_prs() -> dict[int, list[str]]:
+    """ESPHome-PR-Nummer -> offene PRs dieses Repos, die ihn verlinken („#46 (Entwurf)“)."""
+    treffer: dict[int, list[str]] = {}
+    try:
+        prs = anfrage("GET", f"/repos/{REPO}/pulls?state=open&per_page=100")
+    except urllib.error.HTTPError as fehler:
+        print(f"::warning::eigene PRs: {fehler}")
+        return treffer
+    for pr in prs:
+        art = " (Entwurf)" if pr.get("draft") else ""
+        for nr in set(re.findall(r"github\.com/esphome/esphome/pull/(\d+)", pr.get("body") or "")):
+            treffer.setdefault(int(nr), []).append(f"#{pr['number']}{art}")
+    return treffer
+
+
+def im_dev_branch() -> set[int]:
+    """ESPHome-PRs, die der Sammel-Branch esphome-dev per external_components einbindet."""
+    nummern: set[int] = set()
+    try:
+        baum = anfrage("GET", f"/repos/{REPO}/git/trees/{DEV_BRANCH}?recursive=1")
+    except urllib.error.HTTPError:
+        return nummern
+    for eintrag in baum.get("tree", []):
+        pfad = eintrag.get("path", "")
+        if not (pfad.startswith("esphome/") and pfad.endswith(".yaml")) or "archiv" in pfad:
+            continue
+        try:
+            inhalt = anfrage("GET", f"/repos/{REPO}/contents/{pfad}?ref={DEV_BRANCH}")
+        except urllib.error.HTTPError:
+            continue
+        text = base64.b64decode(inhalt.get("content", "")).decode("utf-8", errors="ignore")
+        nummern.update(int(n) for n in re.findall(r"github://pr#(\d+)", text))
+    return nummern
+
+
+def bei_uns(nr: int, repo: dict[int, list[str]], prs: dict[int, list[str]], dev: set[int]) -> str:
+    teile = []
+    if nr in repo:
+        teile.append("**im Einsatz:** " + ", ".join(f"`{d}`" for d in repo[nr]))
+    if nr in prs:
+        teile.append("PR " + ", ".join(prs[nr]))
+    if nr in dev and nr not in repo:
+        teile.append(f"`{DEV_BRANCH}`")
+    return " · ".join(teile) or "–"
+
+
 def tabelle(stand: dict[str, dict]) -> str:
-    zeilen = ["| PR | Titel | Stand | Version |", "|---|---|---|---|"]
+    zeilen = ["| PR | Titel | Stand | Version | Bei uns |", "|---|---|---|---|---|"]
     reihenfolge = {"gemergt": 0, "geschlossen": 1, "offen": 2, "Entwurf": 3}
     for nr, s in sorted(stand.items(), key=lambda e: (reihenfolge.get(e[1]["zustand"], 9), int(e[0]))):
         titel = s["titel"].replace("|", "\\|")
         zeilen.append(
-            f"| [#{nr}](https://github.com/esphome/esphome/pull/{nr}) | {titel} | {s['zustand']} | {s['version'] or '–'} |"
+            f"| [#{nr}](https://github.com/esphome/esphome/pull/{nr}) | {titel} | {s['zustand']} | {s['version'] or '–'} "
+            f"| {s.get('bei_uns', '–')} |"
         )
     return "\n".join(zeilen)
 
@@ -95,6 +162,9 @@ def main() -> int:
         except urllib.error.HTTPError as fehler:
             print(f"::warning::#{nr}: {fehler}")
     print(f"{len(stand)} PRs abgefragt")
+    repo, prs, dev = im_repo(), in_offenen_prs(), im_dev_branch()
+    for nr, s in stand.items():
+        s["bei_uns"] = bei_uns(int(nr), repo, prs, dev)
 
     issue = issue_finden()
     vorher: dict[str, dict] = {}
@@ -121,9 +191,12 @@ def main() -> int:
 
     koerper = (
         "Automatisch gepflegt von `.github/workflows/esphome-prs.yml` aus `docs/esphome-prs.md`.\n"
-        "Was bei einem Merge zu tun ist, steht dort.\n\n"
+        "Was bei einem Merge zu tun ist, steht dort. „Bei uns“: wo wir den PR schon nutzen.\n\n"
         + tabelle(stand)
-        + f"\n\n{STAND_ANFANG}{json.dumps(stand, ensure_ascii=False)}{STAND_ENDE}\n"
+        + f"\n\n**Mit ESPHome dev ausprobieren:** Branch [`{DEV_BRANCH}`](https://github.com/{REPO}/tree/{DEV_BRANCH}) "
+        "enthält alle Änderungen, die eine neuere ESPHome-Version brauchen. Zurück zur stabilen Version: "
+        "ESPHome-App wieder auf stable stellen und den Stand von `main` kopieren.\n"
+        + f"\n{STAND_ANFANG}{json.dumps({k: {x: y for x, y in v.items() if x != 'bei_uns'} for k, v in stand.items()}, ensure_ascii=False)}{STAND_ENDE}\n"
     )
 
     if issue is None:

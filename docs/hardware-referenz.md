@@ -37,7 +37,7 @@ Hauptaufgabe **stören** kann.
 |---|---|---|---|
 | ESP8266 (D1 mini, ESP8285) | billig, sparsam | wenig RAM, kein BLE, alt | Steckdosen (Nous A1T), einfache Sensoren, Igel-Futterhaus |
 | ESP32 (klassisch, D1 mini ESP32) | ausgereift, BLE + Classic BT, Ethernet-MAC | kein PSRAM (meist), älter | Wasserzähler, TWotW-Modell |
-| ESP32-S3 | PSRAM, USB, Audio, Aufwachwort, LVGL | ein Funk für WLAN+BLE | Box3, Freenove, XIAO (Siedle), S3-Zero (Lampe) |
+| ESP32-S3 | PSRAM, USB, Audio, Aufwachwort, LVGL | ein Funk für WLAN+BLE | Box3, XIAO (Siedle), S3-Zero (Lampe) |
 | ESP32-C6 | WLAN 6, BLE, **Thread/Zigbee** | eher klein, ein Kern HP | Thread-Border-Router (C6-Zero), Funk-Coprozessor beim P4 |
 | ESP32-H2 | Zigbee/Thread, sehr sparsam, **kein WLAN** | kein WLAN | Batteriegeräte (Teelichter) |
 | ESP32-P4 (+ C6) | viel Leistung, MIPI-DSI, 32 MB PSRAM, USB 2.0 HS | WLAN/BT nur über C6, ESPHome-Unterstützung noch jung | 7"-Konsole Enterprise |
@@ -56,12 +56,11 @@ Hauptaufgabe **stören** kann.
 | `schreibtischlampe.yaml` | ESP32-S3-Zero | Lampe + Qi-Ladestation | BLE-Proxy (schon drin), Präsenz/Helligkeit am Schreibtisch | – |
 | `twotw-martian-handling-machine.yaml` | ESP32 D1 mini | archiviert – ersetzt durch `twotw-player.yaml`; Board frei für anderes Projekt | – | – |
 | `enterprise-control.yaml` | ESP32-S3-Zero | (alter) Modell-Controller | wird durch Konsole ersetzt → frei für anderes Projekt | – |
-| `s3_box3_enterprise_display_test.yaml` | ESP32-S3-Box3 | Konsolen-Prototyp, USB-Audio | nach P4-Umstieg: Sprach-Satellit in einem anderen Raum | Dauerbetrieb + ständiges Testen |
 | `home-assistant-voice-09b55a.yaml` | Voice PE | Sprachassistent + Player | Nachtmodus (fertig), Präsenz (LD2410) | – |
 | `nous-a1t-*.yaml` | ESP8285 | Steckdose (u. a. BRU) | Verbrauchsmessung (schon drin) | – |
 | `stehlampe.yaml` | WB3L (Tuya) | Lampe | – | – |
 
-**Frei bzw. bald frei:** Box3 (nach P4), S3-Zero vom alten `enterprise-control`, ZBDongle-P (Reserve),
+**Frei bzw. bald frei:** Box3 (Konsolen-Prototyp entfernt, Board-Paket `boards/esp32_s3_box3.yaml` bleibt), S3-Zero vom alten `enterprise-control`, ZBDongle-P (Reserve),
 Aqara Hub M2 (ungenutzt), ESP32-S3-Box (alt).
 
 ---
@@ -71,9 +70,9 @@ Aqara Hub M2 (ungenutzt), ESP32-S3-Box (alt).
 ### Enterprise-D Konsole
 | Variante | Board | Plus | Minus | Status |
 |---|---|---|---|---|
-| Prototyp | ESP32-S3-Box3 (320×240) | alles getestet, USB-Audio läuft | klein, RAM knapp | in Betrieb |
-| Kompakt | Freenove 4" (480×320, S3) | günstig, gleiche Logik | wenig Luft für Bilder/USB | Konfiguration fertig |
-| **Ziel** | **Waveshare ESP32-P4-WIFI6-Touch-LCD-7B** (1024×600) | gleiche Audio-Chips wie Box3 (Mikro/Aufwachwort), USB-A High-Speed für Jabra, 32 MB PSRAM | WLAN über C6, ESPHome-P4 noch jung | Branch `feature/enterprise-p4` |
+| Prototyp | ESP32-S3-Box3 (320×240) | alles getestet, USB-Audio läuft | klein, RAM knapp | eingestellt – nur noch CrowPanel |
+| **Im Einsatz** | **Elecrow CrowPanel 9" (ESP32-P4)** (1024×600) | großes Display, SD-Karte, Kamera-Anschluss, 2 Lautsprecher-Verstärker | WLAN über C6, USB-Host ohne Strom (Jabra nur am aktiven Hub) | `enterprise_control_panel.yaml` |
+| verworfen | Waveshare ESP32-P4-WIFI6-Touch-LCD-7B (1024×600) | gleiche Audio-Chips wie Box3 | – | ersetzt durch CrowPanel |
 | Alternative 7" | Guition JC1060P470 | Display fest im Treiber | Mikrofon unklar | → eher Musik-Display woanders |
 
 Zusatz: passiver BLE-Proxy möglich (vorbereitet), Hauptschirm-Bilder (KI/Bibliothek), Isolinear-Chip-Slots.
@@ -127,7 +126,7 @@ Siedle. Aktive Verbindungen (BRU) nur auf Geräten ohne Audio-Streaming.
 |---|---|
 | Wohnzimmer / Hauptgerät | Voice PE (Nachtmodus, Music Assistant) |
 | Enterprise | P4-Konsole (Sprache, Hauptschirm) |
-| Weitere Räume | Box3 (frei nach P4-Umstieg), später S31-Satelliten |
+| Weitere Räume | Box3 (frei), später S31-Satelliten |
 | Musik | Music Assistant + Sendspin auf allen Sprachgeräten |
 
 ### WAF-Checkliste (vor dem Abschalten der Alexa)

@@ -197,7 +197,7 @@ script:
     then:
       - logger.log: "Sound Treffer: noch keiner hinterlegt"
 
-  # Ziel-Helligkeit = Energiezustand × Einstellung „Display-Helligkeit“ (console.yaml)
+  # Ziel-Helligkeit = Energiezustand × Einstellung „Display-Helligkeit“
   - id: brightness_calc
     then:
       - lambda: |-
