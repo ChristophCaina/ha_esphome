@@ -24,8 +24,8 @@ speaker:
     num_channels: 2
     sample_rate: ${usb_rate}
     buffer_duration: 300ms       # hinter dem Router nötig (siehe PR #22924)
-    min_frequency: 40Hz
-    max_frequency: 16000Hz
+    min_frequency: 50Hz
+    max_frequency: 4800Hz        # Obergrenze der Komponente
     band_range:
       min_db: -70
       max_db: -20
