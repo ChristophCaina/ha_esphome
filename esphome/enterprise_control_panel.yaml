@@ -65,6 +65,8 @@ packages:
   sprache: !include projects/enterprise/sprache.yaml
   timer: !include projects/enterprise/timer.yaml
   ui: !include projects/enterprise/ui_1024x600.yaml
+  ui_audio_ausgang: !include projects/enterprise/ui_audio_ausgang.yaml   # EINSTELLUNGEN → AUDIO: Musikausgang
+  bt_ui: !include projects/enterprise/bt_ui_1024x600.yaml   # EINSTELLUNGEN → AUDIO: Bluetooth-Brücke (ohne Brücke weglassen)
   ui_akku: !include projects/enterprise/ui_akku.yaml   # Akku-Anzeige oben links (braucht akku + ui)
   akku_sparen: !include projects/enterprise/akku_sparen.yaml   # im Akkubetrieb Display dimmen
   lights: !include projects/enterprise/lights.yaml

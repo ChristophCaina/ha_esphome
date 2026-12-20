@@ -1,0 +1,76 @@
+# ============================================================================
+#  Konsole (1024 x 600): EINSTELLUNGEN → AUDIO, oberer Teil „MUSIKAUSGANG“
+#
+#  Eine Taste je Möglichkeit des Auswahlfelds „Musikausgang“ (media_output_select), z. B.
+#  AUTOMATISCH · USB · ERSATZAUSGANG · LINE-OUT. Die Tasten werden beim Start aus den Optionen gebaut –
+#  kommt ein Ausgang per Paket dazu (Line-Out, später Bluetooth), erscheint seine Taste von selbst.
+#  Gewählter Ausgang orange, die anderen lila. Gleiche Wirkung wie das Auswahlfeld in HA.
+#
+#  Braucht: audio_usb_media.yaml (media_output_select), ui_1024x600.yaml (Reiter e_t4)
+# ============================================================================
+globals:
+  - id: ausgang_tasten          # Tasten in Reihenfolge der Optionen (max. 6)
+    type: std::array<lv_obj_t *, 6>
+
+esphome:
+  on_boot:
+    - priority: -100
+      then:
+        - lambda: |-
+            lv_obj_t *titel = lv_label_create(id(e_t4));
+            lv_obj_set_pos(titel, 0, 0);
+            lv_obj_set_style_text_font(titel, id(lcars_22)->get_lv_font(), 0);
+            lv_obj_set_style_text_color(titel, lv_color_hex(${k_blau}), 0);
+            lv_label_set_text(titel, "MUSIKAUSGANG");
+            lv_obj_t *linie = lv_obj_create(id(e_t4));
+            lv_obj_set_pos(linie, 0, 30);
+            lv_obj_set_size(linie, 870, 4);
+            lv_obj_set_style_bg_color(linie, lv_color_hex(${k_blau}), 0);
+            lv_obj_set_style_border_width(linie, 0, 0);
+            lv_obj_set_style_radius(linie, 0, 0);
+
+            const auto &opt = id(media_output_select).traits.get_options();
+            const int n = std::min<int>(opt.size(), id(ausgang_tasten).size());
+            if (n == 0) return;
+            const int abstand = 10, breite = (870 - abstand * (n - 1)) / n;
+            for (int i = 0; i < n; i++) {
+              lv_obj_t *b = lv_button_create(id(e_t4));
+              lv_obj_set_pos(b, i * (breite + abstand), 46);
+              lv_obj_set_size(b, breite, 50);
+              lv_obj_set_style_radius(b, 25, 0);
+              lv_obj_set_style_shadow_width(b, 0, 0);
+              lv_obj_set_style_pad_all(b, 0, 0);
+              lv_obj_set_style_bg_color(b, lv_color_hex(${c_peach}), LV_STATE_PRESSED);
+              lv_obj_t *l = lv_label_create(b);
+              std::string text(opt[i]);
+              for (auto &c : text) c = toupper((unsigned char) c);
+              lv_label_set_text(l, text.c_str());
+              lv_obj_set_style_text_font(l, id(lcars_30)->get_lv_font(), 0);
+              lv_obj_set_style_text_color(l, lv_color_hex(0x000000), 0);
+              lv_obj_align(l, LV_ALIGN_RIGHT_MID, -20, 0);
+              lv_obj_add_event_cb(b, [](lv_event_t *e) {
+                id(ton_taste).execute();
+                auto call = id(media_output_select).make_call();
+                call.set_index((size_t) (intptr_t) lv_event_get_user_data(e));
+                call.perform();
+              }, LV_EVENT_CLICKED, (void *) (intptr_t) i);
+              id(ausgang_tasten)[i] = b;
+            }
+        - script.execute: ausgang_anzeige
+
+select:
+  - id: !extend media_output_select
+    on_value:
+      - script.execute: ausgang_anzeige
+
+script:
+  - id: ausgang_anzeige
+    then:
+      - lambda: |-
+          const auto aktiv = id(media_output_select).active_index();
+          for (size_t i = 0; i < id(ausgang_tasten).size(); i++) {
+            lv_obj_t *b = id(ausgang_tasten)[i];
+            if (b == nullptr) continue;
+            const bool an = aktiv.has_value() && *aktiv == i;
+            lv_obj_set_style_bg_color(b, lv_color_hex(an ? ${c_orange} : ${c_lila}), LV_PART_MAIN);
+          }

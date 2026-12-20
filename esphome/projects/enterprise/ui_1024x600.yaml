@@ -1240,7 +1240,7 @@ script:
   # ---- EINSTELLUNGEN: Reiter wählen und alle Werte anzeigen ----
   - id: einst_reiter
     parameters:
-      nr: int                  # 0 Anzeige, 1 Sprache & Start, 2 Taktik, 3 Diagnose, 4 Audio (Bluetooth), 5 Ruhe (DnD)
+      nr: int                  # 0 Anzeige, 1 Sprache & Start, 2 Taktik, 3 Diagnose, 4 Audio (Ausgang, Bluetooth), 5 Ruhe (DnD)
     then:
       - lambda: |-
           id(einst_nr) = nr;
@@ -1252,24 +1252,11 @@ script:
             lv_obj_set_style_bg_color(reiter[i], lv_color_hex(i == nr ? ${c_peach} : ${k_blau}), LV_PART_MAIN);
           }
       - script.execute: einst_anzeige
-  # ---- EINSTELLUNGEN – Reiter AUDIO: Bluetooth-Brücke (Werte aus bt_bruecke.yaml) ----
-  - id: bt_ui_crow
+  # ---- EINSTELLUNGEN – Reiter AUDIO: Inhalt kommt aus Paketen (ui_audio_ausgang.yaml, bt_ui_1024x600.yaml).
+  #      Pakete hängen sich mit „- id: !extend audio_reiter_offen“ an das Öffnen des Reiters.
+  - id: audio_reiter_offen
     then:
-      - lambda: |-
-          const std::string &z = id(bt_zustand);
-          const char *text = z == "SUCHE"     ? "SUCHE LÄUFT" :
-                             z == "VERBINDE"  ? "VERBINDE ..." :
-                             z == "VERBUNDEN" ? "VERBUNDEN" :
-                             z == "GETRENNT"  ? "NICHT ERREICHBAR" : "KEINE BRÜCKE";
-          uint32_t farbe = z == "VERBUNDEN" ? ${c_peach} : z.empty() || z == "GETRENNT" ? ${k_rot} : ${k_blau};
-          lv_label_set_text(id(e_bt_z), text);
-          lv_obj_set_style_text_color(id(e_bt_z), lv_color_hex(farbe), LV_PART_MAIN);
-          std::string g = id(bt_geraet_text).state.empty() ? "-" : id(bt_geraet_text).state;
-          for (auto &c : g) c = toupper((unsigned char) c);
-          lv_label_set_text(id(e_bt_g), g.c_str());
-          std::string liste = id(bt_liste).empty() ? "KEINE GERÄTE GEFUNDEN" : id(bt_liste);
-          for (auto &c : liste) c = toupper((unsigned char) c);
-          lv_roller_set_options(id(e_bt_roller)->obj, liste.c_str(), LV_ROLLER_MODE_NORMAL);
+      - logger.log: {level: VERBOSE, format: "Reiter AUDIO geöffnet"}
   # DnD-Start- oder Endzeit in 15-Minuten-Schritten verstellen (rundum über Mitternacht)
   - id: dnd_zeit_aendern
     parameters:
@@ -1367,14 +1354,6 @@ script:
                 name: viewscreen_on
 
 interval:
-  # Reiter AUDIO nachziehen, sobald die Bluetooth-Brücke etwas Neues meldet
-  - interval: 500ms
-    then:
-      - lambda: |-
-          static uint32_t gesehen = 0;
-          if (gesehen == id(bt_version)) return;
-          gesehen = id(bt_version);
-          id(bt_ui_crow).execute();
   # Alarm: weiches Pulsieren der Alarmseite (10 × pro Sekunde, nur wenn sie zu sehen ist)
   - interval: 100ms
     then:
@@ -2970,7 +2949,7 @@ lvgl:
             on_click:
               - script.execute: ton_taste
               - script.execute: {id: einst_reiter, nr: 4}
-              - script.execute: bt_liste_holen
+              - script.execute: audio_reiter_offen
         - obj:
             id: e_r5
             x: 12
@@ -3585,76 +3564,7 @@ lvgl:
             pad_all: 0
             scrollable: false
             hidden: true
-            widgets:
-              - label: {x: 0, y: 0, text: "BLUETOOTH-AUDIO", text_font: lcars_22, text_color: "${k_blau}"}
-              - obj: {x: 0, y: 30, width: 870, height: 4, bg_color: "${k_blau}", styles: lcars_block}
-              - label: {x: 0, y: 58, text: "BRÜCKE", text_font: lcars_30, text_color: "${c_orange}"}
-              - label: {id: e_bt_z, x: 220, y: 58, width: 640, long_mode: DOT, text: "KEINE BRÜCKE", text_font: lcars_30, text_color: "${k_rot}"}
-              - label: {x: 0, y: 102, text: "GERÄT", text_font: lcars_30, text_color: "${c_orange}"}
-              - label: {id: e_bt_g, x: 220, y: 102, width: 640, long_mode: DOT, text: "-", text_font: lcars_30, text_color: "${c_peach}"}
-              - label: {x: 0, y: 152, text: "GEFUNDENE GERÄTE", text_font: lcars_22, text_color: "${k_blau}"}
-              - roller:
-                  id: e_bt_roller
-                  x: 0
-                  y: 182
-                  width: 620
-                  height: 220
-                  visible_row_count: 4
-                  options: ["KEINE GERÄTE GEFUNDEN"]
-                  text_font: lcars_30
-                  text_color: ${c_lila}
-                  bg_color: 0x000000
-                  border_width: 3
-                  border_color: ${k_blau}
-                  radius: 12
-                  selected:
-                    bg_color: ${k_blau}
-                    text_color: 0x000000
-              - button:
-                  x: 670
-                  y: 182
-                  width: 200
-                  height: 50
-                  radius: 25
-                  bg_color: "${c_orange}"
-                  shadow_width: 0
-                  pad_all: 0
-                  pressed: {bg_color: "${c_peach}"}
-                  widgets: [{label: {text: "VERBINDEN", align: RIGHT_MID, x: -20, text_font: lcars_30, text_color: 0x000000}}]
-                  on_click:
-                    - script.execute: ton_taste
-                    - script.execute:
-                        id: bt_waehle
-                        nr: !lambda return lv_roller_get_selected(id(e_bt_roller)->obj) + 1;
-              - button:
-                  x: 670
-                  y: 250
-                  width: 200
-                  height: 50
-                  radius: 25
-                  bg_color: "${c_lila}"
-                  shadow_width: 0
-                  pad_all: 0
-                  pressed: {bg_color: "${c_peach}"}
-                  widgets: [{label: {text: "LISTE", align: RIGHT_MID, x: -20, text_font: lcars_30, text_color: 0x000000}}]
-                  on_click:
-                    - script.execute: ton_taste
-                    - script.execute: bt_liste_holen
-              - button:
-                  x: 670
-                  y: 352
-                  width: 200
-                  height: 50
-                  radius: 25
-                  bg_color: "${k_rot}"
-                  shadow_width: 0
-                  pad_all: 0
-                  pressed: {bg_color: "${c_peach}"}
-                  widgets: [{label: {text: "VERGESSEN", align: RIGHT_MID, x: -20, text_font: lcars_30, text_color: 0x000000}}]
-                  on_long_press:
-                    - script.execute: ton_taste
-                    - script.execute: bt_vergessen
-              - label: {x: 330, y: 412, width: 540, text_align: RIGHT, text: "LANGE DRÜCKEN - DANACH NEUE SUCHE", text_font: lcars_22, text_color: "${k_blau}"}
+            # Inhalt: ui_audio_ausgang.yaml (oben) und bt_ui_1024x600.yaml (darunter) hängen sich beim Start hier ein
         # zurück zu CONN
         - obj:
             x: 805

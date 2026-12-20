@@ -1,0 +1,138 @@
+# ============================================================================
+#  Konsole (1024 x 600): EINSTELLUNGEN → AUDIO, unterer Teil „BLUETOOTH-AUDIO“ (Bluetooth-Brücke)
+#
+#  Zeigt Zustand, verbundenes Gerät und gefundene Geräte der Brücke; VERBINDEN, LISTE, VERGESSEN.
+#  Der Block liegt zuerst unsichtbar auf der Einstellungsseite und wird beim Start in den Reiter AUDIO
+#  (e_t4) unter den Musikausgang gehängt. Ohne dieses Paket zeigt AUDIO nur den Musikausgang.
+#
+#  Braucht: bt_bruecke.yaml (bt_zustand, bt_geraet_text, bt_liste, bt_version, bt_waehle, bt_liste_holen,
+#           bt_vergessen), ui_1024x600.yaml (page_einst, e_t4, audio_reiter_offen)
+#  Einbinden NACH ui_1024x600.yaml.
+# ============================================================================
+lvgl:
+  pages:
+    - id: !extend page_einst
+      widgets:
+        - obj:
+            id: e_bt_block
+            x: 0
+            y: 0
+            width: 870
+            height: 350
+            radius: 0
+            bg_opa: TRANSP
+            border_width: 0
+            pad_all: 0
+            scrollable: false
+            hidden: true
+            widgets:
+              - label: {x: 0, y: 0, text: "BLUETOOTH-AUDIO", text_font: lcars_22, text_color: "${k_blau}"}
+              - obj: {x: 0, y: 30, width: 870, height: 4, bg_color: "${k_blau}", styles: lcars_block}
+              - label: {x: 0, y: 44, text: "BRÜCKE", text_font: lcars_30, text_color: "${c_orange}"}
+              - label: {id: e_bt_z, x: 220, y: 44, width: 640, long_mode: DOT, text: "KEINE BRÜCKE", text_font: lcars_30, text_color: "${k_rot}"}
+              - label: {x: 0, y: 84, text: "GERÄT", text_font: lcars_30, text_color: "${c_orange}"}
+              - label: {id: e_bt_g, x: 220, y: 84, width: 640, long_mode: DOT, text: "-", text_font: lcars_30, text_color: "${c_peach}"}
+              - label: {x: 0, y: 124, text: "GEFUNDENE GERÄTE", text_font: lcars_22, text_color: "${k_blau}"}
+              - roller:
+                  id: e_bt_roller
+                  x: 0
+                  y: 150
+                  width: 620
+                  height: 160
+                  visible_row_count: 3
+                  options: ["KEINE GERÄTE GEFUNDEN"]
+                  text_font: lcars_30
+                  text_color: ${c_lila}
+                  bg_color: 0x000000
+                  border_width: 3
+                  border_color: ${k_blau}
+                  radius: 12
+                  selected:
+                    bg_color: ${k_blau}
+                    text_color: 0x000000
+              - button:
+                  x: 670
+                  y: 150
+                  width: 200
+                  height: 46
+                  radius: 23
+                  bg_color: "${c_orange}"
+                  shadow_width: 0
+                  pad_all: 0
+                  pressed: {bg_color: "${c_peach}"}
+                  widgets: [{label: {text: "VERBINDEN", align: RIGHT_MID, x: -20, text_font: lcars_30, text_color: 0x000000}}]
+                  on_click:
+                    - script.execute: ton_taste
+                    - script.execute:
+                        id: bt_waehle
+                        nr: !lambda return lv_roller_get_selected(id(e_bt_roller)->obj) + 1;
+              - button:
+                  x: 670
+                  y: 207
+                  width: 200
+                  height: 46
+                  radius: 23
+                  bg_color: "${c_lila}"
+                  shadow_width: 0
+                  pad_all: 0
+                  pressed: {bg_color: "${c_peach}"}
+                  widgets: [{label: {text: "LISTE", align: RIGHT_MID, x: -20, text_font: lcars_30, text_color: 0x000000}}]
+                  on_click:
+                    - script.execute: ton_taste
+                    - script.execute: bt_liste_holen
+              - button:
+                  x: 670
+                  y: 264
+                  width: 200
+                  height: 46
+                  radius: 23
+                  bg_color: "${k_rot}"
+                  shadow_width: 0
+                  pad_all: 0
+                  pressed: {bg_color: "${c_peach}"}
+                  widgets: [{label: {text: "VERGESSEN", align: RIGHT_MID, x: -20, text_font: lcars_30, text_color: 0x000000}}]
+                  on_long_press:
+                    - script.execute: ton_taste
+                    - script.execute: bt_vergessen
+              - label: {x: 330, y: 320, width: 540, text_align: RIGHT, text: "LANGE DRÜCKEN - DANACH NEUE SUCHE", text_font: lcars_22, text_color: "${k_blau}"}
+
+esphome:
+  on_boot:
+    - priority: -100
+      then:
+        - lambda: |-
+            lv_obj_set_parent(id(e_bt_block), id(e_t4));
+            lv_obj_set_pos(id(e_bt_block), 0, 112);
+            lv_obj_remove_flag(id(e_bt_block), LV_OBJ_FLAG_HIDDEN);
+
+script:
+  - id: !extend audio_reiter_offen
+    then:
+      - script.execute: bt_liste_holen
+  - id: bt_ui_crow
+    then:
+      - lambda: |-
+          const std::string &z = id(bt_zustand);
+          const char *text = z == "SUCHE"     ? "SUCHE LÄUFT" :
+                             z == "VERBINDE"  ? "VERBINDE ..." :
+                             z == "VERBUNDEN" ? "VERBUNDEN" :
+                             z == "GETRENNT"  ? "NICHT ERREICHBAR" : "KEINE BRÜCKE";
+          uint32_t farbe = z == "VERBUNDEN" ? ${c_peach} : z.empty() || z == "GETRENNT" ? ${k_rot} : ${k_blau};
+          lv_label_set_text(id(e_bt_z), text);
+          lv_obj_set_style_text_color(id(e_bt_z), lv_color_hex(farbe), LV_PART_MAIN);
+          std::string g = id(bt_geraet_text).state.empty() ? "-" : id(bt_geraet_text).state;
+          for (auto &c : g) c = toupper((unsigned char) c);
+          lv_label_set_text(id(e_bt_g), g.c_str());
+          std::string liste = id(bt_liste).empty() ? "KEINE GERÄTE GEFUNDEN" : id(bt_liste);
+          for (auto &c : liste) c = toupper((unsigned char) c);
+          lv_roller_set_options(id(e_bt_roller)->obj, liste.c_str(), LV_ROLLER_MODE_NORMAL);
+
+interval:
+  # Block nachziehen, sobald die Bluetooth-Brücke etwas Neues meldet
+  - interval: 500ms
+    then:
+      - lambda: |-
+          static uint32_t gesehen = 0;
+          if (gesehen == id(bt_version)) return;
+          gesehen = id(bt_version);
+          id(bt_ui_crow).execute();
