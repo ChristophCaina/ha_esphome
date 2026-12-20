@@ -1,0 +1,4 @@
+dependencies:
+  # wie ESPHome 2026.12 (esp32_hosted)
+  espressif/esp_wifi_remote: "1.6.5"
+  espressif/esp_hosted: "3.1.0"

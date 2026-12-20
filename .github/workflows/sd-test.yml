@@ -1,0 +1,25 @@
+name: SD-Test-Firmware
+
+on:
+  workflow_dispatch:
+  push:
+    paths: ["tools/sd_test/**", ".github/workflows/sd-test.yml"]
+
+jobs:
+  bauen:
+    runs-on: ubuntu-latest
+    container: espressif/idf:v6.1.1
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bauen
+        shell: bash
+        working-directory: tools/sd_test
+        run: |
+          . $IDF_PATH/export.sh
+          idf.py set-target esp32p4
+          idf.py build
+          idf.py merge-bin -o sd_test_merged.bin
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sd_test_firmware
+          path: tools/sd_test/build/sd_test_merged.bin
