@@ -1,4 +1,5 @@
 #include "sd_file_server.h"
+#include <cstdio>
 #include <map>
 #include "esphome/core/log.h"
 #include "esphome/components/network/util.h"
@@ -297,7 +298,6 @@ void SDFileServer::handle_index(AsyncWebServerRequest *request, std::string cons
   <div class="container">
     <div class="header-actions">
       <h1>SD Card Files</h1>
-      <button onclick="window.location.href='/'">Go to web server</button>
     </div>
     <div class="breadcrumb">
       <a href="/">Home</a>)");
@@ -356,19 +356,36 @@ void SDFileServer::handle_download(AsyncWebServerRequest *request, std::string c
     return;
   }
 
+#ifdef USE_ESP_IDF
+  // ha_esphome: send the file in pieces; reading it whole (read_file) runs out of RAM for videos
+  std::string absolute = "/sdcard" + path;  // mount point of sd_mmc_card
+  FILE *file = fopen(absolute.c_str(), "rb");
+  if (file == nullptr) {
+    request->send(404, "application/json", "{ \"error\": \"failed to read file\" }");
+    return;
+  }
+  httpd_req_t *req = *request;
+  const std::string mime = Path::mime_type(path);
+  httpd_resp_set_type(req, mime.c_str());
+  static char chunk[4096];  // the web server handles one request at a time
+  size_t len;
+  while ((len = fread(chunk, 1, sizeof(chunk), file)) > 0) {
+    if (httpd_resp_send_chunk(req, chunk, len) != ESP_OK)
+      break;
+  }
+  fclose(file);
+  httpd_resp_send_chunk(req, nullptr, 0);
+  return;
+#else
   auto file = this->sd_mmc_card_->read_file(path);
   if (file.size() == 0) {
     request->send(401, "application/json", "{ \"error\": \"failed to read file\" }");
     return;
   }
-#ifdef USE_ESP_IDF
-  auto *response = request->beginResponse(200, Path::mime_type(path).c_str(), file.data(), file.size());
-#else
   auto *response = request->beginResponseStream(Path::mime_type(path).c_str());
   response->print(std::string(file.begin(), file.end()).c_str());
-#endif
-
   request->send(response);
+#endif
 }
 
 void SDFileServer::handle_delete(AsyncWebServerRequest *request) {
