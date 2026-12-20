@@ -2,7 +2,6 @@
 #  TEST: Musik über eine USB-Soundkarte statt über den eingebauten Lautsprecher
 #  z. B. Jabra-Link-Dongle (Evolve/Evolve2) → Bluetooth-Headset
 #
-#  CrowPanel: Dongle an den USB-Host-Anschluss (braucht Hub mit Netzteil, der Port liefert keinen Strom).
 #  CrowPanel P4: Dongle an die USB-2.0-Buchse (USB-OTG des P4). Das Board dann über den
 #  IO-Header oder die UART0-Buchse versorgen – die USB-2.0-Buchse ist sonst der Stromeingang.
 #  Effekte, Sprache und Alarm bleiben auf dem internen Lautsprecher,
