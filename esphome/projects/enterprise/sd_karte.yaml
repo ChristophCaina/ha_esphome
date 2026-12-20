@@ -64,11 +64,22 @@ button:
     name: "SD-Karte testen"
     entity_category: diagnostic
     on_press:
+      # Schritte einzeln mit Log davor – stürzt etwas ab, zeigt die letzte Zeile im Log den Schritt
+      - logger.log: "SD-Test 1/4: Datei schreiben"
       - lambda: |-
-          static constexpr char TEXT[] = "Enterprise Konsole – SD-Test";
+          static constexpr char TEXT[] = "Enterprise Konsole - SD-Test";
           id(sd_karte).write_file("/sd_test.txt", reinterpret_cast<const uint8_t *>(TEXT), sizeof(TEXT) - 1);
+      - logger.log: "SD-Test 2/4: Datei lesen"
+      - lambda: |-
           auto inhalt = id(sd_karte).read_file("/sd_test.txt");
-          ESP_LOGI("sd_karte", "Test gelesen (%u Byte): %.*s", (unsigned) inhalt.size(), (int) inhalt.size(),
-                   (const char *) inhalt.data());
+          if (inhalt.empty()) {
+            ESP_LOGW("sd_karte", "Test: nichts gelesen (Karte nicht eingebunden?)");
+          } else {
+            std::string text(inhalt.begin(), inhalt.end());
+            ESP_LOGI("sd_karte", "Test gelesen (%u Byte): %s", (unsigned) inhalt.size(), text.c_str());
+          }
+      - logger.log: "SD-Test 3/4: Verzeichnis"
+      - lambda: |-
           for (auto &name : id(sd_karte).list_directory("/", 0))
             ESP_LOGI("sd_karte", "  %s", name.c_str());
+      - logger.log: "SD-Test 4/4: fertig"
