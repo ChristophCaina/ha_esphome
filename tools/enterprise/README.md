@@ -8,6 +8,4 @@ Python-Skripte, die Dateien für die Konsole erzeugen. Aufruf aus dem Repo-Stamm
 | `make_parts.py` | Druckteile (STL) → `enterprise/hardware/stl/` *(kommt mit Branch feature/enterprise-hardware)* | `python3 tools/enterprise/make_parts.py` (braucht manifold3d, trimesh) |
 | `make_wakeword_notebook.py` | Colab-Notebook fürs Aufwachwort → `enterprise/wakeword/` *(kommt mit Branch feature/wakeword-de)* | `python3 tools/enterprise/make_wakeword_notebook.py` |
 
-Vorschaubilder liegen in `enterprise/img/preview/` (nur zur Ansicht, werden nicht eingebunden).
-
-`archived/make_ui_1024.py`: erzeugte die alte 1024er-Oberfläche aus der 480er-UI (ersetzt durch die von Hand gebaute, LVGL-gezeichnete `esphome/projects/enterprise/ui_1024x600.yaml`).
+Vorschau-Bilder der aktuellen Oberfläche erzeugt `tools/vorschau/lvgl_vorschau.py`.
