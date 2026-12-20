@@ -5,7 +5,7 @@
 #  Braucht den I²C-Bus des Docks: zusammen mit common/presence/at581x_box3.yaml
 #  (Radar, definiert bus_presence an GPIO41/40) einbinden.
 #  Gilt NUR für das Sensor-Dock, nicht für das Dock mit USB-A-Buchse.
-#  Achtung: Akku-Messung belegt GPIO10 (in s3_box3display_test.yaml ist das die Test-LED led_win_s2).
+#  Achtung: Akku-Messung belegt GPIO10 (früher Test-LED der Box3-Testkonsole).
 # ============================================================================
 substitutions:
   box3_temp_offset: "-4.24"     # Eigenerwärmung der Box ausgleichen (selbst gemessen)
