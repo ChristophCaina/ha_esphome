@@ -7,8 +7,9 @@ LCARS-Stil aus „The Next Generation“.
 Gerätedatei: [`esphome/enterprise_control_panel.yaml`](../../esphome/enterprise_control_panel.yaml)
 Projektpakete: [`esphome/projects/enterprise/`](../../esphome/projects/enterprise/)
 
-> Die Bilder unten sind aus der Oberflächen-Datei nachgezeichnet (Schrift, Farben und Maße stimmen,
-> Inhalte sind Beispielwerte). Auf dem Gerät zeichnet LVGL dieselben Seiten selbst.
+> Die Bilder unten sind aus der Oberflächen-Datei nachgezeichnet (Farben und Maße stimmen, Inhalte sind
+> Beispielwerte; COMM und AUDIO neu mit `tools/vorschau/lvgl_vorschau.py`, Schrift dort leicht genähert).
+> Auf dem Gerät zeichnet LVGL dieselben Seiten selbst.
 
 ---
 
@@ -32,7 +33,11 @@ Projektpakete: [`esphome/projects/enterprise/`](../../esphome/projects/enterpris
 | ESP32-C6 (auf dem Board) | WLAN 6 und Bluetooth für den P4 (`esp32_hosted`), dient auch als Bluetooth-Proxy für HA |
 | **LD2410B** (an UART3) | Präsenzsensor: Display geht an, wenn jemand kommt |
 | **2 × PCA9685** (später, I²C) | 27 Lichtkanäle im Modell: Untertasse, Stardrive, Gondeln. Bis dahin Dummy-Ausgänge |
-| optional: USB-Dongle (z. B. Jabra Link) | Musik über ein Headset statt über die Lautsprecher |
+| **PCM5102A-DAC** (an J7: IO2/IO3/IO4) | Line-Out (Cinch/Klinke) zur Anlage oder zum Verstärker |
+| optional: USB-Dongle (z. B. Jabra Link) | Bluetooth-Headset: der Dongle koppelt selbst und meldet sich als USB-Soundkarte. Der USB-Anschluss des CrowPanels liefert keinen Strom → Hub mit Netzteil |
+
+Kopfhörer per Bluetooth gehen nur über einen solchen Dongle: P4 und C6 können kein Bluetooth Classic.
+Die frühere Bluetooth-Brücke (zusätzlicher klassischer ESP32) ist eingestellt.
 
 Vollständige Stückliste zum Nachbauen (mit Netzteil, Beleuchtung, Audio, Mechanik):
 [`stueckliste.md`](stueckliste.md).
@@ -48,7 +53,8 @@ Hintergrund: [`docs/hardware-referenz.md`](../hardware-referenz.md).
 |---|---|---|
 | **Startsequenz** | TNG-Logo, Haupt-Theme und die Modell-Lichter gehen im Takt der Musik an: Positionslichter, Beacons, Navigation, Fenster Sektion für Sektion, Impuls, Deflektor, Warp mit finalem „Schlag“ | `startsequenz.yaml` |
 | **Modell-Beleuchtung** | Positionslichter, Beacons, Navigation, Fenster (Untertasse / Stardrive), Impuls, Deflektor, Warpgondeln, Bussards, Torpedorampen. Energie je Sektion: Normal, Notstrom, kein Strom; Gondeln mit Ausfall-Flackern | `lights.yaml` |
-| **Musik** | Music-Assistant-Player über Sendspin (wie der Voice PE): Titel, Interpret, Vor/Zurück/Pause, Lautstärke. Effekte senken die Musik kurz ab | `player.yaml` |
+| **Musik** | Music-Assistant-Player über Sendspin (wie der Voice PE): Titel, Interpret, Albumcover, Vor/Zurück/Pause, Lautstärke, Pegelanzeige im Takt. Effekte senken die Musik kurz ab | `player.yaml`, `cover_1024x600.yaml`, `audio_pegel.yaml` |
+| **Musikausgang** | Intern / USB (automatisch: Dongle steckt → USB, sonst Lautsprecher) oder Line-Out; wählbar in HA und am Display (EINSTELLUNGEN → AUDIO). Nur die Musik wechselt, Effekte und Sprache bleiben intern | `audio_usb_media.yaml`, `audio_line_out.yaml`, `ui_audio_ausgang.yaml` |
 | **Effekt-Töne** | Tastentöne, Seitenwechsel, Display an/aus, Alarm, Torpedo, Warpsprung – alles lokal im Flash | `sounds.yaml` |
 | **Sprachsteuerung** | Aufwachwort „Computer“ auf dem Gerät (microWakeWord) oder in HA, dann Home-Assistant-Assist. Frage und Antwort erscheinen auf der Computer-Seite | `sprache.yaml` |
 | **Timer** | „Computer, stelle einen Timer auf 5 Minuten“: Anzeige oben links auf jeder Seite, gelber Alarm und Ton am Ende | `timer.yaml` |
@@ -100,8 +106,9 @@ Eingeschaltete Gruppen leuchten hell. Der Balken unten regelt die Helligkeit der
 ![COMM](screens/comm.png)
 
 Erscheint, solange Musik läuft oder pausiert ist, und auf Wunsch automatisch beim Start der Musik.
-Titel und Interpret, eine Pegelanzeige im Takt, Zurück / Play-Pause / Weiter / Stopp und die
-Lautstärke.
+Titel und Interpret, das Albumcover von Music Assistant (oben rechts, blendet beim Liedwechsel über),
+eine Pegelanzeige im Takt, Zurück / Play-Pause / Weiter / Stopp, der Zustand und die Lautstärke.
+Ohne Cover (Ansage, Stopp, Quelle ohne Music Assistant) bleibt der Rahmen leer und unsichtbar.
 
 ### COMPUTER – Sprache und Info
 
@@ -127,7 +134,7 @@ ein Timer abgelaufen ist; Antippen bestätigt. Von hier geht es direkt zur TAKTI
 
 ### EINSTELLUNGEN
 
-Vier Reiter links: Anzeige, Sprache, Taktik, Diagnose.
+Reiter links: Anzeige, Sprache, Taktik, Diagnose, Audio, Ruhe.
 
 | Anzeige und Töne | Sprache, Timer und Start |
 |---|---|
@@ -138,6 +145,11 @@ Vier Reiter links: Anzeige, Sprache, Taktik, Diagnose.
 |---|---|
 | ![Taktik](screens/einst_2.png) | ![Diagnose](screens/einst_3.png) |
 | Treffer löst Roten Alarm aus, Dauer des Treffer-Effekts | Log-Stufe, WLAN-Signal, IP-Adresse, Laufzeit, ESPHome-Version, freier Speicher, Präsenz. Neustart durch langes Drücken |
+
+| Audio |
+|---|
+| ![Audio](screens/einst_4.png) |
+| Musikausgang: **Intern / USB** (steckt ein USB-Dongle, läuft die Musik dort, sonst über die internen Lautsprecher) oder **Line-Out**. Der gewählte ist orange; gleiche Wirkung wie das Auswahlfeld „Musikausgang“ in HA. Effekte, Sprache und Alarm bleiben immer intern |
 
 ---
 
@@ -235,7 +247,11 @@ esphome/
     ├── display_power.yaml             Display folgt dem Energiezustand
     ├── praesenz.yaml                  Präsenz-Automatik (LD2410B)
     ├── einstellungen.yaml             Einstellungen der Konsole
-    ├── audio_usb_media.yaml           Musik über USB-Dongle (optional)
+    ├── audio_usb_media.yaml           Musikausgang: USB-Dongle (z. B. Jabra Link → Headset)
+    ├── audio_line_out.yaml            Musikausgang: Line-Out über PCM5102A an J7
+    ├── audio_pegel.yaml               Pegelanzeige auf COMM
+    ├── cover_1024x600.yaml            Albumcover von Music Assistant auf COMM
+    ├── ui_audio_ausgang.yaml          EINSTELLUNGEN → AUDIO: Musikausgang-Tasten
     ├── fonts/  img/                   Schrift Antonio, Wappen, TNG-Logo
     └── audio/                         Sounds – nur lokal, nicht im Repo
 ```
@@ -252,7 +268,7 @@ ist entfernt (20.12.2026).
    `main_theme.mp3`, `enterprise_warping_out.mp3`, `photon_torpedo.mp3`, `timer_alarm.mp3`, die
    Tastentöne `bridge_button_1–4`, `computer_beep_1`, `viewscreen_on/off`, `scrsearch`, `input_ok_3`,
    `input_failed` (vollständig in `sounds.yaml` und in den Köpfen der anderen Pakete).
-3. In ESPHome `enterprise_control_panel.yaml` bauen und flashen (ESPHome ≥ 2026.11).
+3. In ESPHome `enterprise_control_panel.yaml` bauen und flashen (ESPHome ≥ 2026.12).
 4. In Home Assistant das Gerät hinzufügen. Music Assistant findet den Player über Sendspin von selbst.
 5. Für die Sprache in HA eine Assist-Pipeline wählen. Für das Aufwachwort in HA zusätzlich
    openWakeWord mit einem „Computer“-Modell.

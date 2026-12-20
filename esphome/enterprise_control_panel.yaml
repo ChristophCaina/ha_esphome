@@ -63,6 +63,7 @@ packages:
   audio_pegel: !include projects/enterprise/audio_pegel.yaml
   timer: !include projects/enterprise/timer.yaml
   ui: !include projects/enterprise/ui_1024x600.yaml
+  cover: !include projects/enterprise/cover_1024x600.yaml   # Albumcover von Music Assistant (Sendspin) auf COMM
   ui_audio_ausgang: !include projects/enterprise/ui_audio_ausgang.yaml   # EINSTELLUNGEN → AUDIO: Musikausgang
   ui_akku: !include projects/enterprise/ui_akku.yaml   # Akku-Anzeige oben links (braucht akku + ui)
   akku_sparen: !include projects/enterprise/akku_sparen.yaml   # im Akkubetrieb Display dimmen

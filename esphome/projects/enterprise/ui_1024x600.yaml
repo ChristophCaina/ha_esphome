@@ -2105,7 +2105,7 @@ lvgl:
         - obj:
             x: 130
             y: 125
-            width: 870
+            width: 590
             height: 52
             radius: 26
             bg_color: ${k_blau}
@@ -2117,39 +2117,39 @@ lvgl:
                   id: med_title
                   align: LEFT_MID
                   x: 26
-                  width: 818
+                  width: 538
                   height: 40               # eine Zeile „Titel – Interpret“, zu lang -> Lauftext
                   long_mode: SCROLL_CIRCULAR
                   text_font: lcars_30
                   text_color: 0x000000
                   text: "WARTE AUF ÜBERTRAGUNG"
         # Signal-Deko (18 Balken), daneben Zustand
-        - bar: {id: med_sig_0, x: 134, y: 245, width: 16, height: 90, min_value: 0, max_value: 100, value: 0, styles: signal_balken, indicator: {bg_color: "${k_blau}", radius: 0}}
-        - bar: {id: med_sig_1, x: 156, y: 245, width: 16, height: 90, min_value: 0, max_value: 100, value: 0, styles: signal_balken, indicator: {bg_color: "${k_blau}", radius: 0}}
-        - bar: {id: med_sig_2, x: 178, y: 245, width: 16, height: 90, min_value: 0, max_value: 100, value: 0, styles: signal_balken, indicator: {bg_color: "${k_blau}", radius: 0}}
-        - bar: {id: med_sig_3, x: 200, y: 245, width: 16, height: 90, min_value: 0, max_value: 100, value: 0, styles: signal_balken, indicator: {bg_color: "${k_blau}", radius: 0}}
-        - bar: {id: med_sig_4, x: 222, y: 245, width: 16, height: 90, min_value: 0, max_value: 100, value: 0, styles: signal_balken, indicator: {bg_color: "${k_blau}", radius: 0}}
-        - bar: {id: med_sig_5, x: 244, y: 245, width: 16, height: 90, min_value: 0, max_value: 100, value: 0, styles: signal_balken, indicator: {bg_color: "${k_blau}", radius: 0}}
-        - bar: {id: med_sig_6, x: 266, y: 245, width: 16, height: 90, min_value: 0, max_value: 100, value: 0, styles: signal_balken, indicator: {bg_color: "${k_mauve}", radius: 0}}
-        - bar: {id: med_sig_7, x: 288, y: 245, width: 16, height: 90, min_value: 0, max_value: 100, value: 0, styles: signal_balken, indicator: {bg_color: "${k_mauve}", radius: 0}}
-        - bar: {id: med_sig_8, x: 310, y: 245, width: 16, height: 90, min_value: 0, max_value: 100, value: 0, styles: signal_balken, indicator: {bg_color: "${k_mauve}", radius: 0}}
-        - bar: {id: med_sig_9, x: 332, y: 245, width: 16, height: 90, min_value: 0, max_value: 100, value: 0, styles: signal_balken, indicator: {bg_color: "${k_mauve}", radius: 0}}
-        - bar: {id: med_sig_10, x: 354, y: 245, width: 16, height: 90, min_value: 0, max_value: 100, value: 0, styles: signal_balken, indicator: {bg_color: "${k_mauve}", radius: 0}}
-        - bar: {id: med_sig_11, x: 376, y: 245, width: 16, height: 90, min_value: 0, max_value: 100, value: 0, styles: signal_balken, indicator: {bg_color: "${k_mauve}", radius: 0}}
-        - bar: {id: med_sig_12, x: 398, y: 245, width: 16, height: 90, min_value: 0, max_value: 100, value: 0, styles: signal_balken, indicator: {bg_color: "${c_gold}", radius: 0}}
-        - bar: {id: med_sig_13, x: 420, y: 245, width: 16, height: 90, min_value: 0, max_value: 100, value: 0, styles: signal_balken, indicator: {bg_color: "${c_gold}", radius: 0}}
-        - bar: {id: med_sig_14, x: 442, y: 245, width: 16, height: 90, min_value: 0, max_value: 100, value: 0, styles: signal_balken, indicator: {bg_color: "${c_gold}", radius: 0}}
-        - bar: {id: med_sig_15, x: 464, y: 245, width: 16, height: 90, min_value: 0, max_value: 100, value: 0, styles: signal_balken, indicator: {bg_color: "${c_gold}", radius: 0}}
-        - bar: {id: med_sig_16, x: 486, y: 245, width: 16, height: 90, min_value: 0, max_value: 100, value: 0, styles: signal_balken, indicator: {bg_color: "${c_gold}", radius: 0}}
-        - bar: {id: med_sig_17, x: 508, y: 245, width: 16, height: 90, min_value: 0, max_value: 100, value: 0, styles: signal_balken, indicator: {bg_color: "${c_gold}", radius: 0}}
-        - label: {id: med_state, x: 600, y: 250, width: 400, text_align: RIGHT, text_font: lcars_41, text_color: "${c_lila}", text: "BEREIT"}
-        - label: {x: 600, y: 302, width: 400, text_align: RIGHT, text_font: lcars_22, text_color: "${k_blau}", text: "SUBRAUM-KANAL 47-1701"}
+        - bar: {id: med_sig_0, x: 134, y: 215, width: 25, height: 120, min_value: 0, max_value: 100, value: 0, styles: signal_balken, indicator: {bg_color: "${k_blau}", radius: 0}}
+        - bar: {id: med_sig_1, x: 167, y: 215, width: 25, height: 120, min_value: 0, max_value: 100, value: 0, styles: signal_balken, indicator: {bg_color: "${k_blau}", radius: 0}}
+        - bar: {id: med_sig_2, x: 200, y: 215, width: 25, height: 120, min_value: 0, max_value: 100, value: 0, styles: signal_balken, indicator: {bg_color: "${k_blau}", radius: 0}}
+        - bar: {id: med_sig_3, x: 233, y: 215, width: 25, height: 120, min_value: 0, max_value: 100, value: 0, styles: signal_balken, indicator: {bg_color: "${k_blau}", radius: 0}}
+        - bar: {id: med_sig_4, x: 266, y: 215, width: 25, height: 120, min_value: 0, max_value: 100, value: 0, styles: signal_balken, indicator: {bg_color: "${k_blau}", radius: 0}}
+        - bar: {id: med_sig_5, x: 299, y: 215, width: 25, height: 120, min_value: 0, max_value: 100, value: 0, styles: signal_balken, indicator: {bg_color: "${k_blau}", radius: 0}}
+        - bar: {id: med_sig_6, x: 332, y: 215, width: 25, height: 120, min_value: 0, max_value: 100, value: 0, styles: signal_balken, indicator: {bg_color: "${k_mauve}", radius: 0}}
+        - bar: {id: med_sig_7, x: 365, y: 215, width: 25, height: 120, min_value: 0, max_value: 100, value: 0, styles: signal_balken, indicator: {bg_color: "${k_mauve}", radius: 0}}
+        - bar: {id: med_sig_8, x: 398, y: 215, width: 25, height: 120, min_value: 0, max_value: 100, value: 0, styles: signal_balken, indicator: {bg_color: "${k_mauve}", radius: 0}}
+        - bar: {id: med_sig_9, x: 431, y: 215, width: 25, height: 120, min_value: 0, max_value: 100, value: 0, styles: signal_balken, indicator: {bg_color: "${k_mauve}", radius: 0}}
+        - bar: {id: med_sig_10, x: 464, y: 215, width: 25, height: 120, min_value: 0, max_value: 100, value: 0, styles: signal_balken, indicator: {bg_color: "${k_mauve}", radius: 0}}
+        - bar: {id: med_sig_11, x: 497, y: 215, width: 25, height: 120, min_value: 0, max_value: 100, value: 0, styles: signal_balken, indicator: {bg_color: "${k_mauve}", radius: 0}}
+        - bar: {id: med_sig_12, x: 530, y: 215, width: 25, height: 120, min_value: 0, max_value: 100, value: 0, styles: signal_balken, indicator: {bg_color: "${c_gold}", radius: 0}}
+        - bar: {id: med_sig_13, x: 563, y: 215, width: 25, height: 120, min_value: 0, max_value: 100, value: 0, styles: signal_balken, indicator: {bg_color: "${c_gold}", radius: 0}}
+        - bar: {id: med_sig_14, x: 596, y: 215, width: 25, height: 120, min_value: 0, max_value: 100, value: 0, styles: signal_balken, indicator: {bg_color: "${c_gold}", radius: 0}}
+        - bar: {id: med_sig_15, x: 629, y: 215, width: 25, height: 120, min_value: 0, max_value: 100, value: 0, styles: signal_balken, indicator: {bg_color: "${c_gold}", radius: 0}}
+        - bar: {id: med_sig_16, x: 662, y: 215, width: 25, height: 120, min_value: 0, max_value: 100, value: 0, styles: signal_balken, indicator: {bg_color: "${c_gold}", radius: 0}}
+        - bar: {id: med_sig_17, x: 695, y: 215, width: 25, height: 120, min_value: 0, max_value: 100, value: 0, styles: signal_balken, indicator: {bg_color: "${c_gold}", radius: 0}}
+        - label: {id: med_state, x: 730, y: 368, width: 270, text_align: RIGHT, text_font: lcars_41, text_color: "${c_lila}", text: "BEREIT"}
+        - label: {x: 744, y: 322, width: 256, text_align: RIGHT, text_font: lcars_22, text_color: "${k_blau}", text: "SUBRAUM-KANAL 47-1701"}
 
         # Steuertasten als LCARS-Leiste: Zurück | Play/Pause | Vor | Stopp
         - button:
             x: 130
             y: 365
-            width: 210
+            width: 143
             height: 60
             radius: 30
             bg_color: ${c_lila}
@@ -2160,9 +2160,9 @@ lvgl:
               - script.execute: ton_taste
               - media_player.previous: sendspin_group
         - button:
-            x: 348
+            x: 279
             y: 365
-            width: 210
+            width: 143
             height: 60
             bg_color: ${c_gold}
             styles: medien_taste
@@ -2180,9 +2180,9 @@ lvgl:
                   else:
                     - media_player.toggle: enterprise_audio
         - button:
-            x: 566
+            x: 428
             y: 365
-            width: 210
+            width: 143
             height: 60
             bg_color: ${c_lila}
             styles: medien_taste
@@ -2192,9 +2192,9 @@ lvgl:
               - script.execute: ton_taste
               - media_player.next: sendspin_group
         - button:
-            x: 784
+            x: 577
             y: 365
-            width: 216
+            width: 143
             height: 60
             radius: 30
             bg_color: ${k_rot}
@@ -2213,8 +2213,8 @@ lvgl:
                   else:
                     - media_player.stop: enterprise_audio
         # die runden Tasten nur außen rund: innere Ecken eckig auffüllen
-        - obj: {x: 300, y: 365, width: 40, height: 60, bg_color: "${c_lila}", styles: lcars_block, clickable: false}
-        - obj: {x: 784, y: 365, width: 40, height: 60, bg_color: "${k_rot}", styles: lcars_block, clickable: false}
+        - obj: {x: 233, y: 365, width: 40, height: 60, bg_color: "${c_lila}", styles: lcars_block, clickable: false}
+        - obj: {x: 577, y: 365, width: 40, height: 60, bg_color: "${k_rot}", styles: lcars_block, clickable: false}
 
         # Lautstärke als LCARS-Regler (Tile-Card-Stil): Pille füllt sich, Wert steht darin
         - slider:
