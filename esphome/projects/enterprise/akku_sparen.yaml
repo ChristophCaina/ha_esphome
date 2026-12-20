@@ -1,0 +1,86 @@
+# ============================================================================
+#  Konsole: Akku-Sparmodus – im Akkubetrieb das Display dimmen
+#
+#  Akkubetrieb = Ladezustand „Lädt nicht“ und eine Akkuspannung ist da (kein USB/5 V).
+#  Dann wird das Display auf „Helligkeit im Akkubetrieb“ gedimmt (war es dunkler eingestellt, bleibt es so).
+#  Mit USB kommt die vorherige Helligkeit zurück. Den Regler DISPLAY auf CONN kann man im Akkubetrieb
+#  trotzdem verstellen.
+#  Einstellungen in HA (Konfiguration): „Akku-Sparmodus“ (an/aus), „Helligkeit im Akkubetrieb“.
+#
+#  Braucht: common/battery/crowpanel_stc8.yaml (akku_ladezustand, akku_spannung), light backlight
+# ============================================================================
+globals:
+  - id: akku_spar_aktiv
+    type: bool
+    initial_value: "false"
+  - id: akku_helligkeit_vorher        # Helligkeit vor dem Akkubetrieb (0..1)
+    type: float
+    initial_value: "1.0"
+
+switch:
+  - platform: template
+    id: akku_sparen
+    name: "Akku-Sparmodus"
+    icon: mdi:battery-heart-variant
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    on_turn_on: [script.execute: akku_spar_anwenden]
+    on_turn_off: [script.execute: akku_spar_anwenden]
+
+number:
+  - platform: template
+    id: akku_helligkeit
+    name: "Helligkeit im Akkubetrieb"
+    icon: mdi:brightness-4
+    entity_category: config
+    unit_of_measurement: "%"
+    min_value: 10
+    max_value: 100
+    step: 5
+    initial_value: 40
+    optimistic: true
+    restore_value: true
+    on_value: [script.execute: akku_spar_anwenden]
+
+text_sensor:
+  - id: !extend akku_ladezustand
+    on_value:
+      - script.execute: akku_spar_anwenden
+
+script:
+  - id: akku_spar_anwenden
+    then:
+      - lambda: |-
+          const bool akku = id(akku_ladezustand).state == "Lädt nicht" &&
+                            id(akku_spannung).has_state() && id(akku_spannung).state > 2.5f;
+          const bool neu = akku && id(akku_sparen).state;
+          if (neu && !id(akku_spar_aktiv)) {
+            id(akku_helligkeit_vorher) = id(backlight).remote_values.get_brightness();
+            ESP_LOGI("akku", "Sparmodus an (Akkubetrieb), vorher %.0f %%", id(akku_helligkeit_vorher) * 100);
+          } else if (!neu && id(akku_spar_aktiv)) {
+            ESP_LOGI("akku", "Sparmodus aus");
+          }
+      - if:
+          condition:
+            lambda: |-
+              const bool akku = id(akku_ladezustand).state == "Lädt nicht" &&
+                                id(akku_spannung).has_state() && id(akku_spannung).state > 2.5f;
+              return akku && id(akku_sparen).state;
+          then:
+            - lambda: id(akku_spar_aktiv) = true;
+            - light.control:
+                id: backlight
+                brightness: !lambda |-
+                  return std::min(id(akku_helligkeit_vorher), id(akku_helligkeit).state / 100.0f);
+                transition_length: 1s
+          else:
+            - if:
+                condition:
+                  lambda: return id(akku_spar_aktiv);
+                then:
+                  - lambda: id(akku_spar_aktiv) = false;
+                  - light.control:
+                      id: backlight
+                      brightness: !lambda return id(akku_helligkeit_vorher);
+                      transition_length: 1s
