@@ -1,0 +1,59 @@
+# ============================================================================
+#  Konsole: microSD-Karte des CrowPanels (Steckplatz auf der Rückseite)
+#
+#  Hardware (Schaltplan/Elecrow-Beispiel Lesson08, V1.2): SDMMC-Steckplatz 0, 1-Bit,
+#    CLK GPIO43 · CMD GPIO44 · D0 GPIO39, Elecrow taktet mit 10 MHz.
+#  Der C6 (WLAN/BLE/ESP-NOW) hängt per SDIO am Steckplatz 1 DESSELBEN SDMMC-Hosts. Darum:
+#    - shared_host: true – der schon von esp32_hosted gestartete Host wird mitbenutzt, nie abgeschaltet
+#    - Start erst nach dem WLAN (Komponente setzt ihre Priorität selbst)
+#  Komponente: lokale Kopie von n-serrette/esphome_sd_card (MIT) in esphome/components/ mit
+#  Anpassungen für P4/Steckplatz 0/gemeinsamen Host (markiert mit „ha_esphome“).
+#  Siehe Issue #41 und ESPHome-PR #22121 (esp32_hosted: Verbindung abfragen) in docs/esphome-prs.md.
+#
+#  Liefert: sd_karte (Lesen/Schreiben unter /sdcard), Diagnose-Sensoren Kartentyp/Speicher
+# ============================================================================
+external_components:
+  - source:
+      type: local
+      path: components
+    components: [sd_mmc_card]
+
+esp32:
+  framework:
+    advanced:
+      include_builtin_idf_components: [fatfs]
+      disable_vfs_support_dir: false
+
+sd_mmc_card:
+  id: sd_karte
+  slot: 0
+  shared_host: true
+  mode_1bit: true
+  clk_pin: GPIO43
+  cmd_pin: GPIO44
+  data0_pin: GPIO39
+  max_frequency: 10MHz
+
+sensor:
+  - platform: sd_mmc_card
+    type: total_space
+    name: "SD-Karte Größe"
+    unit_of_measurement: GB
+    accuracy_decimals: 1
+    entity_category: diagnostic
+    filters:
+      - lambda: return x / 1073741824.0f;
+  - platform: sd_mmc_card
+    type: free_space
+    name: "SD-Karte frei"
+    unit_of_measurement: GB
+    accuracy_decimals: 1
+    entity_category: diagnostic
+    filters:
+      - lambda: return x / 1073741824.0f;
+
+text_sensor:
+  - platform: sd_mmc_card
+    sd_card_type:
+      name: "SD-Karte Typ"
+      entity_category: diagnostic
