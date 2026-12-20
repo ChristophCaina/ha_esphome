@@ -256,3 +256,7 @@ Testkonsole.
 4. In Home Assistant das Gerät hinzufügen. Music Assistant findet den Player über Sendspin von selbst.
 5. Für die Sprache in HA eine Assist-Pipeline wählen. Für das Aufwachwort in HA zusätzlich
    openWakeWord mit einem „Computer“-Modell.
+
+## Bekannte Einschränkungen
+
+Siehe [bekannte-einschraenkungen.md](bekannte-einschraenkungen.md) (z. B. Line-Out im Akkubetrieb).

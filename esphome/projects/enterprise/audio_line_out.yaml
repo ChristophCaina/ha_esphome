@@ -10,6 +10,8 @@
 #    DAC DATA → J7 Pin 13 = ${line_dout_pin}
 #    DAC FLT  frei lassen, Jumper „FMT“ auf I2S
 #  Der DAC erzeugt seinen Takt selbst (kein SCK/MCLK nötig).
+#  Bekannt: im Akkubetrieb kurzer Aussetzer beim Abstecken und leichtes Knacken (5-V-Versorgung) –
+#  siehe docs/enterprise/bekannte-einschraenkungen.md
 #
 #  Einbinden in der Gerätedatei NACH audio_usb_media.yaml (nutzt dessen Umschalter):
 #    packages:
