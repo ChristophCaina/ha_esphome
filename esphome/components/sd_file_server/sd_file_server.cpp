@@ -96,18 +96,36 @@ void SDFileServer::handleUpload(AsyncWebServerRequest *request, const std::strin
     request->send(response);
     return;
   }
-  std::string file_name(filename.c_str());
+  // ha_esphome: keep the file open for the whole upload and write through a large buffer.
+  // The original opened, appended and closed the file for every piece of a few KB (very slow).
   if (index == 0) {
-    ESP_LOGD(TAG, "uploading file %s to %s", file_name.c_str(), path.c_str());
-    this->sd_mmc_card_->write_file(Path::join(path, file_name).c_str(), data, len);
+    if (this->upload_file_ != nullptr)
+      fclose(this->upload_file_);  // an earlier upload that was cut off
+    std::string absolute = "/sdcard" + Path::join(path, std::string(filename.c_str()));
+    ESP_LOGD(TAG, "Uploading %s", absolute.c_str());
+    this->upload_file_ = fopen(absolute.c_str(), "wb");
+    if (this->upload_file_ == nullptr) {
+      request->send(500, "application/json", "{ \"error\": \"cannot create file\" }");
+      return;
+    }
+    static char write_buffer[32 * 1024];  // one upload at a time
+    setvbuf(this->upload_file_, write_buffer, _IOFBF, sizeof(write_buffer));
+  }
+  if (this->upload_file_ == nullptr)
+    return;
+  if (len > 0 && fwrite(data, 1, len, this->upload_file_) != len) {
+    fclose(this->upload_file_);
+    this->upload_file_ = nullptr;
+    request->send(500, "application/json", "{ \"error\": \"write failed (card full?)\" }");
     return;
   }
-  this->sd_mmc_card_->append_file(Path::join(path, file_name).c_str(), data, len);
   if (final) {
+    fclose(this->upload_file_);
+    this->upload_file_ = nullptr;
+    ESP_LOGD(TAG, "Upload done: %u bytes", (unsigned) (index + len));
     auto response = request->beginResponse(201, "text/html", "upload success");
     response->addHeader("Connection", "close");
     request->send(response);
-    return;
   }
 }
 

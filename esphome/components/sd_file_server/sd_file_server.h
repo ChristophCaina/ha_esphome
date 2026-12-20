@@ -1,4 +1,5 @@
 #pragma once
+#include <cstdio>
 #include "esphome/core/component.h"
 #include "esphome/components/web_server_base/web_server_base.h"
 #include "../sd_mmc_card/sd_mmc_card.h"
@@ -32,6 +33,7 @@ class SDFileServer : public Component, public AsyncWebHandler {
   bool check_auth_(AsyncWebServerRequest *request) const;
   void request_auth_(AsyncWebServerRequest *request) const;
   const char *auth_header_{nullptr};
+  FILE *upload_file_{nullptr};
   web_server_base::WebServerBase *base_;
   sd_mmc_card::SdMmc *sd_mmc_card_;
 
