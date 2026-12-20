@@ -10,6 +10,8 @@ class SDFileServer : public Component, public AsyncWebHandler {
  public:
   SDFileServer(web_server_base::WebServerBase *);
   void setup() override;
+  // ha_esphome: start after the network, like web_server (an earlier start aborts at boot)
+  float get_setup_priority() const override { return setup_priority::WIFI - 1.0f; }
   void dump_config() override;
   bool canHandle(AsyncWebServerRequest *request) const override;
   void handleRequest(AsyncWebServerRequest *request) override;
