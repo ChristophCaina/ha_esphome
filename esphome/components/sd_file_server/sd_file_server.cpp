@@ -71,6 +71,11 @@ void SDFileServer::handleRequest(AsyncWebServerRequest *request) {
   }
   if (str_startswith(request_url(request), this->build_prefix())) {
     if (request->method() == HTTP_GET) {
+      // ha_esphome: ESPHome's web server only accepts GET and POST, so deleting is GET ...?delete=1
+      if (request->hasParam("delete")) {
+        this->handle_delete(request);
+        return;
+      }
       this->handle_get(request);
       return;
     }
@@ -362,7 +367,9 @@ void SDFileServer::handle_index(AsyncWebServerRequest *request, std::string cons
 
   response->print("</tbody></table>"
                     "<script>"
-                    "function delete_file(path) {fetch(path, {method: \"DELETE\"});}"
+                    "function delete_file(path) {"
+                    "if (!confirm('Delete ' + decodeURIComponent(path.split('/').pop()) + '?')) return;"
+                    "fetch(path + '?delete=1').then(r => { if (r.ok) location.reload(); else alert('Delete failed: ' + r.status); });}"
                     "function upload_file(form) {"
                     "const f = form.file.files[0]; if (!f) return false;"
                     "const bar = document.getElementById('up_bar'), txt = document.getElementById('up_text');"
