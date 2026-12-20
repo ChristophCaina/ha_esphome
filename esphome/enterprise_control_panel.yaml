@@ -27,6 +27,7 @@ substitutions:
   name: enterprise-crowpanel
   friendly_name: Enterprise-D Konsole
   espnow_station: KONSOLE
+  mixer_kanaele: "2"                   # Stereo auf SPK-L/SPK-R (player.yaml)
   min_version: "2026.12.0"   # USB-Audio ohne Fork + Lautsprecher-Erkennung (siehe audio_usb_media.yaml)
   comment: "Enterprise-D Konsole 9\" – Neuaufbau [board: elecrow-crowpanel-advanced-p4-9]"
   snd: projects/enterprise/audio
