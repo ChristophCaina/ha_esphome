@@ -1,0 +1,69 @@
+# ============================================================================
+#  Konsole (1024 x 600): Albumcover von Music Assistant auf der COMM-Seite
+#
+#  Music Assistant schickt das Cover über Sendspin mit (Rolle „artwork“). Die Bild-Plattform von
+#  sendspin fordert es direkt in 150 × 150 an, die Konsole zeigt es rechts neben den Signal-Balken.
+#  Neues Cover → kurzes Überblenden. Kein Cover (anderer Sender, Stopp) → Rahmen ausgeblendet.
+#  Nur Wiedergaben über Music Assistant/Sendspin liefern ein Cover.
+#
+#  Braucht: player.yaml (sendspin_hub), ui_1024x600.yaml (page_comm, med_state)
+#  Einbinden NACH ui_1024x600.yaml.
+# ============================================================================
+image:
+  - platform: sendspin
+    id: cover_platz
+    sendspin_id: sendspin_hub
+    format: JPEG
+    type: RGB565
+    resize: 150x150
+    source: ALBUM
+    current_image:
+      id: cover_bild
+    transition_image:
+      id: cover_vorher
+    on_image_display:
+      # Oberes Bild zeigt das alte Cover und blendet aus, darunter liegt schon das neue
+      - lvgl.image.update:
+          id: med_cover_alt
+          src: cover_vorher
+      - lvgl.image.update:
+          id: med_cover
+          src: cover_bild
+      - lvgl.widget.show: med_cover_rahmen
+      - lvgl.animation.start: med_cover_blende
+    on_image_clear:
+      - lvgl.widget.hide: med_cover_rahmen
+
+lvgl:
+  animations:
+    - id: med_cover_blende
+      duration: 800ms
+      widgets:
+        - id: med_cover_alt
+          opa:
+            from: 100%
+            to: 0%
+      on_stop:
+        - sendspin.image.transition_finished: cover_platz
+  pages:
+    - id: !extend page_comm
+      widgets:
+        # „Viewscreen“: schwarzer Rahmen mit blauer Kante, rechts neben den Signal-Balken
+        - obj:
+            id: med_cover_rahmen
+            x: 548
+            y: 188
+            width: 158
+            height: 158
+            radius: 12
+            bg_color: 0x000000
+            border_color: ${k_blau}
+            border_width: 4
+            pad_all: 0
+            scrollable: false
+            clickable: false
+            hidden: true
+            widgets:
+              - image: {id: med_cover, align: CENTER, src: cover_bild}
+              - image: {id: med_cover_alt, align: CENTER, src: cover_bild}
+

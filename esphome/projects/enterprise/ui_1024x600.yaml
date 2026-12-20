@@ -2163,8 +2163,8 @@ lvgl:
         - bar: {id: med_sig_15, x: 464, y: 245, width: 16, height: 90, min_value: 0, max_value: 100, value: 0, styles: signal_balken, indicator: {bg_color: "${c_gold}", radius: 0}}
         - bar: {id: med_sig_16, x: 486, y: 245, width: 16, height: 90, min_value: 0, max_value: 100, value: 0, styles: signal_balken, indicator: {bg_color: "${c_gold}", radius: 0}}
         - bar: {id: med_sig_17, x: 508, y: 245, width: 16, height: 90, min_value: 0, max_value: 100, value: 0, styles: signal_balken, indicator: {bg_color: "${c_gold}", radius: 0}}
-        - label: {id: med_state, x: 600, y: 250, width: 400, text_align: RIGHT, text_font: lcars_41, text_color: "${c_lila}", text: "BEREIT"}
-        - label: {x: 600, y: 302, width: 400, text_align: RIGHT, text_font: lcars_22, text_color: "${k_blau}", text: "SUBRAUM-KANAL 47-1701"}
+        - label: {id: med_state, x: 720, y: 250, width: 280, text_align: RIGHT, text_font: lcars_41, text_color: "${c_lila}", text: "BEREIT"}
+        - label: {x: 720, y: 302, width: 280, text_align: RIGHT, text_font: lcars_22, text_color: "${k_blau}", text: "SUBRAUM-KANAL 47-1701"}
 
         # Steuertasten als LCARS-Leiste: Zurück | Play/Pause | Vor | Stopp
         - button:
