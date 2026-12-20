@@ -59,7 +59,7 @@ packages:
   # Auswahl „Line-Out“ im Feld „Musikausgang“. Braucht usb_media (Umschalter) davor.
   line_out: !include projects/enterprise/audio_line_out.yaml
   sprache: !include projects/enterprise/sprache.yaml
-  # Musikpegel für die Signalbalken auf COMM – speaker_level aus ESPHome-PR #23803 (siehe docs/esphome-prs.md)
+  # Spektrum für die Signalbalken auf COMM – audio_analyzer aus ESPHome-PR #22924 (siehe docs/esphome-prs.md)
   audio_pegel: !include projects/enterprise/audio_pegel.yaml
   timer: !include projects/enterprise/timer.yaml
   ui: !include projects/enterprise/ui_1024x600.yaml
