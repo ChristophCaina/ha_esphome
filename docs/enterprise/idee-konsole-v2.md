@@ -47,3 +47,12 @@ ESP-NOW-Test aus PR #31 läuft). Der jetzige Aufbau (CrowPanel steuert alles) wi
 - **#23799 `lvgl_ortho`** – schnellere LVGL-Darstellung auf dem ESP32-P4 (direkter Zugriff auf den
   Bildspeicher des DSI-Displays). Interessant für das CrowPanel als DataPad; baut aber tief an `mipi_dsi` um –
   erst nach dem Merge nutzen, nicht als externe Komponente.
+
+## Idee: Panel auf dem Kopf (180°) automatisch drehen
+
+- Nur 180° (Christoph, 19.12.) – Layout bleibt gleich, nur die Display-Drehung wird umgeschaltet; kein Hochkant-Layout
+- Lagesensor am I2C1-Stecker (`bus_a`): **MSA311/MSA301** – ESPHome `msa3xx` liefert die Ausrichtung fertig;
+  Alternative MPU6050/BMI160 (Ausrichtung selbst ausrechnen)
+- Touch muss mitgedreht werden (GT911-Koordinaten spiegeln)
+- Passende ESPHome-PRs: #22206 (Software-Drehung in Kacheln, weniger RAM), #12015 (Display schlafen im Akkubetrieb) –
+  siehe `docs/esphome-prs.md`
