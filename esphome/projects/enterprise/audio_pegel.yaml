@@ -1,52 +1,45 @@
 # ============================================================================
-#  Konsole: echter Musikpegel für die Signalbalken auf der Medienseite (COMM)
+#  Konsole: echtes Spektrum für die Signalbalken auf der Medienseite (COMM)
 #
-#  Braucht die Komponente speaker_level aus dem ESPHome-PR #23803 (Stand 19.12.2026 noch nicht gemergt,
-#  getestet am 19.12. mit ESPHome 2026.12.0). Im Blick behalten: docs/esphome-prs.md
-#  Ein Pegelmesser sitzt zwischen Medien-Resampler und Router (nur Musik, keine Effekte/Ansagen).
-#  Die 18 Balken laufen als Verlauf von rechts nach links: rechts der neueste Wert (alle 100 ms).
-#  Sobald speaker_level in einer ESPHome-Version steckt: den Block external_components unten löschen
-#  (und min_version im Gerät auf diese Version setzen). Bis dahin holt ESPHome den PR-Stand täglich neu –
-#  bricht der Build, hat sich der PR geändert.
+#  Braucht die Komponente audio_analyzer aus dem ESPHome-PR #22924 (mit #22921–#22923; noch nicht
+#  gemergt). Ersetzt den Pegel-Verlauf aus #23803 (speaker_level): Der Analysator zerlegt die Musik in
+#  12 Frequenzbänder (Bass links … Höhen rechts); die 18 Balken zeigen sie direkt, ca. 20 × pro Sekunde.
+#  Sitzt zwischen Medien-Resampler und Router (nur Musik, keine Effekte/Ansagen), vor der Lautstärke.
+#  Siehe docs/esphome-prs.md. Sobald audio_analyzer in einer ESPHome-Version steckt: Block
+#  external_components löschen.
 #
-#  Braucht: player.yaml (media_resampling_speaker), audio_usb_media.yaml (media_router),
+#  Braucht: player.yaml (media_resampling_speaker), audio_usb_media.yaml (media_router, usb_rate),
 #           ui_1024x600.yaml (med_sig_0..17, med_pegel_extern)
 # ============================================================================
 external_components:
-  - source: github://pr#23803
-    components: [speaker_level]
+  - source: github://pr#22924
+    components: [audio_analyzer]
     refresh: 1d
 
 speaker:
-  - platform: speaker_level
-    id: media_pegel
+  - platform: audio_analyzer
+    id: media_spektrum
     output_speaker: media_router
-    measurement_duration: 100ms
+    bits_per_sample: 16
+    num_channels: 2
+    sample_rate: ${usb_rate}
+    buffer_duration: 300ms       # hinter dem Router nötig (siehe PR #22924)
+    min_frequency: 40Hz
+    max_frequency: 16000Hz
+    band_range:
+      min_db: -70
+      max_db: -20
+    attack: 20ms
+    release: 250ms
   - id: !extend media_resampling_speaker
-    output_speaker: media_pegel
-
-sensor:
-  - platform: speaker_level
-    speaker_level_id: media_pegel
-    rms:
-      id: media_pegel_rms
-      name: "Musikpegel"
-      internal: true
-      on_value:
-        - lambda: |-
-            // -50 dBFS .. 0 dBFS -> 0 .. 100 %; NAN (Wiedergabe zu Ende) -> 0
-            auto &v = id(med_pegel_verlauf);
-            std::rotate(v.begin(), v.begin() + 1, v.end());
-            v.back() = std::isnan(x) ? 0 : (uint8_t) std::clamp((int) ((x + 50.0f) * 2.0f), 0, 100);
+    output_speaker: media_spektrum
 
 globals:
   - id: !extend med_pegel_extern
     initial_value: "true"
-  - id: med_pegel_verlauf
-    type: std::array<uint8_t, 18>
 
 interval:
-  - interval: 100ms
+  - interval: 50ms
     then:
       - if:
           condition:
@@ -58,6 +51,16 @@ interval:
                 static lv_obj_t *sig[] = {id(med_sig_0), id(med_sig_1), id(med_sig_2), id(med_sig_3), id(med_sig_4), id(med_sig_5),
                                           id(med_sig_6), id(med_sig_7), id(med_sig_8), id(med_sig_9), id(med_sig_10), id(med_sig_11),
                                           id(med_sig_12), id(med_sig_13), id(med_sig_14), id(med_sig_15), id(med_sig_16), id(med_sig_17)};
-                const auto &v = id(med_pegel_verlauf);
-                for (int i = 0; i < 18; i++)
-                  if (lv_bar_get_value(sig[i]) != v[i]) lv_bar_set_value(sig[i], v[i], LV_ANIM_OFF);
+                auto *a = id(media_spektrum);
+                const bool aktiv = a->is_active();
+                const int bands = a->get_num_bands();
+                for (int i = 0; i < 18; i++) {
+                  // 18 Balken auf 12 Bänder verteilen (zwischen zwei Bändern linear)
+                  const float pos = i * (bands - 1) / 17.0f;
+                  const int b = (int) pos;
+                  const float t = pos - b;
+                  const float lvl = b + 1 < bands ? a->get_band_level(b) * (1 - t) + a->get_band_level(b + 1) * t
+                                                  : a->get_band_level(b);
+                  const int v = aktiv ? std::clamp((int) (lvl * 100.0f), 0, 100) : 0;
+                  if (lv_bar_get_value(sig[i]) != v) lv_bar_set_value(sig[i], v, LV_ANIM_OFF);
+                }
