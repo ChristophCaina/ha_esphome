@@ -2,7 +2,7 @@
 #  Konsole (1024 x 600): Albumcover von Music Assistant auf der COMM-Seite
 #
 #  Music Assistant schickt das Cover über Sendspin mit (Rolle „artwork“). Die Bild-Plattform von
-#  sendspin fordert es direkt in 150 × 150 an, die Konsole zeigt es rechts neben den Signal-Balken.
+#  sendspin fordert es direkt in 248 × 248 an, die Konsole zeigt es oben rechts auf COMM.
 #  Neues Cover → kurzes Überblenden. Kein Cover (anderer Sender, Stopp) → Rahmen ausgeblendet.
 #  Nur Wiedergaben über Music Assistant/Sendspin liefern ein Cover.
 #
@@ -15,7 +15,7 @@ image:
     sendspin_id: sendspin_hub
     format: JPEG
     type: RGB565
-    resize: 150x150
+    resize: 248x248
     source: ALBUM
     current_image:
       id: cover_bild
@@ -48,13 +48,13 @@ lvgl:
   pages:
     - id: !extend page_comm
       widgets:
-        # „Viewscreen“: schwarzer Rahmen mit blauer Kante, rechts neben den Signal-Balken
+        # „Viewscreen“: schwarzer Rahmen mit blauer Kante, oben rechts neben Titel und Signal-Balken
         - obj:
             id: med_cover_rahmen
-            x: 548
-            y: 188
-            width: 158
-            height: 158
+            x: 744
+            y: 60
+            width: 256
+            height: 256
             radius: 12
             bg_color: 0x000000
             border_color: ${k_blau}
