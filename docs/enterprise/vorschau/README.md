@@ -1,6 +1,6 @@
 # Vorschauen der Konsole (1024 × 600)
 
-Nachgezeichnet aus `esphome/projects/enterprise/ui_1024x600.yaml` – eine Annäherung an das, was LVGL
+Nachgezeichnet aus `esphome/projects/enterprise/ui/ui_1024x600.yaml` – eine Annäherung an das, was LVGL
 zeichnet (Schrift Antonio, Farben und Maße stimmen; Kantenglättung kann leicht abweichen).
 
 - `licht.png` – Engineering-Seite in Originalgröße

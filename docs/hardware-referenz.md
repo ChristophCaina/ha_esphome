@@ -71,7 +71,8 @@ Aqara Hub M2 (ungenutzt), ESP32-S3-Box (alt).
 | Variante | Board | Plus | Minus | Status |
 |---|---|---|---|---|
 | Prototyp | ESP32-S3-Box3 (320×240) | alles getestet, USB-Audio läuft | klein, RAM knapp | eingestellt – nur noch CrowPanel |
-| **Ziel** | **Waveshare ESP32-P4-WIFI6-Touch-LCD-7B** (1024×600) | gleiche Audio-Chips wie Box3 (Mikro/Aufwachwort), USB-A High-Speed für Jabra, 32 MB PSRAM | WLAN über C6, ESPHome-P4 noch jung | Branch `feature/enterprise-p4` |
+| **Im Einsatz** | **Elecrow CrowPanel 9" (ESP32-P4)** (1024×600) | großes Display, SD-Karte, Kamera-Anschluss, 2 Lautsprecher-Verstärker | WLAN über C6, USB-Host ohne Strom (Jabra nur am aktiven Hub) | `enterprise_control_panel.yaml` |
+| verworfen | Waveshare ESP32-P4-WIFI6-Touch-LCD-7B (1024×600) | gleiche Audio-Chips wie Box3 | – | ersetzt durch CrowPanel |
 | Alternative 7" | Guition JC1060P470 | Display fest im Treiber | Mikrofon unklar | → eher Musik-Display woanders |
 
 Zusatz: passiver BLE-Proxy möglich (vorbereitet), Hauptschirm-Bilder (KI/Bibliothek), Isolinear-Chip-Slots.
