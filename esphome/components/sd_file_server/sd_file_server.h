@@ -36,6 +36,7 @@ class SDFileServer : public Component, public AsyncWebHandler {
   void request_auth_(AsyncWebServerRequest *request) const;
   const char *auth_header_{nullptr};
   FILE *upload_file_{nullptr};
+  const char *upload_error_{nullptr};  // answer for the POST that follows the upload
   std::atomic<bool> upload_done_{false};  // set by the web server task, handled in loop()
   web_server_base::WebServerBase *base_;
   sd_mmc_card::SdMmc *sd_mmc_card_;

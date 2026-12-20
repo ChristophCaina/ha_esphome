@@ -79,8 +79,14 @@ void SDFileServer::handleRequest(AsyncWebServerRequest *request) {
       this->handle_get(request);
       return;
     }
-    if (request->method() == HTTP_DELETE) {
-      this->handle_delete(request);
+    if (request->method() == HTTP_POST) {
+      // ha_esphome: ESPHome calls this after the last upload piece and expects the answer here
+      if (this->upload_error_ != nullptr) {
+        request->send(500, "text/plain", this->upload_error_);
+      } else {
+        request->send(201, "text/html", "upload success");
+      }
+      this->upload_error_ = nullptr;
       return;
     }
   }
@@ -89,34 +95,32 @@ void SDFileServer::handleRequest(AsyncWebServerRequest *request) {
 void SDFileServer::handleUpload(AsyncWebServerRequest *request, const std::string &filename, size_t index, uint8_t *data,
                                 size_t len, bool final) {
   // checked for every piece, so a refused upload cannot append to a file either
-  if (!this->check_auth_(request)) {
-    if (index == 0)
-      this->request_auth_(request);
+  // (handleRequest answers afterwards, including the login prompt)
+  if (!this->check_auth_(request))
     return;
-  }
   if (!this->upload_enabled_) {
-    request->send(401, "application/json", "{ \"error\": \"file upload is disabled\" }");
+    this->upload_error_ = "file upload is disabled";
     return;
   }
   std::string extracted = this->extract_path_from_url(request_url(request));
   std::string path = this->build_absolute_path(extracted);
 
   if (index == 0 && !this->sd_mmc_card_->is_directory(path)) {
-    auto response = request->beginResponse(401, "application/json", "{ \"error\": \"invalid upload folder\" }");
-    response->addHeader("Connection", "close");
-    request->send(response);
+    this->upload_error_ = "invalid upload folder";
     return;
   }
   // ha_esphome: keep the file open for the whole upload and write through a large buffer.
   // The original opened, appended and closed the file for every piece of a few KB (very slow).
-  if (index == 0) {
+  // ESPHome first calls with index 0 and no data (start), then the first data also has index 0
+  if (index == 0 && (len == 0 || this->upload_file_ == nullptr)) {
     if (this->upload_file_ != nullptr)
       fclose(this->upload_file_);  // an earlier upload that was cut off
     std::string absolute = "/sdcard" + Path::join(path, std::string(filename.c_str()));
     ESP_LOGD(TAG, "Uploading %s", absolute.c_str());
+    this->upload_error_ = nullptr;
     this->upload_file_ = fopen(absolute.c_str(), "wb");
     if (this->upload_file_ == nullptr) {
-      request->send(500, "application/json", "{ \"error\": \"cannot create file\" }");
+      this->upload_error_ = "cannot create file";
       return;
     }
     static char write_buffer[32 * 1024];  // one upload at a time
@@ -127,7 +131,7 @@ void SDFileServer::handleUpload(AsyncWebServerRequest *request, const std::strin
   if (len > 0 && fwrite(data, 1, len, this->upload_file_) != len) {
     fclose(this->upload_file_);
     this->upload_file_ = nullptr;
-    request->send(500, "application/json", "{ \"error\": \"write failed (card full?)\" }");
+    this->upload_error_ = "write failed (card full?)";
     return;
   }
   if (final) {
@@ -135,9 +139,6 @@ void SDFileServer::handleUpload(AsyncWebServerRequest *request, const std::strin
     this->upload_file_ = nullptr;
     ESP_LOGD(TAG, "Upload done: %u bytes", (unsigned) (index + len));
     this->upload_done_.store(true);
-    auto response = request->beginResponse(201, "text/html", "upload success");
-    response->addHeader("Connection", "close");
-    request->send(response);
   }
 }
 
