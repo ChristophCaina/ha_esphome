@@ -240,8 +240,8 @@ esphome/
     └── audio/                         Sounds – nur lokal, nicht im Repo
 ```
 
-Die Box3 (`s3_box3display_test.yaml`, 320 × 240) nutzt dieselben Pakete mit `ui_320x240.yaml` als
-Testkonsole.
+Entwickelt und getestet wird nur noch auf dem CrowPanel. Die frühere Box3-Testkonsole (320 × 240)
+ist entfernt (20.12.2026).
 
 ---
 
