@@ -27,6 +27,7 @@ substitutions:
   name: enterprise-crowpanel
   friendly_name: Enterprise-D Konsole
   espnow_station: KONSOLE
+  nfc_i2c_id: bus_a            # NFC-Leser am I²C1-Stecker (common/nfc/pn532_i2c.yaml)
   min_version: "2026.12.0"   # USB-Audio ohne Fork + Lautsprecher-Erkennung (siehe audio_usb_media.yaml)
   comment: "Enterprise-D Konsole 9\" – Neuaufbau [board: elecrow-crowpanel-advanced-p4-9]"
   snd: projects/enterprise/audio
@@ -73,6 +74,9 @@ packages:
   licht_ausgaenge: !include projects/enterprise/outputs_dummy.yaml
   startsequenz: !include projects/enterprise/startsequenz.yaml
   taktik: !include projects/enterprise/taktik.yaml
+  # NFC-Leser PN532 am I²C1-Stecker (bus_a, IO45/46) – Chips/Requisiten lösen Effekte aus (Issue #57)
+  nfc: !include common/nfc/pn532_i2c.yaml
+  nfc_effekte: !include projects/enterprise/nfc_effekte.yaml
   einstellungen: !include projects/enterprise/einstellungen.yaml
   # Akku an der BAT-Buchse: Akkustand, Spannung und Ladezustand vom Hilfsprozessor STC8H (I²C 0x2F)
   akku: !include common/battery/crowpanel_stc8.yaml

@@ -1,0 +1,24 @@
+# ============================================================================
+#  Konsole: NFC-Tags (isolineare Chips / Requisiten) lösen Effekte aus – Issue #57
+#
+#  Jeder Tag geht als „Tag gescannt“ an Home Assistant (Aktionen per HA-Automation, z. B. Playlist).
+#  Zusätzlich lokal, auch ohne HA – Text auf dem Tag (NDEF-Text, z. B. mit der App „NFC Tools“ schreiben):
+#    alarm_rot · alarm_beenden · warpsprung · torpedo · phaser · treffer · startsequenz
+#  Anderer/kein Text → nur Bestätigungston (HA entscheidet).
+#
+#  Braucht: common/nfc/pn532_i2c.yaml (nfc_i2c_id: bus_a), ui_1024x600.yaml (ton, red_alert,
+#           alarm_beenden, startsequenz), taktik.yaml (torpedo_salve, phaser, treffer), lights.yaml (warp_jump)
+# ============================================================================
+script:
+  - id: !extend nfc_tag_erkannt
+    then:
+      - lambda: |-
+          const std::string &t = id(nfc_tag_text);
+          if (t == "alarm_rot") id(red_alert).execute();
+          else if (t == "alarm_beenden") id(alarm_beenden).execute();
+          else if (t == "warpsprung") id(warp_jump).execute();
+          else if (t == "torpedo") id(torpedo_salve).execute(0, 0);
+          else if (t == "phaser") id(phaser).execute();
+          else if (t == "treffer") id(treffer).execute();
+          else if (t == "startsequenz") id(startsequenz).execute();
+          else id(ton).execute(std::string("input_ok_3"));
