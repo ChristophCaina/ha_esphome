@@ -2,7 +2,6 @@
 #  Enterprise-D – Modellbeleuchtung (Logik, hardwareunabhängig)
 #
 #  Erwartet 27 float-Ausgänge mit festen IDs (siehe unten) – geliefert von
-#    projects/enterprise/outputs_test_ledc.yaml  (Box3 + Breadboard, 7 echte Kanäle)
 #    projects/enterprise/outputs_pca9685.yaml    (Modell, 2× PCA9685)
 #  Braucht außerdem: projects/enterprise/sounds.yaml (snd_enterprise_warping_out) und
 #  das Skript fx_prepare im Gerät (für den Warpsprung-Sound)

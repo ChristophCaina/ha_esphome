@@ -3,7 +3,7 @@
 #
 #  Stationen: Jedes Gerät meldet sich alle 10 s mit „hallo|<Station>“ (Broadcast).
 #    Die anderen merken sich Name, Absender und Signalstärke. Wer 35 s nichts sendet, fällt raus.
-#    Sensor „ESP-NOW Stationen“ (Diagnose): z. B. „BOX3 (-38 dBm)“ – ohne das Gerät selbst.
+#    Sensor „ESP-NOW Stationen“ (Diagnose): z. B. „VOICEPE (-38 dBm)“ – ohne das Gerät selbst.
 #    Grundlage für spätere Stationen (Bridge, EngRoom …), die dasselbe Paket einbinden.
 #  Ping:     Taste „ESP-NOW Ping“ (Diagnose) sendet „ping <Gerät>“, jedes Gerät antwortet mit „pong <Gerät>“.
 #            Sensor „ESP-NOW zuletzt empfangen“ zeigt Nachricht, Absender und Signalstärke.

@@ -27,6 +27,7 @@ substitutions:
   name: enterprise-crowpanel
   friendly_name: Enterprise-D Konsole
   espnow_station: KONSOLE
+  mixer_kanaele: "2"                   # Stereo auf SPK-L/SPK-R (player.yaml)
   min_version: "2026.12.0"   # USB-Audio ohne Fork + Lautsprecher-Erkennung (siehe audio_usb_media.yaml)
   comment: "Enterprise-D Konsole 9\" – Neuaufbau [board: elecrow-crowpanel-advanced-p4-9]"
   snd: projects/enterprise/audio
@@ -57,16 +58,15 @@ packages:
   # Line-Out: PCM5102A-DAC am Funkmodul-Sockel J7 (BCK IO2 = Pin 9, LRCK IO3 = Pin 11, DATA IO4 = Pin 13).
   # Auswahl „Line-Out“ im Feld „Musikausgang“. Braucht usb_media (Umschalter) davor.
   line_out: !include projects/enterprise/audio_line_out.yaml
-  # Bluetooth-Brücke (klassischer ESP32): Steuerung per UART am Funkmodul-Sockel J7
-  # (TX IO5 = Pin 15, RX IO25 = Pin 17). Reiter AUDIO in den EINSTELLUNGEN.
-  # Der Ton per I²S (audio_bt_bridge.yaml) kommt später – solange spielt die Musik wie bisher.
-  bt: !include projects/enterprise/bt_bruecke.yaml
-  bt_link: !include projects/enterprise/bt_bruecke_uart.yaml
   sprache: !include projects/enterprise/sprache.yaml
   # Aufwachwort aus eigener Wiedergabe ignorieren – ESPHome-PR #24359 (siehe docs/esphome-prs.md)
   aufwachwort_echo: !include projects/enterprise/aufwachwort_echo.yaml
+  # Musikpegel für die Signalbalken auf COMM – speaker_level aus ESPHome-PR #23803 (siehe docs/esphome-prs.md)
+  audio_pegel: !include projects/enterprise/audio_pegel.yaml
   timer: !include projects/enterprise/timer.yaml
   ui: !include projects/enterprise/ui_1024x600.yaml
+  cover: !include projects/enterprise/cover_1024x600.yaml   # Albumcover von Music Assistant (Sendspin) auf COMM
+  ui_audio_ausgang: !include projects/enterprise/ui_audio_ausgang.yaml   # EINSTELLUNGEN → AUDIO: Musikausgang
   ui_akku: !include projects/enterprise/ui_akku.yaml   # Akku-Anzeige oben links (braucht akku + ui)
   akku_sparen: !include projects/enterprise/akku_sparen.yaml   # im Akkubetrieb Display dimmen
   lights: !include projects/enterprise/lights.yaml

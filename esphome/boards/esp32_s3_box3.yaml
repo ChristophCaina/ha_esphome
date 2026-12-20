@@ -6,7 +6,7 @@
 #                    es8311_dac, i2s_speaker, resampling_speaker, box_mic
 # ============================================================================
 substitutions:
-  mic_id: box_mic          # für projects/enterprise/console.yaml (Aufwachwort, Sprache)
+  mic_id: box_mic          # für Aufwachwort und Sprache
   # Mikro + Lautsprecher teilen sich den I²S-Bus (Vollduplex) -> gleiche Rate
   # (16 kHz wegen Aufwachwort; ohne Mikro/Sprache darf es 48000 sein)
   audio_rate: "16000"
