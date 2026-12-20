@@ -50,7 +50,6 @@ script:
             - lvgl.image.update: {id: bg_p5, src: bg_media_red}
             - lvgl.image.update: {id: bg_p6, src: bg_screen_red}
             - lvgl.image.update: {id: bg_p7, src: bg_weapons_red}
-            - lvgl.image.update: {id: bg_p8, src: bg_media_red}
           else:
             - lvgl.image.update: {id: bg_p1, src: bg_conn}
             - lvgl.image.update: {id: bg_p2, src: bg_lights}
@@ -59,35 +58,6 @@ script:
             - lvgl.image.update: {id: bg_p5, src: bg_media}
             - lvgl.image.update: {id: bg_p6, src: bg_screen}
             - lvgl.image.update: {id: bg_p7, src: bg_weapons}
-            - lvgl.image.update: {id: bg_p8, src: bg_media}
-
-  # Bluetooth-Seite: Zustand, Gerät und Liste aus bt_bruecke.yaml anzeigen
-  - id: bt_ui_box3
-    then:
-      - lambda: |-
-          const std::string &z = id(bt_zustand);
-          const char *text = z == "SUCHE"     ? "SUCHE LÄUFT" :
-                             z == "VERBINDE"  ? "VERBINDE ..." :
-                             z == "VERBUNDEN" ? "VERBUNDEN" :
-                             z == "GETRENNT"  ? "GERÄT NICHT ERREICHBAR" : "KEINE BRÜCKE";
-          uint32_t farbe = z == "VERBUNDEN" ? ${comm_gold} : z.empty() || z == "GETRENNT" ? ${comm_red} : ${comm_lav};
-          lv_label_set_text(id(bt_s_zustand), text);
-          lv_obj_set_style_text_color(id(bt_s_zustand), lv_color_hex(farbe), LV_PART_MAIN);
-          std::string g = id(bt_geraet_text).state;
-          for (auto &c : g) c = toupper((unsigned char) c);
-          lv_label_set_text(id(bt_s_geraet), g.c_str());
-          std::string liste = id(bt_liste).empty() ? "KEINE GERÄTE" : id(bt_liste);
-          for (auto &c : liste) c = toupper((unsigned char) c);
-          lv_roller_set_options(id(bt_s_roller)->obj, liste.c_str(), LV_ROLLER_MODE_NORMAL);
-
-interval:
-  - interval: 500ms
-    then:
-      - lambda: |-
-          static uint32_t gesehen = 0;
-          if (gesehen == id(bt_version)) return;
-          gesehen = id(bt_version);
-          id(bt_ui_box3).execute();
 
 image:
   # Konsolen-Hintergründe (erzeugt mit tools/enterprise/make_lcars_bg.py), je normal + Alarm
@@ -905,71 +875,6 @@ lvgl:
     #  Seite 7 – Hauptschirm: wird von Home Assistant befüllt (Aktion „hauptschirm“,
     #  z. B. durch den Schiffscomputer). Nicht im Blättern (skip), Logik: ui/hauptschirm.yaml
     # =======================================================================
-    # =======================================================================
-    #  Seite 7 – Bluetooth-Brücke: Gerät wählen, Status (braucht bt_bruecke.yaml)
-    # =======================================================================
-    - id: bt_page
-      styles: page_style
-      scrollable: false
-      on_load:
-        - lvgl.label.update: {id: page_label, text: "07"}
-        - script.execute: bt_liste_holen
-        - script.execute: bt_ui_box3
-      widgets:
-        - image: {id: bg_p8, src: bg_media, x: 0, y: 0}
-        - label: {styles: title_style, x: 146, y: -4, width: 150, text: "BLUETOOTH"}
-        - label: {id: bt_s_zustand, x: 54, y: 24, width: 258, long_mode: DOT, text_font: lcars_20, text_color: "${comm_gold}", text: "KEINE BRÜCKE"}
-        - label: {id: bt_s_geraet, x: 54, y: 48, width: 258, long_mode: DOT, text_font: lcars_14, text_color: "${comm_peach}", text: ""}
-        - roller:
-            id: bt_s_roller
-            x: 54
-            y: 70
-            width: 160
-            height: 102
-            visible_row_count: 4
-            options: ["KEINE GERÄTE"]
-            text_font: lcars_14
-            text_color: ${comm_lav}
-            bg_color: 0x000000
-            border_width: 2
-            border_color: ${comm_blue}
-            radius: 8
-            selected:
-              bg_color: ${comm_blue}
-              text_color: 0x000000
-        - button:
-            styles: lcars_btn
-            x: 220
-            y: 70
-            width: 94
-            height: 30
-            bg_color: ${comm_gold}
-            widgets: [{label: {align: CENTER, text: "VERBINDEN"}}]
-            on_click:
-              - script.execute:
-                  id: bt_waehle
-                  nr: !lambda return lv_roller_get_selected(id(bt_s_roller)->obj) + 1;
-        - button:
-            styles: lcars_btn
-            x: 220
-            y: 106
-            width: 94
-            height: 30
-            bg_color: ${comm_lav}
-            widgets: [{label: {align: CENTER, text: "LISTE"}}]
-            on_click:
-              - script.execute: bt_liste_holen
-        - button:
-            styles: lcars_btn
-            x: 220
-            y: 142
-            width: 94
-            height: 30
-            bg_color: ${comm_red}
-            widgets: [{label: {align: CENTER, text: "VERGESSEN"}}]
-            on_long_press:
-              - script.execute: bt_vergessen
-        - label: {x: 54, y: 180, width: 258, text_font: lcars_14, text_color: "${comm_blue}", text: "VERGESSEN: LANGE DRÜCKEN - DANACH NEUE SUCHE"}
     - id: screen_page
       styles: page_style
       scrollable: false

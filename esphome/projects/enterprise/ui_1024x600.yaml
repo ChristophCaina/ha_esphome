@@ -1243,7 +1243,7 @@ script:
   # ---- EINSTELLUNGEN: Reiter wählen und alle Werte anzeigen ----
   - id: einst_reiter
     parameters:
-      nr: int                  # 0 Anzeige, 1 Sprache & Start, 2 Taktik, 3 Diagnose, 4 Audio (Ausgang, Bluetooth), 5 Ruhe (DnD)
+      nr: int                  # 0 Anzeige, 1 Sprache & Start, 2 Taktik, 3 Diagnose, 4 Audio (Musikausgang), 5 Ruhe (DnD)
     then:
       - lambda: |-
           id(einst_nr) = nr;
@@ -1255,7 +1255,7 @@ script:
             lv_obj_set_style_bg_color(reiter[i], lv_color_hex(i == nr ? ${c_peach} : ${k_blau}), LV_PART_MAIN);
           }
       - script.execute: einst_anzeige
-  # ---- EINSTELLUNGEN – Reiter AUDIO: Inhalt kommt aus Paketen (ui_audio_ausgang.yaml, bt_ui_1024x600.yaml).
+  # ---- EINSTELLUNGEN – Reiter AUDIO: Inhalt kommt aus dem Paket ui_audio_ausgang.yaml.
   #      Pakete hängen sich mit „- id: !extend audio_reiter_offen“ an das Öffnen des Reiters.
   - id: audio_reiter_offen
     then:
@@ -3568,7 +3568,7 @@ lvgl:
             pad_all: 0
             scrollable: false
             hidden: true
-            # Inhalt: ui_audio_ausgang.yaml (oben) und bt_ui_1024x600.yaml (darunter) hängen sich beim Start hier ein
+            # Inhalt: ui_audio_ausgang.yaml hängt sich beim Start hier ein
         # zurück zu CONN
         - obj:
             x: 805

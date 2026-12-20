@@ -25,8 +25,7 @@ Stand: 14.12.2026
 | 2 | Kabel mit **PH2.0-2P-Stecker** | Lautsprecher an SPK-L/SPK-R des CrowPanel | 🛒 | Polung beachten, keinen Pol an GND |
 | 1 | **I²S-DAC PCM5102A** mit Cinch + 3,5-mm-Klinke (z. B. „PCM5102MK 2.0“) | Musik mit voller Qualität, Line-Out zur Anlage, Eingang für den Verstärker | 🛒 | an J7 (IO2/IO3/IO4); FMT-Jumper auf I²S; im Warenkorb (14.12.) |
 | 1 | **Stereo-Verstärker**, z. B. TPA3116D2 oder TPA3118 | Lautsprecher mit voller Leistung (statt Onboard-Verstärker) | ➖ | nur falls der Onboard-Verstärker zu leise ist; läuft an den ca. 13 V des TV-Netzteils (dort weniger Leistung als an 24 V, für 10-W-Lautsprecher reicht das), z. B. FiMix-Board mit Lautstärkeregler (als Obergrenze) |
-| 1 | klassischer **ESP32** (WROOM, z. B. DevKit oder D1 Mini ESP32) | Bluetooth-Brücke zu Kopfhörern (A2DP) | ✅ | Firmware `tools/bt_bruecke/`, hängt am selben I²S wie der DAC |
-| 1 | Jabra-Link-Dongle | Headset per USB | ➖ | USB am CrowPanel liefert keinen Strom → Bluetooth-Brücke, oder Hub mit Netzteil (siehe unten) |
+| 1 | Jabra-Link-Dongle | Bluetooth-Headset per USB (der Dongle koppelt selbst) | ✅ | einziger Weg für Bluetooth-Kopfhörer (P4/C6 können kein Bluetooth Classic); USB am CrowPanel liefert keinen Strom → Hub mit Netzteil (siehe unten). Die frühere Bluetooth-Brücke (klassischer ESP32) ist eingestellt (20.12.2026): Knacken, Neustarts, Zusatzchip |
 | 1 | Seeed reSpeaker Flex XVF3800 Linear-4 (SKU 100099135) | mehrere Mikros + Echounterdrückung | ➖ | Idee, noch nicht entschieden |
 | 1 | **Kopfhörerverstärker-Modul**, 5 V (z. B. mit PAM8908 oder TPA6132) | eigener Kopfhörer-Ausgang mit genug Lautstärke | ➖ | erst testen, ob Kopfhörer direkt am DAC reichen; Eingang an die Ausgangs-Lötpunkte des DAC |
 | 1 Paar | **Cinch-Einbaubuchsen** (rot/weiß) | Line-Out in der Rückwand | 🛒 | per Kabel von den Cinch-Buchsen des DAC |
@@ -37,10 +36,10 @@ Stand: 14.12.2026
 
 ```
 CrowPanel ─ SPK-L/SPK-R (fest verdrahtet) ─► interne Lautsprecher
-CrowPanel ─ I²S an J7 ─┬─► DAC PCM5102A ─┬─ Cinch  ─► Line-Out (Rückwand)
-                       │                 ├─ Klinke ─► Line-Out (Rückwand)
-                       │                 └─ Lötpunkte ─► Kopfhörerverstärker ─► Klinke „Phones“ (Rückwand)
-                       └─► Bluetooth-Brücke ─► kabellose Kopfhörer
+CrowPanel ─ I²S an J7 ──► DAC PCM5102A ─┬─ Cinch  ─► Line-Out (Rückwand)
+                                         ├─ Klinke ─► Line-Out (Rückwand)
+                                         └─ Lötpunkte ─► Kopfhörerverstärker ─► Klinke „Phones“ (Rückwand)
+CrowPanel ─ USB (Hub mit Netzteil) ─► Jabra-Link-Dongle ─► Bluetooth-Headset
 ```
 
 Die internen Lautsprecher nutzen keinen der äußeren Anschlüsse. Sind sie am Onboard-Verstärker zu leise,
@@ -87,7 +86,7 @@ Backlight ganz aus.
 |---|---|---|---|---|
 | 1 | **Netzteil aus dem Samsung-TV** | Backlight (eigener LED-Treiber) und ca. 13 V für alles andere | ✅ | läuft ohne Mainboard sofort an (getestet); sitzt hinten auf der Wanne, im Holzrahmen verborgen; Abdeckung über der Platine (Rest der TV-Rückwand oder PETG-Haube mit Lüftung) |
 | 1 | **Kaltgeräte-Einbaubuchse C8** + kurzes Kabel mit C7-Stecker | 230 V in der Rückwand | 🛒 | falls die Buchse fest auf der Netzteilplatine sitzt; Zugentlastung |
-| 1 | **Abwärtswandler ca. 13 V → 5 V**, mindestens 5 A Dauerstrom | CrowPanel, Modell-LEDs, Bluetooth-Brücke | 🛒 | billige XL4015-Platinen schaffen 5 A nur mit Kühlkörper; lieber Reserve |
+| 1 | **Abwärtswandler ca. 13 V → 5 V**, mindestens 5 A Dauerstrom | CrowPanel, Modell-LEDs, USB-Hub | 🛒 | billige XL4015-Platinen schaffen 5 A nur mit Kühlkörper; lieber Reserve |
 | 1 | Sicherung + Elko (≥ 470 µF) am 5-V-Ausgang | Schutz, Spannungsspitzen | 🛒 | Elko auch an jedem Modul im Modell |
 | – | Litze 0,75 mm² (13 V), 0,5 mm² (5 V) | Verkabelung | 🛒 | |
 
@@ -119,9 +118,9 @@ Backlight ganz aus.
 | SPK-L / SPK-R (PH2.0) | Lautsprecher (Onboard-Verstärker NS4168) |
 | UART3 (IO33/IO34) | LD2410B |
 | I²C (IO45/IO46) | PCA9685 × 2 (Modell) |
-| J7 Pin 9/11/13 (IO2/IO3/IO4) | I²S zu PCM5102A und Bluetooth-Brücke (BCLK/WS/Daten) |
-| J7 Pin 15/17 (IO5/IO25) | UART zur Bluetooth-Brücke (Befehle/Meldungen) |
-| J7 Pin 2 (5 V), Pin 7 (GND) | Strom für die Bluetooth-Brücke |
+| J7 Pin 9/11/13 (IO2/IO3/IO4) | I²S zu PCM5102A (BCLK/WS/Daten) |
+| J7 Pin 15/17 (IO5/IO25) | frei (früher UART zur Bluetooth-Brücke) |
+| J7 Pin 2 (5 V), Pin 7 (GND) | Strom für den DAC |
 | J7 IO49 | PWM für DIM des TV-Netzteils (Backlight-Helligkeit) |
 | J7 IO50 | BL_ON des TV-Netzteils bzw. Akzent-Licht Schriftleiste (offen) |
 

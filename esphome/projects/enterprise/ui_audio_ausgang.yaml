@@ -3,7 +3,7 @@
 #
 #  Eine Taste je Möglichkeit des Auswahlfelds „Musikausgang“ (media_output_select), z. B.
 #  AUTOMATISCH · USB · ERSATZAUSGANG · LINE-OUT. Die Tasten werden beim Start aus den Optionen gebaut –
-#  kommt ein Ausgang per Paket dazu (Line-Out, später Bluetooth), erscheint seine Taste von selbst.
+#  kommt ein Ausgang per Paket dazu (z. B. Line-Out), erscheint seine Taste von selbst.
 #  Gewählter Ausgang orange, die anderen lila. Gleiche Wirkung wie das Auswahlfeld in HA.
 #
 #  Braucht: audio_usb_media.yaml (media_output_select), ui_1024x600.yaml (Reiter e_t4)
