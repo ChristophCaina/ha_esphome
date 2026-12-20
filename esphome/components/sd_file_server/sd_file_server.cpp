@@ -84,7 +84,7 @@ void SDFileServer::handleRequest(AsyncWebServerRequest *request) {
       if (this->upload_error_ != nullptr) {
         request->send(500, "text/plain", this->upload_error_);
       } else {
-        request->send(201, "text/html", "upload success");
+        request->send(200, "text/html", "upload success");  // ESPHome turns unknown codes like 201 into 500
       }
       this->upload_error_ = nullptr;
       return;
