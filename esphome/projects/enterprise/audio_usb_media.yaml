@@ -2,18 +2,16 @@
 #  TEST: Musik über eine USB-Soundkarte statt über den eingebauten Lautsprecher
 #  z. B. Jabra-Link-Dongle (Evolve/Evolve2) → Bluetooth-Headset
 #
-#  Box3: Dongle in die USB-A-Buchse des Docks (Host-Anschluss).
 #  CrowPanel P4: Dongle an die USB-2.0-Buchse (USB-OTG des P4). Das Board dann über den
 #  IO-Header oder die UART0-Buchse versorgen – die USB-2.0-Buchse ist sonst der Stromeingang.
-#  Effekte, Sprache und Alarm bleiben auf dem Box3-Lautsprecher (16 kHz),
+#  Effekte, Sprache und Alarm bleiben auf dem internen Lautsprecher,
 #  nur der Medienkanal (Music Assistant/Sendspin, HA-Streams) geht über USB
 #  in 48 kHz Stereo.
 #
 #  Einbinden in der Gerätedatei (NACH player/sounds):
 #    packages:
 #      usb_media: !include projects/enterprise/audio_usb_media.yaml
-#  Ohne Dongle schaltet der Router auf den Ersatzausgang (Box3: interner
-#  Lautsprecher, Freenove: PCM5102A-Line-Out). Benötigt ESPHome ≥ 2026.12.
+#  Ohne Dongle schaltet der Router auf den internen Lautsprecher. Benötigt ESPHome ≥ 2026.12.
 #
 #  Hinweis: Im USB-Host-Betrieb gibt es kein Log über das USB-Kabel – Log per WLAN.
 # ============================================================================
@@ -47,8 +45,7 @@ speaker:
     sample_rate: ${usb_rate}
     num_channels: 2
     buffer_size: 96000        # ≈0,5 s Puffer (Standard ≈33 ms) – überbrückt kurze Rechen-Spitzen
-  # Ersatzausgang ohne Dongle. Box3: interner Lautsprecher (48 kHz stereo → 16 kHz, Mischer macht mono).
-  # Freenove: hier später der PCM5102A-Line-Out (48 kHz stereo, dann ohne Resampler).
+  # Interner Ausgang ohne Dongle: interner Lautsprecher (über den Mischer).
   - platform: resampler
     id: media_fallback_speaker
     output_speaker: media_mixer_input
@@ -88,7 +85,9 @@ media_player:
       sample_rate: ${usb_rate}
 
 # ---------------------------------------------------------------------------
-# Musikausgang: Automatik (Dongle steckt → USB, sonst Ersatzausgang) oder fest gewählt.
+# Musikausgang „Intern / USB“: Dongle steckt → USB, sonst interner Lautsprecher. Weitere Ausgänge
+# (Konsole: „Line-Out“) hängen sich als Option an. Nur die Musik wechselt – Effekte, Sprache und
+# Alarm bleiben immer auf dem internen Lautsprecher.
 # Der Router wechselt auch während der Wiedergabe, die Musik läuft einfach weiter.
 # ---------------------------------------------------------------------------
 binary_sensor:
@@ -115,10 +114,8 @@ select:
     icon: mdi:speaker-multiple
     entity_category: config
     options:
-      - "Automatisch"
-      - "USB"
-      - "Ersatzausgang"
-    initial_option: "Automatisch"
+      - "Intern / USB"
+    initial_option: "Intern / USB"
     optimistic: true
     restore_value: true
     on_value:
@@ -133,11 +130,8 @@ script:
       - if:
           condition:
             lambda: |-
-              auto opt = id(media_output_select).current_option();
-              if (opt == "Line-Out") return false;
-              if (opt == "USB") return true;
-              if (opt == "Ersatzausgang") return false;
-              return id(usb_audio_present).state;   // Automatisch
+              if (id(media_output_select).current_option() == "Line-Out") return false;
+              return id(usb_audio_present).state;   // Intern / USB
           then:
             - logger.log: "Musikausgang → USB"
             # Wechsel intern → USB klappt bei laufender Wiedergabe nicht (USB startet nicht mitten im
@@ -182,7 +176,7 @@ script:
                 condition:
                   lambda: 'return id(media_output_select).current_option() != "Line-Out";'
                 then:
-                  - logger.log: "Musikausgang → Ersatzausgang"
+                  - logger.log: "Musikausgang → intern"
                   - router.speaker.switch_output:
                       id: media_router
                       target_speaker: media_fallback_speaker

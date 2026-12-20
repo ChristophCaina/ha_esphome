@@ -47,9 +47,8 @@ an `speaker_level`, hat sich der PR geändert – dann hier nachsehen.
   → `player.yaml` (Konsole, Box3, Steampunk) bei `media_source: sendspin` anpassen; Hi-Res bringt uns nichts (Ausgabe mono, feste Rate)
 - [#23791](https://github.com/esphome/esphome/pull/23791) OTA-Passwort wird abgekündigt → betrifft uns nicht, `common/base.yaml` nutzt schon Verschlüsselung
 
-## Geprüft, für uns ohne Nutzen
+## Geprüft, für konkrete Projekte erst einmal ohne Nutzen, dennoch ggf. relevant für andere Projekte
 
-- #23850, #21459 (`speaker`-Media-Player-Pipeline) – wir nutzen `speaker_source`
 - #21107 (`i2s_audio` `keep_tx_active` für Vollduplex-Busse, bessere Echounterdrückung) – Konsole hat getrennte Busse; erst interessant, falls die Box3 mal Echounterdrückung bekommt
 - #15579 (Bluetooth Classic neben `esp32_ble`) – der C6 der Konsole kann kein Bluetooth Classic, die BT-Brücke läuft ohne ESPHome
 - #22117 (`voice_assistant`: freier Platz im Mikrofon-Puffer, für Wiedergabe von Audio vor dem Aufwachwort) – nur C++, kein Anwendungsfall bei uns

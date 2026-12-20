@@ -15,7 +15,7 @@ packages:
   webserver: !include common/webserver.yaml
   dnd_kern: !include common/dnd.yaml          # „Bitte nicht stören“ mit Zeitplan
   dnd: !include projects/voice_pe/dnd.yaml    # Wirkung auf dem Voice PE
-  espnow: !include common/espnow.yaml         # ESP-NOW-Station (Liste an Konsole/Box3)
+  espnow: !include common/espnow.yaml         # ESP-NOW-Station (Liste an der Konsole)
 
 esp32:
   framework:

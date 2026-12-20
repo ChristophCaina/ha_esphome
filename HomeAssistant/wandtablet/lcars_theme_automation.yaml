@@ -13,7 +13,7 @@ mode: restart
 triggers:
   # Modell eingeschaltet: Button „Einschalten“ in HA
   - trigger: state
-    entity_id: button.enterprise_lcars_einschalten     # Freenove: button.enterprise_fuss_einschalten
+    entity_id: button.enterprise_lcars_einschalten
     not_from: [unavailable, unknown]
     id: an
   # Modell aus: ANPASSEN – z. B. Konsole/Display aus oder Energie „Kein Strom“

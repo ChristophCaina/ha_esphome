@@ -13,7 +13,7 @@
 #                    i2s_speaker, resampling_speaker, p4_mic
 # ============================================================================
 substitutions:
-  mic_id: p4_mic            # für projects/enterprise/console.yaml (Aufwachwort, Sprache)
+  mic_id: p4_mic            # für Aufwachwort und Sprache
   # Mikro + Lautsprecher am selben I²S-Bus (Vollduplex) -> gleiche Rate (16 kHz fürs Aufwachwort)
   audio_rate: "16000"
 

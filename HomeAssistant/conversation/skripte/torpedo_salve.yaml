@@ -1,5 +1,5 @@
 # Skript „Torpedosalve“ – Werkzeug für den Schiffscomputer (Assist)
-# Braucht die ESPHome-Aktion `torpedo_salve` (enterprise/torpedos.yaml).
+# Braucht die ESPHome-Aktion `torpedo_salve` (projects/enterprise/taktik.yaml).
 # Für „Wie viele Torpedos haben wir?“: die Entität „Torpedovorrat“
 # (number.enterprise_crowpanel_torpedovorrat – ANPASSEN, falls anders) für Assist freigeben.
 alias: Torpedosalve
@@ -35,7 +35,7 @@ sequence:
           ergebnis: {status: keine_torpedos, vorrat: 0}
       - stop: Keine Torpedos mehr
         response_variable: ergebnis
-  - action: esphome.enterprise_crowpanel_torpedo_salve   # Box3: enterprise_lcars_torpedo_salve
+  - action: esphome.enterprise_crowpanel_torpedo_salve
     data:
       rampe: "{{ rampe | default('vorn') }}"
       anzahl: "{{ anzahl | default(0) | int(0) }}"
