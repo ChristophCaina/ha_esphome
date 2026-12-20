@@ -10,8 +10,8 @@
 #  - EINSTELLUNGEN → DIAGNOSE: Zeile AKKU mit Stand, Spannung und Ladezustand
 #
 #  Braucht: common/battery/crowpanel_stc8.yaml (akku_stand, akku_spannung, akku_ladezustand)
-#           und projects/enterprise/ui_1024x600.yaml (Farben, Schriften, mikro_feld, timer_feld)
-#  Einbinden NACH beiden:  ui_akku: !include projects/enterprise/ui_akku.yaml
+#           und projects/enterprise/ui/ui_1024x600.yaml (Farben, Schriften, mikro_feld, timer_feld)
+#  Einbinden NACH beiden:  ui_akku: !include projects/enterprise/ui/ui_akku.yaml
 # ============================================================================
 
 lvgl:

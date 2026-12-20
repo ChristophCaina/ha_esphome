@@ -53,16 +53,16 @@ Hintergrund: [`docs/hardware-referenz.md`](../hardware-referenz.md).
 |---|---|---|
 | **Startsequenz** | TNG-Logo, Haupt-Theme und die Modell-Lichter gehen im Takt der Musik an: Positionslichter, Beacons, Navigation, Fenster Sektion für Sektion, Impuls, Deflektor, Warp mit finalem „Schlag“ | `startsequenz.yaml` |
 | **Modell-Beleuchtung** | Positionslichter, Beacons, Navigation, Fenster (Untertasse / Stardrive), Impuls, Deflektor, Warpgondeln, Bussards, Torpedorampen. Energie je Sektion: Normal, Notstrom, kein Strom; Gondeln mit Ausfall-Flackern | `lights.yaml` |
-| **Musik** | Music-Assistant-Player über Sendspin (wie der Voice PE): Titel, Interpret, Albumcover, Vor/Zurück/Pause, Lautstärke, Pegelanzeige im Takt. Effekte senken die Musik kurz ab | `player.yaml`, `cover_1024x600.yaml`, `audio_pegel.yaml` |
-| **Musikausgang** | Intern / USB (automatisch: Dongle steckt → USB, sonst Lautsprecher) oder Line-Out; wählbar in HA und am Display (EINSTELLUNGEN → AUDIO). Nur die Musik wechselt, Effekte und Sprache bleiben intern | `audio_usb_media.yaml`, `audio_line_out.yaml`, `ui_audio_ausgang.yaml` |
+| **Musik** | Music-Assistant-Player über Sendspin (wie der Voice PE): Titel, Interpret, Albumcover, Vor/Zurück/Pause, Lautstärke, Pegelanzeige im Takt. Effekte senken die Musik kurz ab | `player.yaml`, `ui/cover_1024x600.yaml`, `audio_pegel.yaml` |
+| **Musikausgang** | Intern / USB (automatisch: Dongle steckt → USB, sonst Lautsprecher) oder Line-Out; wählbar in HA und am Display (EINSTELLUNGEN → AUDIO). Nur die Musik wechselt, Effekte und Sprache bleiben intern | `audio_usb_media.yaml`, `audio_line_out.yaml`, `ui/ui_audio_ausgang.yaml` |
 | **Effekt-Töne** | Tastentöne, Seitenwechsel, Display an/aus, Alarm, Torpedo, Warpsprung – alles lokal im Flash | `sounds.yaml` |
 | **Sprachsteuerung** | Aufwachwort „Computer“ auf dem Gerät (microWakeWord) oder in HA, dann Home-Assistant-Assist. Frage und Antwort erscheinen auf der Computer-Seite | `sprache.yaml` |
 | **Timer** | „Computer, stelle einen Timer auf 5 Minuten“: Anzeige oben links auf jeder Seite, gelber Alarm und Ton am Ende | `timer.yaml` |
-| **Alarm** | Roter Alarm (Konsole rot, Schilde hoch, Alarmton), gelber Alarm für Timer | `ui_1024x600.yaml`, `taktik.yaml` |
+| **Alarm** | Roter Alarm (Konsole rot, Schilde hoch, Alarmton), gelber Alarm für Timer | `ui/ui_1024x600.yaml`, `taktik.yaml` |
 | **Taktik** | Photonentorpedos (Salven vorn/achtern, Vorrat), Phaser, Schilde mit Stärke und Nachladen, Treffer mit Flackern von Modell und Display, Gefechtsmodus | `taktik.yaml` |
 | **Energie-Effekte** | Das Display folgt dem Energiezustand des Modells: Notstrom flackert und dimmt, kein Strom wird fast dunkel | `display_power.yaml` |
 | **Präsenz** | Mit LD2410B: Display geht still an, wenn jemand kommt, und aus, wenn niemand mehr da ist | `praesenz.yaml` |
-| **Info aus HA** | Beliebige Meldungen aus Automationen auf der Computer-Seite anzeigen | `ui_1024x600.yaml` |
+| **Info aus HA** | Beliebige Meldungen aus Automationen auf der Computer-Seite anzeigen | `ui/ui_1024x600.yaml` |
 | **Einstellungen am Gerät** | Töne, Zeiten, Sprache, Startsequenz, Taktik und Diagnose direkt am Display | `einstellungen.yaml` + UI |
 
 ---
@@ -233,8 +233,12 @@ esphome/
 ├── enterprise_control_panel.yaml      Gerät: CrowPanel 9" (bindet alles unten ein)
 ├── boards/crowpanel_p4_9.yaml         Board: Display, Touch, Audio, I²C, Pins
 └── projects/enterprise/
-    ├── ui_1024x600.yaml               Oberfläche: alle Seiten, Navigation, Anzeige-Skripte
-    ├── ui/                            gemeinsame LCARS-Teile und Logik (auch für kleinere Displays)
+    ├── ui/                            alles, was auf dem Display zu sehen ist:
+    │   ├── ui_1024x600.yaml           Oberfläche: alle Seiten, Navigation, Anzeige-Skripte
+    │   ├── cover_1024x600.yaml        Albumcover von Music Assistant auf COMM
+    │   ├── ui_audio_ausgang.yaml      EINSTELLUNGEN → AUDIO: Musikausgang-Tasten
+    │   ├── ui_stationen.yaml          EINSTELLUNGEN → DIAGNOSE: ESP-NOW-Stationen
+    │   └── ui_akku.yaml               Akku-Anzeige oben links
     ├── player.yaml                    Media Player, Mischer, Sendspin
     ├── sounds.yaml                    Effekt-Töne im Flash
     ├── sprache.yaml                   Aufwachwort und Assist
@@ -250,8 +254,6 @@ esphome/
     ├── audio_usb_media.yaml           Musikausgang: USB-Dongle (z. B. Jabra Link → Headset)
     ├── audio_line_out.yaml            Musikausgang: Line-Out über PCM5102A an J7
     ├── audio_pegel.yaml               Pegelanzeige auf COMM
-    ├── cover_1024x600.yaml            Albumcover von Music Assistant auf COMM
-    ├── ui_audio_ausgang.yaml          EINSTELLUNGEN → AUDIO: Musikausgang-Tasten
     ├── fonts/  img/                   Schrift Antonio, Wappen, TNG-Logo
     └── audio/                         Sounds – nur lokal, nicht im Repo
 ```
