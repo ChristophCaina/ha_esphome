@@ -1,4 +1,5 @@
 #pragma once
+#include <atomic>
 #include <cstdio>
 #include "esphome/core/component.h"
 #include "esphome/components/web_server_base/web_server_base.h"
@@ -13,6 +14,7 @@ class SDFileServer : public Component, public AsyncWebHandler {
   void setup() override;
   // ha_esphome: start after the network, like web_server (an earlier start aborts at boot)
   float get_setup_priority() const override { return setup_priority::WIFI - 1.0f; }
+  void loop() override;
   void dump_config() override;
   bool canHandle(AsyncWebServerRequest *request) const override;
   void handleRequest(AsyncWebServerRequest *request) override;
@@ -34,6 +36,7 @@ class SDFileServer : public Component, public AsyncWebHandler {
   void request_auth_(AsyncWebServerRequest *request) const;
   const char *auth_header_{nullptr};
   FILE *upload_file_{nullptr};
+  std::atomic<bool> upload_done_{false};  // set by the web server task, handled in loop()
   web_server_base::WebServerBase *base_;
   sd_mmc_card::SdMmc *sd_mmc_card_;
 

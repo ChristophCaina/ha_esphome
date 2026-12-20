@@ -90,6 +90,8 @@ class SdMmc : public Component {
   void set_max_freq_khz(uint32_t khz) { this->max_freq_khz_ = khz; }
   // nach WLAN: esp32_hosted hat den gemeinsamen SDMMC-Host dann sicher gestartet
   float get_setup_priority() const override { return setup_priority::AFTER_WIFI; }
+  // ha_esphome: public so the file server can refresh the sensors once after an upload
+  void update_sensors();
 
  protected:
   ErrorCode init_error_;
@@ -112,7 +114,6 @@ class SdMmc : public Component {
 #ifdef USE_SENSOR
   std::vector<FileSizeSensor> file_size_sensors_{};
 #endif
-  void update_sensors();
 #ifdef USE_ESP32_FRAMEWORK_ARDUINO
   std::string sd_card_type_to_string(int) const;
 #endif

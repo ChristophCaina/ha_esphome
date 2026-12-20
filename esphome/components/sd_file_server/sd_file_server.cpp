@@ -26,6 +26,12 @@ void SDFileServer::setup() {
   this->base_->add_handler(this);
 }
 
+// Sensors belong to the main loop: refresh the card's free space once after an upload
+void SDFileServer::loop() {
+  if (this->upload_done_.exchange(false))
+    this->sd_mmc_card_->update_sensors();
+}
+
 void SDFileServer::dump_config() {
   ESP_LOGCONFIG(TAG, "SD File Server:");
   char address_buf[network::USE_ADDRESS_BUFFER_SIZE];
@@ -123,6 +129,7 @@ void SDFileServer::handleUpload(AsyncWebServerRequest *request, const std::strin
     fclose(this->upload_file_);
     this->upload_file_ = nullptr;
     ESP_LOGD(TAG, "Upload done: %u bytes", (unsigned) (index + len));
+    this->upload_done_.store(true);
     auto response = request->beginResponse(201, "text/html", "upload success");
     response->addHeader("Connection", "close");
     request->send(response);
