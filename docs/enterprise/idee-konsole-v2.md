@@ -8,7 +8,7 @@ ESP-NOW-Test aus PR #31 läuft). Der jetzige Aufbau (CrowPanel steuert alles) wi
 - Das CrowPanel hat eine Akku-Buchse (BAT, PH2.0) mit Lader; Akkustand über den STC8H (I²C 0x2F, PR #33)
 - Wunsch: Display aus dem Fuß nehmen und z. B. in eine Tisch-Station setzen; der Akku überbrückt den Wechsel
 - Problem im jetzigen Aufbau: am CrowPanel hängt alles fest (TV-Lautsprecher an SPK-L/R, LD2410B an UART3,
-  PCM5102A an J7, später PCA9685 an I2C1, BT-Brücke) → ein Steckverbinder mit 10+ Kontakten,
+  PCM5102A an J7, später PCA9685 an I2C1) → ein Steckverbinder mit 10+ Kontakten,
   I²S und I²C vertragen wackelige Kontakte schlecht
 
 ## Konzept (angelehnt an [badbooger/Enterprise-D-lighting-effects](https://github.com/badbooger/Enterprise-D-lighting-effects), MIT)

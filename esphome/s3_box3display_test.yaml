@@ -43,11 +43,6 @@ packages:
   sounds: !include projects/enterprise/sounds.yaml
   # TEST Musik über USB (Jabra-Link-Dongle am Dock) – nur eins von beiden einbinden
   # usb_media: !include projects/enterprise/audio_usb_media.yaml
-  # TEST Musik über die Bluetooth-Brücke (klassischer ESP32): Ton per I²S an G39/G40/G41,
-  # Steuerung und Strom per USB-Kabel am USB-A-Port des Docks
-  bt_media: !include projects/enterprise/audio_bt_bridge.yaml
-  bt: !include projects/enterprise/bt_bruecke.yaml
-  bt_link: !include projects/enterprise/bt_bruecke_usb.yaml
   ui: !include projects/enterprise/ui_320x240.yaml
   # Präsenz-Hardware – zum Umbiegen nur diese Zeile tauschen:
   #   Sensor-Dock (Radar):     !include common/presence/at581x_box3.yaml
