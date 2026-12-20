@@ -63,6 +63,8 @@ packages:
   bt: !include projects/enterprise/bt_bruecke.yaml
   bt_link: !include projects/enterprise/bt_bruecke_uart.yaml
   sprache: !include projects/enterprise/sprache.yaml
+  # Musikpegel für die Signalbalken auf COMM – speaker_level aus ESPHome-PR #23803 (siehe docs/esphome-prs.md)
+  audio_pegel: !include projects/enterprise/audio_pegel.yaml
   timer: !include projects/enterprise/timer.yaml
   ui: !include projects/enterprise/ui_1024x600.yaml
   ui_audio_ausgang: !include projects/enterprise/ui_audio_ausgang.yaml   # EINSTELLUNGEN → AUDIO: Musikausgang

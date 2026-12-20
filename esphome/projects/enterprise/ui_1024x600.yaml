@@ -217,6 +217,9 @@ globals:
   - id: med_prev_page        # Seite vor dem automatischen Einblenden (-1 = keine)
     type: int
     initial_value: "-1"
+  - id: med_pegel_extern     # true = Signalbalken kommen vom echten Pegel (audio_pegel.yaml), nicht zufällig
+    type: bool
+    initial_value: "false"
   - id: comp_prev_page       # Seite vor der COMPUTER-Seite (-1 = keine)
     type: int
     initial_value: "-1"
@@ -1593,6 +1596,7 @@ interval:
                                           id(med_sig_6), id(med_sig_7), id(med_sig_8), id(med_sig_9), id(med_sig_10), id(med_sig_11),
                                           id(med_sig_12), id(med_sig_13), id(med_sig_14), id(med_sig_15), id(med_sig_16), id(med_sig_17)};
                 for (auto *b : sig) {
+                  if (id(med_pegel_extern)) break;   // Balken kommen vom Pegelmesser
                   int v = play ? 15 + esp_random() % 86 : (pause ? 8 : 0);
                   if (lv_bar_get_value(b) != v) lv_bar_set_value(b, v, LV_ANIM_OFF);
                 }
