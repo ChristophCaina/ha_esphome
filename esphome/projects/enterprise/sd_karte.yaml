@@ -23,6 +23,11 @@ esp32:
     advanced:
       include_builtin_idf_components: [fatfs]
       disable_vfs_support_dir: false
+    # Lange Dateinamen (sonst nur 8.3 wie TEST_L~1.WAV) und UTF-8 für Umlaute
+    sdkconfig_options:
+      CONFIG_FATFS_LFN_HEAP: y
+      CONFIG_FATFS_MAX_LFN: "255"
+      CONFIG_FATFS_API_ENCODING_UTF_8: y
 
 sd_mmc_card:
   id: sd_karte
