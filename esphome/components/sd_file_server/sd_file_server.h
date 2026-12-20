@@ -17,10 +17,8 @@ class SDFileServer : public Component, public AsyncWebHandler {
                     bool final) override;
   bool isRequestHandlerTrivial() const override { return false; }
 
-  void set_auth(const char *username, const char *password) {
-    this->username_ = username;
-    this->password_ = password;
-  }
+  /// Complete "Basic <base64>" value of the Authorization header (worked out in Python)
+  void set_auth_header(const char *header) { this->auth_header_ = header; }
   void set_url_prefix(std::string const &);
   void set_root_path(std::string const &);
   void set_sd_mmc_card(sd_mmc_card::SdMmc *);
@@ -30,8 +28,8 @@ class SDFileServer : public Component, public AsyncWebHandler {
 
  protected:
   bool check_auth_(AsyncWebServerRequest *request) const;
-  const char *username_{nullptr};
-  const char *password_{nullptr};
+  void request_auth_(AsyncWebServerRequest *request) const;
+  const char *auth_header_{nullptr};
   web_server_base::WebServerBase *base_;
   sd_mmc_card::SdMmc *sd_mmc_card_;
 

@@ -3,9 +3,17 @@
 #include "esphome/core/log.h"
 #include "esphome/components/network/util.h"
 #include "esphome/core/helpers.h"
+#include "esphome/core/string_ref.h"
 
 namespace esphome {
 namespace sd_file_server {
+
+// ESPHome 2026.12 replaced request->url() with url_to(buffer)
+static std::string request_url(AsyncWebServerRequest *request) {
+  char buf[AsyncWebServerRequest::URL_BUF_SIZE];
+  StringRef url = request->url_to(buf);
+  return std::string(url.c_str(), url.size());
+}
 
 static const char *TAG = "sd_file_server";
 
@@ -15,7 +23,9 @@ void SDFileServer::setup() { this->base_->add_handler(this); }
 
 void SDFileServer::dump_config() {
   ESP_LOGCONFIG(TAG, "SD File Server:");
-  ESP_LOGCONFIG(TAG, "  Address: %s:%u", network::get_use_address(), this->base_->get_port());
+  char address_buf[network::USE_ADDRESS_BUFFER_SIZE];
+  const char *address = network::get_use_address_to(address_buf);
+  ESP_LOGCONFIG(TAG, "  Address: %s:%u", address, this->base_->get_port());
   ESP_LOGCONFIG(TAG, "  Url Prefix: %s", this->url_prefix_.c_str());
   ESP_LOGCONFIG(TAG, "  Root Path: %s", this->root_path_.c_str());
   ESP_LOGCONFIG(TAG, "  Deletation Enabled: %s", TRUEFALSE(this->deletion_enabled_));
@@ -24,20 +34,31 @@ void SDFileServer::dump_config() {
 }
 
 bool SDFileServer::canHandle(AsyncWebServerRequest *request) const {
-  return str_startswith(std::string(request->url().c_str()), this->build_prefix());
+  return str_startswith(request_url(request), this->build_prefix());
 }
 
 bool SDFileServer::check_auth_(AsyncWebServerRequest *request) const {
-  if (this->username_ == nullptr || request->authenticate(this->username_, this->password_))
+  if (this->auth_header_ == nullptr)
     return true;
-  request->requestAuthentication();
+  char header[160];
+  const size_t len = request->get_header_to("Authorization", header);
+  if (len > 0 && len < sizeof(header) && strcmp(header, this->auth_header_) == 0)
+    return true;
   return false;
 }
 
+void SDFileServer::request_auth_(AsyncWebServerRequest *request) const {
+  auto *response = request->beginResponse(401, "text/plain", std::string("login required"));
+  response->addHeader("WWW-Authenticate", "Basic realm=\"SD card\"");
+  request->send(response);
+}
+
 void SDFileServer::handleRequest(AsyncWebServerRequest *request) {
-  if (!this->check_auth_(request))
+  if (!this->check_auth_(request)) {
+    this->request_auth_(request);
     return;
-  if (str_startswith(std::string(request->url().c_str()), this->build_prefix())) {
+  }
+  if (str_startswith(request_url(request), this->build_prefix())) {
     if (request->method() == HTTP_GET) {
       this->handle_get(request);
       return;
@@ -52,16 +73,16 @@ void SDFileServer::handleRequest(AsyncWebServerRequest *request) {
 void SDFileServer::handleUpload(AsyncWebServerRequest *request, const std::string &filename, size_t index, uint8_t *data,
                                 size_t len, bool final) {
   // checked for every piece, so a refused upload cannot append to a file either
-  if (this->username_ != nullptr && !request->authenticate(this->username_, this->password_)) {
+  if (!this->check_auth_(request)) {
     if (index == 0)
-      request->requestAuthentication();
+      this->request_auth_(request);
     return;
   }
   if (!this->upload_enabled_) {
     request->send(401, "application/json", "{ \"error\": \"file upload is disabled\" }");
     return;
   }
-  std::string extracted = this->extract_path_from_url(std::string(request->url().c_str()));
+  std::string extracted = this->extract_path_from_url(request_url(request));
   std::string path = this->build_absolute_path(extracted);
 
   if (index == 0 && !this->sd_mmc_card_->is_directory(path)) {
@@ -98,7 +119,7 @@ void SDFileServer::set_download_enabled(bool allow) { this->download_enabled_ = 
 void SDFileServer::set_upload_enabled(bool allow) { this->upload_enabled_ = allow; }
 
 void SDFileServer::handle_get(AsyncWebServerRequest *request) const {
-  std::string extracted = this->extract_path_from_url(std::string(request->url().c_str()));
+  std::string extracted = this->extract_path_from_url(request_url(request));
   std::string path = this->build_absolute_path(extracted);
 
   if (!this->sd_mmc_card_->is_directory(path)) {
@@ -351,7 +372,7 @@ void SDFileServer::handle_delete(AsyncWebServerRequest *request) {
     request->send(401, "application/json", "{ \"error\": \"file deletion is disabled\" }");
     return;
   }
-  std::string extracted = this->extract_path_from_url(std::string(request->url().c_str()));
+  std::string extracted = this->extract_path_from_url(request_url(request));
   std::string path = this->build_absolute_path(extracted);
   if (this->sd_mmc_card_->is_directory(path)) {
     request->send(401, "application/json", "{ \"error\": \"cannot delete a directory\" }");

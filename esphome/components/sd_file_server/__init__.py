@@ -1,3 +1,5 @@
+import base64
+
 import esphome.codegen as cg
 import esphome.config_validation as cv
 from esphome.components import web_server_base
@@ -53,6 +55,7 @@ async def to_code(config):
     cg.add(var.set_download_enabled(config[CONF_ENABLE_DOWNLOAD]))
     cg.add(var.set_upload_enabled(config[CONF_ENABLE_UPLOAD]))
     if CONF_USERNAME in config:
-        cg.add(var.set_auth(config[CONF_USERNAME], config[CONF_PASSWORD]))
+        token = base64.b64encode(f"{config[CONF_USERNAME]}:{config[CONF_PASSWORD]}".encode()).decode()
+        cg.add(var.set_auth_header(f"Basic {token}"))
     
     cg.add_define("USE_SD_CARD_WEBSERVER")
