@@ -6,10 +6,10 @@
 #  einstellungen, praesenz, startsequenz, dnd …) und werden hier nicht nachgezogen.
 #
 #  Einstellungen, Präsenz/Display, Effekte (Alarm, Torpedo …), HA-Aktionen, Sprache.
-#  Wird vom Gerät eingebunden (Box3-Testkonsole, Freenove 4"):
+#  Wird vom Gerät eingebunden (Box3-Testkonsole):
 #    packages: console: !include projects/enterprise/console.yaml
 #  Erwartet vom Board: backlight, ${mic_id} (Mikrofon), Media-Player enterprise_audio
-#  (projects/enterprise/player.yaml), eine UI (ui_320x240 / ui_480x320) und lights/display_power.
+#  (projects/enterprise/player.yaml), eine UI (ui_320x240) und lights/display_power.
 # ============================================================================
 substitutions:
   log_initial_level: INFO   # Log-Stufe nach dem Start (in HA umschaltbar bis log_level)

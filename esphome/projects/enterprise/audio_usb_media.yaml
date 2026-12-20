@@ -12,8 +12,7 @@
 #  Einbinden in der Gerätedatei (NACH player/sounds):
 #    packages:
 #      usb_media: !include projects/enterprise/audio_usb_media.yaml
-#  Ohne Dongle schaltet der Router auf den Ersatzausgang (Box3: interner
-#  Lautsprecher, Freenove: PCM5102A-Line-Out). Benötigt ESPHome ≥ 2026.12.
+#  Ohne Dongle schaltet der Router auf den Ersatzausgang (interner Lautsprecher). Benötigt ESPHome ≥ 2026.12.
 #
 #  Hinweis: Im USB-Host-Betrieb gibt es kein Log über das USB-Kabel – Log per WLAN.
 # ============================================================================
@@ -48,7 +47,6 @@ speaker:
     num_channels: 2
     buffer_size: 96000        # ≈0,5 s Puffer (Standard ≈33 ms) – überbrückt kurze Rechen-Spitzen
   # Ersatzausgang ohne Dongle. Box3: interner Lautsprecher (48 kHz stereo → 16 kHz, Mischer macht mono).
-  # Freenove: hier später der PCM5102A-Line-Out (48 kHz stereo, dann ohne Resampler).
   - platform: resampler
     id: media_fallback_speaker
     output_speaker: media_mixer_input

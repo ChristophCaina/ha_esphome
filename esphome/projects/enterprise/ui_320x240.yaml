@@ -2,7 +2,6 @@
 #  Enterprise – LCARS-Oberfläche 320 x 240 (Box3)
 #  Erwartet: display s3_box_lcd, touchscreen box_touch, Skripte/Globals der Konsole,
 #  projects/enterprise/lights.yaml und projects/enterprise/display_power.yaml.
-#  Später für das Freenove-Board: projects/enterprise/ui_480x320.yaml
 #
 #  Seiten (jede eine eigene Konsole, Hintergründe aus tools/make_lcars_bg.py):
 #    1 Brücke        – Steuerkreuz (Warp/Antrieb/Torpedo/Treffer), Roter Alarm, Lautstärke

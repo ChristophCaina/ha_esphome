@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Erzeugt LCARS-artige Hintergründe (320×240 Box3, 480×320 Freenove, 1024×600 P4 7") für alle Seiten.
+"""Erzeugt LCARS-artige Hintergründe (320×240 Box3) für alle Seiten.
 
-  python3 tools/enterprise/make_lcars_bg.py   ->  esphome/projects/enterprise/img/box3_bg_*.png + 480x320_bg_*.png (je normal + _red)
+  python3 tools/enterprise/make_lcars_bg.py   ->  esphome/projects/enterprise/img/box3_bg_*.png (je normal + _red)
 
 Feste Bereiche (passen zu esphome/projects/enterprise/ui_320x240.yaml):
   - Inhalt (Tasten/Regler):     x 52–316, y 24–206  -> schwarz
@@ -421,7 +421,7 @@ def render_all():
 if __name__ == "__main__":
     # 1024×600 (CrowPanel) zeichnet LVGL selbst (projects/enterprise/ui_1024x600.yaml) – keine Hintergrundbilder mehr.
     # Alte 1024er-Bilder: esphome/archived/ui1024_alt/
-    for size in ((320, 240), (480, 320)):
+    for size in ((320, 240),):
         setup(*size)
         render_all()
         if size[0] != 320:

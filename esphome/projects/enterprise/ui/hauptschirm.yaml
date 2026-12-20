@@ -10,7 +10,7 @@
 #
 #  Die Seite wird eingeblendet, Display geweckt und nach hs_return_s Sekunden
 #  (oder bei Berührung) zur vorherigen Seite zurückgekehrt.
-#  Die Widgets (hs_*) stehen in ui_480x320.yaml / ui_320x240.yaml,
+#  Die Widgets (hs_*) stehen in ui_320x240.yaml,
 #  die Bildgröße kommt aus deren Substitutionen hs_img_w / hs_img_h.
 # ============================================================================
 substitutions:

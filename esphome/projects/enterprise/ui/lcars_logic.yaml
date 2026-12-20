@@ -1,5 +1,5 @@
 # ============================================================================
-#  LCARS-Oberfläche – gemeinsame Logik für ui_320x240.yaml (Box3) und ui_480x320.yaml
+#  LCARS-Oberfläche – gemeinsame Logik für ui_320x240.yaml (Box3)
 #  Farbschemata, Alarm-Umfärben, Zustands-Sync, Bildschirm aus, Fensterhelligkeit.
 #  Erwartet in der UI-Datei dieselben Widget-IDs (bg_p1..5, title_p1..5, btn_*,
 #  leg_*, lbl_vol, vol_slider, btn_alarm, med_*) und Bild-IDs (bg_conn, bg_lights, …),
@@ -120,7 +120,7 @@ script:
       - lambda: |-
           auto ok = [](const std::string &v) { return !v.empty(); };
           // „…“ (long_mode DOT) greift nur bei fester Höhe – sonst bricht LVGL in die nächste Zeile um.
-          // Höhe einmalig auf genau eine Zeile der jeweiligen Schrift setzen (passt für Box3 und Freenove).
+          // Höhe einmalig auf genau eine Zeile der jeweiligen Schrift setzen (Box3).
           static bool one_line = false;
           if (!one_line) {
             one_line = true;
@@ -266,7 +266,7 @@ script:
             lambda: return red;
           then:
             - script.execute: standby_hide
-      # Hintergründe: je UI eigenes Skript (Box3/Freenove: rote Bilder, 1024×600: Rot-Filter)
+      # Hintergründe: je UI eigenes Skript (Box3: rote Bilder, 1024×600: Rot-Filter)
       - script.execute: {id: ui_bg_red, red: !lambda return red;}
       - lambda: |-
           // Doppeltasten: Hauptfläche aus/an + Symbolfeld
@@ -330,7 +330,7 @@ script:
           lv_obj_set_style_bg_color(id(med_vol), lv_color_hex(red ? 0x552222 : 0x333355), LV_PART_MAIN);
           lv_obj_set_style_bg_color(id(med_vol), lv_color_hex(red ? 0xFF6666 : ${comm_blue}), LV_PART_INDICATOR);
           lv_obj_set_style_bg_color(id(med_vol), lv_color_hex(red ? 0xFFAAAA : 0xFF9900), LV_PART_KNOB);
-      # displayabhängige Zusatzelemente (ui_320x240 / ui_480x320)
+      # displayabhängige Zusatzelemente (ui_320x240)
       - script.execute: {id: ui_red_extra, red: !lambda return red;}
   # Seite 4 „Bildschirm aus“: kurz warten (Touch-Freigabe weckt sonst sofort wieder), dann aus
   - id: display_off_now
