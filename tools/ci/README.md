@@ -4,7 +4,7 @@ Workflow: `.github/workflows/esphome.yml`
 
 | Wann | Was |
 |---|---|
-| jeder PR / Push auf `main` | YAML-Wächter (yamllint, keine `secrets.yaml`, keine Passwörter im Klartext) und `esphome config` für **jedes** Gerät in `esphome/` |
+| jeder nicht-als-Entwurf markierte PR (öffnet, aktualisiert, neu geöffnet, bereit zur Prüfung) | YAML-Wächter (yamllint, keine `secrets.yaml`, keine Passwörter im Klartext) und `esphome config` für **jedes** Gerät in `esphome/` |
 | auf Anforderung | `esphome compile` – im Actions-Tab „ESPHome“ → *Run workflow* (Gerät wählbar) oder Label **`build`** am PR |
 
 **Fehlende Medien sind kein Fehler.** Grafiken, Sounds, SVGs und Schriften, die nur lokal in
@@ -21,7 +21,7 @@ Die Firmware-Größe ist dabei nicht aussagekräftig (echte Sounds/Bilder fehlen
 Lokal:
 
 ```bash
-pip install "esphome==2026.11.1" cairosvg
+pip install "esphome==2026.12.1" cairosvg
 python3 tools/ci/esphome_pruefen.py                                   # alle Geräte, config
 python3 tools/ci/esphome_pruefen.py enterprise_control_panel.yaml --compile
 ```
