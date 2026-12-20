@@ -318,8 +318,11 @@ void SDFileServer::handle_index(AsyncWebServerRequest *request, std::string cons
   response->print("</div>");
 
   if (this->upload_enabled_)
-    response->print("<div class=\"upload-form\"><form method=\"POST\" enctype=\"multipart/form-data\">"
-                      "<input type=\"file\" name=\"file\"><input type=\"submit\" value=\"upload\"></form></div>");
+    // ha_esphome: upload with a progress bar (the browser reports the progress, the device does nothing extra)
+    response->print("<div class=\"upload-form\"><form onsubmit=\"return upload_file(this)\">"
+                      "<input type=\"file\" name=\"file\"><input type=\"submit\" value=\"upload\">"
+                      "<progress id=\"up_bar\" max=\"100\" value=\"0\" style=\"display:none;width:40%\"></progress>"
+                      " <span id=\"up_text\"></span></form></div>");
 
   response->print("<table><thead><tr>"
                     "<th>Name</th>"
@@ -335,6 +338,20 @@ void SDFileServer::handle_index(AsyncWebServerRequest *request, std::string cons
   response->print("</tbody></table>"
                     "<script>"
                     "function delete_file(path) {fetch(path, {method: \"DELETE\"});}"
+                    "function upload_file(form) {"
+                    "const f = form.file.files[0]; if (!f) return false;"
+                    "const bar = document.getElementById('up_bar'), txt = document.getElementById('up_text');"
+                    "const data = new FormData(); data.append('file', f);"
+                    "const x = new XMLHttpRequest(); x.open('POST', location.pathname);"
+                    "const t0 = Date.now(); bar.style.display = 'inline-block';"
+                    "x.upload.onprogress = e => { if (!e.lengthComputable) return;"
+                    "const p = e.loaded / e.total * 100, s = (Date.now() - t0) / 1000;"
+                    "bar.value = p; txt.textContent = p.toFixed(0) + ' %  (' + (e.loaded / 1048576).toFixed(1) + ' / '"
+                    " + (e.total / 1048576).toFixed(1) + ' MB, ' + (s > 0 ? (e.loaded / 1024 / s).toFixed(0) : 0) + ' KB/s)'; };"
+                    "x.onload = () => { txt.textContent = x.status < 300 ? 'fertig' : 'Fehler ' + x.status;"
+                    "if (x.status < 300) setTimeout(() => location.reload(), 800); };"
+                    "x.onerror = () => { txt.textContent = 'Verbindung abgebrochen'; };"
+                    "x.send(data); return false; }"
                     "function download_file(path, filename) {"
                     "fetch(path).then(response => response.blob())"
                     ".then(blob => {"
