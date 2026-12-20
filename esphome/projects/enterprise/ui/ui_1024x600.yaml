@@ -3537,7 +3537,7 @@ lvgl:
               - label: {id: e_d_ram, x: 330, y: 298, text: "-", text_font: lcars_30, text_color: "${c_peach}"}
               - label: {x: 0, y: 342, text: "PRÄSENZ", text_font: lcars_30, text_color: "${c_orange}"}
               - label: {id: e_d_pres, x: 330, y: 342, text: "-", text_font: lcars_30, text_color: "${c_peach}"}
-              # Akku: Wert setzt projects/enterprise/ui_akku.yaml (ohne Akku-Paket bleibt „-“)
+              # Akku: Wert setzt projects/enterprise/ui/ui_akku.yaml (ohne Akku-Paket bleibt „-“)
               - label: {x: 0, y: 386, text: "AKKU", text_font: lcars_30, text_color: "${c_orange}"}
               - label: {id: e_d_akku, x: 330, y: 386, text: "-", text_font: lcars_30, text_color: "${c_peach}"}
               - button:
