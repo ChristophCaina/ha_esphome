@@ -11,6 +11,8 @@
 globals:
   - id: ausgang_tasten          # Tasten in Reihenfolge der Optionen (max. 6)
     type: std::array<lv_obj_t *, 6>
+  - id: ausgang_index           # zu jeder Taste der Index der Option im Auswahlfeld
+    type: std::array<uint8_t, 6>
 
 esphome:
   on_boot:
@@ -29,8 +31,17 @@ esphome:
             lv_obj_set_style_border_width(linie, 0, 0);
             lv_obj_set_style_radius(linie, 0, 0);
 
+            // doppelte Optionen nur einmal (z. B. alte Paketstände, die Optionen erneut anhängen)
             const auto &opt = id(media_output_select).traits.get_options();
-            const int n = std::min<int>(opt.size(), id(ausgang_tasten).size());
+            std::array<uint8_t, 6> wahl{};
+            int n = 0;
+            for (size_t k = 0; k < opt.size() && n < (int) wahl.size(); k++) {
+              bool doppelt = false;
+              for (int j = 0; j < n; j++)
+                doppelt |= strcmp(opt[wahl[j]], opt[k]) == 0;
+              if (!doppelt)
+                wahl[n++] = k;
+            }
             if (n == 0) return;
             const int abstand = 10, breite = (870 - abstand * (n - 1)) / n;
             for (int i = 0; i < n; i++) {
@@ -42,19 +53,24 @@ esphome:
               lv_obj_set_style_pad_all(b, 0, 0);
               lv_obj_set_style_bg_color(b, lv_color_hex(${c_peach}), LV_STATE_PRESSED);
               lv_obj_t *l = lv_label_create(b);
-              std::string text(opt[i]);
+              std::string text(opt[wahl[i]]);
               for (auto &c : text) c = toupper((unsigned char) c);
               lv_label_set_text(l, text.c_str());
-              lv_obj_set_style_text_font(l, id(lcars_30)->get_lv_font(), 0);
+              // passt der Text nicht mit Rand in die Taste, kleinere Schrift
+              const lv_font_t *gross = id(lcars_30)->get_lv_font();
+              lv_point_t mass;
+              lv_text_get_size(&mass, text.c_str(), gross, 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
+              lv_obj_set_style_text_font(l, mass.x <= breite - 30 ? gross : id(lcars_22)->get_lv_font(), 0);
               lv_obj_set_style_text_color(l, lv_color_hex(0x000000), 0);
-              lv_obj_align(l, LV_ALIGN_RIGHT_MID, -20, 0);
+              lv_obj_center(l);
               lv_obj_add_event_cb(b, [](lv_event_t *e) {
                 id(ton_taste).execute();
                 auto call = id(media_output_select).make_call();
                 call.set_index((size_t) (intptr_t) lv_event_get_user_data(e));
                 call.perform();
-              }, LV_EVENT_CLICKED, (void *) (intptr_t) i);
+              }, LV_EVENT_CLICKED, (void *) (intptr_t) wahl[i]);
               id(ausgang_tasten)[i] = b;
+              id(ausgang_index)[i] = wahl[i];
             }
         - script.execute: ausgang_anzeige
 
@@ -71,6 +87,6 @@ script:
           for (size_t i = 0; i < id(ausgang_tasten).size(); i++) {
             lv_obj_t *b = id(ausgang_tasten)[i];
             if (b == nullptr) continue;
-            const bool an = aktiv.has_value() && *aktiv == i;
+            const bool an = aktiv.has_value() && *aktiv == id(ausgang_index)[i];
             lv_obj_set_style_bg_color(b, lv_color_hex(an ? ${c_orange} : ${c_lila}), LV_PART_MAIN);
           }
