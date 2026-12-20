@@ -43,7 +43,7 @@ concurrency:
 
 env:
   # Standardversion; per „Run workflow“ → „esphome“ überschreibbar (z. B. „dev“)
-  ESPHOME_VERSION: ${{ inputs.esphome || '2026.12.0' }}
+  ESPHOME_VERSION: ${{ inputs.esphome || '2026.12.1' }}
 
 jobs:
   # ---- YAML-Wächter und `esphome config` für alle Geräte in einem Job ------------
