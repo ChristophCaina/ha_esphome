@@ -54,7 +54,7 @@ Hintergrund: [`docs/hardware-referenz.md`](../hardware-referenz.md).
 | **Startsequenz** | TNG-Logo, Haupt-Theme und die Modell-Lichter gehen im Takt der Musik an: Positionslichter, Beacons, Navigation, Fenster Sektion für Sektion, Impuls, Deflektor, Warp mit finalem „Schlag“ | `startsequenz.yaml` |
 | **Modell-Beleuchtung** | Positionslichter, Beacons, Navigation, Fenster (Untertasse / Stardrive), Impuls, Deflektor, Warpgondeln, Bussards, Torpedorampen. Energie je Sektion: Normal, Notstrom, kein Strom; Gondeln mit Ausfall-Flackern | `lights.yaml` |
 | **Musik** | Music-Assistant-Player über Sendspin (wie der Voice PE): Titel, Interpret, Albumcover, Vor/Zurück/Pause, Lautstärke, Pegelanzeige im Takt. Effekte senken die Musik kurz ab | `player.yaml`, `cover_1024x600.yaml`, `audio_pegel.yaml` |
-| **Musikausgang** | Lautsprecher, USB-Dongle oder Line-Out; wählbar in HA und am Display (EINSTELLUNGEN → AUDIO) | `audio_usb_media.yaml`, `audio_line_out.yaml`, `ui_audio_ausgang.yaml` |
+| **Musikausgang** | Intern / USB (automatisch: Dongle steckt → USB, sonst Lautsprecher) oder Line-Out; wählbar in HA und am Display (EINSTELLUNGEN → AUDIO). Nur die Musik wechselt, Effekte und Sprache bleiben intern | `audio_usb_media.yaml`, `audio_line_out.yaml`, `ui_audio_ausgang.yaml` |
 | **Effekt-Töne** | Tastentöne, Seitenwechsel, Display an/aus, Alarm, Torpedo, Warpsprung – alles lokal im Flash | `sounds.yaml` |
 | **Sprachsteuerung** | Aufwachwort „Computer“ auf dem Gerät (microWakeWord) oder in HA, dann Home-Assistant-Assist. Frage und Antwort erscheinen auf der Computer-Seite | `sprache.yaml` |
 | **Timer** | „Computer, stelle einen Timer auf 5 Minuten“: Anzeige oben links auf jeder Seite, gelber Alarm und Ton am Ende | `timer.yaml` |
@@ -149,7 +149,7 @@ Reiter links: Anzeige, Sprache, Taktik, Diagnose, Audio, Ruhe.
 | Audio |
 |---|
 | ![Audio](screens/einst_4.png) |
-| Musikausgang als Tasten: Automatisch, USB, Ersatzausgang, Line-Out. Der gewählte ist orange; gleiche Wirkung wie das Auswahlfeld „Musikausgang“ in HA |
+| Musikausgang: **Intern / USB** (steckt ein USB-Dongle, läuft die Musik dort, sonst über die internen Lautsprecher) oder **Line-Out**. Der gewählte ist orange; gleiche Wirkung wie das Auswahlfeld „Musikausgang“ in HA. Effekte, Sprache und Alarm bleiben immer intern |
 
 ---
 
