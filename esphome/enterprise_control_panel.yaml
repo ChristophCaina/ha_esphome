@@ -2,7 +2,6 @@
 #  Enterprise-D – Konsole im Fuß: CrowPanel 9" (ESP32-P4), Neuaufbau in kleinen Schritten
 #  Statt der kompletten Konsole wird die Firmware Stück für Stück aufgebaut,
 #  damit sich zeigt, welcher Teil Abstürze/I²S-Fehler auslöst.
-#  Die alte, komplette Konsole liegt in archived/ui1024_alt/.
 #
 #  Schritt 1: Standby-Bild anzeigen + Haupt-Theme beim Einschalten abspielen
 #  Schritt 2: Touch (gesperrt während des Themes) -> CONN-Seite, von LVGL gezeichnet
@@ -50,7 +49,7 @@ packages:
   board: !include boards/crowpanel_p4_9.yaml
   # TEST ESP-NOW: Ping/Pong zwischen Konsole und Box3 (Taste + Text-Sensor unter Diagnose)
   espnow: !include common/espnow.yaml
-  ui_stationen: !include projects/enterprise/ui_stationen.yaml   # ESP-NOW-Stationen auf der Diagnose-Seite
+  ui_stationen: !include projects/enterprise/ui/ui_stationen.yaml   # ESP-NOW-Stationen auf der Diagnose-Seite
   player: !include projects/enterprise/player.yaml
   # Musik über einen USB-Dongle an der USB-2.0-Buchse (z. B. Jabra Link), automatische Erkennung;
   # ohne Dongle spielt die Musik über den eingebauten Lautsprecher. Zum Abschalten auskommentieren.
@@ -65,16 +64,17 @@ packages:
   # Spektrum für die Signalbalken auf COMM – audio_analyzer aus ESPHome-PR #22924 (siehe docs/esphome-prs.md)
   audio_pegel: !include projects/enterprise/audio_pegel.yaml
   timer: !include projects/enterprise/timer.yaml
-  ui: !include projects/enterprise/ui_1024x600.yaml
-  cover: !include projects/enterprise/cover_1024x600.yaml   # Albumcover von Music Assistant (Sendspin) auf COMM
-  ui_audio_ausgang: !include projects/enterprise/ui_audio_ausgang.yaml   # EINSTELLUNGEN → AUDIO: Musikausgang
-  ui_akku: !include projects/enterprise/ui_akku.yaml   # Akku-Anzeige oben links (braucht akku + ui)
+  ui: !include projects/enterprise/ui/ui_1024x600.yaml
+  cover: !include projects/enterprise/ui/cover_1024x600.yaml   # Albumcover von Music Assistant (Sendspin) auf COMM
+  ui_audio_ausgang: !include projects/enterprise/ui/ui_audio_ausgang.yaml   # EINSTELLUNGEN → AUDIO: Musikausgang
+  ui_akku: !include projects/enterprise/ui/ui_akku.yaml   # Akku-Anzeige oben links (braucht akku + ui)
   akku_sparen: !include projects/enterprise/akku_sparen.yaml   # im Akkubetrieb Display dimmen
   lights: !include projects/enterprise/lights.yaml
   licht_ausgaenge: !include projects/enterprise/outputs_dummy.yaml
   startsequenz: !include projects/enterprise/startsequenz.yaml
   taktik: !include projects/enterprise/taktik.yaml
   einstellungen: !include projects/enterprise/einstellungen.yaml
+  sd_karte: !include projects/enterprise/sd_karte.yaml   # microSD-Karte (Steckplatz 0, neben dem C6) – Issue #41
   # Akku an der BAT-Buchse: Akkustand, Spannung und Ladezustand vom Hilfsprozessor STC8H (I²C 0x2F)
   akku: !include common/battery/crowpanel_stc8.yaml
   presence: !include common/presence/ld2410.yaml
