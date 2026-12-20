@@ -1,0 +1,63 @@
+# ============================================================================
+#  Konsole: echter Musikpegel für die Signalbalken auf der Medienseite (COMM)
+#
+#  Braucht die Komponente speaker_level aus dem ESPHome-PR #23803 (Stand 19.12.2026 noch nicht gemergt,
+#  getestet am 19.12. mit ESPHome 2026.12.0). Im Blick behalten: docs/esphome-prs.md
+#  Ein Pegelmesser sitzt zwischen Medien-Resampler und Router (nur Musik, keine Effekte/Ansagen).
+#  Die 18 Balken laufen als Verlauf von rechts nach links: rechts der neueste Wert (alle 100 ms).
+#  Sobald speaker_level in einer ESPHome-Version steckt: den Block external_components unten löschen
+#  (und min_version im Gerät auf diese Version setzen). Bis dahin holt ESPHome den PR-Stand täglich neu –
+#  bricht der Build, hat sich der PR geändert.
+#
+#  Braucht: player.yaml (media_resampling_speaker), audio_usb_media.yaml (media_router),
+#           ui_1024x600.yaml (med_sig_0..17, med_pegel_extern)
+# ============================================================================
+external_components:
+  - source: github://pr#23803
+    components: [speaker_level]
+    refresh: 1d
+
+speaker:
+  - platform: speaker_level
+    id: media_pegel
+    output_speaker: media_router
+    measurement_duration: 100ms
+  - id: !extend media_resampling_speaker
+    output_speaker: media_pegel
+
+sensor:
+  - platform: speaker_level
+    speaker_level_id: media_pegel
+    rms:
+      id: media_pegel_rms
+      name: "Musikpegel"
+      internal: true
+      on_value:
+        - lambda: |-
+            // -50 dBFS .. 0 dBFS -> 0 .. 100 %; NAN (Wiedergabe zu Ende) -> 0
+            auto &v = id(med_pegel_verlauf);
+            std::rotate(v.begin(), v.begin() + 1, v.end());
+            v.back() = std::isnan(x) ? 0 : (uint8_t) std::clamp((int) ((x + 50.0f) * 2.0f), 0, 100);
+
+globals:
+  - id: !extend med_pegel_extern
+    initial_value: "true"
+  - id: med_pegel_verlauf
+    type: std::array<uint8_t, 18>
+
+interval:
+  - interval: 100ms
+    then:
+      - if:
+          condition:
+            and:
+              - lvgl.page.is_showing: page_comm
+              - not: lvgl.is_paused
+          then:
+            - lambda: |-
+                static lv_obj_t *sig[] = {id(med_sig_0), id(med_sig_1), id(med_sig_2), id(med_sig_3), id(med_sig_4), id(med_sig_5),
+                                          id(med_sig_6), id(med_sig_7), id(med_sig_8), id(med_sig_9), id(med_sig_10), id(med_sig_11),
+                                          id(med_sig_12), id(med_sig_13), id(med_sig_14), id(med_sig_15), id(med_sig_16), id(med_sig_17)};
+                const auto &v = id(med_pegel_verlauf);
+                for (int i = 0; i < 18; i++)
+                  if (lv_bar_get_value(sig[i]) != v[i]) lv_bar_set_value(sig[i], v[i], LV_ANIM_OFF);

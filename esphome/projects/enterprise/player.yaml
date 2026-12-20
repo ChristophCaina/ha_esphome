@@ -21,6 +21,9 @@ substitutions:
   # danach gilt wieder die eingestellte Lautstärke
   durchsage_lautstaerke: "60%"
   effekt_lautstaerke_start: "60"   # Startwert des Reglers (wie durchsage_lautstaerke)
+  # Kanäle des Mischers zum eingebauten Lautsprecher: 1 = Box3 (ein Lautsprecher), 2 = CrowPanel (SPK-L/SPK-R).
+  # Effekte und Ansagen sind mono und laufen dann auf beiden Seiten; Musik kommt in Stereo.
+  mixer_kanaele: "1"
 
 # Nach dem Start gespeicherte Lautstärke noch einmal aktiv setzen,
 # damit Codec und Regler in HA sicher übereinstimmen
@@ -44,7 +47,7 @@ speaker:
   - platform: mixer
     id: audio_mixer
     output_speaker: i2s_speaker
-    num_channels: 1          # Lautsprecher ist mono (channel: left)
+    num_channels: ${mixer_kanaele}
     source_speakers:
       - id: announcement_mixer_input
       - id: media_mixer_input
@@ -166,7 +169,7 @@ number:
 
 # Bekannte Einschränkung: Während Musik läuft, kommt das Wakeword-Mikrofon nicht hinterher
 # ("Not enough free bytes in ring buffer …" im Sekundentakt). Warnungen ausblenden, Fehler bleiben.
-# (Hier statt in console.yaml, damit es nicht mit dem logger-Block der Log-Stufe kollidiert.)
+# (Hier, damit es nicht mit dem logger-Block der Log-Stufe kollidiert.)
 logger:
   logs:
     micro_wake_word: ERROR
