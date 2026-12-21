@@ -19,7 +19,7 @@
 # ============================================================================
 external_components:
   # Videoplayer aus dem eigenen Repo (vorher lokale Kopie components/p4_video)
-  - source: github://ChristophCaina/esphome-p4-video@feature/sd-video-stand
+  - source: github://ChristophCaina/esphome-p4-video@main
     components: [p4_video]
 
 globals:
