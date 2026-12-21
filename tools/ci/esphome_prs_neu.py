@@ -20,6 +20,8 @@ import json
 import os
 import re
 import sys
+import time
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -61,8 +63,15 @@ def anfrage(methode: str, pfad: str, daten: dict | None = None) -> dict | list:
     if daten is not None:
         req.data = json.dumps(daten).encode()
         req.add_header("Content-Type", "application/json")
-    with urllib.request.urlopen(req, timeout=30) as antwort:
-        return json.loads(antwort.read() or b"{}")
+    for versuch in range(3):
+        try:
+            with urllib.request.urlopen(req, timeout=30) as antwort:
+                return json.loads(antwort.read() or b"{}")
+        except urllib.error.HTTPError as fehler:  # GitHub antwortet gelegentlich mit 502/503
+            if fehler.code < 500 or versuch == 2:
+                raise
+            time.sleep(5 * (versuch + 1))
+    return {}
 
 
 def bekannte_nummern() -> set[int]:
