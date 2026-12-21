@@ -99,18 +99,16 @@ esphome:
       then:
         - delay: 500ms
         # Schalter „Startsequenz automatisch starten“ (startsequenz.yaml):
-        #   an:  TNG-Logo, Haupt-Theme + Lichtsequenz, dann Standby (Skript startsequenz in der UI)
-        #   aus: direkt der Standby-Bildschirm
+        #   an:  TNG-Logo, Haupt-Theme + Lichtsequenz, Standby, nach dem Theme CONN (Skript startsequenz in der UI)
+        #   aus: direkt CONN
+        # In beiden Fällen meldet sich die Konsole erst danach bei Music Assistant an (start_abschliessen).
         - if:
             condition:
               switch.is_on: seq_auto
             then:
               - script.execute: startsequenz
             else:
-              - lvgl.page.show:
-                  id: page_standby
-                  animation: FADE_IN
-                  time: 500ms
+              - script.execute: start_abschliessen
 
 # ---- Ton -------------------------------------------------------------------
 # Player (enterprise_audio) kommt aus projects/enterprise/player.yaml
