@@ -51,15 +51,23 @@ def anfrage(methode: str, pfad: str, daten: dict | None = None) -> dict | list:
 
 def nummern_aus_liste() -> list[int]:
     text = LISTE.read_text(encoding="utf-8")
-    text = text.split("## Geprüft, für uns ohne Nutzen")[0]
+    text = text.split("## Geprüft")[0]
     gesehen: list[int] = []
-    for nr in re.findall(r"github\.com/esphome/esphome/pull/(\d+)", text):
+    for nr in re.findall(r"github\.com/esphome/esphome/(?:pull|issues)/(\d+)", text):
         if int(nr) not in gesehen:
             gesehen.append(int(nr))
     return gesehen
 
 
 def stand_holen(nr: int) -> dict:
+    eintrag = anfrage("GET", f"/repos/esphome/esphome/issues/{nr}")
+    if "pull_request" not in eintrag:  # beobachtetes Issue (Fehlerbericht)
+        if eintrag.get("state") == "closed":
+            zustand = "Issue erledigt" if eintrag.get("state_reason") == "completed" else "Issue geschlossen"
+        else:
+            zustand = "Issue offen"
+        meilenstein = (eintrag.get("milestone") or {}).get("title") or ""
+        return {"titel": eintrag.get("title", ""), "zustand": zustand, "version": meilenstein, "art": "issues"}
     pr = anfrage("GET", f"/repos/esphome/esphome/pulls/{nr}")
     if pr.get("merged_at"):
         zustand = "gemergt"
@@ -70,7 +78,7 @@ def stand_holen(nr: int) -> dict:
     else:
         zustand = "offen"
     meilenstein = (pr.get("milestone") or {}).get("title") or ""
-    return {"titel": pr.get("title", ""), "zustand": zustand, "version": meilenstein}
+    return {"titel": pr.get("title", ""), "zustand": zustand, "version": meilenstein, "art": "pull"}
 
 
 DEV_BRANCH = "esphome-dev"
@@ -134,12 +142,13 @@ def bei_uns(nr: int, repo: dict[int, list[str]], prs: dict[int, list[str]], dev:
 
 
 def tabelle(stand: dict[str, dict]) -> str:
-    zeilen = ["| PR | Titel | Stand | Version | Bei uns |", "|---|---|---|---|---|"]
-    reihenfolge = {"gemergt": 0, "geschlossen": 1, "offen": 2, "Entwurf": 3}
+    zeilen = ["| PR / Issue | Titel | Stand | Version | Bei uns |", "|---|---|---|---|---|"]
+    reihenfolge = {"gemergt": 0, "Issue erledigt": 1, "geschlossen": 2, "Issue geschlossen": 3, "offen": 4,
+                   "Entwurf": 5, "Issue offen": 6}
     for nr, s in sorted(stand.items(), key=lambda e: (reihenfolge.get(e[1]["zustand"], 9), int(e[0]))):
         titel = s["titel"].replace("|", "\\|")
         zeilen.append(
-            f"| [#{nr}](https://github.com/esphome/esphome/pull/{nr}) | {titel} | {s['zustand']} | {s['version'] or '–'} "
+            f"| [#{nr}](https://github.com/esphome/esphome/{s.get('art', 'pull')}/{nr}) | {titel} | {s['zustand']} | {s['version'] or '–'} "
             f"| {s.get('bei_uns', '–')} |"
         )
     return "\n".join(zeilen)

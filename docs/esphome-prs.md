@@ -42,6 +42,20 @@ an `speaker_level`, hat sich der PR geändert – dann hier nachsehen.
 | [#24542](https://github.com/esphome/esphome/pull/24542) | `http_request`: Update-Manifest beim Start nur einmal abfragen | Konsole: `esp32_hosted`-Update holt das Manifest beim Start (≈0,5 s „took a long time“) | kommt mit dem Update |
 | [#24559](https://github.com/esphome/esphome/pull/24559) | `esp32`: Absturzadressen im Masken-ROM auflösen | Konsole: einfachere Fehlersuche bei Abstürzen (bisher addr2line von Hand) | kommt mit dem Update |
 
+## Beobachtete Issues (Fehlerberichte)
+
+Offene Fehler in ESPHome, die unsere Geräte treffen können. Der Workflow zeigt ihren Stand mit in der Tabelle des Issues;
+ist einer erledigt, prüfen, ob der Fix in unserer ESPHome-Version steckt.
+
+| Issue | Was | Für uns | Wenn erledigt |
+|---|---|---|---|
+| [#24502](https://github.com/esphome/esphome/issues/24502) | `voice_assistant`: Aufwachwort-Audio (`wake_word_audio`) kommt auf Geräten mit nur einem I2S-Bus leer an (0 Bytes) | Box3 (ein gemeinsamer I2S-Bus) | Fix-Version notieren, Box3 neu bauen; bis dahin `wake_word_audio` dort nicht nutzen |
+| [#24095](https://github.com/esphome/esphome/issues/24095) | Box3-Vorlage nutzt das alte `image:`-Format, das mit ESPHome 2027.1.0 entfällt (Fix-PR esphome/wake-word-voice-assistants#245) | Box3, falls sie auf der offiziellen Vorlage aufbaut | vor dem Update auf 2027.1 eigene `image:`-Blöcke auf `- platform: file` umstellen |
+| [#23946](https://github.com/esphome/esphome/issues/23946) | `sendspin` auf ESP32-S3: Aussetzer („Lost sync“) bei Live-Radio, andere Quellen sauber | Box3, Steampunk-Player (S3); Konsole (P4) bisher unauffällig | prüfen, ob die Aussetzer bei Live-Streams verschwinden |
+| [#23808](https://github.com/esphome/esphome/issues/23808) | `sendspin`: Absturz beim Start, wenn eine Sendspin-*Quelle* eingerichtet ist (klassischer ESP32) | nur falls wir eine Sendspin-Quelle (z. B. Line-In) bauen | – |
+| [#23235](https://github.com/esphome/esphome/issues/23235) | `voice_assistant`: `max_active_wake_words` fest auf 1, obwohl mehrere Aufwachwörter aktiv sein können (HA setzt die Auswahl dann zurück) | Voice PE, Konsole/Box3 mit zwei Aufwachwörtern | danach zweites Aufwachwort wieder zulassen |
+| [#22730](https://github.com/esphome/esphome/issues/22730) | `speaker`-Media-Player: kein Speicher für die Tasks → Ansage hängt für immer in „Wiedergabe“, nur Neustart hilft | Box3 (alter `speaker`-Player, wenig internes RAM); Konsole nutzt `speaker_source` | Fix-Version notieren |
+
 ## Achtung bei Updates (ändern Verhalten)
 
 - [#24434](https://github.com/esphome/esphome/pull/24434) `sendspin`: Zugriff ohne Kopplung ist künftig standardmäßig aus, wenn eine
@@ -61,6 +75,7 @@ an `speaker_level`, hat sich der PR geändert – dann hier nachsehen.
   #24389 (Thread mit externem Funkchip), #24305 / #24452 (interne Umbauten)
 - #24628 (`serial_proxy`: USB-Gerät hinter UART-Ports melden) und #24623 (`uart`: Pfade wie `/dev/serial/by-id/…`) – nur Host-Plattform (Linux-PC), nicht ESP32
 - #24620 (`mipi_dsi`/`mipi_rgb`: Timing-Werte 0, wenn das Modell keine hat) – unser CrowPanel-Modell gibt alle Timings vor, keine Änderung für uns
+- Issue #23694 (P4: PPA-Drehung hängt bei manchen Flächen → Watchdog-Neustart) – mit ESP-IDF 6.1.1 (ESPHome 2026.12) behoben, die Konsole dreht ohnehin nicht (rotation 0)
 - `esp32_camera` #24412–#24424, #24564 – nur Kameras am DVP-Anschluss; die CrowPanel-Kamera (SC2336) hängt an MIPI-CSI
 - #24420 / #24505 / #24528 (`wifi`/`esp32_hosted`: Scan-Wiederholung, ohne IPv4, C5-Host), #24436 (OTA ESP8266), #24552 / #24558 (BLE klassischer ESP32),
   #24575 (HTTPS-Captive-Portal), #24590 (`speaker`-Player mit eigenem CA, wir nutzen `speaker_source`), #24602 (BT-Proxy-RSSI), #24606 (microOpus)
