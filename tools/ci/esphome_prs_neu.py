@@ -32,6 +32,7 @@ UPSTREAM = "esphome/esphome"
 LABEL = "esphome-prs"
 LISTE = Path("docs/esphome-prs.md")
 MARKE = re.compile(r"<!-- neu:bis=(\d+) -->")
+RELEASE = re.compile(r"^\d{4}\.\d+")
 TAGE_ERSTER_LAUF = 7
 MAX_PRS = 150  # Schutz gegen sehr viele API-Aufrufe pro Lauf
 
@@ -154,7 +155,8 @@ def main() -> int:
     bekannt = bekannte_nummern()
     treffer: list[str] = []
     for pr in sorted(prs, key=lambda p: p["number"]):
-        if pr["number"] in bekannt or pr.get("merged_at") is None and pr["state"] == "closed":
+        # nur offene PRs (gemergte kommen ohnehin mit dem nächsten Update), keine Release-PRs
+        if pr["number"] in bekannt or pr["state"] != "open" or RELEASE.match(pr["title"]):
             continue
         titel = pr["title"]
         teile = komponenten(pr["number"])
@@ -162,7 +164,7 @@ def main() -> int:
         wort = any(w in f" {titel.lower()}" for w in STICHWOERTER)
         if not passend and not wort:
             continue
-        stand = "gemergt" if pr.get("merged_at") else ("Entwurf" if pr.get("draft") else "offen")
+        stand = "Entwurf" if pr.get("draft") else "offen"
         wo = ", ".join(f"`{t}`" for t in passend) or "Stichwort im Titel"
         treffer.append(f"- [ ] [#{pr['number']}]({pr['html_url']}) {titel} – {wo} ({stand})")
         print(treffer[-1])

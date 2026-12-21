@@ -3,7 +3,7 @@
 Offene Pull Requests im ESPHome-Projekt, die wir nutzen oder später nutzen wollen.
 Bei jedem ESPHome-Update kurz prüfen: gemergt? In welcher Version (Release Notes)?
 
-Stand: 19.12.2026 (alle 507 offenen PRs nach Titel durchgesehen), gebaut wird mit ESPHome 2026.12.0.
+Stand: 21.12.2026, gebaut wird mit ESPHome 2026.12.2. Neue PRs zu unseren Komponenten sucht der Workflow „ESPHome-PRs“ täglich (`tools/ci/esphome_prs_neu.py`) und schreibt sie als Kandidaten ins Issue „ESPHome-PRs: Stand“; was passt, kommt hierher.
 
 ## Im Einsatz (als externe Komponente)
 
@@ -38,6 +38,9 @@ an `speaker_level`, hat sich der PR geändert – dann hier nachsehen.
 | [#22782](https://github.com/esphome/esphome/pull/22782) | `voice_assistant`: `on_idle` kommt nach einer einzelnen Anfrage zuverlässig | Konsole (`sprache.yaml`): evtl. weniger „hört zu“-Hänger; die Notbremse dort bleibt trotzdem | kommt mit dem Update; als externe Komponente mit 2026.12.0 nicht baubar (getestet 19.12.) |
 | [#21074](https://github.com/esphome/esphome/pull/21074) | Aufwachen per GPIO aus dem Light-Sleep (`enable_gpio_wakeup`) | Wand-Panel mit Akku: Touch-Interrupt weckt den S3 | wenn das Wand-Panel gebaut wird |
 | [#16489](https://github.com/esphome/esphome/pull/16489) | `speaker_source`: Media Player mit Ein/Aus (Ein/Aus-Taste in HA, Aus stoppt alle Pipelines) | Konsole/Box3: „Sound aus“ z. B. im Standby oder Akkubetrieb | nach dem Merge |
+| [#24566](https://github.com/esphome/esphome/pull/24566) | `usb_uvc` (Entwurf): USB-Webcams als Kamera am USB-Host | Konsole: Alternative zur eingebauten MIPI-Kamera für Kamera/Videotelefonie (#53, #54) – der USB-Anschluss ist aber schon vom Jabra-Dongle belegt | nur beobachten |
+| [#24542](https://github.com/esphome/esphome/pull/24542) | `http_request`: Update-Manifest beim Start nur einmal abfragen | Konsole: `esp32_hosted`-Update holt das Manifest beim Start (≈0,5 s „took a long time“) | kommt mit dem Update |
+| [#24559](https://github.com/esphome/esphome/pull/24559) | `esp32`: Absturzadressen im Masken-ROM auflösen | Konsole: einfachere Fehlersuche bei Abstürzen (bisher addr2line von Hand) | kommt mit dem Update |
 
 ## Achtung bei Updates (ändern Verhalten)
 
@@ -58,3 +61,6 @@ an `speaker_level`, hat sich der PR geändert – dann hier nachsehen.
   #24389 (Thread mit externem Funkchip), #24305 / #24452 (interne Umbauten)
 - #24628 (`serial_proxy`: USB-Gerät hinter UART-Ports melden) und #24623 (`uart`: Pfade wie `/dev/serial/by-id/…`) – nur Host-Plattform (Linux-PC), nicht ESP32
 - #24620 (`mipi_dsi`/`mipi_rgb`: Timing-Werte 0, wenn das Modell keine hat) – unser CrowPanel-Modell gibt alle Timings vor, keine Änderung für uns
+- `esp32_camera` #24412–#24424, #24564 – nur Kameras am DVP-Anschluss; die CrowPanel-Kamera (SC2336) hängt an MIPI-CSI
+- #24420 / #24505 / #24528 (`wifi`/`esp32_hosted`: Scan-Wiederholung, ohne IPv4, C5-Host), #24436 (OTA ESP8266), #24552 / #24558 (BLE klassischer ESP32),
+  #24575 (HTTPS-Captive-Portal), #24590 (`speaker`-Player mit eigenem CA, wir nutzen `speaker_source`), #24602 (BT-Proxy-RSSI), #24606 (microOpus)
