@@ -89,6 +89,8 @@ sd_video:
         then:
           - script.execute: display_an
     - lambda: |-
+          // Ruhezeit neu: sonst legt on_idle gleich wieder den Standby-Bildschirm darüber
+          lv_display_trigger_activity(NULL);
           if (!id(page_video)->is_showing()) {
             id(video_vorige_seite) = (int) id(lvgl_comp)->get_current_page();
             id(lvgl_comp)->show_page(id(page_video)->index, LV_SCR_LOAD_ANIM_NONE, 0);
@@ -96,6 +98,7 @@ sd_video:
     - script.execute: video_anzeige
   on_end:
     - script.execute: video_anzeige
+    - lambda: lv_display_trigger_activity(NULL);   # on_idle-Zeiten ab Videoende neu
     - if:
         condition:
           lambda: return id(page_video)->is_showing();
@@ -110,6 +113,8 @@ interval:
           condition: {sd_video.is_playing: video_player}
           then:
             - script.execute: video_anzeige
+            # während des Videos kein Standby und kein Display-aus
+            - lambda: lv_display_trigger_activity(NULL);
 
 api:
   actions:
