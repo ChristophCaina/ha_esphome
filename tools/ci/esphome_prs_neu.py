@@ -133,7 +133,12 @@ def meilenstein(nr: int) -> None:
     seite = 1
     while True:
         q = urllib.parse.quote(f'repo:{UPSTREAM} milestone:"{m["title"]}"')
-        teil = anfrage("GET", f"/search/issues?q={q}&per_page=100&page={seite}").get("items", [])
+        antwort = anfrage("GET", f"/search/issues?q={q}&per_page=100&page={seite}")
+        teil = antwort.get("items", [])
+        if seite == 1 and not teil:
+            alt = anfrage("GET", f"/repos/{UPSTREAM}/issues?milestone={nr}&state=all&per_page=100")
+            print(f"(Suche: {antwort.get('total_count')} Treffer, Issues-Liste: {len(alt)} Einträge)")
+            teil = alt
         for e in teil:
             if "pull_request" in e:
                 stand = "gemergt" if e["pull_request"].get("merged_at") else e["state"]
