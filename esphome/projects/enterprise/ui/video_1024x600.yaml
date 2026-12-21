@@ -12,6 +12,8 @@ lvgl:
       bg_color: 0x000000
       pad_all: 0
       scrollable: false
+      on_load:
+        - script.execute: nav_aktualisieren   # setzt auch den Mikro-Knopf auf die Kappe dieser Seite
       widgets:
         # Rahmen wie COMM
         - obj: {x: 12, y: 10, width: 160, height: 118, radius: 56, bg_color: "${k_blau}", border_width: 0}
