@@ -774,6 +774,7 @@ script:
           condition:
             lambda: return id(sd_audio_source)->is_loaded("main_theme");
           timeout: 10s
+      - script.execute: theme_lautstaerke_setzen
       - media_player.play_media:
           id: enterprise_audio
           media_url: "sd-audio://main_theme"

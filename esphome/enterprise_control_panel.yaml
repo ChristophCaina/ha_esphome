@@ -142,6 +142,7 @@ button:
     name: "Haupt-Theme abspielen"
     icon: mdi:music
     on_press:
+      - script.execute: theme_lautstaerke_setzen
       - media_player.play_media:
           id: enterprise_audio
           media_url: "sd-audio://main_theme"
