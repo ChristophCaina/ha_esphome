@@ -635,7 +635,8 @@ script:
           if (cur == ${s_logo}) return;
           int kx = -1, ky = 0, kd = 0;               // Lage und Durchmesser der Kappe
           if (cur == ${s_standby}) { kx = 964; ky = 55; kd = 26; }
-          else if (cur == ${s_conn} || cur == ${s_comm} || cur == ${s_timer} || cur == ${s_einst}) { kx = 976; ky = 10; kd = 36; }
+          // alle anderen Seiten mit Kappe oben rechts (auch HAUPTSCHIRM aus video.yaml); ohne Kappe: LICHT, TAKTIK, COMPUTER, ALARM
+          else if (cur != ${s_licht} && cur != ${s_taktik} && cur != ${s_computer} && cur != ${s_alarm}) { kx = 976; ky = 10; kd = 36; }
           if (kx >= 0) {
             lv_obj_set_pos(id(mikro_kappe), kx, ky);
             lv_obj_set_size(id(mikro_kappe), kd, kd);

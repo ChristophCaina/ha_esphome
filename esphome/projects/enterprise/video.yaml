@@ -18,10 +18,9 @@
 #  Braucht: sd_karte.yaml (Karte unter /sdcard), ui_1024x600.yaml (display_an)
 # ============================================================================
 external_components:
-  - source:
-      type: local
-      path: components
-    components: [sd_video]
+  # Videoplayer aus dem eigenen Repo (vorher lokale Kopie components/p4_video)
+  - source: github://ChristophCaina/esphome-p4-video@main
+    components: [p4_video]
 
 globals:
   - id: video_vorige_seite      # Seite vor dem Video (-1 = keine)
@@ -59,7 +58,7 @@ script:
             id(lvgl_comp)->show_page(ziel, LV_SCR_LOAD_ANIM_NONE, 0);
           id(video_vorige_seite) = -1;
 
-sd_video:
+p4_video:
   id: video_player
   container: vid_flaeche_seite
   fps: 24
@@ -92,7 +91,7 @@ interval:
   - interval: 1s
     then:
       - if:
-          condition: {sd_video.is_playing: video_player}
+          condition: {p4_video.is_playing: video_player}
           then:
             - script.execute: video_anzeige
             # während des Videos kein Standby und kein Display-aus
@@ -105,13 +104,13 @@ api:
         datei: string
         wiederholen: bool
       then:
-        - sd_video.play:
+        - p4_video.play:
             id: video_player
             file: !lambda return std::string(datei.c_str(), datei.size());
             repeat: !lambda return wiederholen;
     - action: video_stoppen
       then:
-        - sd_video.stop: video_player
+        - p4_video.stop: video_player
 
 button:
   - platform: template
@@ -119,6 +118,6 @@ button:
     icon: mdi:filmstrip
     entity_category: diagnostic
     on_press:
-      - sd_video.play:
+      - p4_video.play:
           id: video_player
           file: /video/test.mjpeg
