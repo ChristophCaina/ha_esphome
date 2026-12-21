@@ -125,27 +125,58 @@ def komponenten(nr: int) -> set[str]:
     return teile
 
 
-def zeigen(nummern: list[int]) -> int:
-    """Nur ausgeben: Titel, Stand, Komponenten und Beschreibung einzelner PRs oder Issues (fürs Log)."""
-    for nr in nummern:
-        eintrag = anfrage("GET", f"/repos/{UPSTREAM}/issues/{nr}")
+def meilenstein(nr: int) -> None:
+    """Alle PRs und Issues eines ESPHome-Meilensteins (offen und geschlossen) mit Komponenten auflisten."""
+    m = anfrage("GET", f"/repos/{UPSTREAM}/milestones/{nr}")
+    print(f"===== Meilenstein {m['title']}: {m['open_issues']} offen, {m['closed_issues']} geschlossen")
+    seite = 1
+    while True:
+        teil = anfrage("GET", f"/repos/{UPSTREAM}/issues?milestone={nr}&state=all&per_page=100&page={seite}")
+        for e in teil:
+            if "pull_request" in e:
+                stand = "gemergt" if e["pull_request"].get("merged_at") else e["state"]
+                komp = ", ".join(sorted(komponenten(e["number"]))) or "-"
+            else:
+                stand, komp = e["state"], "-"
+            print(f"#{e['number']} [{stand}] {e['title']} | {komp}")
+        if len(teil) < 100:
+            break
+        seite += 1
+    print()
+
+
+def zeigen(eingaben: list[str]) -> int:
+    """Nur ausgeben: Titel, Stand, Komponenten und Beschreibung einzelner PRs oder Issues (fürs Log).
+
+    "24628" = esphome/esphome, "backlog#223" = esphome/backlog, "m633" = ganzer Meilenstein.
+    """
+    for eingabe in eingaben:
+        if eingabe.startswith("m"):
+            meilenstein(int(eingabe[1:]))
+            continue
+        repo, _, nr_text = eingabe.rpartition("#")
+        quelle = f"esphome/{repo}" if repo else UPSTREAM
+        nr = int(nr_text)
+        eintrag = anfrage("GET", f"/repos/{quelle}/issues/{nr}")
         ist_pr = "pull_request" in eintrag
         if ist_pr:
-            pr = anfrage("GET", f"/repos/{UPSTREAM}/pulls/{nr}")
+            pr = anfrage("GET", f"/repos/{quelle}/pulls/{nr}")
             stand = "gemergt" if pr.get("merged_at") else pr["state"] + (" (Entwurf)" if pr.get("draft") else "")
         else:
             stand = eintrag["state"] + (f" ({eintrag['state_reason']})" if eintrag.get("state_reason") else "")
         art = "PR" if ist_pr else "Issue"
         labels = ", ".join(l["name"] for l in eintrag.get("labels", []))
-        print(f"===== {art} #{nr} {eintrag['title']} [{stand}] von {eintrag['user']['login']}"
+        print(f"===== {art} {quelle}#{nr} {eintrag['title']} [{stand}] von {eintrag['user']['login']}"
               f" – {eintrag.get('comments', 0)} Kommentare, aktualisiert {eintrag['updated_at'][:10]}")
         if labels:
             print("Labels:", labels)
-        if ist_pr:
+        if eintrag.get("milestone"):
+            print("Meilenstein:", eintrag["milestone"]["title"])
+        if ist_pr and quelle == UPSTREAM:
             print("Komponenten:", ", ".join(sorted(komponenten(nr))) or "-")
         print((eintrag.get("body") or "").strip()[:2500])
         if not ist_pr and eintrag.get("comments"):
-            kommentare = anfrage("GET", f"/repos/{UPSTREAM}/issues/{nr}/comments?per_page=100")
+            kommentare = anfrage("GET", f"/repos/{quelle}/issues/{nr}/comments?per_page=100")
             for k in kommentare[-4:]:
                 print(f"--- Kommentar {k['user']['login']} {k['created_at'][:10]}:")
                 print((k.get("body") or "").strip()[:800])
@@ -155,7 +186,7 @@ def zeigen(nummern: list[int]) -> int:
 
 def main() -> int:
     if len(sys.argv) > 1:
-        return zeigen([int(n.lstrip("#")) for n in sys.argv[1:]])
+        return zeigen([n.lstrip("#") for n in sys.argv[1:]])
     if not REPO:
         print("GITHUB_REPOSITORY fehlt", file=sys.stderr)
         return 1
