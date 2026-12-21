@@ -562,7 +562,8 @@ script:
       - script.execute: nav_aktualisieren
 
   # ---- Navigation links (über allen Seiten mit Rahmen) ----
-  # bis zu drei Felder, je nachdem was aktiv ist (von oben): COMPUTER, TIMER, COMM
+  # bis zu drei Felder, je nachdem was aktiv ist (von oben): COMPUTER, TIMER, COMM –
+  # ohne die Seite, auf der man gerade ist, wenn die ihren Namen schon links trägt (COMM, TIMER)
   - id: nav_aktualisieren
     then:
       - lambda: |-
@@ -579,7 +580,8 @@ script:
           std::vector<Feld> felder;
           if (id(va_phase) != 0 || id(info_aktiv) || cur == ${s_computer})
             felder.push_back({${s_computer}, "COMPUTER", ${c_lila}});
-          if (!tl.empty() || cur == ${s_timer}) {
+          // COMM und TIMER tragen ihren Namen schon im eigenen Feld links – dort kein zweites Mal
+          if (!tl.empty() && cur != ${s_timer}) {
             std::string t = "TIMER";
             if (!tl.empty()) {                     // Restzeit des nächsten laufenden Timers
               const voice_assistant::Timer *n = &tl[0];
@@ -591,7 +593,7 @@ script:
             }
             felder.push_back({${s_timer}, t, ${c_orange}});
           }
-          if (musik || cur == ${s_comm}) felder.push_back({${s_comm}, "COMM", ${k_blau}});
+          if (musik && cur != ${s_comm}) felder.push_back({${s_comm}, "COMM", ${k_blau}});
           lv_obj_set_y(id(nav_spalte), cur == ${s_taktik} || cur == ${s_computer} ? 236 : 205);   // unter dem Doppel-Ellbogen
           lv_obj_t *feld[] = {id(nav_f0), id(nav_f1), id(nav_f2)};
           lv_obj_t *txt[] = {id(nav_t0), id(nav_t1), id(nav_t2)};
