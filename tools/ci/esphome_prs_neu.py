@@ -126,13 +126,29 @@ def komponenten(nr: int) -> set[str]:
 
 
 def zeigen(nummern: list[int]) -> int:
-    """Nur ausgeben: Titel, Stand, Komponenten und Beschreibung einzelner PRs (fürs Log)."""
+    """Nur ausgeben: Titel, Stand, Komponenten und Beschreibung einzelner PRs oder Issues (fürs Log)."""
     for nr in nummern:
-        pr = anfrage("GET", f"/repos/{UPSTREAM}/pulls/{nr}")
-        stand = "gemergt" if pr.get("merged_at") else pr["state"] + (" (Entwurf)" if pr.get("draft") else "")
-        print(f"===== #{nr} {pr['title']} [{stand}] von {pr['user']['login']}")
-        print("Komponenten:", ", ".join(sorted(komponenten(nr))) or "-")
-        print((pr.get("body") or "").strip()[:3000])
+        eintrag = anfrage("GET", f"/repos/{UPSTREAM}/issues/{nr}")
+        ist_pr = "pull_request" in eintrag
+        if ist_pr:
+            pr = anfrage("GET", f"/repos/{UPSTREAM}/pulls/{nr}")
+            stand = "gemergt" if pr.get("merged_at") else pr["state"] + (" (Entwurf)" if pr.get("draft") else "")
+        else:
+            stand = eintrag["state"] + (f" ({eintrag['state_reason']})" if eintrag.get("state_reason") else "")
+        art = "PR" if ist_pr else "Issue"
+        labels = ", ".join(l["name"] for l in eintrag.get("labels", []))
+        print(f"===== {art} #{nr} {eintrag['title']} [{stand}] von {eintrag['user']['login']}"
+              f" – {eintrag.get('comments', 0)} Kommentare, aktualisiert {eintrag['updated_at'][:10]}")
+        if labels:
+            print("Labels:", labels)
+        if ist_pr:
+            print("Komponenten:", ", ".join(sorted(komponenten(nr))) or "-")
+        print((eintrag.get("body") or "").strip()[:2500])
+        if not ist_pr and eintrag.get("comments"):
+            kommentare = anfrage("GET", f"/repos/{UPSTREAM}/issues/{nr}/comments?per_page=100")
+            for k in kommentare[-4:]:
+                print(f"--- Kommentar {k['user']['login']} {k['created_at'][:10]}:")
+                print((k.get("body") or "").strip()[:800])
         print()
     return 0
 

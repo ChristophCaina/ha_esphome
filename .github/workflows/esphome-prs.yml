@@ -14,7 +14,7 @@ on:
   workflow_dispatch:
     inputs:
       zeigen:
-        description: "Nur diese ESPHome-PRs ins Log schreiben (Nummern mit Leerzeichen), sonst leer"
+        description: "Nur diese ESPHome-PRs/-Issues ins Log schreiben (Nummern mit Leerzeichen), sonst leer"
         default: ""
 
 permissions:
