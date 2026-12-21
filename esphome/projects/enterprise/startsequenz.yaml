@@ -9,6 +9,7 @@
 #   1:36–1:40    Warp von 60 auf 80 %
 #   1:40–1:43    Warp 100 % (finaler Schlag), danach zurück auf 60 %
 #  Logo: „Logo vor dem Theme“ und „Logo während des Themes“ (Skript startsequenz in der UI)
+#  Nach dem Theme: Seite CONN, erst dann meldet sich die Konsole bei Music Assistant an
 #
 #  Zum Testen in HA: Tasten „Startsequenz abspielen“ (Logo + Theme + Licht),
 #  „Lichtsequenz testen“ (Theme + Licht), „Modell-Lichter aus“.
@@ -95,6 +96,17 @@ number:
   - {platform: template, id: seq_blitz_dauer, name: "Sequenz Warp-Blitz Dauer", icon: mdi:timer-sand, entity_category: config, internal: "${startseq_intern}", unit_of_measurement: s, min_value: 0, max_value: 20, step: 0.5, initial_value: 3, optimistic: true, restore_value: true}
 
 script:
+  # Ende des Starts: CONN zeigen, Ruhezeit neu beginnen (Standby/Display aus zählen ab hier)
+  # und erst jetzt bei Music Assistant anmelden (player.yaml, sendspin_an)
+  - id: start_abschliessen
+    then:
+      - lvgl.page.show:
+          id: page_conn
+          animation: FADE_IN
+          time: 500ms
+      - lambda: lv_display_trigger_activity(NULL);
+      - switch.turn_on: sendspin_an
+
   # Vor jedem Theme aufrufen (direkt vor media_player.play_media): stellt die Ansage-Lautstärke
   # auf die Theme-Lautstärke und nach dem Theme wieder auf die Effekt-Lautstärke (player.yaml).
   - id: theme_lautstaerke_setzen
