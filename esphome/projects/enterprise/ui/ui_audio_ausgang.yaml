@@ -6,13 +6,19 @@
 #  kommt ein Ausgang per Paket dazu (z. B. Line-Out), erscheint seine Taste von selbst.
 #  Gewählter Ausgang orange, die anderen lila. Gleiche Wirkung wie das Auswahlfeld in HA.
 #
-#  Braucht: audio_usb_media.yaml (media_output_select), ui_1024x600.yaml (Reiter e_t4)
+#  Außerdem auf COMM unten links ein LCARS-Feld mit dem aktuellen Ausgang: Antippen schaltet
+#  zum nächsten Ausgang weiter (wie die Taste EINSTELLUNGEN auf CONN).
+#
+#  Braucht: audio_usb_media.yaml (media_output_select), ui_1024x600.yaml (Reiter e_t4, page_comm)
 # ============================================================================
 globals:
   - id: ausgang_tasten          # Tasten in Reihenfolge der Optionen (max. 6)
     type: std::array<lv_obj_t *, 6>
   - id: ausgang_index           # zu jeder Taste der Index der Option im Auswahlfeld
     type: std::array<uint8_t, 6>
+  - id: ausgang_comm_text       # Beschriftung des Ausgang-Felds auf COMM
+    type: lv_obj_t *
+    initial_value: nullptr
 
 esphome:
   on_boot:
@@ -72,6 +78,36 @@ esphome:
               id(ausgang_tasten)[i] = b;
               id(ausgang_index)[i] = wahl[i];
             }
+
+            // COMM: Feld unten links in der Leiste (x 118, wie EINSTELLUNGEN auf CONN), dahinter eine Lücke
+            lv_obj_t *seite = id(page_comm)->obj;
+            lv_obj_t *luecke = lv_obj_create(seite);
+            lv_obj_set_pos(luecke, 318, 541);
+            lv_obj_set_size(luecke, 6, 45);
+            lv_obj_set_style_bg_color(luecke, lv_color_hex(0x000000), 0);
+            lv_obj_set_style_border_width(luecke, 0, 0);
+            lv_obj_set_style_radius(luecke, 0, 0);
+            lv_obj_remove_flag(luecke, LV_OBJ_FLAG_CLICKABLE);
+            lv_obj_t *feld = lv_obj_create(seite);
+            lv_obj_set_pos(feld, 118, 541);
+            lv_obj_set_size(feld, 200, 45);
+            lv_obj_set_style_bg_color(feld, lv_color_hex(${c_rust}), 0);
+            lv_obj_set_style_bg_color(feld, lv_color_hex(${c_peach}), LV_STATE_PRESSED);
+            lv_obj_set_style_border_width(feld, 0, 0);
+            lv_obj_set_style_radius(feld, 0, 0);
+            lv_obj_set_style_pad_all(feld, 0, 0);
+            lv_obj_remove_flag(feld, LV_OBJ_FLAG_SCROLLABLE);
+            lv_obj_t *t = lv_label_create(feld);
+            lv_obj_set_style_text_font(t, id(lcars_22)->get_lv_font(), 0);
+            lv_obj_set_style_text_color(t, lv_color_hex(0x000000), 0);
+            lv_obj_align(t, LV_ALIGN_BOTTOM_RIGHT, -6, -2);
+            id(ausgang_comm_text) = t;
+            lv_obj_add_event_cb(feld, [](lv_event_t *) {
+              id(ton_taste).execute();
+              auto call = id(media_output_select).make_call();
+              call.select_next(true);
+              call.perform();
+            }, LV_EVENT_CLICKED, nullptr);
         - script.execute: ausgang_anzeige
 
 select:
@@ -89,4 +125,9 @@ script:
             if (b == nullptr) continue;
             const bool an = aktiv.has_value() && *aktiv == id(ausgang_index)[i];
             lv_obj_set_style_bg_color(b, lv_color_hex(an ? ${c_orange} : ${c_lila}), LV_PART_MAIN);
+          }
+          if (id(ausgang_comm_text) != nullptr && aktiv.has_value()) {
+            std::string text(id(media_output_select).option_at(*aktiv));
+            for (auto &c : text) c = toupper((unsigned char) c);
+            lv_label_set_text(id(ausgang_comm_text), text.c_str());
           }
