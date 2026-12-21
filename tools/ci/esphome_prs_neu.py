@@ -22,7 +22,6 @@ import re
 import sys
 import time
 import urllib.error
-import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -126,41 +125,12 @@ def komponenten(nr: int) -> set[str]:
     return teile
 
 
-def meilenstein(nr: int) -> None:
-    """Alle PRs und Issues eines ESPHome-Meilensteins (offen und geschlossen) mit Komponenten auflisten."""
-    m = anfrage("GET", f"/repos/{UPSTREAM}/milestones/{nr}")
-    print(f"===== Meilenstein {m['title']}: {m['open_issues']} offen, {m['closed_issues']} geschlossen")
-    seite = 1
-    while True:
-        q = urllib.parse.quote(f'repo:{UPSTREAM} milestone:"{m["title"]}"')
-        antwort = anfrage("GET", f"/search/issues?q={q}&per_page=100&page={seite}")
-        teil = antwort.get("items", [])
-        if seite == 1 and not teil:
-            alt = anfrage("GET", f"/repos/{UPSTREAM}/issues?milestone={nr}&state=all&per_page=100")
-            print(f"(Suche: {antwort.get('total_count')} Treffer, Issues-Liste: {len(alt)} Einträge)")
-            teil = alt
-        for e in teil:
-            if "pull_request" in e:
-                stand = "gemergt" if e["pull_request"].get("merged_at") else e["state"]
-                komp = ", ".join(sorted(komponenten(e["number"]))) or "-"
-            else:
-                stand, komp = e["state"], "-"
-            print(f"#{e['number']} [{stand}] {e['title']} | {komp}")
-        if len(teil) < 100:
-            break
-        seite += 1
-    print()
-
-
 def zeigen(eingaben: list[str]) -> int:
     """Nur ausgeben: Titel, Stand, Komponenten und Beschreibung einzelner PRs oder Issues (fürs Log).
 
-    "24628" = esphome/esphome, "backlog#223" = esphome/backlog, "m633" = ganzer Meilenstein.
+    "24628" = esphome/esphome, "backlog#223" = esphome/backlog. Zeigt auch den Meilenstein (Release).
     """
     for eingabe in eingaben:
-        if eingabe.startswith("m"):
-            meilenstein(int(eingabe[1:]))
-            continue
         repo, _, nr_text = eingabe.rpartition("#")
         quelle = f"esphome/{repo}" if repo else UPSTREAM
         nr = int(nr_text)
