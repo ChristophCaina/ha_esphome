@@ -16,7 +16,7 @@ external_components:
   - source:
       type: local
       path: components
-    components: [sd_mmc_card]
+    components: [sd_mmc_card, sd_file_server]
 
 esp32:
   framework:
@@ -38,6 +38,18 @@ sd_mmc_card:
   cmd_pin: GPIO44
   data0_pin: GPIO39
   max_frequency: 10MHz
+
+# Dateien auf der Karte im Browser: http://<gerät>/sd/ (Benutzer admin, Passwort wie web_password)
+# Hochladen, Herunterladen und Löschen – Karte muss dafür nicht mehr aus dem Gehäuse.
+sd_file_server:
+  id: sd_dateien
+  url_prefix: sd
+  root_path: /
+  enable_download: true
+  enable_upload: true
+  enable_deletion: true
+  username: admin
+  password: !secret web_password
 
 sensor:
   - platform: sd_mmc_card
