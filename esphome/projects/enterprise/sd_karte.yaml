@@ -17,7 +17,7 @@
 # Verbesserungen gehen von dort als PRs zurück ins Original.
 external_components:
   - source: github://ChristophCaina/esphome_sd_card@ha_esphome
-    components: [sd_mmc_card, sd_file_server]
+    components: [sd_mmc_card, sd_file_server, sd_audio]
     refresh: 1d
 
 esp32:
