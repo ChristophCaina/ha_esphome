@@ -11,11 +11,7 @@
 #
 #  Braucht: sd_karte.yaml (Karte unter /sdcard), player.yaml (enterprise_audio)
 # ============================================================================
-external_components:
-  # aus dem SD-Karten-Fork (vorher lokale Kopie components/sd_audio); vorerst Branch des Fork-PR #1
-  - source: github://ChristophCaina/esphome_sd_card@feature/sd-audio
-    components: [sd_audio]
-    refresh: 1d
+# sd_audio kommt mit sd_mmc_card aus dem SD-Karten-Fork (external_components in sd_karte.yaml)
 
 media_source:
   - platform: sd_audio
