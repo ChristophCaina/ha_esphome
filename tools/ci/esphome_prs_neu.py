@@ -22,6 +22,7 @@ import re
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -131,7 +132,8 @@ def meilenstein(nr: int) -> None:
     print(f"===== Meilenstein {m['title']}: {m['open_issues']} offen, {m['closed_issues']} geschlossen")
     seite = 1
     while True:
-        teil = anfrage("GET", f"/repos/{UPSTREAM}/issues?milestone={nr}&state=all&per_page=100&page={seite}")
+        q = urllib.parse.quote(f'repo:{UPSTREAM} milestone:"{m["title"]}"')
+        teil = anfrage("GET", f"/search/issues?q={q}&per_page=100&page={seite}").get("items", [])
         for e in teil:
             if "pull_request" in e:
                 stand = "gemergt" if e["pull_request"].get("merged_at") else e["state"]
