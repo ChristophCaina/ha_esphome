@@ -23,12 +23,14 @@ speaker:
     bits_per_sample: 16
     num_channels: 2
     sample_rate: ${usb_rate}
-    buffer_duration: 300ms       # hinter dem Router nötig (siehe PR #22924)
+    # Muss mehr fassen als der Ausgang dahinter puffert: Line-Out hält ~310 ms, intern ~270 ms.
+    # Mit 300 ms lief der Puffer voll (Balken setzten aus, bei Line-Out ganz).
+    buffer_duration: 600ms
     min_frequency: 50Hz
     max_frequency: 4800Hz        # Obergrenze der Komponente
     band_range:
       min_db: -70
-      max_db: -20
+      max_db: -10                # bei -20 stand die Musik meist am Anschlag
     attack: 20ms
     release: 250ms
   - id: !extend media_resampling_speaker
