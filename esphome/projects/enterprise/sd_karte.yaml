@@ -6,17 +6,19 @@
 #  Der C6 (WLAN/BLE/ESP-NOW) hängt per SDIO am Steckplatz 1 DESSELBEN SDMMC-Hosts. Darum:
 #    - shared_host: true – der schon von esp32_hosted gestartete Host wird mitbenutzt, nie abgeschaltet
 #    - Start erst nach dem WLAN (Komponente setzt ihre Priorität selbst)
-#  Komponente: lokale Kopie von n-serrette/esphome_sd_card (MIT) in esphome/components/ mit
+#  Komponente: Fork ChristophCaina/esphome_sd_card (Branch ha_esphome) von n-serrette (MIT) mit
 #  Anpassungen für P4/Steckplatz 0/gemeinsamen Host (markiert mit „ha_esphome“).
 #  Siehe Issue #41 und ESPHome-PR #22121 (esp32_hosted: Verbindung abfragen) in docs/esphome-prs.md.
 #
 #  Liefert: sd_karte (Lesen/Schreiben unter /sdcard), Diagnose-Sensoren Kartentyp/Speicher
 # ============================================================================
+# Komponenten aus dem Fork ChristophCaina/esphome_sd_card, Branch ha_esphome
+# (Original n-serrette/esphome_sd_card + ESPHome 2026.12, P4-Steckplatz neben dem C6, Fixes).
+# Verbesserungen gehen von dort als PRs zurück ins Original.
 external_components:
-  - source:
-      type: local
-      path: components
+  - source: github://ChristophCaina/esphome_sd_card@ha_esphome
     components: [sd_mmc_card, sd_file_server]
+    refresh: 1d
 
 esp32:
   framework:
