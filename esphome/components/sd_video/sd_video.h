@@ -21,8 +21,6 @@ namespace esphome::sd_video {
 class SdVideo final : public Component {
  public:
   void set_container(lv_obj_t **container) { this->container_ = container; }
-  /// Optional full-screen object (hidden until set_fullscreen(true)); the picture moves into it.
-  void set_fullscreen_container(lv_obj_t **container) { this->fullscreen_container_ = container; }
   void set_base_path(const char *base_path) { this->base_path_ = base_path; }
   void set_fps(uint8_t fps) { this->fps_ = fps; }
   void set_max_size(uint16_t width, uint16_t height) {
@@ -45,8 +43,6 @@ class SdVideo final : public Component {
   void resume();
   void toggle_pause() { this->paused_.load() ? this->resume() : this->pause(); }
   bool is_paused() const { return this->playing_ && this->paused_.load(); }
-  void set_fullscreen(bool fullscreen);
-  bool is_fullscreen() const { return this->fullscreen_; }
   /// Path of the current (or last) video
   const char *get_file() const { return this->path_; }
   /// Frames shown per second since the start (0 when stopped)
@@ -67,7 +63,6 @@ class SdVideo final : public Component {
   lv_obj_t *target_() const;
 
   lv_obj_t **container_{nullptr};
-  lv_obj_t **fullscreen_container_{nullptr};
   lv_obj_t *image_{nullptr};
   const char *base_path_{"/sdcard"};
 
@@ -110,7 +105,6 @@ class SdVideo final : public Component {
   bool rgb_order_rgb_{false};
   bool repeat_{false};
   bool playing_{false};
-  bool fullscreen_{false};
   bool has_pending_{false};
   bool pending_repeat_{false};
 };

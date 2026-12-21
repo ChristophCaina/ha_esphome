@@ -13,7 +13,6 @@ DOMAIN = "sd_video"
 DEPENDENCIES = ["esp32", "lvgl"]
 
 CONF_CONTAINER = "container"
-CONF_FULLSCREEN_CONTAINER = "fullscreen_container"
 CONF_BASE_PATH = "base_path"
 CONF_FPS = "fps"
 CONF_MAX_WIDTH = "max_width"
@@ -45,7 +44,6 @@ CONFIG_SCHEMA = cv.All(
         {
             cv.GenerateID(): cv.declare_id(SdVideo),
             cv.Required(CONF_CONTAINER): cv.use_id(lv_obj_t),
-            cv.Optional(CONF_FULLSCREEN_CONTAINER): cv.use_id(lv_obj_t),
             cv.Optional(CONF_BASE_PATH, default="/sdcard"): cv.string,
             cv.Optional(CONF_FPS, default=15): cv.int_range(min=1, max=30),
             cv.Optional(CONF_MAX_WIDTH, default=1024): cv.int_range(min=16, max=1920),
@@ -67,9 +65,6 @@ async def to_code(config: ConfigType) -> None:
     await cg.register_component(var, config)
     container = await cg.get_variable(config[CONF_CONTAINER])
     cg.add(var.set_container(cg.RawExpression(f"&{container}")))
-    if (full_id := config.get(CONF_FULLSCREEN_CONTAINER)) is not None:
-        full = await cg.get_variable(full_id)
-        cg.add(var.set_fullscreen_container(cg.RawExpression(f"&{full}")))
     cg.add(var.set_base_path(config[CONF_BASE_PATH]))
     cg.add(var.set_fps(config[CONF_FPS]))
     cg.add(var.set_max_size(config[CONF_MAX_WIDTH], config[CONF_MAX_HEIGHT]))

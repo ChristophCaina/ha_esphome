@@ -1,13 +1,14 @@
 # ============================================================================
 #  Konsole: Videos von der SD-Karte auf dem Hauptschirm – Issue #44
 #
-#  Format: MJPEG (einzelne JPEG-Bilder hintereinander), max. 1024 × 600, z. B. 15 fps:
-#    ffmpeg -i film.mp4 -vf "scale=1024:-2,fps=15" -q:v 5 -an -f mjpeg film.mjpeg
+#  Format: MJPEG (einzelne JPEG-Bilder hintereinander) in der Größe der Bildfläche, 704 × 396, 24 fps:
+#    ffmpeg -i film.mp4 -vf "scale=704:396:force_original_aspect_ratio=decrease,pad=704:396:(ow-iw)/2:(oh-ih)/2,fps=24" -q:v 5 -an -f mjpeg film.mjpeg
+#  (größere Bilder schafft die SD-Karte mit 1 Leitung / 10 MHz nicht in 24 fps)
 #  Der P4 entpackt die Bilder mit seinem JPEG-Baustein; gelesen wird in einem eigenen Task.
 #  Ton fehlt noch (kommt als eigene Datei daneben, siehe Issue #44).
 #
 #  Startet ein Video, öffnet sich die Seite HAUPTSCHIRM (ui/video_1024x600.yaml) von selbst,
-#  am Ende geht es zur vorigen Seite zurück. VOLLBILD legt das Bild über alles, Antippen zurück.
+#  am Ende geht es zur vorigen Seite zurück. Das Bild bleibt immer im LCARS-Rahmen (kein Vollbild).
 #
 #  Abspielen:
 #    - HA-Aktion  esphome.<gerät>_video_abspielen  mit  datei: /video/test.mjpeg  (wiederholen: false)
@@ -21,26 +22,6 @@ external_components:
       type: local
       path: components
     components: [sd_video]
-
-lvgl:
-  top_layer:
-    widgets:
-      # Hauptschirm: deckt alles ab, solange ein Video läuft
-      - obj:
-          id: video_flaeche
-          x: 0
-          y: 0
-          width: 1024
-          height: 600
-          bg_color: 0x000000
-          bg_opa: COVER
-          border_width: 0
-          radius: 0
-          pad_all: 0
-          scrollable: false
-          hidden: true
-          on_click:
-            - lambda: id(video_player).set_fullscreen(false);
 
 globals:
   - id: video_vorige_seite      # Seite vor dem Video (-1 = keine)
@@ -81,8 +62,9 @@ script:
 sd_video:
   id: video_player
   container: vid_flaeche_seite
-  fullscreen_container: video_flaeche
   fps: 24
+  max_width: 704
+  max_height: 396
   on_start:
     - if:
         condition: lvgl.is_paused

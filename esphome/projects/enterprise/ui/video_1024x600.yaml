@@ -2,7 +2,7 @@
 #  Konsole: Seite HAUPTSCHIRM – Videos von der SD-Karte (Issue #44)
 #
 #  Öffnet sich von selbst, wenn ein Video startet (wie COMM bei Musik).
-#  Links das Bild (704 × 396, 16:9), darunter Play/Pause · Stopp · Vollbild.
+#  Links das Bild (704 × 396, 16:9), darunter Play/Pause · Stopp. Alles bleibt im LCARS-Rahmen.
 #  Rechts: Quelle (später Auswahl SD-Karte / Kameras), Datei, Zustand.
 #  Braucht: ui_1024x600.yaml (Stile, Farben, ton_taste), video.yaml (Player, Skripte)
 # ============================================================================
@@ -64,11 +64,11 @@ lvgl:
             widgets:
               - label: {id: vid_kein_signal, align: CENTER, text: "KEIN SIGNAL", text_font: lcars_41, text_color: "${c_rust}"}
 
-        # Steuerleiste: Play/Pause | Stopp | Vollbild
+        # Steuerleiste: Play/Pause | Stopp
         - button:
             x: 126
             y: 474
-            width: 236
+            width: 356
             height: 56
             radius: 28
             bg_color: ${c_gold}
@@ -91,12 +91,13 @@ lvgl:
                           - sd_video.play:
                               id: video_player
                               file: !lambda return std::string("file://") + id(video_player).get_file();
-        - obj: {x: 322, y: 474, width: 40, height: 56, bg_color: "${c_gold}", styles: lcars_block, clickable: false}
+        - obj: {x: 442, y: 474, width: 40, height: 56, bg_color: "${c_gold}", styles: lcars_block, clickable: false}
         - button:
-            x: 368
+            x: 488
             y: 474
-            width: 230
+            width: 350
             height: 56
+            radius: 28
             bg_color: ${k_rot}
             styles: medien_taste
             pressed: {bg_color: "${c_salmon}"}
@@ -104,20 +105,7 @@ lvgl:
             on_click:
               - script.execute: ton_taste
               - sd_video.stop: video_player
-        - button:
-            x: 604
-            y: 474
-            width: 234
-            height: 56
-            radius: 28
-            bg_color: ${k_mauve}
-            styles: medien_taste
-            pressed: {bg_color: "${k_hell}"}
-            widgets: [{label: {align: CENTER, text: "VOLLBILD", text_font: lcars_30, text_color: 0x000000}}]
-            on_click:
-              - script.execute: ton_taste
-              - lambda: id(video_player).set_fullscreen(true);
-        - obj: {x: 604, y: 474, width: 40, height: 56, bg_color: "${k_mauve}", styles: lcars_block, clickable: false}
+        - obj: {x: 488, y: 474, width: 40, height: 56, bg_color: "${k_rot}", styles: lcars_block, clickable: false}
 
         # rechts: Quelle, Datei, Zustand (die Quellen-Auswahl kommt später)
         - label: {x: 852, y: 58, width: 148, text_align: RIGHT, text_font: lcars_22, text_color: "${k_blau}", text: "QUELLE"}

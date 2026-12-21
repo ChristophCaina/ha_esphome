@@ -149,38 +149,12 @@ void SdVideo::finish_() {
     return;
   this->playing_ = false;
   this->paused_.store(false);
-  this->set_fullscreen(false);
   if (this->image_ != nullptr)
     lv_obj_add_flag(this->image_, LV_OBJ_FLAG_HIDDEN);
   this->end_callback_.call();
 }
 
-lv_obj_t *SdVideo::target_() const {
-  if (this->fullscreen_ && this->fullscreen_container_ != nullptr && *this->fullscreen_container_ != nullptr)
-    return *this->fullscreen_container_;
-  if (this->container_ != nullptr)
-    return *this->container_;
-  return nullptr;
-}
-
-void SdVideo::set_fullscreen(bool fullscreen) {
-  if (this->fullscreen_container_ == nullptr || *this->fullscreen_container_ == nullptr)
-    return;
-  if (fullscreen && !this->playing_)
-    return;
-  this->fullscreen_ = fullscreen;
-  lv_obj_t *full = *this->fullscreen_container_;
-  if (fullscreen) {
-    lv_obj_remove_flag(full, LV_OBJ_FLAG_HIDDEN);
-    lv_obj_move_foreground(full);
-  } else {
-    lv_obj_add_flag(full, LV_OBJ_FLAG_HIDDEN);
-  }
-  if (this->image_ != nullptr && this->target_() != nullptr) {
-    lv_obj_set_parent(this->image_, this->target_());
-    lv_obj_center(this->image_);
-  }
-}
+lv_obj_t *SdVideo::target_() const { return this->container_ != nullptr ? *this->container_ : nullptr; }
 
 void SdVideo::pause() {
   if (!this->playing_ || this->paused_.load())
