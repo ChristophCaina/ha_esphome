@@ -56,6 +56,7 @@ ist einer erledigt, prüfen, ob der Fix in unserer ESPHome-Version steckt.
 | [#23808](https://github.com/esphome/esphome/issues/23808) | – | `sendspin`: Absturz beim Start, wenn eine Sendspin-*Quelle* eingerichtet ist (klassischer ESP32) | nur falls wir eine Sendspin-Quelle (z. B. Line-In) bauen | – |
 | [#23235](https://github.com/esphome/esphome/issues/23235) | Voice PE, Konsole, Box3 | `voice_assistant`: `max_active_wake_words` fest auf 1, obwohl mehrere Aufwachwörter aktiv sein können (HA setzt die Auswahl dann zurück) | Voice PE, Konsole/Box3 mit zwei Aufwachwörtern | danach zweites Aufwachwort wieder zulassen |
 | [#22730](https://github.com/esphome/esphome/issues/22730) | Box3 | `speaker`-Media-Player: kein Speicher für die Tasks → Ansage hängt für immer in „Wiedergabe“, nur Neustart hilft | Box3 (alter `speaker`-Player, wenig internes RAM); Konsole nutzt `speaker_source` | Fix-Version notieren |
+| [backlog#167](https://github.com/esphome/backlog/issues/167) | Konsole | Lautstärke auf eine dB-Skala umbauen, mit Modus ohne Abschwächung (Line-Out gibt das Original aus); offen: `GainStage` je `audio_dac`, `VolumeController`, alter Lautstärkeweg wird abgelöst | Konsole: Line-Out an der Anlage in voller Stärke, die Anlage regelt die Lautstärke (Multiroom über Sendspin) | Line-Out-Ausgang auf „ohne Abschwächung“ stellen; der Workflow verfolgt Backlog-Issues nicht automatisch, Stand von Hand prüfen |
 
 ## Achtung bei Updates (ändern Verhalten)
 
