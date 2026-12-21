@@ -21,7 +21,7 @@ Die Firmware-Größe ist dabei nicht aussagekräftig (echte Sounds/Bilder fehlen
 Lokal:
 
 ```bash
-pip install "esphome==2026.12.1" cairosvg
+pip install "esphome==2026.12.2" cairosvg
 python3 tools/ci/esphome_pruefen.py                                   # alle Geräte, config
 python3 tools/ci/esphome_pruefen.py enterprise_control_panel.yaml --compile
 ```
