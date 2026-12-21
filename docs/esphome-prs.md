@@ -75,7 +75,7 @@ ist einer erledigt, prüfen, ob der Fix in unserer ESPHome-Version steckt.
   #24389 (Thread mit externem Funkchip), #24305 / #24452 (interne Umbauten)
 - #24628 (`serial_proxy`: USB-Gerät hinter UART-Ports melden) und #24623 (`uart`: Pfade wie `/dev/serial/by-id/…`) – nur Host-Plattform (Linux-PC), nicht ESP32
 - #24620 (`mipi_dsi`/`mipi_rgb`: Timing-Werte 0, wenn das Modell keine hat) – unser CrowPanel-Modell gibt alle Timings vor, keine Änderung für uns
-- Issue #23694 (P4: PPA-Drehung hängt bei manchen Flächen → Watchdog-Neustart) – mit ESP-IDF 6.1.1 (ESPHome 2026.12) behoben, die Konsole dreht ohnehin nicht (rotation 0)
+- Issue #23694 (P4: PPA-Drehung hängt bei manchen Flächen → Watchdog-Neustart) – mit ESP-IDF 6.1.1 (ab ESPHome 2026.12, nutzen wir) behoben; wichtig, falls die Konsole später gedreht wird (LVGL `rotation` per PPA): dann nicht unter 2026.12 bzw. IDF 6.1.1 gehen
 - `esp32_camera` #24412–#24424, #24564 – nur Kameras am DVP-Anschluss; die CrowPanel-Kamera (SC2336) hängt an MIPI-CSI
 - #24420 / #24505 / #24528 (`wifi`/`esp32_hosted`: Scan-Wiederholung, ohne IPv4, C5-Host), #24436 (OTA ESP8266), #24552 / #24558 (BLE klassischer ESP32),
   #24575 (HTTPS-Captive-Portal), #24590 (`speaker`-Player mit eigenem CA, wir nutzen `speaker_source`), #24602 (BT-Proxy-RSSI), #24606 (microOpus)
