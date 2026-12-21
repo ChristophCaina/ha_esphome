@@ -59,6 +59,29 @@ def nummern_aus_liste() -> list[int]:
     return gesehen
 
 
+def projekte_aus_liste() -> dict[int, str]:
+    """Nummer -> Projekt(e), aus der Spalte „Projekt“ der Tabellen bzw. „(Projekt: …)“ bei Aufzählungen."""
+    text = LISTE.read_text(encoding="utf-8").split("## Geprüft")[0]
+    zuordnung: dict[int, str] = {}
+    spalte: int | None = None
+    for zeile in text.splitlines():
+        if zeile.startswith("|"):
+            teile = [t.strip() for t in zeile.strip().strip("|").split("|")]
+            if "Projekt" in teile:  # Kopfzeile einer Tabelle
+                spalte = teile.index("Projekt")
+                continue
+            nummern = re.findall(r"github\.com/esphome/esphome/(?:pull|issues)/(\d+)", teile[0])
+            if nummern and spalte is not None and spalte < len(teile):
+                for nr in nummern:
+                    zuordnung.setdefault(int(nr), teile[spalte])
+            continue
+        spalte = None
+        if m := re.search(r"\(Projekt: ([^)]+)\)", zeile):
+            for nr in re.findall(r"github\.com/esphome/esphome/(?:pull|issues)/(\d+)", zeile):
+                zuordnung.setdefault(int(nr), m.group(1).strip())
+    return {nr: ("" if p in ("–", "-") else p) for nr, p in zuordnung.items()}
+
+
 def stand_holen(nr: int) -> dict:
     eintrag = anfrage("GET", f"/repos/esphome/esphome/issues/{nr}")
     if "pull_request" not in eintrag:  # beobachtetes Issue (Fehlerbericht)
@@ -142,13 +165,13 @@ def bei_uns(nr: int, repo: dict[int, list[str]], prs: dict[int, list[str]], dev:
 
 
 def tabelle(stand: dict[str, dict]) -> str:
-    zeilen = ["| PR / Issue | Titel | Stand | Version | Bei uns |", "|---|---|---|---|---|"]
+    zeilen = ["| PR / Issue | Titel | Projekt | Stand | Version | Bei uns |", "|---|---|---|---|---|---|"]
     reihenfolge = {"gemergt": 0, "Issue erledigt": 1, "geschlossen": 2, "Issue geschlossen": 3, "offen": 4,
                    "Entwurf": 5, "Issue offen": 6}
     for nr, s in sorted(stand.items(), key=lambda e: (reihenfolge.get(e[1]["zustand"], 9), int(e[0]))):
         titel = s["titel"].replace("|", "\\|")
         zeilen.append(
-            f"| [#{nr}](https://github.com/esphome/esphome/{s.get('art', 'pull')}/{nr}) | {titel} | {s['zustand']} | {s['version'] or '–'} "
+            f"| [#{nr}](https://github.com/esphome/esphome/{s.get('art', 'pull')}/{nr}) | {titel} | {s.get('projekt') or '–'} | {s['zustand']} | {s['version'] or '–'} "
             f"| {s.get('bei_uns', '–')} |"
         )
     return "\n".join(zeilen)
@@ -172,8 +195,10 @@ def main() -> int:
             print(f"::warning::#{nr}: {fehler}")
     print(f"{len(stand)} PRs abgefragt")
     repo, prs, dev = im_repo(), in_offenen_prs(), im_dev_branch()
+    projekte = projekte_aus_liste()
     for nr, s in stand.items():
         s["bei_uns"] = bei_uns(int(nr), repo, prs, dev)
+        s["projekt"] = projekte.get(int(nr), "")
 
     issue = issue_finden()
     vorher: dict[str, dict] = {}

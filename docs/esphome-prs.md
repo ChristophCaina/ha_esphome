@@ -1,66 +1,67 @@
 # ESPHome-PRs im Blick
 
 Offene Pull Requests im ESPHome-Projekt, die wir nutzen oder später nutzen wollen.
+Die Spalte „Projekt“ (bei Aufzählungen „Projekt: …“) sagt, welches Gerät betroffen ist – sie erscheint auch in der Tabelle im Issue #50.
 Bei jedem ESPHome-Update kurz prüfen: gemergt? In welcher Version (Release Notes)?
 
 Stand: 21.12.2026, gebaut wird mit ESPHome 2026.12.2. Neue PRs zu unseren Komponenten sucht der Workflow „ESPHome-PRs“ täglich (`tools/ci/esphome_prs_neu.py`) und schreibt sie als Kandidaten ins Issue „ESPHome-PRs: Stand“; was passt, kommt hierher.
 
 ## Im Einsatz (als externe Komponente)
 
-| PR | Komponente | Wo | Wenn gemergt und in einer Version |
-|---|---|---|---|
-| [#23803](https://github.com/esphome/esphome/pull/23803) | `speaker_level` – Pegelmesser für Lautsprecher | Konsole: `projects/enterprise/audio_pegel.yaml` (Signalbalken auf COMM) | Block `external_components` in `audio_pegel.yaml` löschen, `min_version` im Gerät anheben |
+| PR | Projekt | Komponente | Wo | Wenn gemergt und in einer Version |
+|---|---|---|---|---|
+| [#23803](https://github.com/esphome/esphome/pull/23803) | Konsole | `speaker_level` – Pegelmesser für Lautsprecher | Konsole: `projects/enterprise/audio_pegel.yaml` (Signalbalken auf COMM) | Block `external_components` in `audio_pegel.yaml` löschen, `min_version` im Gerät anheben |
 
 Hinweis: Die externe Komponente holt den PR-Stand täglich neu (`refresh: 1d`). Bricht der Build plötzlich
 an `speaker_level`, hat sich der PR geändert – dann hier nachsehen.
 
 ## Vorgemerkt (noch nicht eingebaut)
 
-| PR | Was | Für uns | Wann einbauen |
-|---|---|---|---|
-| [#23798](https://github.com/esphome/esphome/pull/23798) | `voice_assistant`: „Stopp“ wertet das Gesagte noch aus, neue Aktion `voice_assistant.cancel` | Konsole (`sprache.yaml`): Abbruch-Stellen auf `cancel` umstellen | erst mit einer ESPHome-Version, die ihn enthält – braucht neueren Kern als 2026.12.0 (als externe Komponente nicht baubar, getestet 19.12.) |
-| [#23454](https://github.com/esphome/esphome/pull/23454) | `micro_wake_word`: kein Hängen beim OTA-Update während der Erkennung | Konsole, Voice PE | nur falls OTA-Updates hängen/abbrechen |
-| [#24576](https://github.com/esphome/esphome/pull/24576) | `usb_audio`: Gerät per VID/PID wählen | Konsole (`audio_usb_media.yaml`) | sobald ein zweites USB-Audiogerät dazukommt |
-| [#24568](https://github.com/esphome/esphome/pull/24568) | `usb_host` `dual_port`: beide USB-Anschlüsse des P4 als Host (ersetzt #24368) | Konsole | nur wenn der zweite USB-Anschluss des CrowPanels am P4 hängt (Schaltplan prüfen); ändert den Kern → erst nach dem Merge |
-| [#24068](https://github.com/esphome/esphome/pull/24068) / [#24364](https://github.com/esphome/esphome/pull/24364) | `usb_devices`: angeschlossene USB-Geräte und belegte Host-Kanäle als Diagnose | Konsole | wenn USB-Audio wieder Probleme macht |
-| [#23990](https://github.com/esphome/esphome/pull/23990) | `dyplayer`: DY-Player-Soundmodule (DY-SV17F) | Konsole v2 (`docs/enterprise/idee-konsole-v2.md`) | wenn Effekt-Sounds ins Modell wandern |
-| [#23799](https://github.com/esphome/esphome/pull/23799) | `lvgl_ortho`: schnellere LVGL-Darstellung auf dem P4 | Konsole / Konsole v2 | erst nach dem Merge (baut tief an `mipi_dsi` um) |
-| [#24359](https://github.com/esphome/esphome/pull/24359) | `micro_wake_word`: Aufwachwort aus der eigenen Wiedergabe ignorieren | Konsole (keine Echounterdrückung; Voice PE hat eine im XMOS) | als externe Komponente mit 2026.12.0 nicht baubar (braucht neueren Kern, getestet 19.12., Branch `test/aufwachwort-echo`) → sobald in einer Version; dann ggf. „Aufwachwort bei Musik“ wieder zulassen |
-| [#22121](https://github.com/esphome/esphome/pull/22121) | `esp32_hosted`: Verbindung zum Co-Prozessor (C6) abfragen (`is_linked()`, Rückmeldung bei Wechsel) – nur C++, kein fertiger Sensor | Konsole: eigener Diagnose-Sensor per Lambda; wichtig für die SD-Karten-Idee (SD am zweiten Steckplatz desselben SD/MMC-Hosts wie der C6) | wenn die SD-Karte kommt oder der C6 hängt |
-| [#22789](https://github.com/esphome/esphome/pull/22789) | `mipi_dsi`: Bildschirmfotos | Konsole: echte Vorschaubilder für `docs/enterprise/screens/` statt nachgezeichneter | nach dem Merge |
-| [#17851](https://github.com/esphome/esphome/pull/17851) / [#23227](https://github.com/esphome/esphome/pull/23227) | `lvgl`: Diagramm-Widget | Konsole: Verlauf (Akku, Pegel, Temperatur) im LCARS-Stil | nach dem Merge |
-| [#22206](https://github.com/esphome/esphome/pull/22206) | `lvgl`: Software-Drehung in Kacheln (weniger RAM) | Wand-Panel (Waveshare 3.49 hochkant = 90°-Drehung per Software) – nur 90°/270°; 180° und der P4 (PPA) bleiben unverändert, die Konsole profitiert also nicht | wenn das Wand-Panel gebaut wird |
-| [#12015](https://github.com/esphome/esphome/pull/12015) | `display`: Aktionen `display.sleep`/`display.wakeup` – vorerst nur für ILI9341, JC4827W543, GUITION-4848S040 | Wand-Panel mit Akku; Konsole im Akkubetrieb – aber weder CrowPanel (`mipi_dsi`) noch Waveshare 3.49 sind bisher unterstützt | erst wenn unsere Displays dazukommen |
-| [#23328](https://github.com/esphome/esphome/pull/23328) | `ota`: Delta-Updates (nur Änderungen übertragen) | Konsole (große Firmware, OTA dauert lange) | nach dem Merge |
-| [#24278](https://github.com/esphome/esphome/pull/24278) / [#24282](https://github.com/esphome/esphome/pull/24282) / [#24353](https://github.com/esphome/esphome/pull/24353) | `openthread`/`api`: schlafende Thread-Geräte, API-Schleife im Leerlauf aus | Teelichter (XIAO nRF52840, Thread) – Akkulaufzeit | wenn die Teelichter auf Akkubetrieb mit Schlaf umgestellt werden |
-| [#23026](https://github.com/esphome/esphome/pull/23026) | `usb_bluetooth`: USB-Bluetooth-Dongles am USB-Host (P4/S3) – bisher nur Erkennung, noch keine Nutzung durch BLE/Bluetooth | Konsole: langfristig Bluetooth ohne C6 bzw. ohne die BT-Brücke (ESP32) – braucht aber noch Folge-PRs, A2DP-Kopfhörer kann ESPHome generell nicht | nur beobachten |
-| [#22924](https://github.com/esphome/esphome/pull/22924) (mit #22921–#22923) | `audio_analyzer`: Klanganalyse mit 12 Frequenzbändern + Pegel, als Zwischen-Lautsprecher oder am Mikro | Konsole: echtes Spektrum (Bass … Höhen) statt nur Pegel auf COMM; Modell-Lichter im Takt | als Alternative zu #23803 ausprobieren |
-| [#22782](https://github.com/esphome/esphome/pull/22782) | `voice_assistant`: `on_idle` kommt nach einer einzelnen Anfrage zuverlässig | Konsole (`sprache.yaml`): evtl. weniger „hört zu“-Hänger; die Notbremse dort bleibt trotzdem | kommt mit dem Update; als externe Komponente mit 2026.12.0 nicht baubar (getestet 19.12.) |
-| [#21074](https://github.com/esphome/esphome/pull/21074) | Aufwachen per GPIO aus dem Light-Sleep (`enable_gpio_wakeup`) | Wand-Panel mit Akku: Touch-Interrupt weckt den S3 | wenn das Wand-Panel gebaut wird |
-| [#16489](https://github.com/esphome/esphome/pull/16489) | `speaker_source`: Media Player mit Ein/Aus (Ein/Aus-Taste in HA, Aus stoppt alle Pipelines) | Konsole/Box3: „Sound aus“ z. B. im Standby oder Akkubetrieb | nach dem Merge |
-| [#24566](https://github.com/esphome/esphome/pull/24566) | `usb_uvc` (Entwurf): USB-Webcams als Kamera am USB-Host | Konsole: Alternative zur eingebauten MIPI-Kamera für Kamera/Videotelefonie (#53, #54) – der USB-Anschluss ist aber schon vom Jabra-Dongle belegt | nur beobachten |
-| [#24542](https://github.com/esphome/esphome/pull/24542) | `http_request`: Update-Manifest beim Start nur einmal abfragen | Konsole: `esp32_hosted`-Update holt das Manifest beim Start (≈0,5 s „took a long time“) | kommt mit dem Update |
-| [#24559](https://github.com/esphome/esphome/pull/24559) | `esp32`: Absturzadressen im Masken-ROM auflösen | Konsole: einfachere Fehlersuche bei Abstürzen (bisher addr2line von Hand) | kommt mit dem Update |
+| PR | Projekt | Was | Für uns | Wann einbauen |
+|---|---|---|---|---|
+| [#23798](https://github.com/esphome/esphome/pull/23798) | Konsole | `voice_assistant`: „Stopp“ wertet das Gesagte noch aus, neue Aktion `voice_assistant.cancel` | Konsole (`sprache.yaml`): Abbruch-Stellen auf `cancel` umstellen | erst mit einer ESPHome-Version, die ihn enthält – braucht neueren Kern als 2026.12.0 (als externe Komponente nicht baubar, getestet 19.12.) |
+| [#23454](https://github.com/esphome/esphome/pull/23454) | Konsole, Voice PE | `micro_wake_word`: kein Hängen beim OTA-Update während der Erkennung | Konsole, Voice PE | nur falls OTA-Updates hängen/abbrechen |
+| [#24576](https://github.com/esphome/esphome/pull/24576) | Konsole | `usb_audio`: Gerät per VID/PID wählen | Konsole (`audio_usb_media.yaml`) | sobald ein zweites USB-Audiogerät dazukommt |
+| [#24568](https://github.com/esphome/esphome/pull/24568) | Konsole | `usb_host` `dual_port`: beide USB-Anschlüsse des P4 als Host (ersetzt #24368) | Konsole | nur wenn der zweite USB-Anschluss des CrowPanels am P4 hängt (Schaltplan prüfen); ändert den Kern → erst nach dem Merge |
+| [#24068](https://github.com/esphome/esphome/pull/24068) / [#24364](https://github.com/esphome/esphome/pull/24364) | Konsole | `usb_devices`: angeschlossene USB-Geräte und belegte Host-Kanäle als Diagnose | Konsole | wenn USB-Audio wieder Probleme macht |
+| [#23990](https://github.com/esphome/esphome/pull/23990) | Konsole v2 | `dyplayer`: DY-Player-Soundmodule (DY-SV17F) | Konsole v2 (`docs/enterprise/idee-konsole-v2.md`) | wenn Effekt-Sounds ins Modell wandern |
+| [#23799](https://github.com/esphome/esphome/pull/23799) | Konsole | `lvgl_ortho`: schnellere LVGL-Darstellung auf dem P4 | Konsole / Konsole v2 | erst nach dem Merge (baut tief an `mipi_dsi` um) |
+| [#24359](https://github.com/esphome/esphome/pull/24359) | Konsole | `micro_wake_word`: Aufwachwort aus der eigenen Wiedergabe ignorieren | Konsole (keine Echounterdrückung; Voice PE hat eine im XMOS) | als externe Komponente mit 2026.12.0 nicht baubar (braucht neueren Kern, getestet 19.12., Branch `test/aufwachwort-echo`) → sobald in einer Version; dann ggf. „Aufwachwort bei Musik“ wieder zulassen |
+| [#22121](https://github.com/esphome/esphome/pull/22121) | Konsole | `esp32_hosted`: Verbindung zum Co-Prozessor (C6) abfragen (`is_linked()`, Rückmeldung bei Wechsel) – nur C++, kein fertiger Sensor | Konsole: eigener Diagnose-Sensor per Lambda; wichtig für die SD-Karten-Idee (SD am zweiten Steckplatz desselben SD/MMC-Hosts wie der C6) | wenn die SD-Karte kommt oder der C6 hängt |
+| [#22789](https://github.com/esphome/esphome/pull/22789) | Konsole | `mipi_dsi`: Bildschirmfotos | Konsole: echte Vorschaubilder für `docs/enterprise/screens/` statt nachgezeichneter | nach dem Merge |
+| [#17851](https://github.com/esphome/esphome/pull/17851) / [#23227](https://github.com/esphome/esphome/pull/23227) | Konsole | `lvgl`: Diagramm-Widget | Konsole: Verlauf (Akku, Pegel, Temperatur) im LCARS-Stil | nach dem Merge |
+| [#22206](https://github.com/esphome/esphome/pull/22206) | Wand-Panel | `lvgl`: Software-Drehung in Kacheln (weniger RAM) | Wand-Panel (Waveshare 3.49 hochkant = 90°-Drehung per Software) – nur 90°/270°; 180° und der P4 (PPA) bleiben unverändert, die Konsole profitiert also nicht | wenn das Wand-Panel gebaut wird |
+| [#12015](https://github.com/esphome/esphome/pull/12015) | Wand-Panel, Konsole | `display`: Aktionen `display.sleep`/`display.wakeup` – vorerst nur für ILI9341, JC4827W543, GUITION-4848S040 | Wand-Panel mit Akku; Konsole im Akkubetrieb – aber weder CrowPanel (`mipi_dsi`) noch Waveshare 3.49 sind bisher unterstützt | erst wenn unsere Displays dazukommen |
+| [#23328](https://github.com/esphome/esphome/pull/23328) | Konsole | `ota`: Delta-Updates (nur Änderungen übertragen) | Konsole (große Firmware, OTA dauert lange) | nach dem Merge |
+| [#24278](https://github.com/esphome/esphome/pull/24278) / [#24282](https://github.com/esphome/esphome/pull/24282) / [#24353](https://github.com/esphome/esphome/pull/24353) | Teelichter | `openthread`/`api`: schlafende Thread-Geräte, API-Schleife im Leerlauf aus | Teelichter (XIAO nRF52840, Thread) – Akkulaufzeit | wenn die Teelichter auf Akkubetrieb mit Schlaf umgestellt werden |
+| [#23026](https://github.com/esphome/esphome/pull/23026) | Konsole | `usb_bluetooth`: USB-Bluetooth-Dongles am USB-Host (P4/S3) – bisher nur Erkennung, noch keine Nutzung durch BLE/Bluetooth | Konsole: langfristig Bluetooth ohne C6 bzw. ohne die BT-Brücke (ESP32) – braucht aber noch Folge-PRs, A2DP-Kopfhörer kann ESPHome generell nicht | nur beobachten |
+| [#22924](https://github.com/esphome/esphome/pull/22924) (mit #22921–#22923) | Konsole | `audio_analyzer`: Klanganalyse mit 12 Frequenzbändern + Pegel, als Zwischen-Lautsprecher oder am Mikro | Konsole: echtes Spektrum (Bass … Höhen) statt nur Pegel auf COMM; Modell-Lichter im Takt | als Alternative zu #23803 ausprobieren |
+| [#22782](https://github.com/esphome/esphome/pull/22782) | Konsole | `voice_assistant`: `on_idle` kommt nach einer einzelnen Anfrage zuverlässig | Konsole (`sprache.yaml`): evtl. weniger „hört zu“-Hänger; die Notbremse dort bleibt trotzdem | kommt mit dem Update; als externe Komponente mit 2026.12.0 nicht baubar (getestet 19.12.) |
+| [#21074](https://github.com/esphome/esphome/pull/21074) | Wand-Panel | Aufwachen per GPIO aus dem Light-Sleep (`enable_gpio_wakeup`) | Wand-Panel mit Akku: Touch-Interrupt weckt den S3 | wenn das Wand-Panel gebaut wird |
+| [#16489](https://github.com/esphome/esphome/pull/16489) | Konsole, Box3 | `speaker_source`: Media Player mit Ein/Aus (Ein/Aus-Taste in HA, Aus stoppt alle Pipelines) | Konsole/Box3: „Sound aus“ z. B. im Standby oder Akkubetrieb | nach dem Merge |
+| [#24566](https://github.com/esphome/esphome/pull/24566) | Konsole | `usb_uvc` (Entwurf): USB-Webcams als Kamera am USB-Host | Konsole: Alternative zur eingebauten MIPI-Kamera für Kamera/Videotelefonie (#53, #54) – der USB-Anschluss ist aber schon vom Jabra-Dongle belegt | nur beobachten |
+| [#24542](https://github.com/esphome/esphome/pull/24542) | Konsole | `http_request`: Update-Manifest beim Start nur einmal abfragen | Konsole: `esp32_hosted`-Update holt das Manifest beim Start (≈0,5 s „took a long time“) | kommt mit dem Update |
+| [#24559](https://github.com/esphome/esphome/pull/24559) | Konsole | `esp32`: Absturzadressen im Masken-ROM auflösen | Konsole: einfachere Fehlersuche bei Abstürzen (bisher addr2line von Hand) | kommt mit dem Update |
 
 ## Beobachtete Issues (Fehlerberichte)
 
 Offene Fehler in ESPHome, die unsere Geräte treffen können. Der Workflow zeigt ihren Stand mit in der Tabelle des Issues;
 ist einer erledigt, prüfen, ob der Fix in unserer ESPHome-Version steckt.
 
-| Issue | Was | Für uns | Wenn erledigt |
-|---|---|---|---|
-| [#24502](https://github.com/esphome/esphome/issues/24502) | `voice_assistant`: Aufwachwort-Audio (`wake_word_audio`) kommt auf Geräten mit nur einem I2S-Bus leer an (0 Bytes) | Box3 (ein gemeinsamer I2S-Bus) | Fix-Version notieren, Box3 neu bauen; bis dahin `wake_word_audio` dort nicht nutzen |
-| [#24095](https://github.com/esphome/esphome/issues/24095) | Box3-Vorlage nutzt das alte `image:`-Format, das mit ESPHome 2027.1.0 entfällt (Fix-PR esphome/wake-word-voice-assistants#245) | Box3, falls sie auf der offiziellen Vorlage aufbaut | vor dem Update auf 2027.1 eigene `image:`-Blöcke auf `- platform: file` umstellen |
-| [#23946](https://github.com/esphome/esphome/issues/23946) | `sendspin` auf ESP32-S3: Aussetzer („Lost sync“) bei Live-Radio, andere Quellen sauber | Box3, Steampunk-Player (S3); Konsole (P4) bisher unauffällig | prüfen, ob die Aussetzer bei Live-Streams verschwinden |
-| [#23808](https://github.com/esphome/esphome/issues/23808) | `sendspin`: Absturz beim Start, wenn eine Sendspin-*Quelle* eingerichtet ist (klassischer ESP32) | nur falls wir eine Sendspin-Quelle (z. B. Line-In) bauen | – |
-| [#23235](https://github.com/esphome/esphome/issues/23235) | `voice_assistant`: `max_active_wake_words` fest auf 1, obwohl mehrere Aufwachwörter aktiv sein können (HA setzt die Auswahl dann zurück) | Voice PE, Konsole/Box3 mit zwei Aufwachwörtern | danach zweites Aufwachwort wieder zulassen |
-| [#22730](https://github.com/esphome/esphome/issues/22730) | `speaker`-Media-Player: kein Speicher für die Tasks → Ansage hängt für immer in „Wiedergabe“, nur Neustart hilft | Box3 (alter `speaker`-Player, wenig internes RAM); Konsole nutzt `speaker_source` | Fix-Version notieren |
+| Issue | Projekt | Was | Für uns | Wenn erledigt |
+|---|---|---|---|---|
+| [#24502](https://github.com/esphome/esphome/issues/24502) | Box3 | `voice_assistant`: Aufwachwort-Audio (`wake_word_audio`) kommt auf Geräten mit nur einem I2S-Bus leer an (0 Bytes) | Box3 (ein gemeinsamer I2S-Bus) | Fix-Version notieren, Box3 neu bauen; bis dahin `wake_word_audio` dort nicht nutzen |
+| [#24095](https://github.com/esphome/esphome/issues/24095) | Box3 | Box3-Vorlage nutzt das alte `image:`-Format, das mit ESPHome 2027.1.0 entfällt (Fix-PR esphome/wake-word-voice-assistants#245) | Box3, falls sie auf der offiziellen Vorlage aufbaut | vor dem Update auf 2027.1 eigene `image:`-Blöcke auf `- platform: file` umstellen |
+| [#23946](https://github.com/esphome/esphome/issues/23946) | Box3, Steampunk-Player | `sendspin` auf ESP32-S3: Aussetzer („Lost sync“) bei Live-Radio, andere Quellen sauber | Box3, Steampunk-Player (S3); Konsole (P4) bisher unauffällig | prüfen, ob die Aussetzer bei Live-Streams verschwinden |
+| [#23808](https://github.com/esphome/esphome/issues/23808) | – | `sendspin`: Absturz beim Start, wenn eine Sendspin-*Quelle* eingerichtet ist (klassischer ESP32) | nur falls wir eine Sendspin-Quelle (z. B. Line-In) bauen | – |
+| [#23235](https://github.com/esphome/esphome/issues/23235) | Voice PE, Konsole, Box3 | `voice_assistant`: `max_active_wake_words` fest auf 1, obwohl mehrere Aufwachwörter aktiv sein können (HA setzt die Auswahl dann zurück) | Voice PE, Konsole/Box3 mit zwei Aufwachwörtern | danach zweites Aufwachwort wieder zulassen |
+| [#22730](https://github.com/esphome/esphome/issues/22730) | Box3 | `speaker`-Media-Player: kein Speicher für die Tasks → Ansage hängt für immer in „Wiedergabe“, nur Neustart hilft | Box3 (alter `speaker`-Player, wenig internes RAM); Konsole nutzt `speaker_source` | Fix-Version notieren |
 
 ## Achtung bei Updates (ändern Verhalten)
 
-- [#24434](https://github.com/esphome/esphome/pull/24434) `sendspin`: Zugriff ohne Kopplung ist künftig standardmäßig aus, wenn eine
+- [#24434](https://github.com/esphome/esphome/pull/24434) *(Projekt: Konsole, Box3)* `sendspin`: Zugriff ohne Kopplung ist künftig standardmäßig aus, wenn eine
   Quelle eingerichtet ist → nach dem Update prüfen, ob Music Assistant die Konsole/Box3 noch findet; sonst koppeln bzw. Option setzen
-- [#22784](https://github.com/esphome/esphome/pull/22784) `sendspin`: statt `sample_rate`/`bits_per_sample` eine Liste `formats` (bis 192 kHz)
+- [#22784](https://github.com/esphome/esphome/pull/22784) *(Projekt: Konsole, Box3, Steampunk-Player)* `sendspin`: statt `sample_rate`/`bits_per_sample` eine Liste `formats` (bis 192 kHz)
   → `player.yaml` (Konsole, Box3, Steampunk) bei `media_source: sendspin` anpassen; Hi-Res bringt uns nichts (Ausgabe mono, feste Rate)
 - [#23791](https://github.com/esphome/esphome/pull/23791) OTA-Passwort wird abgekündigt → betrifft uns nicht, `common/base.yaml` nutzt schon Verschlüsselung
 
