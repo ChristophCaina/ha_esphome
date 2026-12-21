@@ -1,16 +1,19 @@
 # ============================================================================
 #  Konsole: Videos von der SD-Karte auf dem Hauptschirm – Issue #44
 #
-#  Format: MJPEG (einzelne JPEG-Bilder hintereinander), max. 1024 × 600, z. B. 15 fps:
-#    ffmpeg -i film.mp4 -vf "scale=1024:-2,fps=15" -q:v 5 -an -f mjpeg film.mjpeg
+#  Format: MJPEG (einzelne JPEG-Bilder hintereinander) in der Größe der Bildfläche, 704 × 396, 24 fps:
+#    ffmpeg -i film.mp4 -vf "scale=704:396:force_original_aspect_ratio=decrease,pad=704:396:(ow-iw)/2:(oh-ih)/2,fps=24" -q:v 5 -an -f mjpeg film.mjpeg
+#  (größere Bilder schafft die SD-Karte mit 1 Leitung / 10 MHz nicht in 24 fps)
 #  Der P4 entpackt die Bilder mit seinem JPEG-Baustein; gelesen wird in einem eigenen Task.
 #  Ton fehlt noch (kommt als eigene Datei daneben, siehe Issue #44).
+#
+#  Startet ein Video, öffnet sich die Seite HAUPTSCHIRM (ui/video_1024x600.yaml) von selbst,
+#  am Ende geht es zur vorigen Seite zurück. Das Bild bleibt immer im LCARS-Rahmen (kein Vollbild).
 #
 #  Abspielen:
 #    - HA-Aktion  esphome.<gerät>_video_abspielen  mit  datei: /video/test.mjpeg  (wiederholen: false)
 #    - HA-Aktion  esphome.<gerät>_video_stoppen
 #    - Taste „Video-Test abspielen“ (Diagnose) spielt /video/test.mjpeg
-#  Antippen des Bildes stoppt das Video.
 #
 #  Braucht: sd_karte.yaml (Karte unter /sdcard), ui_1024x600.yaml (display_an)
 # ============================================================================
@@ -20,35 +23,80 @@ external_components:
       path: components
     components: [sd_video]
 
-lvgl:
-  top_layer:
-    widgets:
-      # Hauptschirm: deckt alles ab, solange ein Video läuft
-      - obj:
-          id: video_flaeche
-          x: 0
-          y: 0
-          width: 1024
-          height: 600
-          bg_color: 0x000000
-          bg_opa: COVER
-          border_width: 0
-          radius: 0
-          pad_all: 0
-          scrollable: false
-          hidden: true
-          on_click:
-            - sd_video.stop: video_player
+globals:
+  - id: video_vorige_seite      # Seite vor dem Video (-1 = keine)
+    type: int
+    initial_value: "-1"
+
+script:
+  # Anzeige auf HAUPTSCHIRM: Datei, Zustand, Play/Pause-Symbol, Bildrate
+  - id: video_anzeige
+    then:
+      - lambda: |-
+          bool spielt = id(video_player).is_playing();
+          bool pause = id(video_player).is_paused();
+          // Dateiname ohne Ordner und Endung, „_“ als Leerzeichen, groß
+          std::string name = id(video_player).get_file();
+          size_t s = name.rfind('/');
+          if (s != std::string::npos) name = name.substr(s + 1);
+          size_t p = name.rfind('.');
+          if (p != std::string::npos) name = name.substr(0, p);
+          for (auto &c : name) c = (c == '_') ? ' ' : toupper((unsigned char) c);
+          lv_label_set_text(id(vid_datei), name.empty() ? "-" : name.c_str());
+          lv_label_set_text(id(vid_status), !spielt ? "BEREIT" : (pause ? "PAUSE" : "WIEDERGABE"));
+          lv_label_set_text(id(vid_play_ic), spielt && !pause ? "\U000F03E4" : "\U000F040A");
+          char b[16] = "";
+          if (spielt) snprintf(b, sizeof(b), "%.1f FPS", id(video_player).get_fps());
+          lv_label_set_text(id(vid_fps), b);
+          if (spielt) lv_obj_add_flag(id(vid_kein_signal), LV_OBJ_FLAG_HIDDEN);
+          else lv_obj_remove_flag(id(vid_kein_signal), LV_OBJ_FLAG_HIDDEN);
+
+  - id: video_seite_verlassen
+    then:
+      - lambda: |-
+          int ziel = id(video_vorige_seite);
+          if (ziel >= 0 && (size_t) ziel != id(page_video)->index)
+            id(lvgl_comp)->show_page(ziel, LV_SCR_LOAD_ANIM_NONE, 0);
+          id(video_vorige_seite) = -1;
 
 sd_video:
   id: video_player
-  container: video_flaeche
-  fps: 15
+  container: vid_flaeche_seite
+  fps: 24
+  max_width: 704
+  max_height: 396
   on_start:
     - if:
         condition: lvgl.is_paused
         then:
           - script.execute: display_an
+    - lambda: |-
+          // Ruhezeit neu: sonst legt on_idle gleich wieder den Standby-Bildschirm darüber
+          lv_display_trigger_activity(NULL);
+          if (!id(page_video)->is_showing()) {
+            id(video_vorige_seite) = (int) id(lvgl_comp)->get_current_page();
+            id(lvgl_comp)->show_page(id(page_video)->index, LV_SCR_LOAD_ANIM_NONE, 0);
+          }
+    - script.execute: video_anzeige
+  on_end:
+    - script.execute: video_anzeige
+    - lambda: lv_display_trigger_activity(NULL);   # on_idle-Zeiten ab Videoende neu
+    - if:
+        condition:
+          lambda: return id(page_video)->is_showing();
+        then:
+          - script.execute: video_seite_verlassen
+
+interval:
+  # Bildrate auf HAUPTSCHIRM nachführen
+  - interval: 1s
+    then:
+      - if:
+          condition: {sd_video.is_playing: video_player}
+          then:
+            - script.execute: video_anzeige
+            # während des Videos kein Standby und kein Display-aus
+            - lambda: lv_display_trigger_activity(NULL);
 
 api:
   actions:
