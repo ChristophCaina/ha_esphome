@@ -10,6 +10,8 @@
 #include <cstdio>
 #include <cstring>
 
+#include <esp_timer.h>
+
 namespace esphome::sd_video {
 
 static const char *const TAG = "sd_video";
@@ -89,7 +91,9 @@ void SdVideo::stop() {
 void SdVideo::loop() {
   const uint8_t frame = this->ready_frame_.load();
   if (frame != NO_FRAME) {
+    const int64_t t0 = esp_timer_get_time();
     this->show_frame_(frame);
+    this->show_us_ += (uint32_t) (esp_timer_get_time() - t0);
     this->ready_frame_.store(NO_FRAME);
     this->frames_shown_++;
   }
@@ -99,19 +103,27 @@ void SdVideo::loop() {
 
   if (this->has_pending_ && !this->task_busy_.load()) {
     this->has_pending_ = false;
-    const char *sep = (!this->pending_file_.empty() && this->pending_file_[0] == '/') ? "" : "/";
-    snprintf(this->path_, sizeof(this->path_), "%s%s%s", this->base_path_, sep, this->pending_file_.c_str());
+    // "file:///sdcard/x.mjpeg" is an absolute path; anything else is relative to base_path
+    static constexpr const char *FILE_PREFIX = "file://";
+    const char *name = this->pending_file_.c_str();
+    if (strncmp(name, FILE_PREFIX, strlen(FILE_PREFIX)) == 0) {
+      snprintf(this->path_, sizeof(this->path_), "%s", name + strlen(FILE_PREFIX));
+    } else {
+      const char *sep = name[0] == '/' ? "" : "/";
+      snprintf(this->path_, sizeof(this->path_), "%s%s%s", this->base_path_, sep, name);
+    }
     this->repeat_ = this->pending_repeat_;
     this->stop_request_.store(false);
     this->frames_shown_ = 0;
     this->frames_skipped_ = 0;
     this->started_ms_ = millis();
+    this->paused_.store(false);
+    this->paused_ms_ = 0;
+    this->read_us_ = 0;
+    this->show_us_ = 0;
+    this->decode_us_ = 0;
     if (!this->playing_) {
       this->playing_ = true;
-      if (this->container_ != nullptr && *this->container_ != nullptr) {
-        lv_obj_remove_flag(*this->container_, LV_OBJ_FLAG_HIDDEN);
-        lv_obj_move_foreground(*this->container_);
-      }
       this->start_callback_.call();
     }
     ESP_LOGI(TAG, "Playing %s%s", this->path_, this->repeat_ ? LOG_STR_LITERAL(" (repeat)") : LOG_STR_LITERAL(""));
@@ -125,22 +137,81 @@ void SdVideo::loop() {
 
 void SdVideo::finish_() {
   const uint32_t ms = millis() - this->started_ms_;
-  ESP_LOGI(TAG, "Video ended: %u frames in %u ms (%.1f fps), %u skipped", (unsigned) this->frames_shown_,
-           (unsigned) ms, ms > 0 ? this->frames_shown_ * 1000.0f / ms : 0.0f, (unsigned) this->frames_skipped_);
+  const uint32_t frames = this->frames_shown_ > 0 ? this->frames_shown_ : 1;
+  ESP_LOGI(TAG,
+           "Video ended: %u frames in %u ms (%.1f fps), %u skipped; per frame: read %.1f ms, decode %.1f ms, "
+           "show %.1f ms",
+           (unsigned) this->frames_shown_, (unsigned) ms, this->get_fps(), (unsigned) this->frames_skipped_,
+           this->read_us_ / 1000.0f / frames, this->decode_us_ / 1000.0f / frames,
+           this->show_us_ / 1000.0f / frames);
   // Another video is waiting: keep the picture area visible and go straight on.
   if (this->has_pending_)
     return;
   this->playing_ = false;
-  if (this->container_ != nullptr && *this->container_ != nullptr)
-    lv_obj_add_flag(*this->container_, LV_OBJ_FLAG_HIDDEN);
+  this->paused_.store(false);
+  this->set_fullscreen(false);
+  if (this->image_ != nullptr)
+    lv_obj_add_flag(this->image_, LV_OBJ_FLAG_HIDDEN);
   this->end_callback_.call();
 }
 
+lv_obj_t *SdVideo::target_() const {
+  if (this->fullscreen_ && this->fullscreen_container_ != nullptr && *this->fullscreen_container_ != nullptr)
+    return *this->fullscreen_container_;
+  if (this->container_ != nullptr)
+    return *this->container_;
+  return nullptr;
+}
+
+void SdVideo::set_fullscreen(bool fullscreen) {
+  if (this->fullscreen_container_ == nullptr || *this->fullscreen_container_ == nullptr)
+    return;
+  if (fullscreen && !this->playing_)
+    return;
+  this->fullscreen_ = fullscreen;
+  lv_obj_t *full = *this->fullscreen_container_;
+  if (fullscreen) {
+    lv_obj_remove_flag(full, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_move_foreground(full);
+  } else {
+    lv_obj_add_flag(full, LV_OBJ_FLAG_HIDDEN);
+  }
+  if (this->image_ != nullptr && this->target_() != nullptr) {
+    lv_obj_set_parent(this->image_, this->target_());
+    lv_obj_center(this->image_);
+  }
+}
+
+void SdVideo::pause() {
+  if (!this->playing_ || this->paused_.load())
+    return;
+  this->pause_start_ms_ = millis();
+  this->paused_.store(true);
+}
+
+void SdVideo::resume() {
+  if (!this->paused_.load())
+    return;
+  this->paused_ms_ += millis() - this->pause_start_ms_;
+  this->paused_.store(false);
+}
+
+float SdVideo::get_fps() const {
+  if (this->frames_shown_ == 0)
+    return 0.0f;
+  uint32_t ms = millis() - this->started_ms_ - this->paused_ms_;
+  if (this->paused_.load())
+    ms -= millis() - this->pause_start_ms_;
+  return ms > 0 ? this->frames_shown_ * 1000.0f / ms : 0.0f;
+}
+
 void SdVideo::show_frame_(uint8_t index) {
-  if (this->container_ == nullptr || *this->container_ == nullptr)
+  lv_obj_t *parent = this->target_();
+  if (parent == nullptr)
     return;
   if (this->image_ == nullptr)
-    this->image_ = lv_image_create(*this->container_);
+    this->image_ = lv_image_create(parent);
+  lv_obj_remove_flag(this->image_, LV_OBJ_FLAG_HIDDEN);
 
   lv_image_dsc_t &dsc = this->dsc_[index];
   const bool size_changed = dsc.header.w != this->frame_width_[index] || dsc.header.h != this->frame_height_[index];
@@ -208,8 +279,9 @@ void SdVideo::run_file_() {
   bool eof = false;
   bool warned_size = false;
   uint8_t target = 0;
-  const TickType_t period = pdMS_TO_TICKS(1000 / this->fps_);
-  TickType_t last_wake = xTaskGetTickCount();
+  // frame times in microseconds, so 24 fps really is 41.67 ms and not a rounded 41 ms
+  const int64_t period_us = 1000000 / this->fps_;
+  int64_t next_us = esp_timer_get_time();
 
   while (!this->stop_request_.load()) {
     // A frame starts with the JPEG start marker FF D8; drop anything before it
@@ -252,7 +324,9 @@ void SdVideo::run_file_() {
         scan = 2;
       }
       const size_t want = std::min(this->in_size_ - len, READ_CHUNK);
+      const int64_t t_read = esp_timer_get_time();
       const size_t got = fread(buf + len, 1, want, file);
+      this->read_us_ += (uint32_t) (esp_timer_get_time() - t_read);
       if (got == 0)
         eof = true;
       len += got;
@@ -265,7 +339,10 @@ void SdVideo::run_file_() {
     if (this->stop_request_.load())
       break;
 
-    if (this->decode_frame_(buf, end, target)) {
+    const int64_t t_decode = esp_timer_get_time();
+    const bool decoded = this->decode_frame_(buf, end, target);
+    this->decode_us_ += (uint32_t) (esp_timer_get_time() - t_decode);
+    if (decoded) {
       this->ready_frame_.store(target);
       this->enable_loop_soon_any_context();
       target ^= 1;
@@ -275,7 +352,17 @@ void SdVideo::run_file_() {
     memmove(buf, buf + end, len - end);
     len -= end;
     scan = 2;
-    vTaskDelayUntil(&last_wake, period);
+
+    // hold while paused; afterwards continue at normal speed instead of catching up
+    while (this->paused_.load() && !this->stop_request_.load())
+      vTaskDelay(pdMS_TO_TICKS(20));
+    next_us += period_us;
+    const int64_t now_us = esp_timer_get_time();
+    if (next_us > now_us) {
+      vTaskDelay(pdMS_TO_TICKS((next_us - now_us) / 1000));
+    } else if (now_us - next_us > period_us) {
+      next_us = now_us;  // too slow or after a pause: do not rush the next frames
+    }
   }
   fclose(file);
 }

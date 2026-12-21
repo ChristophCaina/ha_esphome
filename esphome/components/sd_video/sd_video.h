@@ -21,6 +21,8 @@ namespace esphome::sd_video {
 class SdVideo final : public Component {
  public:
   void set_container(lv_obj_t **container) { this->container_ = container; }
+  /// Optional full-screen object (hidden until set_fullscreen(true)); the picture moves into it.
+  void set_fullscreen_container(lv_obj_t **container) { this->fullscreen_container_ = container; }
   void set_base_path(const char *base_path) { this->base_path_ = base_path; }
   void set_fps(uint8_t fps) { this->fps_ = fps; }
   void set_max_size(uint16_t width, uint16_t height) {
@@ -39,6 +41,16 @@ class SdVideo final : public Component {
   void play(const std::string &file, bool repeat);
   void stop();
   bool is_playing() const { return this->playing_; }
+  void pause();
+  void resume();
+  void toggle_pause() { this->paused_.load() ? this->resume() : this->pause(); }
+  bool is_paused() const { return this->playing_ && this->paused_.load(); }
+  void set_fullscreen(bool fullscreen);
+  bool is_fullscreen() const { return this->fullscreen_; }
+  /// Path of the current (or last) video
+  const char *get_file() const { return this->path_; }
+  /// Frames shown per second since the start (0 when stopped)
+  float get_fps() const;
 
   template<typename F> void add_on_start_callback(F &&callback) { this->start_callback_.add(std::forward<F>(callback)); }
   template<typename F> void add_on_end_callback(F &&callback) { this->end_callback_.add(std::forward<F>(callback)); }
@@ -52,8 +64,10 @@ class SdVideo final : public Component {
   bool decode_frame_(const uint8_t *data, size_t len, uint8_t target);
   void show_frame_(uint8_t index);
   void finish_();
+  lv_obj_t *target_() const;
 
   lv_obj_t **container_{nullptr};
+  lv_obj_t **fullscreen_container_{nullptr};
   lv_obj_t *image_{nullptr};
   const char *base_path_{"/sdcard"};
 
@@ -74,6 +88,13 @@ class SdVideo final : public Component {
   std::atomic<bool> stop_request_{false};
   std::atomic<bool> task_busy_{false};
   std::atomic<bool> finished_{false};
+  std::atomic<bool> paused_{false};
+  // time spent per step, for the log at the end (written by the task)
+  uint32_t read_us_{0};
+  uint32_t decode_us_{0};
+  uint32_t show_us_{0};
+  uint32_t paused_ms_{0};
+  uint32_t pause_start_ms_{0};
   uint16_t frame_width_[2]{0, 0};
   uint16_t frame_height_[2]{0, 0};
   uint16_t frame_stride_[2]{0, 0};
@@ -89,6 +110,7 @@ class SdVideo final : public Component {
   bool rgb_order_rgb_{false};
   bool repeat_{false};
   bool playing_{false};
+  bool fullscreen_{false};
   bool has_pending_{false};
   bool pending_repeat_{false};
 };
