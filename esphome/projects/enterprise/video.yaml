@@ -1,0 +1,76 @@
+# ============================================================================
+#  Konsole: Videos von der SD-Karte auf dem Hauptschirm – Issue #44
+#
+#  Format: MJPEG (einzelne JPEG-Bilder hintereinander), max. 1024 × 600, z. B. 15 fps:
+#    ffmpeg -i film.mp4 -vf "scale=1024:-2,fps=15" -q:v 5 -an -f mjpeg film.mjpeg
+#  Der P4 entpackt die Bilder mit seinem JPEG-Baustein; gelesen wird in einem eigenen Task.
+#  Ton fehlt noch (kommt als eigene Datei daneben, siehe Issue #44).
+#
+#  Abspielen:
+#    - HA-Aktion  esphome.<gerät>_video_abspielen  mit  datei: /video/test.mjpeg  (wiederholen: false)
+#    - HA-Aktion  esphome.<gerät>_video_stoppen
+#    - Taste „Video-Test abspielen“ (Diagnose) spielt /video/test.mjpeg
+#  Antippen des Bildes stoppt das Video.
+#
+#  Braucht: sd_karte.yaml (Karte unter /sdcard), ui_1024x600.yaml (display_an)
+# ============================================================================
+external_components:
+  - source:
+      type: local
+      path: components
+    components: [sd_video]
+
+lvgl:
+  top_layer:
+    widgets:
+      # Hauptschirm: deckt alles ab, solange ein Video läuft
+      - obj:
+          id: video_flaeche
+          x: 0
+          y: 0
+          width: 1024
+          height: 600
+          bg_color: 0x000000
+          bg_opa: COVER
+          border_width: 0
+          radius: 0
+          pad_all: 0
+          scrollable: false
+          hidden: true
+          on_click:
+            - sd_video.stop: video_player
+
+sd_video:
+  id: video_player
+  container: video_flaeche
+  fps: 15
+  on_start:
+    - if:
+        condition: lvgl.is_paused
+        then:
+          - script.execute: display_an
+
+api:
+  actions:
+    - action: video_abspielen
+      variables:
+        datei: string
+        wiederholen: bool
+      then:
+        - sd_video.play:
+            id: video_player
+            file: !lambda return std::string(datei.c_str(), datei.size());
+            repeat: !lambda return wiederholen;
+    - action: video_stoppen
+      then:
+        - sd_video.stop: video_player
+
+button:
+  - platform: template
+    name: "Video-Test abspielen"
+    icon: mdi:filmstrip
+    entity_category: diagnostic
+    on_press:
+      - sd_video.play:
+          id: video_player
+          file: /video/test.mjpeg

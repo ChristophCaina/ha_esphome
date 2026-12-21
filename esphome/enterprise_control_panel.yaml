@@ -72,6 +72,7 @@ packages:
   taktik: !include projects/enterprise/taktik.yaml
   einstellungen: !include projects/enterprise/einstellungen.yaml
   sd_karte: !include projects/enterprise/sd_karte.yaml   # microSD-Karte (Steckplatz 0, neben dem C6) – Issue #41
+  video: !include projects/enterprise/video.yaml   # Videos von der SD-Karte auf dem Hauptschirm – Issue #44
   # Akku an der BAT-Buchse: Akkustand, Spannung und Ladezustand vom Hilfsprozessor STC8H (I²C 0x2F)
   akku: !include common/battery/crowpanel_stc8.yaml
   presence: !include common/presence/ld2410.yaml
