@@ -72,7 +72,7 @@ button:
 
 number:
   # Eigene Lautstärke fürs Haupt-Theme (statt der Effekt-Lautstärke); gilt, solange keine Musik läuft
-  - {platform: template, id: theme_lautstaerke, name: "Theme-Lautstärke", icon: mdi:music-note, entity_category: config, unit_of_measurement: "%", min_value: 0, max_value: 100, step: 5, initial_value: 60, optimistic: true, restore_value: true}
+  - {platform: template, id: theme_lautstaerke, name: "Theme-Lautstärke", icon: mdi:music-note, entity_category: config, unit_of_measurement: "%", min_value: 0, max_value: 100, step: 5, initial_value: 85, optimistic: true, restore_value: true}
   - {platform: template, id: seq_logo_vor, name: "Logo vor dem Theme", icon: mdi:timer-outline, entity_category: config, internal: "${startseq_intern}", unit_of_measurement: s, min_value: 0, max_value: 20, step: 0.5, initial_value: 0, optimistic: true, restore_value: true}
   - {platform: template, id: seq_logo_waehrend, name: "Logo während des Themes", icon: mdi:timer-outline, entity_category: config, internal: "${startseq_intern}", unit_of_measurement: s, min_value: 0, max_value: 60, step: 0.5, initial_value: 6, optimistic: true, restore_value: true}
   - {platform: template, id: seq_logo_blende, name: "Überblendung Logo zu Standby", icon: mdi:transition, entity_category: config, internal: "${startseq_intern}", unit_of_measurement: s, min_value: 0.5, max_value: 10, step: 0.5, initial_value: 2, optimistic: true, restore_value: true}
