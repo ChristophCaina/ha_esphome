@@ -26,8 +26,6 @@ media_source:
 
 media_player:
   - id: !extend enterprise_audio
-    announcement_pipeline:
+    announcement_pipeline:   # Quellen aus player.yaml bleiben (werden zusammengeführt)
       sources:
-        - file_source
-        - http_announcement_source
         - sd_audio_source
