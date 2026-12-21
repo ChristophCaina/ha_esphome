@@ -3,6 +3,7 @@
 #   * täglich (und von Hand im Actions-Tab): Stand aller PRs aus docs/esphome-prs.md abfragen
 #   * pflegt das Issue „ESPHome-PRs: Stand“ (Label esphome-prs) mit einer Tabelle
 #   * nur bei Änderungen (gemergt, geschlossen, neue Version) ein Kommentar → Benachrichtigung
+#   * neue ESPHome-PRs, die unsere Komponenten ändern, als Kandidaten-Kommentar ins selbe Issue
 #  Details: tools/ci/esphome_prs_stand.py
 # ============================================================================
 name: ESPHome-PRs
@@ -11,6 +12,10 @@ on:
   schedule:
     - cron: "17 5 * * *"     # täglich 05:17 UTC
   workflow_dispatch:
+    inputs:
+      zeigen:
+        description: "Nur diese ESPHome-PRs ins Log schreiben (Nummern mit Leerzeichen), sonst leer"
+        default: ""
 
 permissions:
   contents: read
@@ -27,6 +32,18 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
       - name: Stand abfragen
+        if: inputs.zeigen == ''
         run: python3 tools/ci/esphome_prs_stand.py
         env:
           GITHUB_TOKEN: ${{ github.token }}
+      - name: Neue passende PRs suchen
+        if: inputs.zeigen == ''
+        run: python3 tools/ci/esphome_prs_neu.py
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - name: Einzelne PRs zeigen
+        if: inputs.zeigen != ''
+        run: python3 tools/ci/esphome_prs_neu.py $ZEIGEN
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          ZEIGEN: ${{ inputs.zeigen }}
