@@ -100,6 +100,7 @@ script:
   # und erst jetzt bei Music Assistant anmelden (player.yaml, sendspin_an)
   - id: start_abschliessen
     then:
+      - logger.log: "Start abgeschlossen: CONN, Music Assistant an"
       - lvgl.page.show:
           id: page_conn
           animation: FADE_IN

@@ -791,6 +791,7 @@ script:
           id(lvgl_comp)->show_page(${s_standby}, LV_SCREEN_LOAD_ANIM_FADE_IN,
                                    (uint32_t) (id(seq_logo_blende).state * 1000));
       # Nach dem Theme: CONN und Music Assistant (start_abschliessen, startsequenz.yaml)
+      - logger.log: "Startsequenz: warte auf das Ende des Themes"
       - wait_until:
           condition:
             not:
