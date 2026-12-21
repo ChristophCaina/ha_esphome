@@ -15,7 +15,7 @@
 #  Die Einstellungen später ausblenden: Substitution startseq_intern: "true"
 #
 #  Braucht: projects/enterprise/lights.yaml (+ Ausgänge), enterprise_audio (Player),
-#           audio_file main_theme, aus der UI: startsequenz
+#           sd_audio main_theme (sd_audio.yaml), aus der UI: startsequenz
 # ============================================================================
 substitutions:
   startseq_intern: "false"
@@ -57,7 +57,7 @@ button:
     on_press:
       - media_player.play_media:
           id: enterprise_audio
-          media_url: "audio-file://main_theme"
+          media_url: "sd-audio://main_theme"
           announcement: true
       - lambda: id(theme_seit) = millis() | 1;   # | 1: nie 0
       - script.execute: licht_sequenz

@@ -769,9 +769,14 @@ script:
       # der Einblendung (0 = gleichzeitig) – Zeiten aus startsequenz.yaml
       - script.execute: logo_einblenden
       - delay: !lambda 'return (uint32_t) (id(seq_logo_vor).state * 1000);'
+      # Theme wird nach dem Start erst von der SD-Karte gelesen (sd_audio.yaml) – kurz darauf warten
+      - wait_until:
+          condition:
+            lambda: return id(sd_audio_source)->is_loaded("main_theme");
+          timeout: 10s
       - media_player.play_media:
           id: enterprise_audio
-          media_url: "audio-file://main_theme"
+          media_url: "sd-audio://main_theme"
           announcement: true
       - lambda: id(theme_seit) = millis() | 1;   # | 1: nie 0
       - if:

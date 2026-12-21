@@ -1,0 +1,33 @@
+# ============================================================================
+#  Konsole: Haupt-Theme von der SD-Karte statt aus dem Flash – Issue #43
+#
+#  Die Datei wird nach dem Start einmal von der Karte in den PSRAM gelesen (Hintergrund-Task,
+#  ein paar Sekunden) und dann wie ein eingebetteter Ton abgespielt – ohne Verzögerung, die
+#  Lichtsequenz bleibt synchron. Spart die Größe der Datei in der Firmware.
+#
+#  Datei auf die Karte: /audio/main_theme.mp3 (über die Dateiseite http://<gerät>/sd hochladen)
+#  Abspielen: media_url "sd-audio://main_theme" (statt "audio-file://main_theme")
+#  Fehlt die Datei, bleibt es still; im Log steht dann „'main_theme' not found“.
+#
+#  Braucht: sd_karte.yaml (Karte unter /sdcard), player.yaml (enterprise_audio)
+# ============================================================================
+external_components:
+  - source:
+      type: local
+      path: components
+    components: [sd_audio]
+
+media_source:
+  - platform: sd_audio
+    id: sd_audio_source
+    files:
+      - id: main_theme
+        path: /audio/main_theme.mp3
+
+media_player:
+  - id: !extend enterprise_audio
+    announcement_pipeline:
+      sources:
+        - file_source
+        - http_announcement_source
+        - sd_audio_source
