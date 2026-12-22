@@ -22,7 +22,9 @@ remote_receiver:
       input: true
       pullup: true
   tolerance: 25%
-  dump: all          # Codes im Log anzeigen (Log-Stufe DEBUG); später auf [nec] o. ä. reduzieren
+  # Nur echte Fernbedienungs-Protokolle ins Log (zum Anlernen der Tasten). Kein „pronto“/„raw“:
+  # die zeigen jedes Störsignal (Licht, Display) als eigene Zeile und fluten das Log.
+  dump: [nec, rc5, rc6, samsung, samsung36, sony, lg, panasonic, jvc]
 
 # Tasten der Fernbedienung – Codes nach dem Anlernen eintragen
 # Beispiel für eine NEC-Fernbedienung (Adresse/Befehl aus dem Log übernehmen):
