@@ -54,6 +54,9 @@ esp32:
 psram:
   mode: octal
   speed: 80MHz
+  # PSRAM ist fest verbaut: so legt ESPHome WLAN- und Netzwerkpuffer in den PSRAM statt in den
+  # knappen internen RAM (sonst scheitert mit Aufwachwort, LVGL und Sendspin die WLAN-Anmeldung)
+  ignore_not_found: false
 
 # ---- Display + Touch -------------------------------------------------------
 spi:
