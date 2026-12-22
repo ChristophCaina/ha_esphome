@@ -5,11 +5,14 @@
 #  presence_cleared auf; beide Skripte stehen hier.
 #
 #  Mit „Präsenz-Automatik“ an: Ist „Ruhe nach“ lang niemand da und läuft weder Musik noch
-#  Sprache, wird das Display schwarz (auf dem AMOLED heißt Schwarz: Pixel aus). Kommt
-#  jemand oder wird das Display berührt, erscheint die Oberfläche wieder.
+#  Sprache, wird das Display schwarz (auf dem AMOLED heißt Schwarz: Pixel aus) und die
+#  Skripte display_aus / display_an schalten zusätzlich das Licht (Box3: Backlight über
+#  common/display_backlight.yaml). Kommt jemand oder wird das Display berührt, erscheint
+#  die Oberfläche wieder.
 #
 #  Dazu: Musik pausiert ohne Präsenz mit Rückfrage „Noch da?“ (common/musik_praesenz.yaml, im Gerät eingebunden)
-#  Braucht: twotw_audio (player.yaml), va_phase (sprache.yaml), ui.yaml (LVGL, f_text, c_messing)
+#  Braucht: twotw_audio (player.yaml), va_phase (sprache.yaml), ui.yaml (LVGL, f_text, c_messing),
+#           Skripte display_aus und display_an (z. B. common/display_backlight.yaml)
 # ============================================================================
 switch:
   - platform: template
@@ -22,6 +25,7 @@ switch:
     on_turn_off:
       - script.stop: presence_cleared
       - lvgl.widget.hide: ruhe_schleier
+      - script.execute: display_an
 
 number:
   - platform: template
@@ -51,6 +55,7 @@ lvgl:
           hidden: true
           on_click:
             - lvgl.widget.hide: ruhe_schleier
+            - script.execute: display_an
       # Rückfrage „Noch da?“ vor der Musik-Pause (common/musik_praesenz.yaml); Antippen = weiter
       - obj:
           id: musik_rueckfrage_feld
@@ -86,6 +91,7 @@ interval:
             if (versteckt) {
               lv_obj_remove_flag(id(musik_rueckfrage_feld), LV_OBJ_FLAG_HIDDEN);
               lv_obj_add_flag(id(ruhe_schleier), LV_OBJ_FLAG_HIDDEN);
+              id(display_an).execute();
             }
           } else if (!versteckt) {
             lv_obj_add_flag(id(musik_rueckfrage_feld), LV_OBJ_FLAG_HIDDEN);
@@ -97,6 +103,7 @@ script:
       - script.stop: presence_cleared
       - script.execute: musik_jemand_da      # common/musik_praesenz.yaml
       - lvgl.widget.hide: ruhe_schleier
+      - script.execute: display_an
   - id: presence_cleared
     mode: restart
     then:
@@ -114,3 +121,4 @@ script:
                            id(twotw_audio).state != media_player::MEDIA_PLAYER_STATE_PLAYING &&
                            id(twotw_audio).state != media_player::MEDIA_PLAYER_STATE_ANNOUNCING;
             - lvgl.widget.show: ruhe_schleier
+            - script.execute: display_aus
