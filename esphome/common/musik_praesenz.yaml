@@ -12,19 +12,24 @@
 #        an:         die ganze Gruppe pausiert (Pause an Music Assistant – hielt im Test auch Player
 #                    mit eigener Wiedergabe an); kommt jemand zurück, läuft sie von selbst weiter
 #  Verhindert ein Stoppen, wenn der Präsenzmelder eine ruhig sitzende Person nicht mehr sieht.
+#  Nur aktiv, wenn auch die „Präsenz-Automatik“ des Geräts an ist (Substitution musik_praesenz_auto).
+#  Berührungen zählen als Anwesenheit: die Wartezeit läuft erst ab der letzten Berührung, und ein
+#  Antippen irgendwo während der Rückfrage bestätigt sie.
 #
 #  Anbindung im Gerät:
 #   - presence_detected ruft  script musik_jemand_da,  presence_cleared ruft  script musik_niemand_da
 #   - Die Oberfläche zeigt die Rückfrage, solange musik_rest > 0 (Sekunden), und ruft beim Antippen
 #     script musik_bestaetigt
 #  Substitutions: musik_ansage_player (Media Player des Geräts, Pflicht),
+#                 musik_praesenz_auto (id des Schalters „Präsenz-Automatik“, Pflicht),
 #                 musik_ton (media_url für den Hinweiston, "" = kein Ton)
 #  Braucht: sendspin_group, sendspin_hub (Music Assistant über Sendspin), va_phase (Sprache: 0 = Ruhe),
-#           binary_sensor presence (common/presence/…)
+#           binary_sensor presence (common/presence/…), LVGL (Berührungen)
 # ============================================================================
 substitutions:
   musik_ton: ""                 # z. B. audio-file://snd_computer_beep_1
   # musik_ansage_player: Media Player für den Ton (Pflicht, im Gerät setzen)
+  # musik_praesenz_auto: Schalter „Präsenz-Automatik“ (Pflicht, im Gerät setzen)
 
 globals:
   - id: musik_rest            # Sekunden bis zur Pause; 0 = keine Rückfrage
@@ -87,9 +92,14 @@ script:
           condition:
             and:
               - switch.is_on: musik_praesenz
+              - switch.is_on: ${musik_praesenz_auto}
               - lambda: return id(sendspin_group).state == media_player::MEDIA_PLAYER_STATE_PLAYING;
           then:
             - delay: !lambda return (uint32_t) id(musik_pause_nach).state * 60000;
+            # Berührung zählt als Anwesenheit: erst fragen, wenn auch so lange niemand getippt hat
+            - wait_until:
+                condition:
+                  lambda: return lv_display_get_inactive_time(NULL) >= (uint32_t) id(musik_pause_nach).state * 60000;
             - if:
                 condition:
                   and:
@@ -118,7 +128,11 @@ script:
           then:
             - delay: 1s
             - lambda: |-
-                if (id(va_phase) != 0) id(musik_rest) = -1;   // jemand spricht → bestätigt
+                // Antippen irgendwo bestätigt; die ersten 2 s nicht (das Einblenden der Rückfrage
+                // meldet selbst eine Aktivität, damit das Display nicht in den Standby geht)
+                int vergangen = (int) id(musik_rueckfrage_dauer).state - id(musik_rest);
+                bool getippt = vergangen >= 2 && lv_display_get_inactive_time(NULL) < 1000;
+                if (id(va_phase) != 0 || getippt) id(musik_rest) = -1;   // jemand spricht/tippt → bestätigt
                 else id(musik_rest)--;
       - if:
           condition:
@@ -142,6 +156,7 @@ script:
   # Antippen der Rückfrage (oder Schalter aus): Musik läuft weiter, Wartezeit beginnt neu
   - id: musik_bestaetigt
     then:
+      - script.stop: musik_niemand_da
       - script.stop: musik_rueckfrage
       - lambda: id(musik_rest) = 0;
       - if:

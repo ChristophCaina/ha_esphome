@@ -26,6 +26,7 @@ switch:
     restore_mode: RESTORE_DEFAULT_ON
     on_turn_off:
       - script.stop: presence_cleared
+      - script.execute: musik_bestaetigt     # laufende Wartezeit/Rückfrage beenden (common/musik_praesenz.yaml)
 
 script:
   # Jemand ist da: Display ohne Ton wecken, das Standby-Bild zeigen
