@@ -44,6 +44,9 @@ an `speaker_level`, hat sich der PR geändert – dann hier nachsehen.
 | [#24650](https://github.com/esphome/esphome/pull/24650) | Konsole, Siedle, Schreibtischlampe | `esp32_ble` (Entwurf): hält in der Warteschlange Plätze für Verbindungs-Ereignisse frei, wenn viele Benachrichtigungen auf einmal kommen | Bluetooth-Proxy auf allen drei; Konsole zusätzlich mit BRU-Verbindung (`ble_client`) – dort können sonst Verbindungsereignisse verloren gehen | nach dem Merge nichts einzubauen, nur Version notieren |
 | [#24542](https://github.com/esphome/esphome/pull/24542) | Konsole | `http_request`: Update-Manifest beim Start nur einmal abfragen | Konsole: `esp32_hosted`-Update holt das Manifest beim Start (≈0,5 s „took a long time“) | kommt mit dem Update |
 | [#24559](https://github.com/esphome/esphome/pull/24559) | Konsole | `esp32`: Absturzadressen im Masken-ROM auflösen | Konsole: einfachere Fehlersuche bei Abstürzen (bisher addr2line von Hand) | kommt mit dem Update |
+| [#24668](https://github.com/esphome/esphome/pull/24668) | Schreibtischlampe | `light`: Helligkeit bleibt beim Wechsel zwischen kalt- und warmweiß gleich (vorher Helligkeitseinbruch in der Mitte des Übergangs, auch mit `constant_brightness`) | Schreibtischlampe nutzt genau `cwww` mit `constant_brightness: true` – Farbtemperatur-Wechsel ohne Dunkel-Delle | kommt mit dem Update |
+| [#24661](https://github.com/esphome/esphome/pull/24661) | Teelichter | `nrf52`: Bootloader-Option `adafruit_nrf52_no_sd` (ohne SoftDevice, zwei Speicher-Slots) für u. a. `xiao_ble` – Vorbereitung für OTA auf dem nRF52 (OTA selbst folgt in einem eigenen PR) | Teelichter (XIAO nRF52840): später Updates über Thread statt per USB, bei 12 Stück ein großer Gewinn; braucht Umstellung von `adafruit_nrf52_sd140_v7` und einmaliges Flashen per UF2 | beobachten, mit dem OTA-PR zusammen |
+| [#24658](https://github.com/esphome/esphome/pull/24658) | Teelichter | `openthread` (Zephyr): Absturz-Schleife mit Zephyr 4.4 / NCS 3.4 behoben | Teelichter laufen mit OpenThread auf dem nRF52 – wichtig, sobald ESPHome auf NCS 3.4 wechselt (oder für #24661 nötig ist) | kommt mit dem Update |
 
 ## Beobachtete Issues (Fehlerberichte)
 
@@ -79,6 +82,7 @@ ist einer erledigt, prüfen, ob der Fix in unserer ESPHome-Version steckt.
 - #24628 (`serial_proxy`: USB-Gerät hinter UART-Ports melden) und #24623 (`uart`: Pfade wie `/dev/serial/by-id/…`) – nur Host-Plattform (Linux-PC), nicht ESP32
 - #24620 (`mipi_dsi`/`mipi_rgb`: Timing-Werte 0, wenn das Modell keine hat) – unser CrowPanel-Modell gibt alle Timings vor, keine Änderung für uns
 - #24647 (`api`: Ethernet-MAC in der Geräteinfo) – kein Gerät im Repo nutzt Ethernet
+- #24670 (`deep_sleep`: mehrere Weck-Pins auf ESP32-C2/C3/C5/C6/P4) – kein Gerät im Repo nutzt Deep Sleep; ggf. später Com-Badge (Akku)
 - Issue #23694 (P4: PPA-Drehung hängt bei manchen Flächen → Watchdog-Neustart) – mit ESP-IDF 6.1.1 (ab ESPHome 2026.12, nutzen wir) behoben; wichtig, falls die Konsole später gedreht wird (LVGL `rotation` per PPA): dann nicht unter 2026.12 bzw. IDF 6.1.1 gehen
 - `esp32_camera` #24412–#24424, #24564 – nur Kameras am DVP-Anschluss; die CrowPanel-Kamera (SC2336) hängt an MIPI-CSI
 - #24420 / #24505 / #24528 (`wifi`/`esp32_hosted`: Scan-Wiederholung, ohne IPv4, C5-Host), #24436 (OTA ESP8266), #24552 / #24558 (BLE klassischer ESP32),
