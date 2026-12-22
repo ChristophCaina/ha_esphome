@@ -40,6 +40,7 @@ an `speaker_level`, hat sich der PR geändert – dann hier nachsehen.
 | [#21074](https://github.com/esphome/esphome/pull/21074) | Wand-Panel | Aufwachen per GPIO aus dem Light-Sleep (`enable_gpio_wakeup`) | Wand-Panel mit Akku: Touch-Interrupt weckt den S3 | wenn das Wand-Panel gebaut wird |
 | [#16489](https://github.com/esphome/esphome/pull/16489) | Konsole, Box3 | `speaker_source`: Media Player mit Ein/Aus (Ein/Aus-Taste in HA, Aus stoppt alle Pipelines) | Konsole/Box3: „Sound aus“ z. B. im Standby oder Akkubetrieb | nach dem Merge |
 | [#24566](https://github.com/esphome/esphome/pull/24566) | Konsole | `usb_uvc` (Entwurf): USB-Webcams als Kamera am USB-Host | Konsole: Alternative zur eingebauten MIPI-Kamera für Kamera/Videotelefonie (#53, #54) – der USB-Anschluss ist aber schon vom Jabra-Dongle belegt | nur beobachten |
+| [#24650](https://github.com/esphome/esphome/pull/24650) | Konsole, Siedle, Schreibtischlampe | `esp32_ble` (Entwurf): hält in der Warteschlange Plätze für Verbindungs-Ereignisse frei, wenn viele Benachrichtigungen auf einmal kommen | Bluetooth-Proxy auf allen drei; Konsole zusätzlich mit BRU-Verbindung (`ble_client`) – dort können sonst Verbindungsereignisse verloren gehen | nach dem Merge nichts einzubauen, nur Version notieren |
 | [#24542](https://github.com/esphome/esphome/pull/24542) | Konsole | `http_request`: Update-Manifest beim Start nur einmal abfragen | Konsole: `esp32_hosted`-Update holt das Manifest beim Start (≈0,5 s „took a long time“) | kommt mit dem Update |
 | [#24559](https://github.com/esphome/esphome/pull/24559) | Konsole | `esp32`: Absturzadressen im Masken-ROM auflösen | Konsole: einfachere Fehlersuche bei Abstürzen (bisher addr2line von Hand) | kommt mit dem Update |
 
@@ -77,6 +78,7 @@ ist einer erledigt, prüfen, ob der Fix in unserer ESPHome-Version steckt.
   #24389 (Thread mit externem Funkchip), #24305 / #24452 (interne Umbauten)
 - #24628 (`serial_proxy`: USB-Gerät hinter UART-Ports melden) und #24623 (`uart`: Pfade wie `/dev/serial/by-id/…`) – nur Host-Plattform (Linux-PC), nicht ESP32
 - #24620 (`mipi_dsi`/`mipi_rgb`: Timing-Werte 0, wenn das Modell keine hat) – unser CrowPanel-Modell gibt alle Timings vor, keine Änderung für uns
+- #24647 (`api`: Ethernet-MAC in der Geräteinfo) – kein Gerät im Repo nutzt Ethernet
 - Issue #23694 (P4: PPA-Drehung hängt bei manchen Flächen → Watchdog-Neustart) – mit ESP-IDF 6.1.1 (ab ESPHome 2026.12, nutzen wir) behoben; wichtig, falls die Konsole später gedreht wird (LVGL `rotation` per PPA): dann nicht unter 2026.12 bzw. IDF 6.1.1 gehen
 - `esp32_camera` #24412–#24424, #24564 – nur Kameras am DVP-Anschluss; die CrowPanel-Kamera (SC2336) hängt an MIPI-CSI
 - #24420 / #24505 / #24528 (`wifi`/`esp32_hosted`: Scan-Wiederholung, ohne IPv4, C5-Host), #24436 (OTA ESP8266), #24552 / #24558 (BLE klassischer ESP32),
