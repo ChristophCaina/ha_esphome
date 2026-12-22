@@ -25,6 +25,15 @@ switch:
     entity_category: config
     optimistic: true
     restore_mode: RESTORE_DEFAULT_ON
+  # Aus (Std.): solange Musik läuft, keine Effekt-Töne (Tasten, Seitenwechsel, Display an/aus,
+  # Sprach-Quittungen). Alarm, Timer-Alarm und Torpedo klingen weiter.
+  - platform: template
+    id: toene_bei_musik
+    name: "Effekt-Töne bei Musik"
+    icon: mdi:music-note-off
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
 
 number:
   # Ohne Berührung: erst Standby-Bild, später Display aus (Minuten)
