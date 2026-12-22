@@ -40,6 +40,7 @@ micro_wake_word:
   task_core: 1
   models:
     - model: ${wake_word_model}
+      id: ww_aufwachwort
   on_wake_word_detected:
     - voice_assistant.start:
         wake_word: !lambda return wake_word;
