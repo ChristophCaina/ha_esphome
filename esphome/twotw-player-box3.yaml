@@ -6,7 +6,8 @@
 #  Unterschiede zum echten Player:
 #    - Display 320 × 240 rechteckig statt 466 × 466 rund (gleiche Oberfläche, kleiner)
 #    - SD-Karte im SENSOR-Fuß (4-Bit, Strom über GPIO43) – Pins laut Espressif-BSP esp-box-3
-#    - IR-Empfänger des SENSOR-Fußes an GPIO38
+#    - IR-Empfänger des SENSOR-Fußes an GPIO38, Radar (AT581X) als Präsenzsensor,
+#      dazu Temperatur/Luftfeuchte und Akku des Fußes (gemeinsame Pakete aus common/)
 #    - Augen-LEDs und Aufziehschlüssel fehlen (keine freien Pins am SENSOR-Fuß)
 #    - Box3 hat 16 MB PSRAM, der Waveshare 8 MB: Speicher im Blick behalten
 # ============================================================================
@@ -51,3 +52,7 @@ packages:
   bedienung: !include projects/twotw/bedienung.yaml
   ui: !include projects/twotw/ui.yaml
   sd_karte: !include projects/twotw/sd_karte.yaml
+  # SENSOR-Fuß: Radar + Klima/Akku (wie früher bei der Box3-Konsole)
+  presence: !include common/presence/at581x_box3.yaml
+  sensor_dock: !include common/box3/sensor_dock.yaml
+  praesenz: !include projects/twotw/praesenz.yaml
