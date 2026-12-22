@@ -41,7 +41,7 @@ substitutions:
   ui_schrift_uhr: "64"
   ui_schrift_text: "22"
   ui_schrift_klein: "16"
-  ui_hintergrund: projects/twotw/bilder/twotw_hintergrund_320x240.png
+  ui_hintergrund: projects/twotw/bilder/twotw_hintergrund_230.png
 
 packages:
   base: !include common/base.yaml
