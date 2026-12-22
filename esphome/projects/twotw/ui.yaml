@@ -38,7 +38,7 @@ font:
       family: IM Fell English SC
     id: f_uhr
     size: ${ui_schrift_uhr}
-    glyphs: "0123456789:"
+    glyphs: "0123456789:-"   # „-“ für den Platzhalter --:-- bis die Zeit da ist
   - file:
       type: gfonts
       family: IM Fell English SC
@@ -136,6 +136,20 @@ lvgl:
             text: ""
 
 script:
+  - id: uhr_stellen
+    then:
+      - lambda: |-
+          auto now = id(ha_time).now();
+          if (!now.is_valid()) return;
+          lv_label_set_text(id(lbl_uhr), now.strftime("%H:%M").c_str());
+          static const char *TAGE[] = {"Sonntag", "Montag", "Dienstag", "Mittwoch",
+                                       "Donnerstag", "Freitag", "Samstag"};
+          char d[40];
+          snprintf(d, sizeof(d), "%s, %d.%d.", TAGE[now.day_of_week - 1], now.day_of_month, now.month);
+          lv_label_set_text(id(lbl_datum), d);
+          int dx = (now.minute % 5) * 4 - 8, dy = ((now.minute / 5) % 5) * 4 - 8;
+          lv_obj_align(id(box_uhr), LV_ALIGN_CENTER, dx, dy);
+
   - id: ui_aktualisieren
     mode: restart
     then:
@@ -179,24 +193,13 @@ interval:
   - interval: 500ms
     then:
       - script.execute: ui_aktualisieren
-  # Uhr: jede Minute neu, leicht versetzt gegen Einbrennen
-  - interval: 60s
-    then:
-      - lambda: |-
-          auto now = id(ha_time).now();
-          if (!now.is_valid()) return;
-          lv_label_set_text(id(lbl_uhr), now.strftime("%H:%M").c_str());
-          static const char *TAGE[] = {"Sonntag", "Montag", "Dienstag", "Mittwoch",
-                                       "Donnerstag", "Freitag", "Samstag"};
-          char d[40];
-          snprintf(d, sizeof(d), "%s, %d.%d.", TAGE[now.day_of_week - 1], now.day_of_month, now.month);
-          lv_label_set_text(id(lbl_datum), d);
-          int dx = (now.minute % 5) * 4 - 8, dy = ((now.minute / 5) % 5) * 4 - 8;
-          lv_obj_align(id(box_uhr), LV_ALIGN_CENTER, dx, dy);
 
+# Uhr: zur vollen Minute und sofort nach dem Zeitabgleich, leicht versetzt gegen Einbrennen
 time:
   - id: !extend ha_time
     on_time_sync:
-      - lambda: |-
-          auto now = id(ha_time).now();
-          if (now.is_valid()) lv_label_set_text(id(lbl_uhr), now.strftime("%H:%M").c_str());
+      - script.execute: uhr_stellen
+    on_time:
+      - seconds: 0
+        then:
+          - script.execute: uhr_stellen
