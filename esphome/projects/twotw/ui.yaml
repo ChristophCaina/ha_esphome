@@ -7,7 +7,8 @@
 #  - Musik: Cover füllt den Kreis (über Sendspin von Music Assistant), unten dunkler Verlauf
 #    mit Titel, Interpret, Fortschritt und Tasten Zurück / Play-Pause / Vor.
 #    Ohne Cover bleibt der Mars dahinter.
-#  - Ring am Rand = Lautstärke, mit dem Finger ziehbar; grün, solange das Mikro zuhört
+#  - Ring am Rand: bei Musik Lautstärke, mit dem Finger ziehbar; sonst nur dunkler Zierring.
+#    Grün, solange das Mikro zuhört
 #  - Sprache: Statuszeile zeigt Zuhören/Verarbeiten/Antwort
 #  - Hintergrund: Mars vor Sternenhimmel rund im Ring wie auf dem späteren AMOLED (${ui_hintergrund})
 #
@@ -384,6 +385,15 @@ script:
               else if (st == media_player::MEDIA_PLAYER_STATE_PAUSED) status = "Pause";
           }
           if (strcmp(status, lv_label_get_text(id(lbl_status))) != 0) lv_label_set_text(id(lbl_status), status);
+          // Ring nur bei Musik als Lautstärke-Regler (Knopf, ziehbar); sonst nur der dunkle Ring
+          static int ring_modus = -1;
+          if (ring_modus != (int) musik) {
+            ring_modus = musik;
+            lv_obj_set_style_opa(id(ring), musik ? LV_OPA_COVER : LV_OPA_TRANSP, LV_PART_KNOB);
+            lv_obj_set_style_arc_opa(id(ring), musik ? LV_OPA_COVER : LV_OPA_TRANSP, LV_PART_INDICATOR);
+            if (musik) lv_obj_add_flag(id(ring), LV_OBJ_FLAG_CLICKABLE);
+            else lv_obj_remove_flag(id(ring), LV_OBJ_FLAG_CLICKABLE);
+          }
           // Ring: Lautstärke nachführen, außer während der Finger daran zieht
           if (!lv_obj_has_state(id(ring), LV_STATE_PRESSED)) {
             int vol = (int) lroundf(id(twotw_audio).volume * 100.0f);
@@ -391,6 +401,9 @@ script:
           }
           lv_obj_set_style_arc_color(id(ring), lv_color_hex(id(va_phase) == 1 ? ${c_gruen} : ${c_messing}),
                                      LV_PART_INDICATOR);
+          // Zuhören auch ohne Musik sichtbar: dann leuchtet der ganze Ring grün
+          lv_obj_set_style_arc_color(id(ring), lv_color_hex(id(va_phase) == 1 ? ${c_gruen} : ${c_dunkel}),
+                                     LV_PART_MAIN);
 
 interval:
   - interval: 500ms
