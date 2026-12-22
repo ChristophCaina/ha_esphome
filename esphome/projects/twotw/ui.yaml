@@ -159,19 +159,19 @@ script:
           }
           // Statuszeile + Ring
           const char *status = "";
-          int ring = 0;
+          int ring_wert = 0;  // nicht „ring“: das ist schon die ID des Bogens
           switch (id(va_phase)) {
-            case 1: status = "Ich höre…"; ring = 100; break;
-            case 2: status = "Einen Moment…"; ring = 60; break;
-            case 3: status = ""; ring = 100; break;
-            case 4: status = "Nicht verstanden"; ring = 0; break;
+            case 1: status = "Ich höre…"; ring_wert = 100; break;
+            case 2: status = "Einen Moment…"; ring_wert = 60; break;
+            case 3: status = ""; ring_wert = 100; break;
+            case 4: status = "Nicht verstanden"; ring_wert = 0; break;
             default:
               if (id(mikro_stumm).state) status = "Mikrofon aus";
               else if (st == media_player::MEDIA_PLAYER_STATE_PAUSED) status = "Pause";
-              ring = (st == media_player::MEDIA_PLAYER_STATE_PLAYING) ? 100 : 0;
+              ring_wert = (st == media_player::MEDIA_PLAYER_STATE_PLAYING) ? 100 : 0;
           }
           if (strcmp(status, lv_label_get_text(id(lbl_status))) != 0) lv_label_set_text(id(lbl_status), status);
-          lv_arc_set_value(id(ring), ring);
+          lv_arc_set_value(id(ring), ring_wert);
           lv_obj_set_style_arc_color(id(ring), lv_color_hex(id(va_phase) == 1 ? ${c_gruen} : ${c_messing}),
                                      LV_PART_INDICATOR);
 
