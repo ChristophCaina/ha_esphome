@@ -38,7 +38,9 @@ speaker:
 
 sendspin:
   id: sendspin_hub
-  task_stack_in_psram: true   # interner RAM des S3 ist knapp
+  # Sendspin im internen RAM: der Zeitabgleich mit Music Assistant ist zeitkritisch – aus dem PSRAM
+  # driftete die Box3 bei Gruppenwiedergabe gegenüber anderen Playern auseinander
+  task_stack_in_psram: false
 
 media_source:
   # Eigene Töne aus dem Flash (z. B. „Ulla“) kommen später mit audio_file: dazu
@@ -52,7 +54,6 @@ media_source:
     task_stack_in_psram: true
   - platform: sendspin
     id: sendspin_media_source
-    task_stack_in_psram: true
     codecs: [FLAC, PCM]
     sample_rate: ${audio_rate}
 
