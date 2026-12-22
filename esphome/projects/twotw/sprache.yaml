@@ -32,11 +32,12 @@ switch:
 micro_wake_word:
   id: mww
   microphone: ${mic_id}
-  # Modell, Arbeitsspeicher und Task-Stack im PSRAM: der interne RAM des S3 ist knapp. Im internen RAM
-  # (prefer_internal_ram) belegte das Aufwachwort rund 85 KB – danach konnte der Audio-Mischer nicht
-  # mehr starten („speaker_mixer: Failed to start“) und OTA-Updates brachen ab.
-  prefer_internal_ram: false
-  task_stack_in_psram: true
+  # Modell und Arbeitsspeicher im internen RAM: aus dem PSRAM ist die Erkennung zu langsam – bei Musik
+  # lief der Ringpuffer über („Not enough free bytes in ring buffer“). Platz dafür schaffen Mischer und
+  # Sendspin, deren Task-Stacks im PSRAM liegen (player.yaml); vorher konnte der Mischer nicht starten.
+  prefer_internal_ram: true
+  # mehr Puffer, damit kurze Aussetzer (Cover laden, LVGL) nicht gleich Audio verwerfen
+  ring_buffer_duration: 1s
   # Erkennung auf Kern 1, getrennt vom Main Loop mit LVGL (Standard -1 = ohne festen Kern)
   task_core: 1
   models:
