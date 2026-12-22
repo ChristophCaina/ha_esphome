@@ -1,0 +1,53 @@
+# ============================================================================
+#  TWOTW-Player – PROTOTYP auf der ESP32-S3-Box3 (mit ESP32-S3-BOX-3-SENSOR)
+#  Gleiche Projekt-Pakete wie twotw-player.yaml; nur Board, Bildschirmmaße und Pins anders.
+#  So entsteht die Player-Logik einmal und läuft später unverändert auf dem Waveshare.
+#
+#  Unterschiede zum echten Player:
+#    - Display 320 × 240 rechteckig statt 466 × 466 rund (gleiche Oberfläche, kleiner)
+#    - SD-Karte im SENSOR-Fuß (4-Bit, Strom über GPIO43) – Pins laut Espressif-BSP esp-box-3
+#    - IR-Empfänger des SENSOR-Fußes an GPIO38
+#    - Augen-LEDs und Aufziehschlüssel fehlen (keine freien Pins am SENSOR-Fuß)
+#    - Box3 hat 16 MB PSRAM, der Waveshare 8 MB: Speicher im Blick behalten
+# ============================================================================
+
+substitutions:
+  name: twotw-box3
+  friendly_name: TWOTW Box3
+  comment: "TWOTW-Player Prototyp [board: esp32-s3-box-3 + sensor]"
+  min_version: "2026.12.0"
+  ir_pin: GPIO38
+  # SENSOR-Fuß: microSD (Espressif BSP esp-box-3: BSP_SD_*)
+  sd_clk: GPIO11
+  sd_cmd: GPIO14
+  sd_d0: GPIO9
+  sd_d1: GPIO13
+  sd_d2: GPIO42
+  sd_d3: GPIO12
+  sd_power: GPIO43
+  # Oberfläche auf 320 × 240
+  ui_display: s3_box_lcd
+  ui_touch: box_touch
+  ui_ring: "230"
+  ui_ring_breite: "4"
+  ui_uhr_b: "220"
+  ui_uhr_h: "120"
+  ui_titel_b: "200"
+  ui_titel_y: "-20"
+  ui_interpret_b: "190"
+  ui_interpret_y: "18"
+  ui_status_y: "-28"
+  ui_schrift_uhr: "64"
+  ui_schrift_text: "22"
+  ui_schrift_klein: "16"
+
+packages:
+  base: !include common/base.yaml
+  wifi: !include common/wifi.yaml
+  diag: !include common/diagnostics.yaml
+  board: !include boards/esp32_s3_box3.yaml
+  player: !include projects/twotw/player.yaml
+  sprache: !include projects/twotw/sprache.yaml
+  bedienung: !include projects/twotw/bedienung.yaml
+  ui: !include projects/twotw/ui.yaml
+  sd_karte: !include projects/twotw/sd_karte.yaml

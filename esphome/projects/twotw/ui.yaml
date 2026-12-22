@@ -1,12 +1,14 @@
 # ============================================================================
-#  TWOTW-Player: Oberfläche für das runde 466 × 466 AMOLED (erster Entwurf)
+#  TWOTW-Player: Oberfläche (erster Entwurf), gebaut für das runde 466 × 466 AMOLED.
+#  Maße und Display-IDs sind Substitutions, damit dieselbe Oberfläche auf der Box3 (320 × 240)
+#  als Prototyp läuft (twotw-player-box3.yaml).
 #  - Ruhe: Uhr mit Datum in Messing auf Schwarz (AMOLED: Schwarz = aus).
 #    Gegen Einbrennen wandert die Uhr jede Minute ein paar Pixel.
 #  - Musik: Titel und Interpret, Ring zeigt Wiedergabe/Pause
 #  - Sprache: Ring und Statuszeile zeigen Zuhören/Verarbeiten/Antwort
 #  Cover-Bild, Bedienung per Touch und Mars-Grafik folgen, wenn das Board da ist.
 #
-#  Braucht: amoled, amoled_touch (Board), twotw_audio, ss_title, ss_artist (player.yaml),
+#  Braucht: ${ui_display}, ${ui_touch} (Board), twotw_audio, ss_title, ss_artist (player.yaml),
 #           va_phase, mikro_stumm (sprache.yaml), ha_time (common/base.yaml)
 # ============================================================================
 substitutions:
@@ -14,30 +16,45 @@ substitutions:
   c_kupfer: "0xB86B3C"
   c_dunkel: "0x3A2A12"
   c_gruen: "0x4CD964"
+  # Display und Maße – Standard: rundes 466 × 466 AMOLED
+  ui_display: amoled
+  ui_touch: amoled_touch
+  ui_ring: "456"
+  ui_ring_breite: "6"
+  ui_uhr_b: "380"
+  ui_uhr_h: "200"
+  ui_titel_b: "360"
+  ui_titel_y: "-30"
+  ui_interpret_b: "340"
+  ui_interpret_y: "25"
+  ui_status_y: "-70"
+  ui_schrift_uhr: "110"
+  ui_schrift_text: "34"
+  ui_schrift_klein: "26"
 
 font:
   - file:
       type: gfonts
       family: IM Fell English SC
     id: f_uhr
-    size: 110
+    size: ${ui_schrift_uhr}
     glyphs: "0123456789:"
   - file:
       type: gfonts
       family: IM Fell English SC
     id: f_text
-    size: 34
+    size: ${ui_schrift_text}
     glyphsets: [GF_Latin_Core]
   - file:
       type: gfonts
       family: IM Fell English SC
     id: f_klein
-    size: 26
+    size: ${ui_schrift_klein}
     glyphsets: [GF_Latin_Core]
 
 lvgl:
-  displays: [amoled]
-  touchscreens: [amoled_touch]
+  displays: [${ui_display}]
+  touchscreens: [${ui_touch}]
   buffer_size: 25%
   bg_color: 0x000000
   style_definitions:
@@ -52,25 +69,25 @@ lvgl:
         - arc:
             id: ring
             align: CENTER
-            width: 456
-            height: 456
+            width: ${ui_ring}
+            height: ${ui_ring}
             start_angle: 0
             end_angle: 360
             rotation: 0
             value: 0
             adjustable: false
-            arc_width: 6
+            arc_width: ${ui_ring_breite}
             arc_color: ${c_dunkel}
             indicator:
-              arc_width: 6
+              arc_width: ${ui_ring_breite}
               arc_color: ${c_messing}
             knob:
               opa: TRANSP
         - obj:
             id: box_uhr
             align: CENTER
-            width: 380
-            height: 200
+            width: ${ui_uhr_b}
+            height: ${ui_uhr_h}
             bg_opa: TRANSP
             border_width: 0
             pad_all: 0
@@ -90,8 +107,8 @@ lvgl:
         - label:
             id: lbl_titel
             align: CENTER
-            y: -30
-            width: 360
+            y: ${ui_titel_y}
+            width: ${ui_titel_b}
             long_mode: SCROLL_CIRCULAR
             styles: s_text
             text_font: f_text
@@ -100,8 +117,8 @@ lvgl:
         - label:
             id: lbl_interpret
             align: CENTER
-            y: 25
-            width: 340
+            y: ${ui_interpret_y}
+            width: ${ui_interpret_b}
             long_mode: SCROLL_CIRCULAR
             styles: s_text
             text_font: f_klein
@@ -111,7 +128,7 @@ lvgl:
         - label:
             id: lbl_status
             align: BOTTOM_MID
-            y: -70
+            y: ${ui_status_y}
             styles: s_text
             text_font: f_klein
             text: ""
