@@ -23,11 +23,14 @@ In der Konsole eingebunden:
 | `input_ok_3_clean.mp3` | `snd_input_ok_3` | `sprache.yaml` | Befehl ausgeführt / Timer bestätigt |
 | `input_failed_clean.mp3` | `snd_input_failed` | `sprache.yaml` | Fehler / nicht verstanden |
 | `timer_alarm.mp3` | `snd_timer_alarm` | `timer.yaml` | Timer abgelaufen |
+| `enterprise_warping_out.mp3` | `snd_enterprise_warping_out` | `enterprise_control_panel.yaml` | Warpsprung (`lights.yaml`) |
+| `photon_torpedo.mp3` | `snd_photon_torpedo` | `taktik.yaml` | Torpedo |
 
 Nur in `sounds.yaml`, die die Konsole derzeit **nicht** einbindet (siehe „Unstimmigkeiten“):
 `communicator_beep`, `computer_beep_2`, `computer_beep_3`, `computer_sounds`, `enterprise_button_scan_noise`,
-`enterprise_cabin_doorbell`, `enterprise_comm_hail`, `enterprise_door`, `enterprise_warping_out`,
-`gavel_bell_from_judge_q`, `photon_torpedo`, `probe_beep`, `transporter_ambience` (jeweils `.mp3`, ID mit `snd_` davor).
+`enterprise_cabin_doorbell`, `enterprise_comm_hail`, `enterprise_door`, `gavel_bell_from_judge_q`, `probe_beep`,
+`transporter_ambience` (jeweils `.mp3`, ID mit `snd_` davor). Die Konsole spielt keinen davon ab; nur die Tasten
+in `sounds.yaml` selbst nutzen sie.
 
 Kurze Töne, Mono reicht. Jede Datei kostet Flash.
 
@@ -65,11 +68,12 @@ Hochladen geht über die Dateiseite der Konsole (`http://<gerät>/sd/`).
 
 ## Unstimmigkeiten (Stand 22.12., offen in #81)
 
-1. **`sounds.yaml` ist nicht eingebunden.** Die Oberfläche hat eigene Kopien von 8 Tönen. Die übrigen 13 fehlen
-   in der Firmware, darunter `snd_enterprise_warping_out`, den der Warpsprung in `lights.yaml` abspielt.
-   Der Warpsprung bleibt deshalb stumm.
+1. **`sounds.yaml` ist nicht eingebunden.** Die Töne, die die Konsole wirklich abspielt, stehen verstreut in der
+   Oberfläche, `sprache.yaml`, `timer.yaml`, `taktik.yaml` und der Gerätedatei. Die 11 Töne, die nur in `sounds.yaml`
+   stehen, nutzt die Konsole nicht (`sounds.yaml` stammt aus der Box3-Testkonsole).
 2. **ID und Dateiname passen nicht zusammen:** `snd_input_ok_3` → `input_ok_3_clean.mp3`,
    `snd_input_failed` → `input_failed_clean.mp3`. Sonst gilt überall „ID = `snd_` + Dateiname“.
 3. **`snd_power_failure`** steht nur in einem Kommentar (`display_power.yaml`); eine Datei dazu gibt es nicht.
 4. **`projects/enterprise/fonts/`** ist leer (nur `placeholder.txt`); alle Schriften kommen aus dem Netz.
-5. Die Töne sind auf vier Dateien verteilt (`ui/ui_1024x600.yaml`, `sounds.yaml`, `sprache.yaml`, `timer.yaml`).
+5. Die Töne sind auf sechs Dateien verteilt (`ui/ui_1024x600.yaml`, `sprache.yaml`, `timer.yaml`, `taktik.yaml`,
+   `enterprise_control_panel.yaml`, dazu das ungenutzte `sounds.yaml`).
