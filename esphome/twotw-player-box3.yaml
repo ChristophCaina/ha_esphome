@@ -33,6 +33,7 @@ substitutions:
   ui_ring_breite: "4"
   ui_uhr_b: "220"
   ui_uhr_h: "120"
+  ui_uhr_y: "-30"
   ui_titel_b: "200"
   ui_titel_y: "-20"
   ui_interpret_b: "190"
