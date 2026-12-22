@@ -58,3 +58,5 @@ packages:
   presence: !include common/presence/at581x_box3.yaml
   sensor_dock: !include common/box3/sensor_dock.yaml
   praesenz: !include projects/twotw/praesenz.yaml
+  # ohne Präsenz geht auch das Backlight aus
+  display_licht: !include common/display_backlight.yaml
