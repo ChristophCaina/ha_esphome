@@ -4,12 +4,16 @@
 #  als Prototyp läuft (twotw-player-box3.yaml).
 #  - Ruhe: Uhr mit Datum in Messing auf Schwarz (AMOLED: Schwarz = aus).
 #    Gegen Einbrennen wandert die Uhr jede Minute ein paar Pixel.
-#  - Musik: Titel und Interpret, Ring zeigt Wiedergabe/Pause
-#  - Sprache: Ring und Statuszeile zeigen Zuhören/Verarbeiten/Antwort
+#  - Musik: Cover füllt den Kreis (über Sendspin von Music Assistant), unten dunkler Verlauf
+#    mit Titel, Interpret, Fortschritt und Tasten Zurück / Play-Pause / Vor.
+#    Ohne Cover bleibt der Mars dahinter.
+#  - Ring am Rand: bei Musik Lautstärke, mit dem Finger ziehbar; sonst nur dunkler Zierring.
+#    Grün, solange das Mikro zuhört
+#  - Sprache: Statuszeile zeigt Zuhören/Verarbeiten/Antwort
 #  - Hintergrund: Mars vor Sternenhimmel rund im Ring wie auf dem späteren AMOLED (${ui_hintergrund})
-#  Cover-Bild und Bedienung per Touch folgen, wenn das Board da ist.
 #
-#  Braucht: ${ui_display}, ${ui_touch} (Board), twotw_audio, ss_title, ss_artist (player.yaml),
+#  Braucht: ${ui_display}, ${ui_touch} (Board), twotw_audio, sendspin_group, sendspin_hub,
+#           ss_title, ss_artist, ss_position, ss_dauer (player.yaml),
 #           va_phase, mikro_stumm (sprache.yaml), ha_time (common/base.yaml)
 # ============================================================================
 substitutions:
@@ -26,14 +30,27 @@ substitutions:
   ui_uhr_b: "380"
   ui_uhr_h: "200"
   ui_uhr_y: "-90"        # Uhr oben im Sternenhimmel
-  ui_titel_b: "360"
-  ui_titel_y: "-30"
-  ui_interpret_b: "340"
-  ui_interpret_y: "25"
-  ui_status_y: "-70"
+  ui_status_y: "-70"      # Ruhe: Statuszeile über dem unteren Rand
+  ui_status_oben: "60"    # Musik: Statuszeile oben
+  # Player (Abstände von der Mitte nach unten)
+  ui_cover: "466"         # Cover-Größe in Pixeln (füllt den Kreis)
+  ui_verlauf_h: "210"     # Höhe des dunklen Verlaufs unten
+  ui_titel_b: "330"
+  ui_titel_y: "57"
+  ui_interpret_b: "300"
+  ui_interpret_y: "92"
+  ui_balken_b: "220"
+  ui_balken_y: "122"
+  ui_zeit_y: "140"
+  ui_zeit_x: "90"         # Zeiten links/rechts unter dem Balken
+  ui_tasten_y: "175"
+  ui_tasten_x: "85"       # Abstand Zurück/Vor von der Mitte
+  ui_taste: "62"          # Tastengröße
+  ui_symbol: montserrat_28
   ui_schrift_uhr: "110"
   ui_schrift_text: "34"
   ui_schrift_klein: "26"
+  ui_schrift_mini: "18"
   ui_hintergrund: projects/twotw/bilder/twotw_hintergrund_466.png
 
 font:
@@ -55,12 +72,42 @@ font:
     id: f_klein
     size: ${ui_schrift_klein}
     glyphsets: [GF_Latin_Core]
+  - file:
+      type: gfonts
+      family: IM Fell English SC
+    id: f_mini
+    size: ${ui_schrift_mini}
+    glyphs: "0123456789:"
 
 image:
   - platform: file
     file: ${ui_hintergrund}
     id: img_hintergrund
     type: RGB565
+  # Cover von Music Assistant (Sendspin, Rolle „artwork“) – direkt in Kreisgröße angefordert
+  - platform: sendspin
+    id: cover_platz
+    sendspin_id: sendspin_hub
+    format: JPEG
+    type: RGB565
+    resize: ${ui_cover}x${ui_cover}
+    source: ALBUM
+    current_image:
+      id: cover_bild
+    transition_image:
+      id: cover_vorher
+    on_image_display:
+      # Oberes Bild zeigt das alte Cover und blendet aus, darunter liegt schon das neue
+      - lvgl.image.update:
+          id: cover_alt
+          src: cover_vorher
+      - lvgl.image.update:
+          id: cover
+          src: cover_bild
+      - lvgl.widget.show: cover_rund
+      - lvgl.animation.start: cover_blende
+    on_image_clear:
+      - lvgl.widget.hide: cover_rund
 
 lvgl:
   displays:
@@ -73,6 +120,22 @@ lvgl:
     - id: s_text
       text_color: ${c_messing}
       text_align: CENTER
+    - id: s_taste
+      bg_opa: TRANSP
+      border_width: 0
+      shadow_width: 0
+      pad_all: 0
+      text_color: ${c_messing}
+  animations:
+    - id: cover_blende
+      duration: 800ms
+      widgets:
+        - id: cover_alt
+          opa:
+            from: 100%
+            to: 0%
+      on_stop:
+        - sendspin.image.transition_finished: cover_platz
   pages:
     - id: seite_haupt
       bg_color: 0x000000
@@ -81,24 +144,154 @@ lvgl:
             id: hintergrund
             align: CENTER
             src: img_hintergrund
-        # Ring am Rand (Messing), zeigt Wiedergabe und Sprache
+        # Player: Cover rund, darüber Verlauf, Texte, Fortschritt und Tasten
+        - obj:
+            id: box_player
+            align: CENTER
+            width: 100%
+            height: 100%
+            bg_opa: TRANSP
+            border_width: 0
+            pad_all: 0
+            scrollable: false
+            hidden: true
+            widgets:
+              - obj:
+                  id: cover_rund
+                  align: CENTER
+                  width: ${ui_cover}
+                  height: ${ui_cover}
+                  radius: CIRCLE
+                  clip_corner: true
+                  bg_color: 0x000000
+                  border_width: 0
+                  pad_all: 0
+                  scrollable: false
+                  clickable: false
+                  hidden: true
+                  widgets:
+                    - image: {id: cover, align: CENTER, src: img_hintergrund}
+                    - image: {id: cover_alt, align: CENTER, src: img_hintergrund}
+              - obj:
+                  align: BOTTOM_MID
+                  width: 100%
+                  height: ${ui_verlauf_h}
+                  border_width: 0
+                  radius: 0
+                  clickable: false
+                  bg_color: 0x000000
+                  bg_grad_color: 0x000000
+                  bg_grad_dir: VER
+                  bg_main_opa: 0%
+                  bg_grad_opa: 85%
+              - label:
+                  id: lbl_titel
+                  align: CENTER
+                  y: ${ui_titel_y}
+                  width: ${ui_titel_b}
+                  long_mode: SCROLL_CIRCULAR
+                  styles: s_text
+                  text_font: f_text
+                  text: ""
+              - label:
+                  id: lbl_interpret
+                  align: CENTER
+                  y: ${ui_interpret_y}
+                  width: ${ui_interpret_b}
+                  long_mode: SCROLL_CIRCULAR
+                  styles: s_text
+                  text_font: f_klein
+                  text_color: ${c_creme}
+                  text: ""
+              - bar:
+                  id: balken
+                  align: CENTER
+                  y: ${ui_balken_y}
+                  width: ${ui_balken_b}
+                  height: 6
+                  min_value: 0
+                  max_value: 1000
+                  value: 0
+                  bg_color: ${c_dunkel}
+                  bg_opa: COVER
+                  indicator:
+                    bg_color: ${c_messing}
+              - label:
+                  id: lbl_position
+                  align: CENTER
+                  x: -${ui_zeit_x}
+                  y: ${ui_zeit_y}
+                  text_font: f_mini
+                  text_color: ${c_creme}
+                  text: ""
+              - label:
+                  id: lbl_dauer
+                  align: CENTER
+                  x: ${ui_zeit_x}
+                  y: ${ui_zeit_y}
+                  text_font: f_mini
+                  text_color: ${c_creme}
+                  text: ""
+              - button:
+                  id: taste_zurueck
+                  align: CENTER
+                  x: -${ui_tasten_x}
+                  y: ${ui_tasten_y}
+                  width: ${ui_taste}
+                  height: ${ui_taste}
+                  styles: s_taste
+                  widgets:
+                    - label: {align: CENTER, text_font: "${ui_symbol}", text: "\uF048"}
+                  on_click:
+                    - media_player.previous: sendspin_group
+              - button:
+                  id: taste_play
+                  align: CENTER
+                  y: ${ui_tasten_y}
+                  width: ${ui_taste}
+                  height: ${ui_taste}
+                  styles: s_taste
+                  radius: CIRCLE
+                  border_width: 2
+                  border_color: ${c_messing}
+                  widgets:
+                    - label: {id: lbl_play, align: CENTER, text_font: "${ui_symbol}", text: "\uF04C"}
+                  on_click:
+                    - media_player.toggle: sendspin_group
+              - button:
+                  id: taste_vor
+                  align: CENTER
+                  x: ${ui_tasten_x}
+                  y: ${ui_tasten_y}
+                  width: ${ui_taste}
+                  height: ${ui_taste}
+                  styles: s_taste
+                  widgets:
+                    - label: {align: CENTER, text_font: "${ui_symbol}", text: "\uF051"}
+                  on_click:
+                    - media_player.next: sendspin_group
+        # Ring am Rand: Lautstärke (ziehbar), grün solange das Mikro zuhört
         - arc:
             id: ring
             align: CENTER
             width: ${ui_ring}
             height: ${ui_ring}
-            start_angle: 0
-            end_angle: 360
-            rotation: 0
-            value: 0
-            adjustable: false
+            start_angle: 135
+            end_angle: 45
+            value: 60
+            adjustable: true
             arc_width: ${ui_ring_breite}
             arc_color: ${c_dunkel}
             indicator:
               arc_width: ${ui_ring_breite}
               arc_color: ${c_messing}
             knob:
-              opa: TRANSP
+              bg_color: ${c_creme}
+              pad_all: 3
+            on_value:
+              - media_player.volume_set:
+                  id: twotw_audio
+                  volume: !lambda return x / 100.0f;
         - obj:
             id: box_uhr
             align: CENTER
@@ -121,27 +314,6 @@ lvgl:
                   text_font: f_klein
                   text_color: ${c_creme}
                   text: ""
-        - label:
-            id: lbl_titel
-            align: CENTER
-            y: ${ui_titel_y}
-            width: ${ui_titel_b}
-            long_mode: SCROLL_CIRCULAR
-            styles: s_text
-            text_font: f_text
-            text: ""
-            hidden: true
-        - label:
-            id: lbl_interpret
-            align: CENTER
-            y: ${ui_interpret_y}
-            width: ${ui_interpret_b}
-            long_mode: SCROLL_CIRCULAR
-            styles: s_text
-            text_font: f_klein
-            text_color: ${c_kupfer}
-            text: ""
-            hidden: true
         - label:
             id: lbl_status
             align: BOTTOM_MID
@@ -172,37 +344,66 @@ script:
           auto st = id(twotw_audio).state;
           bool musik = st == media_player::MEDIA_PLAYER_STATE_PLAYING ||
                        st == media_player::MEDIA_PLAYER_STATE_PAUSED;
-          // Musik: Titel/Interpret statt Uhr
+          // Musik: Player statt Uhr
           if (musik) {
             lv_obj_add_flag(id(box_uhr), LV_OBJ_FLAG_HIDDEN);
-            lv_obj_remove_flag(id(lbl_titel), LV_OBJ_FLAG_HIDDEN);
-            lv_obj_remove_flag(id(lbl_interpret), LV_OBJ_FLAG_HIDDEN);
+            lv_obj_remove_flag(id(box_player), LV_OBJ_FLAG_HIDDEN);
             const std::string &t = id(ss_title).state;
             const std::string &a = id(ss_artist).state;
             if (t != lv_label_get_text(id(lbl_titel))) lv_label_set_text(id(lbl_titel), t.c_str());
             if (a != lv_label_get_text(id(lbl_interpret))) lv_label_set_text(id(lbl_interpret), a.c_str());
+            lv_label_set_text(id(lbl_play), st == media_player::MEDIA_PLAYER_STATE_PLAYING ? "\uF04C" : "\uF04B");
+            // Fortschritt (ms); ohne Dauer (z. B. Radio) bleiben Balken und Zeiten leer
+            float pos = id(ss_position).state, dauer = id(ss_dauer).state;
+            char z[12];
+            if (!std::isnan(dauer) && dauer > 0 && !std::isnan(pos)) {
+              lv_bar_set_value(id(balken), (int32_t) (pos * 1000.0f / dauer), LV_ANIM_OFF);
+              int p = (int) (pos / 1000), d = (int) (dauer / 1000);
+              snprintf(z, sizeof(z), "%d:%02d", p / 60, p % 60);
+              lv_label_set_text(id(lbl_position), z);
+              snprintf(z, sizeof(z), "%d:%02d", d / 60, d % 60);
+              lv_label_set_text(id(lbl_dauer), z);
+            } else {
+              lv_bar_set_value(id(balken), 0, LV_ANIM_OFF);
+              lv_label_set_text(id(lbl_position), "");
+              lv_label_set_text(id(lbl_dauer), "");
+            }
+            lv_obj_align(id(lbl_status), LV_ALIGN_TOP_MID, 0, ${ui_status_oben});
           } else {
             lv_obj_remove_flag(id(box_uhr), LV_OBJ_FLAG_HIDDEN);
-            lv_obj_add_flag(id(lbl_titel), LV_OBJ_FLAG_HIDDEN);
-            lv_obj_add_flag(id(lbl_interpret), LV_OBJ_FLAG_HIDDEN);
+            lv_obj_add_flag(id(box_player), LV_OBJ_FLAG_HIDDEN);
+            lv_obj_align(id(lbl_status), LV_ALIGN_BOTTOM_MID, 0, ${ui_status_y});
           }
-          // Statuszeile + Ring
+          // Statuszeile
           const char *status = "";
-          int ring_wert = 0;  // nicht „ring“: das ist schon die ID des Bogens
           switch (id(va_phase)) {
-            case 1: status = "Ich höre…"; ring_wert = 100; break;
-            case 2: status = "Einen Moment…"; ring_wert = 60; break;
-            case 3: status = ""; ring_wert = 100; break;
-            case 4: status = "Nicht verstanden"; ring_wert = 0; break;
+            case 1: status = "Ich höre…"; break;
+            case 2: status = "Einen Moment…"; break;
+            case 4: status = "Nicht verstanden"; break;
             default:
               if (id(mikro_stumm).state) status = "Mikrofon aus";
               else if (st == media_player::MEDIA_PLAYER_STATE_PAUSED) status = "Pause";
-              ring_wert = (st == media_player::MEDIA_PLAYER_STATE_PLAYING) ? 100 : 0;
           }
           if (strcmp(status, lv_label_get_text(id(lbl_status))) != 0) lv_label_set_text(id(lbl_status), status);
-          lv_arc_set_value(id(ring), ring_wert);
+          // Ring nur bei Musik als Lautstärke-Regler (Knopf, ziehbar); sonst nur der dunkle Ring
+          static int ring_modus = -1;
+          if (ring_modus != (int) musik) {
+            ring_modus = musik;
+            lv_obj_set_style_opa(id(ring), musik ? LV_OPA_COVER : LV_OPA_TRANSP, LV_PART_KNOB);
+            lv_obj_set_style_arc_opa(id(ring), musik ? LV_OPA_COVER : LV_OPA_TRANSP, LV_PART_INDICATOR);
+            if (musik) lv_obj_add_flag(id(ring), LV_OBJ_FLAG_CLICKABLE);
+            else lv_obj_remove_flag(id(ring), LV_OBJ_FLAG_CLICKABLE);
+          }
+          // Ring: Lautstärke nachführen, außer während der Finger daran zieht
+          if (!lv_obj_has_state(id(ring), LV_STATE_PRESSED)) {
+            int vol = (int) lroundf(id(twotw_audio).volume * 100.0f);
+            if (vol != lv_arc_get_value(id(ring))) lv_arc_set_value(id(ring), vol);
+          }
           lv_obj_set_style_arc_color(id(ring), lv_color_hex(id(va_phase) == 1 ? ${c_gruen} : ${c_messing}),
                                      LV_PART_INDICATOR);
+          // Zuhören auch ohne Musik sichtbar: dann leuchtet der ganze Ring grün
+          lv_obj_set_style_arc_color(id(ring), lv_color_hex(id(va_phase) == 1 ? ${c_gruen} : ${c_dunkel}),
+                                     LV_PART_MAIN);
 
 interval:
   - interval: 500ms

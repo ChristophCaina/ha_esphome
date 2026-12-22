@@ -4,7 +4,7 @@
 #  laufen über einen Mischer; während einer Ansage wird die Musik leiser.
 #
 #  Braucht vom Board: i2s_speaker, resampling_speaker, ${audio_rate}
-#  Liefert: twotw_audio (Media Player), sendspin_group, ss_title, ss_artist
+#  Liefert: twotw_audio (Media Player), sendspin_group, ss_title, ss_artist, ss_position, ss_dauer
 # ============================================================================
 substitutions:
   volume_min: "0.0"
@@ -61,6 +61,17 @@ text_sensor:
     id: ss_artist
     name: "Interpret"
     icon: mdi:account-music
+
+# Fortschritt für die Anzeige (Millisekunden)
+sensor:
+  - platform: sendspin
+    type: track_progress
+    id: ss_position
+    internal: true
+  - platform: sendspin
+    type: track_duration
+    id: ss_dauer
+    internal: true
 
 media_player:
   - platform: sendspin

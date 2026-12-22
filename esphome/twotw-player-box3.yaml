@@ -34,14 +34,26 @@ substitutions:
   ui_uhr_b: "220"
   ui_uhr_h: "120"
   ui_uhr_y: "-30"
-  ui_titel_b: "200"
-  ui_titel_y: "-20"
-  ui_interpret_b: "190"
-  ui_interpret_y: "18"
   ui_status_y: "-28"
+  ui_status_oben: "22"
+  ui_cover: "230"
+  ui_verlauf_h: "110"
+  ui_titel_b: "170"
+  ui_titel_y: "22"
+  ui_interpret_b: "160"
+  ui_interpret_y: "42"
+  ui_balken_b: "120"
+  ui_balken_y: "58"
+  ui_zeit_y: "68"
+  ui_zeit_x: "46"
+  ui_tasten_y: "88"
+  ui_tasten_x: "44"
+  ui_taste: "32"
+  ui_symbol: montserrat_16
   ui_schrift_uhr: "64"
   ui_schrift_text: "22"
   ui_schrift_klein: "16"
+  ui_schrift_mini: "11"
   ui_hintergrund: projects/twotw/bilder/twotw_hintergrund_230.png
 
 packages:
@@ -59,3 +71,5 @@ packages:
   presence: !include common/presence/at581x_box3.yaml
   sensor_dock: !include common/box3/sensor_dock.yaml
   praesenz: !include projects/twotw/praesenz.yaml
+  # ohne Präsenz geht auch das Backlight aus
+  display_licht: !include common/display_backlight.yaml

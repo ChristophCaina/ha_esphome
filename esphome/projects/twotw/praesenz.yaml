@@ -5,10 +5,13 @@
 #  presence_cleared auf; beide Skripte stehen hier.
 #
 #  Mit „Präsenz-Automatik“ an: Ist „Ruhe nach“ lang niemand da und läuft weder Musik noch
-#  Sprache, wird das Display schwarz (auf dem AMOLED heißt Schwarz: Pixel aus). Kommt
-#  jemand oder wird das Display berührt, erscheint die Oberfläche wieder.
+#  Sprache, wird das Display schwarz (auf dem AMOLED heißt Schwarz: Pixel aus) und die
+#  Skripte display_aus / display_an schalten zusätzlich das Licht (Box3: Backlight über
+#  common/display_backlight.yaml). Kommt jemand oder wird das Display berührt, erscheint
+#  die Oberfläche wieder.
 #
-#  Braucht: twotw_audio (player.yaml), va_phase (sprache.yaml), ui.yaml (LVGL)
+#  Braucht: twotw_audio (player.yaml), va_phase (sprache.yaml), ui.yaml (LVGL),
+#           Skripte display_aus und display_an (z. B. common/display_backlight.yaml)
 # ============================================================================
 switch:
   - platform: template
@@ -21,6 +24,7 @@ switch:
     on_turn_off:
       - script.stop: presence_cleared
       - lvgl.widget.hide: ruhe_schleier
+      - script.execute: display_an
 
 number:
   - platform: template
@@ -50,12 +54,14 @@ lvgl:
           hidden: true
           on_click:
             - lvgl.widget.hide: ruhe_schleier
+            - script.execute: display_an
 
 script:
   - id: presence_detected
     then:
       - script.stop: presence_cleared
       - lvgl.widget.hide: ruhe_schleier
+      - script.execute: display_an
   - id: presence_cleared
     mode: restart
     then:
@@ -72,3 +78,4 @@ script:
                            id(twotw_audio).state != media_player::MEDIA_PLAYER_STATE_PLAYING &&
                            id(twotw_audio).state != media_player::MEDIA_PLAYER_STATE_ANNOUNCING;
             - lvgl.widget.show: ruhe_schleier
+            - script.execute: display_aus
