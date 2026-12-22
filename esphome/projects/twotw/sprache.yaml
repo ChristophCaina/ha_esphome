@@ -32,10 +32,11 @@ switch:
 micro_wake_word:
   id: mww
   microphone: ${mic_id}
-  # Modell und Arbeitsspeicher ins interne RAM statt PSRAM: schnellere Erkennung neben Display und Audio.
-  # Reicht der Platz nicht (der S3 hat weniger internes RAM als der P4), warnt das Log
-  # („Could not allocate … internal RAM“) und es läuft wie bisher.
-  prefer_internal_ram: true
+  # Modell, Arbeitsspeicher und Task-Stack im PSRAM: der interne RAM des S3 ist knapp. Im internen RAM
+  # (prefer_internal_ram) belegte das Aufwachwort rund 85 KB – danach konnte der Audio-Mischer nicht
+  # mehr starten („speaker_mixer: Failed to start“) und OTA-Updates brachen ab.
+  prefer_internal_ram: false
+  task_stack_in_psram: true
   # Erkennung auf Kern 1, getrennt vom Main Loop mit LVGL (Standard -1 = ohne festen Kern)
   task_core: 1
   models:

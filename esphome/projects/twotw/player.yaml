@@ -17,6 +17,7 @@ speaker:
   - platform: mixer
     id: audio_mixer
     output_speaker: i2s_speaker
+    task_stack_in_psram: true   # interner RAM des S3 ist knapp
     num_channels: 1          # Lautsprecher ist mono
     source_speakers:
       - id: announcement_mixer_input
@@ -35,7 +36,7 @@ speaker:
 
 sendspin:
   id: sendspin_hub
-  task_stack_in_psram: false
+  task_stack_in_psram: true   # interner RAM des S3 ist knapp
 
 media_source:
   # Eigene Töne aus dem Flash (z. B. „Ulla“) kommen später mit audio_file: dazu
