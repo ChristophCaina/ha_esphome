@@ -17,6 +17,7 @@ substitutions:
   c_kupfer: "0xB86B3C"
   c_dunkel: "0x3A2A12"
   c_gruen: "0x4CD964"
+  c_creme: "0xF4E9CF"   # Datum: hell genug für den Mars-Hintergrund
   # Display und Maße – Standard: rundes 466 × 466 AMOLED
   ui_display: amoled
   ui_touch: amoled_touch
@@ -24,6 +25,7 @@ substitutions:
   ui_ring_breite: "6"
   ui_uhr_b: "380"
   ui_uhr_h: "200"
+  ui_uhr_y: "-90"        # Uhr oben im Sternenhimmel
   ui_titel_b: "360"
   ui_titel_y: "-30"
   ui_interpret_b: "340"
@@ -100,6 +102,7 @@ lvgl:
         - obj:
             id: box_uhr
             align: CENTER
+            y: ${ui_uhr_y}
             width: ${ui_uhr_b}
             height: ${ui_uhr_h}
             bg_opa: TRANSP
@@ -116,7 +119,7 @@ lvgl:
                   id: lbl_datum
                   align: BOTTOM_MID
                   text_font: f_klein
-                  text_color: ${c_kupfer}
+                  text_color: ${c_creme}
                   text: ""
         - label:
             id: lbl_titel
@@ -160,7 +163,7 @@ script:
           snprintf(d, sizeof(d), "%s, %d.%d.", TAGE[now.day_of_week - 1], now.day_of_month, now.month);
           lv_label_set_text(id(lbl_datum), d);
           int dx = (now.minute % 5) * 4 - 8, dy = ((now.minute / 5) % 5) * 4 - 8;
-          lv_obj_align(id(box_uhr), LV_ALIGN_CENTER, dx, dy);
+          lv_obj_align(id(box_uhr), LV_ALIGN_CENTER, dx, ${ui_uhr_y} + dy);
 
   - id: ui_aktualisieren
     mode: restart
