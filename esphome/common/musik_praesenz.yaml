@@ -100,7 +100,7 @@ script:
           then:
             - media_player.play_media:
                 id: ${musik_ansage_player}
-                media_url: "${musik_ton}"
+                media_url: !lambda 'return std::string("${musik_ton}");'   # Lambda: leere URL ist sonst ungültig
                 announcement: true
       - while:
           condition:
