@@ -24,12 +24,14 @@ speaker:
       - id: media_mixer_input
   - id: !extend resampling_speaker
     output_speaker: announcement_mixer_input
+    task_stack_in_psram: true
     num_channels: 1
     sample_rate: ${audio_rate}
     bits_per_sample: 16
   - platform: resampler
     id: media_resampling_speaker
     output_speaker: media_mixer_input
+    task_stack_in_psram: true
     num_channels: 1
     sample_rate: ${audio_rate}
     bits_per_sample: 16
@@ -43,11 +45,14 @@ media_source:
   - platform: audio_http
     id: http_announcement_source
     buffer_size: 250000
+    task_stack_in_psram: true
   - platform: audio_http
     id: http_media_source
     buffer_size: 500000
+    task_stack_in_psram: true
   - platform: sendspin
     id: sendspin_media_source
+    task_stack_in_psram: true
     codecs: [FLAC, PCM]
     sample_rate: ${audio_rate}
 

@@ -72,3 +72,16 @@ packages:
   praesenz: !include projects/twotw/praesenz.yaml
   # ohne Präsenz geht auch das Backlight aus
   display_licht: !include common/display_backlight.yaml
+
+# Speicher im Blick (der interne RAM des S3 ist knapp): freier interner Heap, größter Block, freier PSRAM
+sensor:
+  - platform: debug
+    free:
+      name: "Freier Heap (intern)"
+      entity_category: diagnostic
+    block:
+      name: "Größter Block (intern)"
+      entity_category: diagnostic
+    psram:
+      name: "Freier PSRAM"
+      entity_category: diagnostic
