@@ -562,7 +562,8 @@ script:
       - script.execute: nav_aktualisieren
 
   # ---- Navigation links (über allen Seiten mit Rahmen) ----
-  # bis zu drei Felder, je nachdem was aktiv ist (von oben): COMPUTER, TIMER, COMM
+  # bis zu drei Felder, je nachdem was aktiv ist (von oben): COMPUTER, TIMER, COMM –
+  # ohne die Seite, auf der man gerade ist, wenn die ihren Namen schon links trägt (COMM, TIMER)
   - id: nav_aktualisieren
     then:
       - lambda: |-
@@ -579,7 +580,8 @@ script:
           std::vector<Feld> felder;
           if (id(va_phase) != 0 || id(info_aktiv) || cur == ${s_computer})
             felder.push_back({${s_computer}, "COMPUTER", ${c_lila}});
-          if (!tl.empty() || cur == ${s_timer}) {
+          // COMM und TIMER tragen ihren Namen schon im eigenen Feld links – dort kein zweites Mal
+          if (!tl.empty() && cur != ${s_timer}) {
             std::string t = "TIMER";
             if (!tl.empty()) {                     // Restzeit des nächsten laufenden Timers
               const voice_assistant::Timer *n = &tl[0];
@@ -591,7 +593,7 @@ script:
             }
             felder.push_back({${s_timer}, t, ${c_orange}});
           }
-          if (musik || cur == ${s_comm}) felder.push_back({${s_comm}, "COMM", ${k_blau}});
+          if (musik && cur != ${s_comm}) felder.push_back({${s_comm}, "COMM", ${k_blau}});
           lv_obj_set_y(id(nav_spalte), cur == ${s_taktik} || cur == ${s_computer} ? 236 : 205);   // unter dem Doppel-Ellbogen
           lv_obj_t *feld[] = {id(nav_f0), id(nav_f1), id(nav_f2)};
           lv_obj_t *txt[] = {id(nav_t0), id(nav_t1), id(nav_t2)};
@@ -633,7 +635,8 @@ script:
           if (cur == ${s_logo}) return;
           int kx = -1, ky = 0, kd = 0;               // Lage und Durchmesser der Kappe
           if (cur == ${s_standby}) { kx = 964; ky = 55; kd = 26; }
-          else if (cur == ${s_conn} || cur == ${s_comm} || cur == ${s_timer} || cur == ${s_einst}) { kx = 976; ky = 10; kd = 36; }
+          // alle anderen Seiten mit Kappe oben rechts (auch HAUPTSCHIRM aus video.yaml); ohne Kappe: LICHT, TAKTIK, COMPUTER, ALARM
+          else if (cur != ${s_licht} && cur != ${s_taktik} && cur != ${s_computer} && cur != ${s_alarm}) { kx = 976; ky = 10; kd = 36; }
           if (kx >= 0) {
             lv_obj_set_pos(id(mikro_kappe), kx, ky);
             lv_obj_set_size(id(mikro_kappe), kd, kd);
@@ -752,7 +755,7 @@ script:
       - script.execute: nav_aktualisieren
       - script.execute: timer_seite
 
-  # ---- Start: Logo einblenden, stehen lassen, dann Haupt-Theme + Standby ----
+  # ---- Start: Logo einblenden, stehen lassen, dann Haupt-Theme + Standby, danach CONN ----
   - id: startsequenz
     mode: single
     then:
@@ -767,9 +770,15 @@ script:
       # der Einblendung (0 = gleichzeitig) – Zeiten aus startsequenz.yaml
       - script.execute: logo_einblenden
       - delay: !lambda 'return (uint32_t) (id(seq_logo_vor).state * 1000);'
+      # Theme wird nach dem Start erst von der SD-Karte gelesen (sd_audio.yaml) – kurz darauf warten
+      - wait_until:
+          condition:
+            lambda: return id(sd_audio_source)->is_loaded("main_theme");
+          timeout: 10s
+      - script.execute: theme_lautstaerke_setzen
       - media_player.play_media:
           id: enterprise_audio
-          media_url: "audio-file://main_theme"
+          media_url: "sd-audio://main_theme"
           announcement: true
       - lambda: id(theme_seit) = millis() | 1;   # | 1: nie 0
       - if:
@@ -782,6 +791,14 @@ script:
       - lambda: |-
           id(lvgl_comp)->show_page(${s_standby}, LV_SCREEN_LOAD_ANIM_FADE_IN,
                                    (uint32_t) (id(seq_logo_blende).state * 1000));
+      # Nach dem Theme: CONN und Music Assistant (start_abschliessen, startsequenz.yaml)
+      - logger.log: "Startsequenz: warte auf das Ende des Themes"
+      - wait_until:
+          condition:
+            not:
+              media_player.is_announcing: enterprise_audio
+          timeout: 5min
+      - script.execute: start_abschliessen
 
   - id: logo_einblenden
     mode: restart

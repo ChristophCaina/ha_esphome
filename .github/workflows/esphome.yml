@@ -41,9 +41,13 @@ concurrency:
   group: esphome-${{ github.ref }}-${{ github.event.action == 'labeled' && 'label' || 'pruefen' }}
   cancel-in-progress: true
 
+# Nur Lesezugriff: die Jobs prüfen und bauen, schreiben nichts ins Repo (CodeQL-Hinweis)
+permissions:
+  contents: read
+
 env:
   # Standardversion; per „Run workflow“ → „esphome“ überschreibbar (z. B. „dev“)
-  ESPHOME_VERSION: ${{ inputs.esphome || '2026.12.1' }}
+  ESPHOME_VERSION: ${{ inputs.esphome || '2026.12.2' }}
 
 jobs:
   # ---- YAML-Wächter und `esphome config` für alle Geräte in einem Job ------------
