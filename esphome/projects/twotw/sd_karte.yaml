@@ -1,0 +1,62 @@
+# ============================================================================
+#  TWOTW-Player: microSD-Karte (Album, später Bilder)
+#  4-Bit-SDMMC, Pins per Substitutions vom Gerät. Komponente aus dem Fork
+#  ChristophCaina/esphome_sd_card (Branch ha_esphome), wie bei der Konsole.
+#
+#  Substitutions: sd_clk, sd_cmd, sd_d0..sd_d3, sd_power (Pin, der die Karte einschaltet;
+#                 LOW = an) – ohne Stromschalter den Block power_ctrl_pin im Gerät entfernen
+#  Liefert: sd_karte (Dateien unter /sdcard), sd_dateien (http://<gerät>/sd/)
+# ============================================================================
+external_components:
+  - source: github://ChristophCaina/esphome_sd_card@ha_esphome
+    components: [sd_mmc_card, sd_file_server, sd_audio]
+    refresh: 1d
+
+esp32:
+  framework:
+    advanced:
+      include_builtin_idf_components: [fatfs]
+      disable_vfs_support_dir: false
+    sdkconfig_options:
+      CONFIG_FATFS_LFN_HEAP: y
+      CONFIG_FATFS_MAX_LFN: "255"
+      CONFIG_FATFS_API_ENCODING_UTF_8: y
+
+sd_mmc_card:
+  id: sd_karte
+  mode_1bit: false
+  clk_pin: ${sd_clk}
+  cmd_pin: ${sd_cmd}
+  data0_pin: ${sd_d0}
+  data1_pin: ${sd_d1}
+  data2_pin: ${sd_d2}
+  data3_pin: ${sd_d3}
+  power_ctrl_pin: ${sd_power}   # Ausgang startet LOW = Karte an
+
+sd_file_server:
+  id: sd_dateien
+  url_prefix: sd
+  root_path: /
+  enable_download: true
+  enable_upload: true
+  enable_deletion: true
+  username: admin
+  password: !secret web_password
+
+sensor:
+  - platform: sd_mmc_card
+    type: total_space
+    name: "SD-Karte Größe"
+    unit_of_measurement: GB
+    accuracy_decimals: 1
+    entity_category: diagnostic
+    filters:
+      - lambda: return x / 1073741824.0f;
+  - platform: sd_mmc_card
+    type: free_space
+    name: "SD-Karte frei"
+    unit_of_measurement: GB
+    accuracy_decimals: 1
+    entity_category: diagnostic
+    filters:
+      - lambda: return x / 1073741824.0f;

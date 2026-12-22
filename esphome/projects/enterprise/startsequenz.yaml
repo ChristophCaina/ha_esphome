@@ -9,13 +9,14 @@
 #   1:36–1:40    Warp von 60 auf 80 %
 #   1:40–1:43    Warp 100 % (finaler Schlag), danach zurück auf 60 %
 #  Logo: „Logo vor dem Theme“ und „Logo während des Themes“ (Skript startsequenz in der UI)
+#  Nach dem Theme: Seite CONN, erst dann meldet sich die Konsole bei Music Assistant an
 #
 #  Zum Testen in HA: Tasten „Startsequenz abspielen“ (Logo + Theme + Licht),
 #  „Lichtsequenz testen“ (Theme + Licht), „Modell-Lichter aus“.
 #  Die Einstellungen später ausblenden: Substitution startseq_intern: "true"
 #
 #  Braucht: projects/enterprise/lights.yaml (+ Ausgänge), enterprise_audio (Player),
-#           audio_file main_theme, aus der UI: startsequenz
+#           sd_audio main_theme (sd_audio.yaml), aus der UI: startsequenz
 # ============================================================================
 substitutions:
   startseq_intern: "false"
@@ -55,9 +56,10 @@ button:
     icon: mdi:play-outline
     internal: ${startseq_intern}
     on_press:
+      - script.execute: theme_lautstaerke_setzen
       - media_player.play_media:
           id: enterprise_audio
-          media_url: "audio-file://main_theme"
+          media_url: "sd-audio://main_theme"
           announcement: true
       - lambda: id(theme_seit) = millis() | 1;   # | 1: nie 0
       - script.execute: licht_sequenz
@@ -70,6 +72,8 @@ button:
       - script.execute: licht_alle_aus
 
 number:
+  # Eigene Lautstärke fürs Haupt-Theme (statt der Effekt-Lautstärke); gilt, solange keine Musik läuft
+  - {platform: template, id: theme_lautstaerke, name: "Theme-Lautstärke", icon: mdi:music-note, entity_category: config, unit_of_measurement: "%", min_value: 0, max_value: 100, step: 5, initial_value: 85, optimistic: true, restore_value: true}
   - {platform: template, id: seq_logo_vor, name: "Logo vor dem Theme", icon: mdi:timer-outline, entity_category: config, internal: "${startseq_intern}", unit_of_measurement: s, min_value: 0, max_value: 20, step: 0.5, initial_value: 0, optimistic: true, restore_value: true}
   - {platform: template, id: seq_logo_waehrend, name: "Logo während des Themes", icon: mdi:timer-outline, entity_category: config, internal: "${startseq_intern}", unit_of_measurement: s, min_value: 0, max_value: 60, step: 0.5, initial_value: 6, optimistic: true, restore_value: true}
   - {platform: template, id: seq_logo_blende, name: "Überblendung Logo zu Standby", icon: mdi:transition, entity_category: config, internal: "${startseq_intern}", unit_of_measurement: s, min_value: 0.5, max_value: 10, step: 0.5, initial_value: 2, optimistic: true, restore_value: true}
@@ -92,6 +96,38 @@ number:
   - {platform: template, id: seq_blitz_dauer, name: "Sequenz Warp-Blitz Dauer", icon: mdi:timer-sand, entity_category: config, internal: "${startseq_intern}", unit_of_measurement: s, min_value: 0, max_value: 20, step: 0.5, initial_value: 3, optimistic: true, restore_value: true}
 
 script:
+  # Ende des Starts: CONN zeigen, Ruhezeit neu beginnen (Standby/Display aus zählen ab hier)
+  # und erst jetzt bei Music Assistant anmelden (player.yaml, sendspin_an)
+  - id: start_abschliessen
+    then:
+      - logger.log: "Start abgeschlossen: CONN, Music Assistant an"
+      - lvgl.page.show:
+          id: page_conn
+          animation: FADE_IN
+          time: 500ms
+      - lambda: lv_display_trigger_activity(NULL);
+      - switch.turn_on: sendspin_an
+
+  # Vor jedem Theme aufrufen (direkt vor media_player.play_media): stellt die Ansage-Lautstärke
+  # auf die Theme-Lautstärke und nach dem Theme wieder auf die Effekt-Lautstärke (player.yaml).
+  - id: theme_lautstaerke_setzen
+    mode: restart
+    then:
+      - speaker_source.set_announcement_volume:
+          id: enterprise_audio
+          volume: !lambda return id(theme_lautstaerke).state / 100.0f;
+      - wait_until:
+          condition:
+            media_player.is_announcing: enterprise_audio
+          timeout: 15s
+      - wait_until:
+          condition:
+            not:
+              media_player.is_announcing: enterprise_audio
+      - speaker_source.set_announcement_volume:
+          id: enterprise_audio
+          volume: !lambda return id(effekt_lautstaerke).state / 100.0f;
+
   # Alle Modell-Lichter sofort aus (auch laufende Fenster-Sequenzen)
   - id: licht_alle_aus
     then:
