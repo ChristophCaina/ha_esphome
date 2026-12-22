@@ -49,6 +49,7 @@ packages:
   board: !include boards/esp32_s3_box3.yaml
   player: !include projects/twotw/player.yaml
   sprache: !include projects/twotw/sprache.yaml
+  va_cancel: !include projects/twotw/va_cancel.yaml   # Draft: ESPHome-PR #23798
   bedienung: !include projects/twotw/bedienung.yaml
   ui: !include projects/twotw/ui.yaml
   sd_karte: !include projects/twotw/sd_karte.yaml

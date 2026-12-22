@@ -30,6 +30,7 @@ packages:
   board: !include boards/waveshare_amoled_175.yaml
   player: !include projects/twotw/player.yaml
   sprache: !include projects/twotw/sprache.yaml
+  va_cancel: !include projects/twotw/va_cancel.yaml   # Draft: ESPHome-PR #23798
   augen: !include projects/twotw/augen.yaml
   bedienung: !include projects/twotw/bedienung.yaml
   ui: !include projects/twotw/ui.yaml
