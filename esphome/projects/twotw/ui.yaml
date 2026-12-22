@@ -53,8 +53,10 @@ font:
     glyphsets: [GF_Latin_Core]
 
 lvgl:
-  displays: [${ui_display}]
-  touchscreens: [${ui_touch}]
+  displays:
+    - ${ui_display}
+  touchscreens:
+    - ${ui_touch}
   buffer_size: 25%
   bg_color: 0x000000
   style_definitions:
