@@ -5,9 +5,10 @@
 #   1. Präsenz weg, Music Assistant spielt → nach „Musik-Pause nach“ (Std. 2 min) Rückfrage
 #   2. Rückfrage: Countdown „Rückfrage-Dauer“ (Std. 30 s) auf dem Display, dazu ein leiser Ton
 #   3. Bestätigt (Antippen, Präsenz, Sprache) → Musik läuft weiter, die Wartezeit beginnt neu
-#      Keine Bestätigung → Pause
-#   4. Präsenz kommt zurück → Musik läuft weiter, aber NUR nach einer Pause durch diese Automatik
-#      (wer selbst Pause drückt, bekommt kein ungefragtes Weiterspielen)
+#      Keine Bestätigung → nur dieses Gerät hört auf (verlässt die Sendspin-Gruppe), andere Player
+#      spielen weiter
+#   4. Kein automatisches Weiterspielen: Nach dem Verlassen der Gruppe weiß das Gerät nicht, was es
+#      fortsetzen soll – neu starten über Music Assistant oder Sprache
 #  Verhindert ein Stoppen, wenn der Präsenzmelder eine ruhig sitzende Person nicht mehr sieht.
 #
 #  Anbindung im Gerät:
@@ -16,7 +17,7 @@
 #     script musik_bestaetigt
 #  Substitutions: musik_ansage_player (Media Player des Geräts, Pflicht),
 #                 musik_ton (media_url für den Hinweiston, "" = kein Ton)
-#  Braucht: sendspin_group (Music Assistant über Sendspin), va_phase (Sprache: 0 = Ruhe),
+#  Braucht: sendspin_group, sendspin_hub (Music Assistant über Sendspin), va_phase (Sprache: 0 = Ruhe),
 #           binary_sensor presence (common/presence/…)
 # ============================================================================
 substitutions:
@@ -27,9 +28,6 @@ globals:
   - id: musik_rest            # Sekunden bis zur Pause; 0 = keine Rückfrage
     type: int
     initial_value: "0"
-  - id: musik_auto_pausiert   # true = diese Automatik hat pausiert (nur dann von selbst weiter)
-    type: bool
-    initial_value: "false"
 
 switch:
   - platform: template
@@ -114,9 +112,10 @@ script:
           condition:
             lambda: return id(musik_rest) == 0 && id(sendspin_group).state == media_player::MEDIA_PLAYER_STATE_PLAYING;
           then:
-            - logger.log: {tag: musik, format: "Keine Bestätigung – Musik pausiert"}
-            - media_player.pause: sendspin_group
-            - lambda: id(musik_auto_pausiert) = true;
+            # Nur dieses Gerät anhalten: Gruppe verlassen. Ein Pause-Befehl ginge an Music Assistant
+            # und hielt im Test alle Player an, auch solche mit eigener Wiedergabe.
+            - logger.log: {tag: musik, format: "Keine Bestätigung – Gerät verlässt die Wiedergabe"}
+            - lambda: id(sendspin_hub).leave_group();
           else:
             - lambda: id(musik_rest) = 0;
 
@@ -131,35 +130,20 @@ script:
           then:
             - script.execute: musik_niemand_da
 
-  # Jemand ist (wieder) da
+  # Jemand ist (wieder) da: Wartezeit und Rückfrage abbrechen
   - id: musik_jemand_da
     then:
       - script.stop: musik_niemand_da
       - script.stop: musik_rueckfrage
       - lambda: id(musik_rest) = 0;
-      - if:
-          condition:
-            lambda: return id(musik_auto_pausiert);
-          then:
-            - lambda: id(musik_auto_pausiert) = false;
-            - if:
-                condition:
-                  lambda: return id(sendspin_group).state == media_player::MEDIA_PLAYER_STATE_PAUSED;
-                then:
-                  - logger.log: {tag: musik, format: "Präsenz – Musik läuft weiter"}
-                  - media_player.play: sendspin_group
 
-# Wer selbst wieder abspielt oder stoppt, beendet die Auto-Pause.
 # Startet die Musik, während schon niemand erkannt wird, beginnt die Wartezeit sofort
 # (sonst käme nie ein „Präsenz weg“-Ereignis, das sie startet).
 media_player:
   - id: !extend sendspin_group
     on_play:
-      - lambda: id(musik_auto_pausiert) = false;
       - if:
           condition:
             binary_sensor.is_off: presence
           then:
             - script.execute: musik_niemand_da
-    on_idle:
-      - lambda: id(musik_auto_pausiert) = false;
