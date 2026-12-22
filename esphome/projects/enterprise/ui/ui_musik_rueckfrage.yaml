@@ -1,0 +1,55 @@
+# ============================================================================
+#  Konsole: Rückfrage „Noch da?“ vor der Musik-Pause (common/musik_praesenz.yaml)
+#  LCARS-Feld in der Bildmitte, über allen Seiten. Antippen = Musik läuft weiter.
+#  Braucht: musik_rest, musik_bestaetigt (common/musik_praesenz.yaml), lcars_30, lcars_22, Farben (ui)
+# ============================================================================
+lvgl:
+  top_layer:
+    widgets:
+      - obj:
+          id: musik_rueckfrage_feld
+          align: CENTER
+          width: 640
+          height: 120
+          radius: 60
+          bg_color: ${c_orange}
+          bg_opa: COVER
+          border_width: 0
+          pad_all: 0
+          hidden: true
+          on_click:
+            - script.execute: musik_bestaetigt
+            - script.execute: ton_taste
+          widgets:
+            - label:
+                id: musik_rueckfrage_text
+                align: TOP_MID
+                y: 18
+                text_font: lcars_30
+                text_color: 0x000000
+                text: "NOCH DA?"
+            - label:
+                align: BOTTOM_MID
+                y: -18
+                text_font: lcars_22
+                text_color: 0x000000
+                text: "ANTIPPEN – MUSIK LÄUFT WEITER"
+
+interval:
+  - interval: 500ms
+    then:
+      - lambda: |-
+          int rest = id(musik_rest);
+          bool zeigen = rest > 0;
+          bool versteckt = lv_obj_has_flag(id(musik_rueckfrage_feld), LV_OBJ_FLAG_HIDDEN);
+          if (zeigen) {
+            char t[48];
+            snprintf(t, sizeof(t), "NOCH DA? MUSIK PAUSIERT IN %d S", rest);
+            lv_label_set_text(id(musik_rueckfrage_text), t);
+            if (versteckt) {
+              lv_obj_remove_flag(id(musik_rueckfrage_feld), LV_OBJ_FLAG_HIDDEN);
+              lv_display_trigger_activity(NULL);   // Display nicht in den Standby schicken
+            }
+          } else if (!versteckt) {
+            lv_obj_add_flag(id(musik_rueckfrage_feld), LV_OBJ_FLAG_HIDDEN);
+          }

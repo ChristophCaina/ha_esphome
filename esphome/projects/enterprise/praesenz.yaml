@@ -33,6 +33,7 @@ script:
     mode: restart
     then:
       - script.stop: presence_cleared
+      - script.execute: musik_jemand_da      # common/musik_praesenz.yaml
       - if:
           condition:
             and:
@@ -54,6 +55,7 @@ script:
   - id: presence_cleared
     mode: restart
     then:
+      - script.execute: musik_niemand_da     # common/musik_praesenz.yaml
       - if:
           condition:
             switch.is_on: presence_auto

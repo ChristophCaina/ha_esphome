@@ -56,3 +56,7 @@ packages:
   presence: !include common/presence/at581x_box3.yaml
   sensor_dock: !include common/box3/sensor_dock.yaml
   praesenz: !include projects/twotw/praesenz.yaml
+  musik_praesenz: !include
+    file: common/musik_praesenz.yaml
+    vars:
+      musik_ansage_player: twotw_audio
