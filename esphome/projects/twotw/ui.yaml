@@ -6,7 +6,7 @@
 #    Gegen Einbrennen wandert die Uhr jede Minute ein paar Pixel.
 #  - Musik: Titel und Interpret, Ring zeigt Wiedergabe/Pause
 #  - Sprache: Ring und Statuszeile zeigen Zuhören/Verarbeiten/Antwort
-#  - Hintergrund: Mars vor Sternenhimmel (${ui_hintergrund}, je Display passend zugeschnitten)
+#  - Hintergrund: Mars vor Sternenhimmel rund im Ring wie auf dem späteren AMOLED (${ui_hintergrund})
 #  Cover-Bild und Bedienung per Touch folgen, wenn das Board da ist.
 #
 #  Braucht: ${ui_display}, ${ui_touch} (Board), twotw_audio, ss_title, ss_artist (player.yaml),
