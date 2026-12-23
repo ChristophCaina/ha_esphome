@@ -27,3 +27,20 @@ Stand: 20.12.2026 – bewusst so gelassen.
 - Alternativ eine kräftigere Zelle (z. B. 18650) statt der 700-mAh-Zelle.
 
 Siehe auch: `esphome/projects/enterprise/audio_line_out.yaml` (Verkabelung).
+
+## Musik-Pause ohne Präsenz: Konsole als Hauptgerät einer Gruppe
+
+Stand: 23.12.2026 – Grenze von Music Assistant.
+
+**Verhalten**
+- Ist die Konsole das Hauptgerät einer Gruppe (die Gruppe wurde von ihr aus gestartet) und verlässt sie die
+  Wiedergabe, weil niemand die Rückfrage bestätigt, endet die Wiedergabe für die ganze Gruppe.
+- Ist ein anderer Player das Hauptgerät, verlässt nur die Konsole die Gruppe, die anderen spielen weiter.
+
+**Ursache**
+- Music Assistant hängt die Gruppe am Hauptgerät auf. Verlässt das Hauptgerät die Gruppe, gibt es keinen Player
+  mehr, der sie weiterführt. Die Firmware kann das nicht ändern.
+
+**Umgehen**
+- Die Gruppe von dem Player aus starten, der sicher weiterlaufen soll (oder von einem Player ohne Präsenz-Pause).
+- Gilt genauso für den TWOTW-Player.

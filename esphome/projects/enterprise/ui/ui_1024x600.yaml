@@ -369,6 +369,13 @@ script:
             lambda: |-
               if (name == "timer_alarm") return true;
               if (id(dnd_switch).state) return false;
+              // Musik läuft: nur Alarm und Torpedo, keine Effekt-Töne (Schalter „Effekt-Töne bei Musik“)
+              if (!id(toene_bei_musik).state && name != "red_alert" && name != "photon_torpedo") {
+                using namespace media_player;
+                auto st = id(enterprise_audio).state;
+                auto gs = id(sendspin_group).state;
+                if (st == MEDIA_PLAYER_STATE_PLAYING || gs == MEDIA_PLAYER_STATE_PLAYING) return false;
+              }
               return !(id(theme_seit) != 0 && id(enterprise_audio).state == media_player::MEDIA_PLAYER_STATE_ANNOUNCING);
           then:
             - if:
