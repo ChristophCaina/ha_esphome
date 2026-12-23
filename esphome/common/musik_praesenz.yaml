@@ -12,7 +12,8 @@
 #        an:         die ganze Gruppe pausiert (Pause an Music Assistant – hielt im Test auch Player
 #                    mit eigener Wiedergabe an); kommt jemand zurück, läuft sie von selbst weiter
 #  Verhindert ein Stoppen, wenn der Präsenzmelder eine ruhig sitzende Person nicht mehr sieht.
-#  Nur aktiv, wenn auch die „Präsenz-Automatik“ des Geräts an ist (Substitution musik_praesenz_auto).
+#  Nur aktiv, wenn auch die „Präsenz-Automatik“ des Geräts an ist (Substitution musik_praesenz_auto);
+#  Einschalten der Musik-Pause schaltet die Präsenz-Automatik mit ein.
 #  Berührungen zählen als Anwesenheit: die Wartezeit läuft erst ab der letzten Berührung, und ein
 #  Antippen irgendwo während der Rückfrage bestätigt sie.
 #
@@ -50,6 +51,14 @@ switch:
     entity_category: config
     optimistic: true
     restore_mode: RESTORE_DEFAULT_ON
+    on_turn_on:
+      # Wirkt nur mit Präsenz-Automatik: wer die Musik-Pause einschaltet (auch in HA), schaltet sie mit ein.
+      # Nicht beim Start, sonst würde das Wiederherstellen eine ausgeschaltete Automatik wieder anschalten.
+      - if:
+          condition:
+            lambda: return App.is_setup_complete();
+          then:
+            - switch.turn_on: ${musik_praesenz_auto}
     on_turn_off:
       - script.execute: musik_bestaetigt
   - platform: template
