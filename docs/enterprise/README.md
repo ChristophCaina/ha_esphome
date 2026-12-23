@@ -59,7 +59,7 @@ Hintergrund: [`docs/hardware-referenz.md`](../hardware-referenz.md).
 | **Modell-Beleuchtung** | Positionslichter, Beacons, Navigation, Fenster (Untertasse / Stardrive), Impuls, Deflektor, Warpgondeln, Bussards, Torpedorampen. Energie je Sektion: Normal, Notstrom, kein Strom; Gondeln mit Ausfall-Flackern | `lights.yaml` |
 | **Musik** | Music-Assistant-Player über Sendspin (wie der Voice PE): Titel, Interpret, Albumcover, Position und Länge mit Fortschrittsbalken, Vor/Zurück/Pause, Lautstärke, Pegelanzeige im Takt. Effekte senken die Musik kurz ab | `player.yaml`, `ui/cover_1024x600.yaml`, `audio_pegel.yaml` |
 | **Musikausgang** | Intern / USB (automatisch: Dongle steckt → USB, sonst Lautsprecher) oder Line-Out; wählbar in HA und am Display (EINSTELLUNGEN → AUDIO). Nur die Musik wechselt, Effekte und Sprache bleiben intern | `audio_usb_media.yaml`, `audio_line_out.yaml`, `ui/ui_audio_ausgang.yaml` |
-| **Effekt-Töne** | Tastentöne, Seitenwechsel, Display an/aus, Alarm, Torpedo, Warpsprung – alles lokal im Flash. Einzeln abspielbar über die HA-Aktion `sound_abspielen` | `sounds.yaml` |
+| **Effekt-Töne** | Tastentöne, Seitenwechsel, Display an/aus, Alarm, Torpedo, Warpsprung – alles lokal im Flash. Einzeln abspielbar über die HA-Aktion `sound_abspielen`. Solange Musik läuft, schweigen die Effekt-Töne (außer Roter Alarm, Timer-Alarm, Torpedo); Schalter „Effekt-Töne bei Musik“ holt sie zurück | `sounds.yaml` |
 | **SD-Karte** | Haupt-Theme von der Karte statt aus der Firmware (`/audio/main_theme.mp3`), Dateiseite im Browser unter `http://<gerät>/sd` zum Hochladen | `sd_karte.yaml`, `sd_audio.yaml` |
 | **Videos** | MJPEG-Videos von der SD-Karte auf der Seite HAUPTSCHIRM, im LCARS-Rahmen (704 × 396, 24 fps). Noch ohne Ton | `video.yaml`, `ui/video_1024x600.yaml` |
 | **Sprachsteuerung** | Aufwachwort „Computer“ auf dem Gerät (microWakeWord) oder in HA, dann Home-Assistant-Assist. Frage und Antwort erscheinen auf der Computer-Seite | `sprache.yaml` |
@@ -68,6 +68,7 @@ Hintergrund: [`docs/hardware-referenz.md`](../hardware-referenz.md).
 | **Taktik** | Photonentorpedos (Salven vorn/achtern, Vorrat), Phaser, Schilde mit Stärke und Nachladen, Treffer mit Flackern von Modell und Display, Gefechtsmodus | `taktik.yaml` |
 | **Energie-Effekte** | Das Display folgt dem Energiezustand des Modells: Notstrom flackert und dimmt, kein Strom wird fast dunkel | `display_power.yaml` |
 | **Präsenz** | Mit LD2410B: Display geht still an, wenn jemand kommt, und aus, wenn niemand mehr da ist | `praesenz.yaml` |
+| **Musik-Pause ohne Präsenz** | Läuft Musik und ist niemand mehr da, fragt die Konsole nach „Musik-Pause nach“ (Std. 2 min) mit Countdown „NOCH DA?“ nach. Ohne Bestätigung verlässt sie die Wiedergabe (oder pausiert mit „Musik-Pause für die ganze Gruppe“ die Gruppe); kommt jemand zurück, tritt sie wieder der laufenden Gruppe bei bzw. die Gruppe spielt weiter. Antippen, Sprache oder Präsenz bestätigen; nur mit Präsenz-Automatik | `common/musik_praesenz.yaml`, `ui/ui_musik_rueckfrage.yaml` |
 | **Ruhe (Nicht stören)** | Schalter und Zeitplan: keine Effekt-Töne, Display wacht bei Präsenz nicht auf, Mikrofon wahlweise stumm, „NICHT STÖREN“ auf dem Standby | `common/dnd.yaml`, `dnd.yaml` |
 | **Mikrofon stumm** | Antippen der Kappe oben rechts (bzw. des Felds unter der Navigation) schaltet die Sprachsteuerung aus; stumm = rote Kappe mit Symbol | `ui/ui_1024x600.yaml` |
 | **Akku** | Anzeige oben links; Akku-Sparmodus dimmt das Display im Akkubetrieb | `ui/ui_akku.yaml`, `akku_sparen.yaml` |
@@ -193,6 +194,10 @@ Reiter links: Anzeige, Sprache, Taktik, Diagnose, Audio, Ruhe.
 - Startet Musik in Music Assistant, blendet die Konsole COMM ein (abschaltbar). 30 Sekunden nach
   dem Ende geht es zur vorherigen Seite zurück.
 - Während Musik läuft, ist das Aufwachwort auf dem Gerät pausiert.
+- Ist niemand mehr da, kommt nach „Musik-Pause nach“ die Rückfrage „NOCH DA?“ mit Countdown
+  („Rückfrage-Dauer“, Std. 30 s). Irgendwo antippen oder sprechen = bestätigt. Schalter: „Musik pausiert ohne
+  Präsenz“, „Musik-Pause für die ganze Gruppe“. Ist die Konsole das Hauptgerät der Gruppe, endet beim
+  Verlassen die ganze Gruppe (siehe [bekannte Einschränkungen](bekannte-einschraenkungen.md)).
 
 **Sprache**
 - „Computer“ → Statusfeld oben in der Mitte und Seite COMPUTER → Frage stellen.
@@ -320,8 +325,6 @@ Noch nicht in `main`, also noch nicht Teil der Beschreibung oben:
 
 | PR | Was sich ändert |
 |---|---|
-| #99 | Musik-Pause ohne Präsenz: nach „Musik-Pause nach“ eine Rückfrage mit Countdown („NOCH DA?“), ohne Bestätigung verlässt die Konsole die Wiedergabe oder pausiert die ganze Gruppe; kommt jemand zurück, tritt sie wieder der Gruppe bei. Berührung zählt als Anwesenheit |
-| #119 | Keine Effekt-Töne, solange Musik läuft (Schalter „Effekt-Töne bei Musik“) |
 | #46 | Aufwachwort reagiert nicht auf die eigenen Ansagen (wartet auf ESPHome-PR #24359) |
 
 ---
@@ -338,7 +341,8 @@ In Music Assistant in den Einstellungen des Players „Static playback delay (ms
 Konsole steht der geladene Wert („Loaded output delay“).
 
 **Ich höre keine Tastentöne oder Effekte.**
-Nacheinander prüfen: „Bitte nicht stören“ an (auch per Zeitplan)? „Bildschirm-Töne“ bzw. „Tastentöne“ in den
+Nacheinander prüfen: Läuft gerade Musik (dann schweigen die Effekte, siehe „Effekt-Töne bei Musik“)?
+„Bitte nicht stören“ an (auch per Zeitplan)? „Bildschirm-Töne“ bzw. „Tastentöne“ in den
 Einstellungen aus? Effekt-Lautstärke auf 0? Fehlen die Sound-Dateien (siehe nächste Frage)?
 
 **Nach dem Kopieren nach `/config/esphome` fehlen Sounds oder Bilder.**
