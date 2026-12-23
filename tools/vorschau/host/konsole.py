@@ -302,19 +302,41 @@ def main() -> None:
     print(arbeit / "vorschau_konsole.yaml")
 
 
-SEITEN = ["page_standby", "page_conn", "page_taktik", "page_licht", "page_comm", "page_computer",
-          "page_timer", "page_alarm", "page_einst"]
+def foto(name: str, warten: str = "800ms") -> list:
+    return [{"delay": warten},
+            {"snapshot.take": {"id": "bild", "filename": f"konsole_{name}.bmp"}},
+            {"delay": "200ms"}]
+
+
+def seite(name: str, warten: str = "800ms") -> list:
+    return [{"lvgl.page.show": {"id": f"page_{name}", "animation": "NONE"}}] + foto(name, warten)
 
 
 def szenen() -> list:
+    """Jede Seite einmal; COMM mit laufender Musik, TIMER mit laufendem Timer, alle Einstellungen-Reiter."""
     schritte = [{"delay": "3s"}]
-    for seite in SEITEN:
-        schritte += [
-            {"lvgl.page.show": {"id": seite, "animation": "NONE"}},
-            {"delay": "800ms"},
-            {"snapshot.take": {"id": "bild", "filename": f"konsole_{seite.removeprefix('page_')}.bmp"}},
-            {"delay": "200ms"},
-        ]
+    for name in ("standby", "conn", "taktik", "licht", "computer", "alarm"):
+        schritte += seite(name)
+    schritte += [{"lvgl.page.show": {"id": "page_einst", "animation": "NONE"}}]
+    for nr in range(7):
+        schritte += [{"script.execute": {"id": "einst_reiter", "nr": nr}}] + foto(f"einst_{nr}", "500ms")
+    # Musik: beide Player spielen, Titel/Interpret/Position wie von Music Assistant
+    schritte += [
+        {"lambda": lam("""for (auto *mp : {id(enterprise_audio), id(sendspin_group)}) {
+  mp->state = media_player::MEDIA_PLAYER_STATE_PLAYING;
+  mp->volume = 0.7f;
+  mp->publish_state();
+}""")},
+        {"text_sensor.template.publish": {"id": "ss_title", "state": "Star Trek: The Next Generation Theme"}},
+        {"text_sensor.template.publish": {"id": "ss_artist", "state": "Jerry Goldsmith"}},
+        {"sensor.template.publish": {"id": "ss_position", "state": 42000}},
+        {"sensor.template.publish": {"id": "ss_dauer", "state": 103000}},
+    ] + seite("comm", "2500ms")
+    # Timer: einer läuft
+    schritte += [
+        {"lambda": lam("""esphome::vorschau::timers().push_back({"t1", "Nudeln", 600, 299, true});""")},
+        {"script.execute": "timer_anzeige"},
+    ] + seite("timer", "2500ms")
     return schritte + [{"lambda": lam("exit(0);")}]
 
 
