@@ -158,6 +158,37 @@ def bereinigen(knoten, weg_domains: set, weg_ids: set):
     return knoten
 
 
+ID_REF = re.compile(r"\bid\((\w+)\)")
+
+
+def fehlende_ids(knoten, bekannt: set) -> set:
+    """ids aus Lambdas im Teilbaum, die es nicht (mehr) gibt."""
+    if isinstance(knoten, Tag) and isinstance(knoten.value, str):
+        return set(ID_REF.findall(knoten.value)) - bekannt
+    if isinstance(knoten, dict):
+        return set().union(*(fehlende_ids(v, bekannt) for v in knoten.values())) if knoten else set()
+    if isinstance(knoten, list):
+        return set().union(*(fehlende_ids(v, bekannt) for v in knoten)) if knoten else set()
+    return set()
+
+
+def ohne_fehlende(knoten, bekannt: set):
+    """Aktionen mit Lambdas auf fehlende ids entfernen; solche Bedingungen werden „falsch“."""
+    if isinstance(knoten, list):
+        return [ohne_fehlende(v, bekannt) for v in knoten
+                if not (isinstance(v, dict) and len(v) == 1 and fehlende_ids(v, bekannt))]
+    if isinstance(knoten, dict):
+        neu = {}
+        for k, v in knoten.items():
+            if isinstance(v, Tag) and fehlende_ids(v, bekannt):
+                if k == "lambda":
+                    neu[k] = lam("return false;")
+                continue                              # z. B. volume: !lambda … → Wert weglassen
+            neu[k] = ohne_fehlende(v, bekannt)
+        return neu
+    return knoten
+
+
 def aufgeloest(arbeit: Path) -> dict:
     """Arbeitskopie anlegen und die aufgelöste Konfiguration holen (mit Platzhaltern wie die CI)."""
     if arbeit.exists():
@@ -204,10 +235,12 @@ def main() -> None:
                                           "file": str(HIER / "beispiel_cover.png"),
                                           **({"resize": e["resize"]} if "resize" in e else {})})
                     continue
-                ersatz = platzhalter(domain, e) if "id" in e else None
-                if ersatz:
-                    liste.append(ersatz)
-                    weg_ids.discard(e["id"])
+                # Plattformen wie ld2410 oder wifi_info tragen ihre Entitäten verschachtelt (has_target: {id: …})
+                for eid in sorted(ids_in(e)):
+                    ersatz = platzhalter(domain, {**(e if e.get("id") == eid else {}), "id": eid})
+                    if ersatz:
+                        liste.append(ersatz)
+                        weg_ids.discard(eid)
             neu[domain] = liste
         else:
             neu[domain] = inhalt
@@ -232,6 +265,8 @@ def main() -> None:
 
     # Sprache: va (voice_assistant) gibt es nicht → Timer kommen aus vorschau.h
     neu = bereinigen(neu, weg_domains, weg_ids)
+
+    neu = ohne_fehlende(neu, ids_in(neu) | {"bild"})
 
     # Display und LVGL
     lvgl = neu["lvgl"]
