@@ -2000,19 +2000,8 @@ lvgl:
         - obj: {x: 62, y: 474, width: 49, height: 112, bg_color: "${c_gold2}", styles: lcars_block}
         - obj: {x: 102, y: 520, width: 9, height: 21, bg_color: "${c_gold2}", styles: lcars_block}
         - obj: {x: 102, y: 430, width: 200, height: 111, radius: 10, bg_color: 0x000000, border_width: 0}
-        - obj: {x: 324, y: 541, width: 475, height: 45, bg_color: "${c_sand}", styles: lcars_block}
-        - obj:
-            x: 118
-            y: 541
-            width: 200
-            height: 45
-            bg_color: ${c_rust}
-            styles: lcars_block
-            pressed: {bg_color: "${c_peach}"}
-            widgets: [{label: {text: "EINSTELLUNGEN", styles: lcars_text}}]
-            on_click:
-              - script.execute: seite_ton
-              - lvgl.page.show: page_einst
+        # EINSTELLUNGEN steht in der Navigation links (unterster Platz)
+        - obj: {x: 118, y: 541, width: 681, height: 45, bg_color: "${c_sand}", styles: lcars_block}
         # Feld unten rechts = Umschalten zur Medienseite
         - obj:
             x: 805
@@ -2940,7 +2929,7 @@ lvgl:
             on_click:
               - script.execute: {id: seite_weiter, ziel: 2}
 
-    # ---- EINSTELLUNGEN – über CONN (Taste unten links); Reiter in der Spalte links ----
+    # ---- EINSTELLUNGEN – über die Navigation links (unterster Platz); Reiter in der Spalte links ----
     #  Schalter zeigen AN/AUS, Zahlen mit − und +; Werte aus einstellungen.yaml, sprache.yaml,
     #  timer.yaml, startsequenz.yaml, taktik.yaml, Diagnose aus common/diagnostics.yaml
     - id: page_einst
