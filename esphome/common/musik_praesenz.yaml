@@ -7,8 +7,8 @@
 #   3. Bestätigt (Antippen, Präsenz, Sprache) → Musik läuft weiter, die Wartezeit beginnt neu
 #      Keine Bestätigung → je nach Schalter „Musik-Pause für die ganze Gruppe“:
 #        aus (Std.): nur dieses Gerät hört auf (verlässt die Sendspin-Gruppe), andere Player spielen
-#                    weiter; kein automatisches Weiterspielen (das Gerät weiß danach nicht, was es
-#                    fortsetzen soll – neu starten über Music Assistant oder Sprache)
+#                    weiter; kommt jemand zurück, tritt es wieder einer laufenden Gruppe bei
+#                    (sendspin.switch – laufen mehrere Gruppen, die nächste, nicht unbedingt die alte)
 #        an:         die ganze Gruppe pausiert (Pause an Music Assistant – hielt im Test auch Player
 #                    mit eigener Wiedergabe an); kommt jemand zurück, läuft sie von selbst weiter
 #  Verhindert ein Stoppen, wenn der Präsenzmelder eine ruhig sitzende Person nicht mehr sieht.
@@ -36,6 +36,9 @@ globals:
     type: int
     initial_value: "0"
   - id: musik_auto_pausiert   # true = diese Automatik hat die Gruppe pausiert (nur dann von selbst weiter)
+    type: bool
+    initial_value: "false"
+  - id: musik_gruppe_verlassen   # true = diese Automatik hat die Gruppe verlassen (bei Rückkehr wieder beitreten)
     type: bool
     initial_value: "false"
 
@@ -149,7 +152,9 @@ script:
                 else:
                   # Nur dieses Gerät anhalten: Gruppe verlassen, andere Player spielen weiter
                   - logger.log: {tag: musik, format: "Keine Bestätigung – Gerät verlässt die Wiedergabe"}
-                  - lambda: id(sendspin_hub).leave_group();
+                  - lambda: |-
+                      id(sendspin_hub).leave_group();
+                      id(musik_gruppe_verlassen) = true;
           else:
             - lambda: id(musik_rest) = 0;
 
@@ -165,7 +170,8 @@ script:
           then:
             - script.execute: musik_niemand_da
 
-  # Jemand ist (wieder) da: Wartezeit und Rückfrage abbrechen; nach einer Gruppen-Pause weiterspielen
+  # Jemand ist (wieder) da: Wartezeit und Rückfrage abbrechen; nach einer Gruppen-Pause weiterspielen,
+  # nach dem Verlassen wieder einer laufenden Gruppe beitreten
   - id: musik_jemand_da
     then:
       - script.stop: musik_niemand_da
@@ -182,13 +188,23 @@ script:
                 then:
                   - logger.log: {tag: musik, format: "Präsenz – Musik läuft weiter"}
                   - media_player.play: sendspin_group
+      - if:
+          condition:
+            lambda: return id(musik_gruppe_verlassen);
+          then:
+            - lambda: id(musik_gruppe_verlassen) = false;
+            - logger.log: {tag: musik, format: "Präsenz – tritt wieder der laufenden Gruppe bei"}
+            - sendspin.switch: sendspin_hub
 
 # Startet die Musik, während schon niemand erkannt wird, beginnt die Wartezeit sofort
 # (sonst käme nie ein „Präsenz weg“-Ereignis, das sie startet).
 media_player:
   - id: !extend sendspin_group
     on_play:
-      - lambda: id(musik_auto_pausiert) = false;   # wer selbst wieder abspielt, beendet die Auto-Pause
+      - lambda: |-
+          // wer selbst wieder abspielt, beendet die Auto-Pause und das spätere Wieder-Beitreten
+          id(musik_auto_pausiert) = false;
+          id(musik_gruppe_verlassen) = false;
       - if:
           condition:
             binary_sensor.is_off: presence
