@@ -795,8 +795,10 @@ script:
       - delay: !lambda 'return (uint32_t) (id(seq_logo_waehrend).state * 1000);'
       # Standby über das Logo blenden, Dauer „Überblendung Logo zu Standby“ (startsequenz.yaml)
       - lambda: |-
-          id(lvgl_comp)->show_page(${s_standby}, LV_SCREEN_LOAD_ANIM_FADE_IN,
-                                   (uint32_t) (id(seq_logo_blende).state * 1000));
+          uint32_t blende = (uint32_t) (id(seq_logo_blende).state * 1000);
+          id(lvgl_comp)->show_page(${s_standby}, LV_SCREEN_LOAD_ANIM_FADE_IN, blende);
+          // Die Mikro-Kappe liegt über allen Seiten und würde sonst vor dem Standby erscheinen
+          lv_obj_fade_in(id(mikro_kappe), blende, 0);
       # Nach dem Theme: CONN und Music Assistant (start_abschliessen, startsequenz.yaml)
       - logger.log: "Startsequenz: warte auf das Ende des Themes"
       - wait_until:

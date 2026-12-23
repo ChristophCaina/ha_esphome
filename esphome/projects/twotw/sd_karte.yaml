@@ -5,11 +5,13 @@
 #
 #  Substitutions: sd_clk, sd_cmd, sd_d0..sd_d3, sd_power (Pin, der die Karte einschaltet;
 #                 LOW = an) – ohne Stromschalter den Block power_ctrl_pin im Gerät entfernen
-#  Liefert: sd_karte (Dateien unter /sdcard), sd_dateien (http://<gerät>/sd/)
+#  Liefert: sd_karte (Dateien unter /sdcard)
+#  Kein Dateiserver im Browser (sd_file_server): spart Webserver und internen RAM; die Karte wird
+#  per Kartenleser befüllt. Die SD-Karte ist nur die Alternative, wenn Music Assistant fehlt.
 # ============================================================================
 external_components:
   - source: github://ChristophCaina/esphome_sd_card@ha_esphome
-    components: [sd_mmc_card, sd_file_server, sd_audio]
+    components: [sd_mmc_card, sd_audio]
     refresh: 1d
 
 esp32:
@@ -32,16 +34,6 @@ sd_mmc_card:
   data2_pin: ${sd_d2}
   data3_pin: ${sd_d3}
   power_ctrl_pin: ${sd_power}   # Ausgang startet LOW = Karte an
-
-sd_file_server:
-  id: sd_dateien
-  url_prefix: sd
-  root_path: /
-  enable_download: true
-  enable_upload: true
-  enable_deletion: true
-  username: admin
-  password: !secret web_password
 
 sensor:
   - platform: sd_mmc_card
