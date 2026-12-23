@@ -2,20 +2,25 @@
 #  Vorschaubilder mit echtem LVGL (#93)
 #  Baut eine Vorschau-Konfiguration für die Plattform `host` (Display `snapshot`),
 #  führt sie aus und legt die Bilder als PNG in den Branch `vorschau` (Ordner aus „ziel“).
-#  Aufruf: Actions-Tab „Run workflow“ oder gh workflow run vorschau.yml
+#  Läuft von selbst bei PRs, die die TWOTW-Oberfläche ändern: Bilder nach vorschau/pr<N>/ und
+#  ein Kommentar im PR (wird bei jedem Lauf aktualisiert). Sonst: Actions-Tab „Run workflow“.
 # ============================================================================
 name: Vorschau
 
 on:
-  # nur zum Ausprobieren auf diesem Branch (neue Workflows lassen sich erst nach dem Merge per Hand starten)
-  push:
-    branches: [feature/vorschau-lvgl-host]
+  pull_request:
+    paths:
+      - "esphome/projects/twotw/ui.yaml"
+      - "esphome/projects/twotw/bilder/**"
+      - "esphome/twotw-player*.yaml"
+      - "tools/vorschau/host/**"
+      - ".github/workflows/vorschau.yml"
   workflow_dispatch:
     inputs:
       vorschau:
         description: "Welche Vorschau"
         type: choice
-        options: [twotw-amoled, twotw-box3, test]
+        options: [twotw-amoled, twotw-box3]
         default: twotw-amoled
       ziel:
         description: "Ordner im Branch vorschau (z. B. pr93)"
@@ -26,6 +31,7 @@ on:
 
 permissions:
   contents: write
+  pull-requests: write
 
 jobs:
   vorschau:
@@ -53,7 +59,6 @@ jobs:
         run: |
           v="${{ matrix.vorschau }}"
           case "$v" in
-            test) k=tools/vorschau/host/test.yaml ;;
             twotw-*) k=esphome/vorschau_${v//-/_}.yaml
                      python3 tools/vorschau/host/twotw.py "${v#twotw-}" > "$k" ;;
           esac
@@ -89,12 +94,44 @@ jobs:
         run: |
           git fetch origin vorschau
           git worktree add ../vs origin/vorschau
-          mkdir -p "../vs/${{ inputs.ziel || 'twotw' }}"
-          cp bilder/*.png "../vs/${{ inputs.ziel || 'twotw' }}/"
+          mkdir -p "../vs/${{ inputs.ziel || (github.event.pull_request && format('pr{0}', github.event.pull_request.number)) || 'twotw' }}"
+          cp bilder/*.png "../vs/${{ inputs.ziel || (github.event.pull_request && format('pr{0}', github.event.pull_request.number)) || 'twotw' }}/"
           cd ../vs
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
-          git commit -m "Vorschau ${{ inputs.ziel || 'twotw' }} ${{ matrix.vorschau }} (echtes LVGL)" || exit 0
+          git commit -m "Vorschau ${{ inputs.ziel || (github.event.pull_request && format('pr{0}', github.event.pull_request.number)) || 'twotw' }} ${{ matrix.vorschau }} (echtes LVGL)" || exit 0
           # beide Varianten schreiben gleichzeitig: bei Konflikt neu holen und noch einmal
           for i in 1 2 3; do git push origin HEAD:vorschau && break; git pull --rebase origin vorschau; done
+
+  # ---- Kommentar im PR mit allen Bildern (ein Kommentar, wird aktualisiert) ----------
+  kommentar:
+    needs: vorschau
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Kommentar schreiben
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          basis="https://raw.githubusercontent.com/$REPO/vorschau/pr$PR"
+          v="${SHA:0:7}"
+          {
+            echo "<!-- vorschau-lvgl -->"
+            echo "### Vorschau mit echtem LVGL (Stand \`$v\`)"
+            echo
+            echo "| | Ruhe | Musik | Zuhören |"
+            echo "|---|---|---|---|"
+            for g in amoled box3; do
+              echo "| $g | ![]($basis/twotw_${g}_uhr.png?v=$v) | ![]($basis/twotw_${g}_player.png?v=$v) | ![]($basis/twotw_${g}_zuhoeren.png?v=$v) |"
+            done
+          } > kommentar.md
+          id=$(gh api "repos/$REPO/issues/$PR/comments" --paginate -q '.[] | select(.body | startswith("<!-- vorschau-lvgl -->")) | .id' | head -1)
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$REPO/issues/comments/$id" -F body=@kommentar.md > /dev/null
+          else
+            gh api "repos/$REPO/issues/$PR/comments" -F body=@kommentar.md > /dev/null
+          fi
