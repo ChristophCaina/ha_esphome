@@ -91,6 +91,8 @@ LAMBDA_ERSATZ = [
     (r"id\(va\)\.get_timers\(\)", "esphome::vorschau::timers()"),
     (r"id\(sd_audio_source\)->is_loaded\([^)]*\)", "true"),
     (r"heap_caps_get_free_size\([^)]*\)", "(2048u * 1024u)"),
+    (r"\besp_random\(\)", "esphome::random_uint32()"),
+    (r"\bvoice_assistant::Timer\b", "esphome::vorschau::Timer"),
 ]
 
 
