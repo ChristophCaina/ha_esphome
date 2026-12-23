@@ -32,12 +32,12 @@ switch:
 micro_wake_word:
   id: mww
   microphone: ${mic_id}
-  # Modell und Arbeitsspeicher ins interne RAM statt PSRAM: schnellere Erkennung neben Display und Audio.
-  # Reicht der Platz nicht (der S3 hat weniger internes RAM als der P4), warnt das Log
-  # („Could not allocate … internal RAM“) und es läuft wie bisher.
-  prefer_internal_ram: true
-  # Erkennung auf Kern 1, getrennt vom Main Loop mit LVGL (Standard -1 = ohne festen Kern)
-  task_core: 1
+  # Modell und Arbeitsspeicher im PSRAM: der interne RAM des S3 reicht nicht für Aufwachwort UND alle
+  # Audio-Tasks (sonst „i2s_audio.speaker: Task failed to start“ bzw. Mischer startet nicht).
+  prefer_internal_ram: false
+  # mehr Puffer, damit kurze Aussetzer (Cover laden, LVGL) nicht gleich Audio verwerfen
+  ring_buffer_duration: 1s
+  # kein fester Kern: auf Kern 1 (wie Main Loop/LVGL) blockierte das Laden des Covers die Erkennung
   models:
     - model: ${wake_word_model}
       id: ww_aufwachwort
