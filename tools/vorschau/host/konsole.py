@@ -80,6 +80,10 @@ GEHT = {"template", "copy", "monochromatic", "binary", "rgb", "rgbw", "rgbww", "
 # Listen von Entitäten/Plattformen (die übrigen Bereiche wie lvgl, script, globals bleiben unverändert)
 ENTITAETEN = {"image", "light", "output", "switch", "number", "select", "sensor", "text_sensor", "binary_sensor",
               "button", "text", "datetime", "time"}
+# Aktionen/Bedingungen dieser Bereiche gibt es auf host; alle anderen mit Punkt fallen weg
+AKTIONEN_OK = {"logger", "lvgl", "script", "globals", "light", "switch", "number", "select", "sensor", "text_sensor",
+               "binary_sensor", "button", "output", "media_player", "component", "display", "snapshot", "time",
+               "datetime", "text", "interval"}
 LOG_STUFEN = ["NONE", "ERROR", "WARN", "INFO", "DEBUG", "VERBOSE", "VERY_VERBOSE"]
 
 # Ersetzungen im C++ der Lambdas (Hardware-Aufrufe ohne Gegenstück auf host)
@@ -133,7 +137,7 @@ def bereinigen(knoten, weg_domains: set, weg_ids: set):
             if isinstance(v, dict) and len(v) == 1:
                 schluessel = next(iter(v))
                 domain = schluessel.split(".")[0] if "." in schluessel else None
-                if domain in weg_domains:
+                if domain and domain not in AKTIONEN_OK:
                     continue                      # Aktion an eine Komponente, die es nicht mehr gibt
             neu.append(bereinigen(v, weg_domains, weg_ids))
         return neu
@@ -142,7 +146,7 @@ def bereinigen(knoten, weg_domains: set, weg_ids: set):
         for k, v in knoten.items():
             if k in ("condition", "if", "while", "wait_until") and isinstance(v, dict) and len(v) == 1:
                 schluessel = next(iter(v))
-                if "." in schluessel and schluessel.split(".")[0] in weg_domains:
+                if "." in schluessel and schluessel.split(".")[0] not in AKTIONEN_OK:
                     v = {"lambda": lam("return false;")}
             neu[k] = bereinigen(v, weg_domains, weg_ids)
         return neu
