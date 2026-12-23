@@ -13,8 +13,9 @@
 #           Nur automatisch bzw. über die Navigation links (Skript nav_aktualisieren):
 #             page_computer (Aufwachwort, Antwort, Info aus HA: Aktion zeige_info),
 #             page_timer (solange Timer laufen), page_comm (solange Musik läuft/pausiert)
-#           Navigation links: bis zu drei Felder in der Spalte (y 205–371), je nach Aktivität
-#             COMPUTER, TIMER, COMM; leere Plätze = Deko-Feld; aktuelle Seite hell
+#           Navigation links: drei Felder in der Spalte (y 205–371): oben bis zu zwei je nach
+#             Aktivität (COMPUTER, TIMER, COMM; leer = Deko-Feld), unten immer EINSTELLUNGEN;
+#             aktuelle Seite hell
 #           page_alarm: Roter Alarm (HA-Aktionen alarm_rot / alarm_beenden),
 #                       gelber Alarm bei abgelaufenem Timer (timer.yaml)
 #  Ablauf:  Tippen auf Standby gesperrt, solange das Haupt-Theme (Ansage) läuft.
@@ -368,6 +369,13 @@ script:
             lambda: |-
               if (name == "timer_alarm") return true;
               if (id(dnd_switch).state) return false;
+              // Musik läuft: nur Alarm und Torpedo, keine Effekt-Töne (Schalter „Effekt-Töne bei Musik“)
+              if (!id(toene_bei_musik).state && name != "red_alert" && name != "photon_torpedo") {
+                using namespace media_player;
+                auto st = id(enterprise_audio).state;
+                auto gs = id(sendspin_group).state;
+                if (st == MEDIA_PLAYER_STATE_PLAYING || gs == MEDIA_PLAYER_STATE_PLAYING) return false;
+              }
               return !(id(theme_seit) != 0 && id(enterprise_audio).state == media_player::MEDIA_PLAYER_STATE_ANNOUNCING);
           then:
             - if:
@@ -562,7 +570,7 @@ script:
       - script.execute: nav_aktualisieren
 
   # ---- Navigation links (über allen Seiten mit Rahmen) ----
-  # bis zu drei Felder, je nachdem was aktiv ist (von oben): COMPUTER, TIMER, COMM –
+  # oben bis zu zwei Felder, je nachdem was aktiv ist: COMPUTER, TIMER, COMM –
   # ohne die Seite, auf der man gerade ist, wenn die ihren Namen schon links trägt (COMM, TIMER)
   - id: nav_aktualisieren
     then:
@@ -594,14 +602,19 @@ script:
             felder.push_back({${s_timer}, t, ${c_orange}});
           }
           if (musik && cur != ${s_comm}) felder.push_back({${s_comm}, "COMM", ${k_blau}});
+          // Unterster Platz immer EINSTELLUNGEN; sind COMPUTER, TIMER und COMM zugleich aktiv
+          // (nur kurz während einer Sprachanfrage), entfällt TIMER so lange
+          if (felder.size() > 2) felder.erase(felder.begin() + 1);
+          while (felder.size() < 2) felder.push_back({-1, "", ${c_rust}});
+          felder.push_back({${s_einst}, "EINSTEL-\nLUNGEN", ${c_sand}});
           lv_obj_set_y(id(nav_spalte), cur == ${s_taktik} || cur == ${s_computer} ? 236 : 205);   // unter dem Doppel-Ellbogen
           lv_obj_t *feld[] = {id(nav_f0), id(nav_f1), id(nav_f2)};
           lv_obj_t *txt[] = {id(nav_t0), id(nav_t1), id(nav_t2)};
-          if (!seite_mit_nav || felder.empty()) {
+          if (!seite_mit_nav) {
             lv_obj_add_flag(id(nav_spalte), LV_OBJ_FLAG_HIDDEN);
           } else {
             for (int i = 0; i < 3; i++) {
-              if (i < (int) felder.size()) {
+              if (felder[i].seite >= 0) {
                 bool aktiv = felder[i].seite == cur;
                 id(nav_ziel)[i] = felder[i].seite;
                 lv_obj_set_style_bg_color(feld[i], lv_color_hex(aktiv ? ${c_peach} : felder[i].farbe), LV_PART_MAIN);
@@ -789,8 +802,10 @@ script:
       - delay: !lambda 'return (uint32_t) (id(seq_logo_waehrend).state * 1000);'
       # Standby über das Logo blenden, Dauer „Überblendung Logo zu Standby“ (startsequenz.yaml)
       - lambda: |-
-          id(lvgl_comp)->show_page(${s_standby}, LV_SCREEN_LOAD_ANIM_FADE_IN,
-                                   (uint32_t) (id(seq_logo_blende).state * 1000));
+          uint32_t blende = (uint32_t) (id(seq_logo_blende).state * 1000);
+          id(lvgl_comp)->show_page(${s_standby}, LV_SCREEN_LOAD_ANIM_FADE_IN, blende);
+          // Die Mikro-Kappe liegt über allen Seiten und würde sonst vor dem Standby erscheinen
+          lv_obj_fade_in(id(mikro_kappe), blende, 0);
       # Nach dem Theme: CONN und Music Assistant (start_abschliessen, startsequenz.yaml)
       - logger.log: "Startsequenz: warte auf das Ende des Themes"
       - wait_until:
@@ -1992,19 +2007,8 @@ lvgl:
         - obj: {x: 62, y: 474, width: 49, height: 112, bg_color: "${c_gold2}", styles: lcars_block}
         - obj: {x: 102, y: 520, width: 9, height: 21, bg_color: "${c_gold2}", styles: lcars_block}
         - obj: {x: 102, y: 430, width: 200, height: 111, radius: 10, bg_color: 0x000000, border_width: 0}
-        - obj: {x: 324, y: 541, width: 475, height: 45, bg_color: "${c_sand}", styles: lcars_block}
-        - obj:
-            x: 118
-            y: 541
-            width: 200
-            height: 45
-            bg_color: ${c_rust}
-            styles: lcars_block
-            pressed: {bg_color: "${c_peach}"}
-            widgets: [{label: {text: "EINSTELLUNGEN", styles: lcars_text}}]
-            on_click:
-              - script.execute: seite_ton
-              - lvgl.page.show: page_einst
+        # EINSTELLUNGEN steht in der Navigation links (unterster Platz)
+        - obj: {x: 118, y: 541, width: 681, height: 45, bg_color: "${c_sand}", styles: lcars_block}
         # Feld unten rechts = Umschalten zur Medienseite
         - obj:
             x: 805
@@ -2133,9 +2137,9 @@ lvgl:
             bg_color: ${k_mauve}
             styles: lcars_block
             pressed: {bg_color: "${k_hell}"}
-            widgets: [{label: {text: "LICHT", styles: lcars_text}}]
+            widgets: [{label: {text: "CONN", styles: lcars_text}}]
             on_click:
-              - script.execute: {id: seite_weiter, ziel: 2}
+              - script.execute: {id: seite_weiter, ziel: 0}
         - obj: {x: 966, y: 541, width: 46, height: 45, radius: 22, bg_color: "${k_blau}", border_width: 0}
         - obj: {x: 966, y: 541, width: 23, height: 45, bg_color: "${k_blau}", styles: lcars_block}
 
@@ -2932,7 +2936,7 @@ lvgl:
             on_click:
               - script.execute: {id: seite_weiter, ziel: 2}
 
-    # ---- EINSTELLUNGEN – über CONN (Taste unten links); Reiter in der Spalte links ----
+    # ---- EINSTELLUNGEN – über die Navigation links (unterster Platz); Reiter in der Spalte links ----
     #  Schalter zeigen AN/AUS, Zahlen mit − und +; Werte aus einstellungen.yaml, sprache.yaml,
     #  timer.yaml, startsequenz.yaml, taktik.yaml, Diagnose aus common/diagnostics.yaml
     - id: page_einst
