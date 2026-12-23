@@ -2,20 +2,20 @@
 #  Vorschaubilder mit echtem LVGL (#93)
 #  Baut eine Vorschau-Konfiguration für die Plattform `host` (Display `snapshot`),
 #  führt sie aus und legt die Bilder als PNG in den Branch `vorschau` (Ordner aus „ziel“).
-#  Läuft von selbst bei PRs, die die TWOTW-Oberfläche ändern: Bilder nach vorschau/pr<N>/ und
+#  Läuft von selbst bei PRs, die die Oberfläche von TWOTW-Player oder Konsole ändern können: Bilder nach vorschau/pr<N>/ und
 #  ein Kommentar im PR (wird bei jedem Lauf aktualisiert). Sonst: Actions-Tab „Run workflow“.
 # ============================================================================
 name: Vorschau
 
 on:
-  # nur zum Ausprobieren der Konsolen-Vorschau auf diesem Branch – vor dem Merge entfernen
-  push:
-    branches: [feature/vorschau-konsole]
   pull_request:
     paths:
       - "esphome/projects/twotw/ui.yaml"
       - "esphome/projects/twotw/bilder/**"
       - "esphome/twotw-player*.yaml"
+      - "esphome/projects/enterprise/**"
+      - "esphome/enterprise_control_panel.yaml"
+      - "esphome/common/**"
       - "tools/vorschau/host/**"
       - ".github/workflows/vorschau.yml"
   workflow_dispatch:
@@ -43,7 +43,7 @@ jobs:
       fail-fast: false
       matrix:
         # von Hand: die gewählte Vorschau; beim Push: beide TWOTW-Varianten
-        vorschau: ${{ fromJSON(inputs.vorschau && format('["{0}"]', inputs.vorschau) || (github.event_name == 'push' && '["konsole"]') || '["twotw-amoled","twotw-box3"]') }}
+        vorschau: ${{ fromJSON(inputs.vorschau && format('["{0}"]', inputs.vorschau) || '["twotw-amoled","twotw-box3","konsole"]') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -137,11 +137,30 @@ jobs:
             echo "<!-- vorschau-lvgl -->"
             echo "### Vorschau mit echtem LVGL (Stand \`$v\`)"
             echo
+            echo "**TWOTW-Player**"
+            echo
             echo "| | Ruhe | Musik | Zuhören |"
             echo "|---|---|---|---|"
             for g in amoled box3; do
               echo "| $g | ![]($basis/twotw_${g}_uhr.png?v=$v) | ![]($basis/twotw_${g}_player.png?v=$v) | ![]($basis/twotw_${g}_zuhoeren.png?v=$v) |"
             done
+            echo
+            echo "**Konsole** (lokale Grafiken wie Wappen und Bauplan sind Platzhalter)"
+            echo
+            echo "| | | |"
+            echo "|---|---|---|"
+            zeile() { echo "| ![]($basis/konsole_$1.png?v=$v) | ![]($basis/konsole_$2.png?v=$v) | ![]($basis/konsole_$3.png?v=$v) |"; }
+            zeile standby conn taktik
+            zeile licht comm computer
+            zeile timer alarm einst_0
+            echo
+            echo "<details><summary>Einstellungen – alle Reiter</summary>"
+            echo
+            for f in $(gh api "repos/$REPO/contents/pr$PR?ref=vorschau" -q '.[].name' | grep '^konsole_einst_' | sort); do
+              echo "![]($basis/$f?v=$v)"
+            done
+            echo
+            echo "</details>"
           } > kommentar.md
           id=$(gh api "repos/$REPO/issues/$PR/comments" --paginate -q '.[] | select(.body | startswith("<!-- vorschau-lvgl -->")) | .id' | head -1)
           if [ -n "$id" ]; then

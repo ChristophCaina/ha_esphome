@@ -7,7 +7,9 @@ Ablauf:
   3. Alles, was es auf host nicht gibt (Board, Audio, Funk, SD, Sprache …), fällt weg; Entitäten, die die
      Oberfläche braucht, werden durch Template-Platzhalter mit derselben id ersetzt; Aktionen und Bedingungen
      an weggefallene Komponenten werden entfernt bzw. „falsch“
-  4. Szenen: jede Seite einmal zeigen und als BMP speichern
+  4. Szenen: jede Seite einmal (COMM mit Musik, TIMER mit Timer, alle Einstellungen-Reiter) als BMP
+
+Grafiken und Schriften, die nur lokal liegen (Wappen, Bauplan, TNG-Logo), sind Platzhalter wie in der CI.
 
 Aufruf (Repo-Stamm):  python3 tools/vorschau/host/konsole.py <arbeitsordner>
 Ergebnis: <arbeitsordner>/vorschau_konsole.yaml
@@ -285,7 +287,8 @@ def main() -> None:
     esp = {k: v for k, v in neu["esphome"].items() if k in ("name", "friendly_name", "includes")}
     esp["name"] = "vorschau-konsole"
     esp["includes"] = [str(HIER / "vorschau.h")]
-    esp["on_boot"] = {"priority": -100, "then": szenen()}
+    reiter = len({i for i in ids_in(lvgl) if re.fullmatch(r"e_t\d+", i)})   # Einstellungen-Reiter
+    esp["on_boot"] = {"priority": -100, "then": szenen(reiter)}
     neu["esphome"] = esp
     neu["host"] = {}
     neu["logger"] = {"level": "INFO"}
@@ -312,13 +315,13 @@ def seite(name: str, warten: str = "800ms") -> list:
     return [{"lvgl.page.show": {"id": f"page_{name}", "animation": "NONE"}}] + foto(name, warten)
 
 
-def szenen() -> list:
+def szenen(reiter: int) -> list:
     """Jede Seite einmal; COMM mit laufender Musik, TIMER mit laufendem Timer, alle Einstellungen-Reiter."""
     schritte = [{"delay": "3s"}]
     for name in ("standby", "conn", "taktik", "licht", "computer", "alarm"):
         schritte += seite(name)
     schritte += [{"lvgl.page.show": {"id": "page_einst", "animation": "NONE"}}]
-    for nr in range(7):
+    for nr in range(reiter):
         schritte += [{"script.execute": {"id": "einst_reiter", "nr": nr}}] + foto(f"einst_{nr}", "500ms")
     # Musik: beide Player spielen, Titel/Interpret/Position wie von Music Assistant
     schritte += [
