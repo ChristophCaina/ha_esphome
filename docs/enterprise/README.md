@@ -92,7 +92,8 @@ Tippen gesperrt.
 Die Startseite der Konsole. Kurs, Geschwindigkeit, Sektor und Sternzeit, darunter laufende
 Zahlenkolonnen. Das Steuerkreuz ändert Kurs und Geschwindigkeit, die Mitte ist „ENGAGE“.
 Bei Impulsstufen dimmt ENGAGE den Impulsantrieb, bei Warp löst es den Warpsprung aus.
-Der Balken unten regelt die Display-Helligkeit. Unten geht es zu EINSTELLUNGEN und TAKTIK.
+Der Balken unten regelt die Display-Helligkeit. Unten rechts geht es zu TAKTIK, EINSTELLUNGEN steht
+links in der Navigation.
 
 ### TAKTIK – Waffen und Schilde
 
@@ -176,10 +177,10 @@ Reiter links: Anzeige, Sprache, Taktik, Diagnose, Audio, Ruhe.
 **Seiten wechseln**
 - Standby antippen → CONN.
 - Das Feld unten rechts zeigt immer die nächste Seite: CONN → TAKTIK → LICHT → CONN …
-- Links in der Spalte erscheinen bis zu drei zusätzliche Felder, nur wenn etwas los ist:
-  **COMPUTER** (Sprache oder Info), **TIMER** (Timer läuft), **COMM** (Musik läuft). Die aktuelle
-  Seite ist hell.
-- EINSTELLUNGEN erreicht man über die Taste unten links auf CONN.
+- Links in der Spalte stehen drei Felder: unten immer **EINSTELLUNGEN**, darüber bis zu zwei, nur wenn
+  etwas los ist: **COMPUTER** (Sprache oder Info), **TIMER** (Timer läuft), **COMM** (Musik läuft).
+  Sind kurz alle drei aktiv, entfällt so lange TIMER. Die aktuelle Seite ist hell.
+- COMM führt unten rechts zurück zu CONN.
 
 **Display**
 - 2 Minuten ohne Berührung → Standby (nicht, solange Musik läuft).
@@ -320,7 +321,6 @@ Noch nicht in `main`, also noch nicht Teil der Beschreibung oben:
 | PR | Was sich ändert |
 |---|---|
 | #99 | Musik-Pause ohne Präsenz: nach „Musik-Pause nach“ eine Rückfrage mit Countdown („NOCH DA?“), ohne Bestätigung verlässt die Konsole die Wiedergabe oder pausiert die ganze Gruppe; kommt jemand zurück, tritt sie wieder der Gruppe bei. Berührung zählt als Anwesenheit |
-| #118 | EINSTELLUNGEN immer unten in der Navigation links, COMM führt unten rechts zurück zu CONN |
 | #119 | Keine Effekt-Töne, solange Musik läuft (Schalter „Effekt-Töne bei Musik“) |
 | #46 | Aufwachwort reagiert nicht auf die eigenen Ansagen (wartet auf ESPHome-PR #24359) |
 
