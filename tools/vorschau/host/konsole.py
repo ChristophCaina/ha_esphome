@@ -212,6 +212,11 @@ def main() -> None:
         else:
             neu[domain] = inhalt
 
+    # Standardwerte aus der aufgelösten Konfiguration, die ESPHome beim erneuten Einlesen ablehnt
+    for b in neu.get("image", []):
+        if b.get("type") != "RGB565":
+            b.pop("byte_order", None)
+
     # Lichter auf Ausgängen, die es nicht gibt (z. B. Display-Licht an LEDC), bekommen Template-Ausgänge
     ausgaenge = {e["id"] for e in neu.get("output", [])}
     for licht in neu.get("light", []):
