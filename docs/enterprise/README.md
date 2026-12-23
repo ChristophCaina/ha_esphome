@@ -59,7 +59,7 @@ Hintergrund: [`docs/hardware-referenz.md`](../hardware-referenz.md).
 | **Modell-Beleuchtung** | Positionslichter, Beacons, Navigation, Fenster (Untertasse / Stardrive), Impuls, Deflektor, Warpgondeln, Bussards, Torpedorampen. Energie je Sektion: Normal, Notstrom, kein Strom; Gondeln mit Ausfall-Flackern | `lights.yaml` |
 | **Musik** | Music-Assistant-Player über Sendspin (wie der Voice PE): Titel, Interpret, Albumcover, Position und Länge mit Fortschrittsbalken, Vor/Zurück/Pause, Lautstärke, Pegelanzeige im Takt. Effekte senken die Musik kurz ab | `player.yaml`, `ui/cover_1024x600.yaml`, `audio_pegel.yaml` |
 | **Musikausgang** | Intern / USB (automatisch: Dongle steckt → USB, sonst Lautsprecher) oder Line-Out; wählbar in HA und am Display (EINSTELLUNGEN → AUDIO). Nur die Musik wechselt, Effekte und Sprache bleiben intern | `audio_usb_media.yaml`, `audio_line_out.yaml`, `ui/ui_audio_ausgang.yaml` |
-| **Effekt-Töne** | Tastentöne, Seitenwechsel, Display an/aus, Alarm, Torpedo, Warpsprung – alles lokal im Flash. Einzeln abspielbar über die HA-Aktion `sound_abspielen` | `sounds.yaml` |
+| **Effekt-Töne** | Tastentöne, Seitenwechsel, Display an/aus, Alarm, Torpedo, Warpsprung – alles lokal im Flash. Einzeln abspielbar über die HA-Aktion `sound_abspielen`. Solange Musik läuft, schweigen die Effekt-Töne (außer Roter Alarm, Timer-Alarm, Torpedo); Schalter „Effekt-Töne bei Musik“ holt sie zurück | `sounds.yaml` |
 | **SD-Karte** | Haupt-Theme von der Karte statt aus der Firmware (`/audio/main_theme.mp3`), Dateiseite im Browser unter `http://<gerät>/sd` zum Hochladen | `sd_karte.yaml`, `sd_audio.yaml` |
 | **Videos** | MJPEG-Videos von der SD-Karte auf der Seite HAUPTSCHIRM, im LCARS-Rahmen (704 × 396, 24 fps). Noch ohne Ton | `video.yaml`, `ui/video_1024x600.yaml` |
 | **Sprachsteuerung** | Aufwachwort „Computer“ auf dem Gerät (microWakeWord) oder in HA, dann Home-Assistant-Assist. Frage und Antwort erscheinen auf der Computer-Seite | `sprache.yaml` |
@@ -325,7 +325,6 @@ Noch nicht in `main`, also noch nicht Teil der Beschreibung oben:
 
 | PR | Was sich ändert |
 |---|---|
-| #119 | Keine Effekt-Töne, solange Musik läuft (Schalter „Effekt-Töne bei Musik“) |
 | #46 | Aufwachwort reagiert nicht auf die eigenen Ansagen (wartet auf ESPHome-PR #24359) |
 
 ---
@@ -342,7 +341,8 @@ In Music Assistant in den Einstellungen des Players „Static playback delay (ms
 Konsole steht der geladene Wert („Loaded output delay“).
 
 **Ich höre keine Tastentöne oder Effekte.**
-Nacheinander prüfen: „Bitte nicht stören“ an (auch per Zeitplan)? „Bildschirm-Töne“ bzw. „Tastentöne“ in den
+Nacheinander prüfen: Läuft gerade Musik (dann schweigen die Effekte, siehe „Effekt-Töne bei Musik“)?
+„Bitte nicht stören“ an (auch per Zeitplan)? „Bildschirm-Töne“ bzw. „Tastentöne“ in den
 Einstellungen aus? Effekt-Lautstärke auf 0? Fehlen die Sound-Dateien (siehe nächste Frage)?
 
 **Nach dem Kopieren nach `/config/esphome` fehlen Sounds oder Bilder.**
