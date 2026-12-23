@@ -152,12 +152,12 @@ abspielen“), und geht am Ende zur vorherigen Seite zurück. Das Bild bleibt im
 
 ### EINSTELLUNGEN
 
-Reiter links: Anzeige, Sprache, Taktik, Diagnose, Audio, Ruhe.
+Reiter links: Anzeige, Sprache, Taktik, Diagnose, Audio, Präsenz, Ruhe.
 
 | Anzeige und Töne | Sprache, Timer und Start |
 |---|---|
 | ![Anzeige](screens/einst_0.png) | ![Sprache](screens/einst_1.png) |
-| Bildschirm- und Tastentöne, Standby nach, Display aus nach, Medienseite bei Musik, Präsenz-Automatik | Sprachsteuerung, Aufwachwort in HA, Wiederholungen des Timer-Alarms, Startsequenz beim Einschalten, Lichter mit Startsequenz, Überblendung Logo → Standby |
+| Bildschirm- und Tastentöne, Effekt-Lautstärke, Standby nach, Display aus nach, Medienseite bei Musik | Sprachsteuerung, Aufwachwort in HA, Wiederholungen des Timer-Alarms, Startsequenz beim Einschalten, Lichter mit Startsequenz, Überblendung Logo → Standby |
 
 | Taktik | Diagnose |
 |---|---|
@@ -168,6 +168,8 @@ Reiter links: Anzeige, Sprache, Taktik, Diagnose, Audio, Ruhe.
 |---|
 | ![Audio](screens/einst_4.png) |
 | Musikausgang: **Intern / USB** (steckt ein USB-Dongle, läuft die Musik dort, sonst über die internen Lautsprecher) oder **Line-Out**. Der gewählte ist orange; gleiche Wirkung wie das Auswahlfeld „Musikausgang“ in HA. Effekte, Sprache und Alarm bleiben immer intern |
+
+**Präsenz:** Präsenz-Automatik, Musik-Pause ohne Präsenz, Pause für die ganze Gruppe, Musik-Pause nach, Rückfrage-Dauer.
 
 **Ruhe:** „Bitte nicht stören“ an/aus, Zeitplan mit Start- und Endzeit, Mikrofon bei DnD (bleibt an / stumm).
 
