@@ -183,11 +183,14 @@ lvgl:
                   bg_grad_color: 0x000000
                   bg_grad_dir: VER
                   bg_main_opa: 0%
-                  bg_grad_opa: 92%
+                  bg_grad_opa: COVER
                   bg_grad_stop: 90               # nach gut einem Drittel voll dunkel: ab dem Titel dunkel hinterlegt
               - label:
                   id: lbl_titel
                   align: CENTER
+                  # deckender Hintergrund: die Laufschrift zeichnet nur sich selbst neu, nicht Cover und Verlauf
+                  bg_color: 0x000000
+                  bg_opa: COVER
                   y: ${ui_titel_y}
                   width: ${ui_titel_b}
                   long_mode: SCROLL_CIRCULAR
@@ -197,6 +200,9 @@ lvgl:
               - label:
                   id: lbl_interpret
                   align: CENTER
+                  # deckender Hintergrund: die Laufschrift zeichnet nur sich selbst neu, nicht Cover und Verlauf
+                  bg_color: 0x000000
+                  bg_opa: COVER
                   y: ${ui_interpret_y}
                   width: ${ui_interpret_b}
                   long_mode: SCROLL_CIRCULAR
@@ -353,7 +359,11 @@ script:
             const std::string &a = id(ss_artist).state;
             if (t != lv_label_get_text(id(lbl_titel))) lv_label_set_text(id(lbl_titel), t.c_str());
             if (a != lv_label_get_text(id(lbl_interpret))) lv_label_set_text(id(lbl_interpret), a.c_str());
-            lv_label_set_text(id(lbl_play), st == media_player::MEDIA_PLAYER_STATE_PLAYING ? "\uF04C" : "\uF04B");
+            // nur Geändertes setzen: jedes Setzen zeichnet die Stelle neu (samt Cover darunter)
+            auto setzen = [](lv_obj_t *l, const char *t) {
+              if (strcmp(t, lv_label_get_text(l)) != 0) lv_label_set_text(l, t);
+            };
+            setzen(id(lbl_play), st == media_player::MEDIA_PLAYER_STATE_PLAYING ? "\uF04C" : "\uF04B");
             // Fortschritt (ms); ohne Dauer (z. B. Radio) bleiben Balken und Zeiten leer
             float pos = id(ss_position).state, dauer = id(ss_dauer).state;
             char z[12];
@@ -361,13 +371,13 @@ script:
               lv_bar_set_value(id(balken), (int32_t) (pos * 1000.0f / dauer), LV_ANIM_OFF);
               int p = (int) (pos / 1000), d = (int) (dauer / 1000);
               snprintf(z, sizeof(z), "%d:%02d", p / 60, p % 60);
-              lv_label_set_text(id(lbl_position), z);
+              setzen(id(lbl_position), z);
               snprintf(z, sizeof(z), "%d:%02d", d / 60, d % 60);
-              lv_label_set_text(id(lbl_dauer), z);
+              setzen(id(lbl_dauer), z);
             } else {
               lv_bar_set_value(id(balken), 0, LV_ANIM_OFF);
-              lv_label_set_text(id(lbl_position), "");
-              lv_label_set_text(id(lbl_dauer), "");
+              setzen(id(lbl_position), "");
+              setzen(id(lbl_dauer), "");
             }
             lv_obj_align(id(lbl_status), LV_ALIGN_TOP_MID, 0, ${ui_status_oben});
           } else {
