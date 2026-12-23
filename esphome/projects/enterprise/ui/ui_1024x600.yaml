@@ -1327,6 +1327,17 @@ script:
           schalter(id(e_pa_b), id(e_pa_l), id(presence_auto).state);
           schalter(id(e_mp_b), id(e_mp_l), id(musik_praesenz).state);
           schalter(id(e_mg_b), id(e_mg_l), id(musik_pause_gruppe).state);
+          {
+            // Musik-Pause wirkt nur mit Präsenz-Automatik: sonst ausgegraut und nicht bedienbar
+            bool aktiv = id(presence_auto).state;
+            lv_obj_set_style_opa(id(e_mp_bereich), aktiv ? LV_OPA_COVER : LV_OPA_40, 0);
+            for (uint32_t i = 0; i < lv_obj_get_child_count(id(e_mp_bereich)); i++) {
+              lv_obj_t *k = lv_obj_get_child(id(e_mp_bereich), i);
+              if (aktiv) lv_obj_remove_state(k, LV_STATE_DISABLED); else lv_obj_add_state(k, LV_STATE_DISABLED);
+            }
+            if (aktiv) lv_obj_add_flag(id(e_mp_hinweis), LV_OBJ_FLAG_HIDDEN);
+            else lv_obj_remove_flag(id(e_mp_hinweis), LV_OBJ_FLAG_HIDDEN);
+          }
           schalter(id(e_dn_b), id(e_dn_l), id(dnd_switch).state);
           schalter(id(e_dz_b), id(e_dz_l), id(dnd_schedule).state);
           bool stumm = id(dnd_mic).current_option() == "Mikrofon stumm";
@@ -3245,102 +3256,116 @@ lvgl:
                     - script.execute: ton_taste
                     - switch.toggle: presence_auto
                     - script.execute: einst_anzeige
-              - label: {x: 0, y: 118, text: "MUSIK-PAUSE OHNE PRÄSENZ", text_font: lcars_30, text_color: "${c_orange}"}
-              - button:
-                  id: e_mp_b
-                  x: 670
-                  y: 110
-                  width: 200
-                  height: 50
-                  radius: 25
-                  bg_color: "${c_rust}"
-                  shadow_width: 0
+              # Hängt an der Präsenz-Automatik: ohne sie ausgegraut und gesperrt (einst_anzeige)
+              - obj:
+                  id: e_mp_bereich
+                  x: 0
+                  y: 100
+                  width: 870
+                  height: 260
+                  radius: 0
+                  bg_opa: TRANSP
+                  border_width: 0
                   pad_all: 0
-                  widgets: [{label: {id: e_mp_l, text: "AUS", align: RIGHT_MID, x: -20, text_font: lcars_30, text_color: 0x000000}}]
-                  on_click:
-                    - script.execute: ton_taste
-                    - switch.toggle: musik_praesenz
-                    - script.execute: einst_anzeige
-              - label: {x: 0, y: 178, text: "PAUSE FÜR DIE GANZE GRUPPE", text_font: lcars_30, text_color: "${c_orange}"}
-              - button:
-                  id: e_mg_b
-                  x: 670
-                  y: 170
-                  width: 200
-                  height: 50
-                  radius: 25
-                  bg_color: "${c_rust}"
-                  shadow_width: 0
-                  pad_all: 0
-                  widgets: [{label: {id: e_mg_l, text: "AUS", align: RIGHT_MID, x: -20, text_font: lcars_30, text_color: 0x000000}}]
-                  on_click:
-                    - script.execute: ton_taste
-                    - switch.toggle: musik_pause_gruppe
-                    - script.execute: einst_anzeige
-              - label: {x: 0, y: 238, text: "MUSIK-PAUSE NACH", text_font: lcars_30, text_color: "${c_orange}"}
-              - button:
-                  x: 600
-                  y: 230
-                  width: 64
-                  height: 50
-                  radius: 25
-                  bg_color: "${k_blau}"
-                  shadow_width: 0
-                  pad_all: 0
-                  pressed: {bg_color: "${c_peach}"}
-                  widgets: [{label: {text: "-", align: CENTER, text_font: lcars_30, text_color: 0x000000}}]
-                  on_click:
-                    - script.execute: ton_taste
-                    - number.decrement: {id: musik_pause_nach, cycle: false}
-                    - script.execute: einst_anzeige
-              - label: {id: e_mn_w, x: 668, y: 238, width: 136, text_align: CENTER, text: "", text_font: lcars_30, text_color: "${c_peach}"}
-              - button:
-                  x: 806
-                  y: 230
-                  width: 64
-                  height: 50
-                  radius: 25
-                  bg_color: "${k_blau}"
-                  shadow_width: 0
-                  pad_all: 0
-                  pressed: {bg_color: "${c_peach}"}
-                  widgets: [{label: {text: "+", align: CENTER, text_font: lcars_30, text_color: 0x000000}}]
-                  on_click:
-                    - script.execute: ton_taste
-                    - number.increment: {id: musik_pause_nach, cycle: false}
-                    - script.execute: einst_anzeige
-              - label: {x: 0, y: 298, text: "RÜCKFRAGE-DAUER", text_font: lcars_30, text_color: "${c_orange}"}
-              - button:
-                  x: 600
-                  y: 290
-                  width: 64
-                  height: 50
-                  radius: 25
-                  bg_color: "${k_blau}"
-                  shadow_width: 0
-                  pad_all: 0
-                  pressed: {bg_color: "${c_peach}"}
-                  widgets: [{label: {text: "-", align: CENTER, text_font: lcars_30, text_color: 0x000000}}]
-                  on_click:
-                    - script.execute: ton_taste
-                    - number.decrement: {id: musik_rueckfrage_dauer, cycle: false}
-                    - script.execute: einst_anzeige
-              - label: {id: e_mr_w, x: 668, y: 298, width: 136, text_align: CENTER, text: "", text_font: lcars_30, text_color: "${c_peach}"}
-              - button:
-                  x: 806
-                  y: 290
-                  width: 64
-                  height: 50
-                  radius: 25
-                  bg_color: "${k_blau}"
-                  shadow_width: 0
-                  pad_all: 0
-                  pressed: {bg_color: "${c_peach}"}
-                  widgets: [{label: {text: "+", align: CENTER, text_font: lcars_30, text_color: 0x000000}}]
-                  on_click:
-                    - script.execute: ton_taste
-                    - number.increment: {id: musik_rueckfrage_dauer, cycle: false}
-                    - script.execute: einst_anzeige
+                  scrollable: false
+                  widgets:
+                  - label: {x: 0, y: 18, text: "MUSIK-PAUSE OHNE PRÄSENZ", text_font: lcars_30, text_color: "${c_orange}"}
+                  - button:
+                      id: e_mp_b
+                      x: 670
+                      y: 10
+                      width: 200
+                      height: 50
+                      radius: 25
+                      bg_color: "${c_rust}"
+                      shadow_width: 0
+                      pad_all: 0
+                      widgets: [{label: {id: e_mp_l, text: "AUS", align: RIGHT_MID, x: -20, text_font: lcars_30, text_color: 0x000000}}]
+                      on_click:
+                        - script.execute: ton_taste
+                        - switch.toggle: musik_praesenz
+                        - script.execute: einst_anzeige
+                  - label: {x: 0, y: 78, text: "PAUSE FÜR DIE GANZE GRUPPE", text_font: lcars_30, text_color: "${c_orange}"}
+                  - button:
+                      id: e_mg_b
+                      x: 670
+                      y: 70
+                      width: 200
+                      height: 50
+                      radius: 25
+                      bg_color: "${c_rust}"
+                      shadow_width: 0
+                      pad_all: 0
+                      widgets: [{label: {id: e_mg_l, text: "AUS", align: RIGHT_MID, x: -20, text_font: lcars_30, text_color: 0x000000}}]
+                      on_click:
+                        - script.execute: ton_taste
+                        - switch.toggle: musik_pause_gruppe
+                        - script.execute: einst_anzeige
+                  - label: {x: 0, y: 138, text: "MUSIK-PAUSE NACH", text_font: lcars_30, text_color: "${c_orange}"}
+                  - button:
+                      x: 600
+                      y: 130
+                      width: 64
+                      height: 50
+                      radius: 25
+                      bg_color: "${k_blau}"
+                      shadow_width: 0
+                      pad_all: 0
+                      pressed: {bg_color: "${c_peach}"}
+                      widgets: [{label: {text: "-", align: CENTER, text_font: lcars_30, text_color: 0x000000}}]
+                      on_click:
+                        - script.execute: ton_taste
+                        - number.decrement: {id: musik_pause_nach, cycle: false}
+                        - script.execute: einst_anzeige
+                  - label: {id: e_mn_w, x: 668, y: 138, width: 136, text_align: CENTER, text: "", text_font: lcars_30, text_color: "${c_peach}"}
+                  - button:
+                      x: 806
+                      y: 130
+                      width: 64
+                      height: 50
+                      radius: 25
+                      bg_color: "${k_blau}"
+                      shadow_width: 0
+                      pad_all: 0
+                      pressed: {bg_color: "${c_peach}"}
+                      widgets: [{label: {text: "+", align: CENTER, text_font: lcars_30, text_color: 0x000000}}]
+                      on_click:
+                        - script.execute: ton_taste
+                        - number.increment: {id: musik_pause_nach, cycle: false}
+                        - script.execute: einst_anzeige
+                  - label: {x: 0, y: 198, text: "RÜCKFRAGE-DAUER", text_font: lcars_30, text_color: "${c_orange}"}
+                  - button:
+                      x: 600
+                      y: 190
+                      width: 64
+                      height: 50
+                      radius: 25
+                      bg_color: "${k_blau}"
+                      shadow_width: 0
+                      pad_all: 0
+                      pressed: {bg_color: "${c_peach}"}
+                      widgets: [{label: {text: "-", align: CENTER, text_font: lcars_30, text_color: 0x000000}}]
+                      on_click:
+                        - script.execute: ton_taste
+                        - number.decrement: {id: musik_rueckfrage_dauer, cycle: false}
+                        - script.execute: einst_anzeige
+                  - label: {id: e_mr_w, x: 668, y: 198, width: 136, text_align: CENTER, text: "", text_font: lcars_30, text_color: "${c_peach}"}
+                  - button:
+                      x: 806
+                      y: 190
+                      width: 64
+                      height: 50
+                      radius: 25
+                      bg_color: "${k_blau}"
+                      shadow_width: 0
+                      pad_all: 0
+                      pressed: {bg_color: "${c_peach}"}
+                      widgets: [{label: {text: "+", align: CENTER, text_font: lcars_30, text_color: 0x000000}}]
+                      on_click:
+                        - script.execute: ton_taste
+                        - number.increment: {id: musik_rueckfrage_dauer, cycle: false}
+                        - script.execute: einst_anzeige
+              - label: {id: e_mp_hinweis, x: 0, y: 380, hidden: true, text: "MUSIK-PAUSE NUR MIT PRÄSENZ-AUTOMATIK", text_font: lcars_22, text_color: "${k_blau}"}
         - obj:
             id: e_t5
             x: 130
