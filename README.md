@@ -22,4 +22,5 @@ Die Prüfung verwendet die ESPHome-Version aus `.github/workflows/esphome.yml` (
 
 ## Projekte mit eigener Doku
 
-- [Enterprise-D – LCARS-Konsole (CrowPanel 9")](docs/enterprise/README.md): Funktionen, Seiten mit Vorschau, Bedienung, HA-Aktionen
+- [Enterprise-D – LCARS-Konsole (CrowPanel 9")](docs/enterprise/README.md): Funktionen, Seiten mit Vorschau, Bedienung, HA-Aktionen, FAQ
+- [TWOTW-Player – „The War of the Worlds“](docs/twotw/README.md): Funktionen, Bedienung, Hardware, FAQ
