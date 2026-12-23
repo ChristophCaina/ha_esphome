@@ -99,7 +99,9 @@ def ids_in(knoten, gefunden=None):
     if isinstance(knoten, dict):
         if isinstance(knoten.get("id"), str):
             gefunden.add(knoten["id"])
-        for v in knoten.values():
+        for k, v in knoten.items():
+            if k.startswith("on_") or k in ("then", "else", "filters", "condition", "lambda"):
+                continue                                  # ids in Automationen sind Verweise, keine Definitionen
             ids_in(v, gefunden)
     elif isinstance(knoten, list):
         for v in knoten:
