@@ -10,3 +10,6 @@ __pycache__/
 esphome/projects/enterprise/img/tng_logo.svg
 esphome/projects/enterprise/img/standby_wappen.png
 esphome/projects/enterprise/img/ent_blueprint*.png
+
+# Vorschau-Konfigurationen (erzeugt von tools/vorschau/host/)
+esphome/vorschau_*.yaml
