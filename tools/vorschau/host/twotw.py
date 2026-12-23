@@ -116,6 +116,7 @@ def main() -> None:
             {"text_sensor.template.publish": {"id": "ss_artist", "state": "Jeff Wayne"}},
             {"sensor.template.publish": {"id": "ss_position", "state": 102000}},
             {"sensor.template.publish": {"id": "ss_dauer", "state": 245000}},
+            {"lvgl.image.update": {"id": "cover", "src": "cover_bild"}},
             {"lvgl.widget.show": "cover_rund"},
         ])
         + szene("zuhoeren", [{"globals.set": {"id": "va_phase", "value": "1"}}])

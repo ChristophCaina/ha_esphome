@@ -19,7 +19,7 @@ on:
         default: twotw-amoled
       ziel:
         description: "Ordner im Branch vorschau (z. B. pr93)"
-        default: test
+        default: twotw
       esphome:
         description: "ESPHome-Version"
         default: "2026.12.2"
@@ -30,6 +30,11 @@ permissions:
 jobs:
   vorschau:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # von Hand: die gewählte Vorschau; beim Push: beide TWOTW-Varianten
+        vorschau: ${{ fromJSON(inputs.vorschau && format('["{0}"]', inputs.vorschau) || '["twotw-amoled","twotw-box3"]') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -46,7 +51,7 @@ jobs:
       - name: Konfiguration erzeugen
         id: konfig
         run: |
-          v="${{ inputs.vorschau || 'twotw-amoled' }}"
+          v="${{ matrix.vorschau }}"
           case "$v" in
             test) k=tools/vorschau/host/test.yaml ;;
             twotw-*) k=esphome/vorschau_${v//-/_}.yaml
@@ -78,17 +83,18 @@ jobs:
           "
       - uses: actions/upload-artifact@v4
         with:
-          name: vorschau
+          name: vorschau-${{ matrix.vorschau }}
           path: bilder/*.png
       - name: In den Branch vorschau legen
         run: |
           git fetch origin vorschau
           git worktree add ../vs origin/vorschau
-          mkdir -p "../vs/${{ inputs.ziel || 'test' }}"
-          cp bilder/*.png "../vs/${{ inputs.ziel || 'test' }}/"
+          mkdir -p "../vs/${{ inputs.ziel || 'twotw' }}"
+          cp bilder/*.png "../vs/${{ inputs.ziel || 'twotw' }}/"
           cd ../vs
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
-          git commit -m "Vorschau ${{ inputs.ziel || 'test' }} (echtes LVGL)" || exit 0
-          git push origin HEAD:vorschau
+          git commit -m "Vorschau ${{ inputs.ziel || 'twotw' }} ${{ matrix.vorschau }} (echtes LVGL)" || exit 0
+          # beide Varianten schreiben gleichzeitig: bei Konflikt neu holen und noch einmal
+          for i in 1 2 3; do git push origin HEAD:vorschau && break; git pull --rebase origin vorschau; done
