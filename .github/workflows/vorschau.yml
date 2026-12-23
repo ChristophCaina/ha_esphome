@@ -1,0 +1,76 @@
+# ============================================================================
+#  Vorschaubilder mit echtem LVGL (#93)
+#  Baut eine Vorschau-Konfiguration für die Plattform `host` (Display `snapshot`),
+#  führt sie aus und legt die Bilder als PNG in den Branch `vorschau` (Ordner aus „ziel“).
+#  Aufruf: Actions-Tab „Run workflow“ oder gh workflow run vorschau.yml
+# ============================================================================
+name: Vorschau
+
+on:
+  workflow_dispatch:
+    inputs:
+      konfig:
+        description: "Vorschau-Konfiguration (Pfad im Repo)"
+        default: tools/vorschau/host/test.yaml
+      ziel:
+        description: "Ordner im Branch vorschau (z. B. pr93)"
+        default: test
+      esphome:
+        description: "ESPHome-Version"
+        default: "2026.12.2"
+
+permissions:
+  contents: write
+
+jobs:
+  vorschau:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: ESPHome installieren
+        run: |
+          if [ "${{ inputs.esphome }}" = "dev" ]; then
+            pip install "esphome @ git+https://github.com/esphome/esphome.git@dev" pillow
+          else
+            pip install "esphome==${{ inputs.esphome }}" pillow
+          fi
+      - name: Bauen
+        run: esphome compile "${{ inputs.konfig }}"
+      - name: Ausführen (macht die Bilder)
+        run: |
+          d=$(dirname "${{ inputs.konfig }}")
+          name=$(python3 -c "import yaml,sys;print(yaml.safe_load(open(sys.argv[1]))['esphome']['name'])" "${{ inputs.konfig }}" 2>/dev/null || true)
+          prog=$(find "$d/.esphome/build" -type f -name program -perm -u+x | head -1)
+          echo "Programm: $prog"
+          mkdir -p bilder && cd bilder
+          timeout 120 "$GITHUB_WORKSPACE/$prog" || true
+          ls -la
+      - name: BMP → PNG
+        run: |
+          cd bilder
+          python3 -c "
+          import glob
+          from PIL import Image
+          for f in glob.glob('*.bmp'):
+              Image.open(f).save(f[:-4] + '.png')
+              print(f)
+          "
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vorschau
+          path: bilder/*.png
+      - name: In den Branch vorschau legen
+        run: |
+          git fetch origin vorschau
+          git worktree add ../vs origin/vorschau
+          mkdir -p "../vs/${{ inputs.ziel }}"
+          cp bilder/*.png "../vs/${{ inputs.ziel }}/"
+          cd ../vs
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Vorschau ${{ inputs.ziel }} (echtes LVGL)" || exit 0
+          git push origin HEAD:vorschau

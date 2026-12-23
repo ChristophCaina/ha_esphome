@@ -1,0 +1,23 @@
+esphome:
+  name: snaptest
+  on_boot:
+    priority: -100
+    then:
+      - delay: 1s
+      - snapshot.take: {id: bild, filename: "vorschau_test.bmp"}
+      - delay: 500ms
+      - lambda: exit(0);
+host:
+logger:
+display:
+  - platform: snapshot
+    id: bild
+    dimensions: 320x240
+    auto_clear_enabled: false
+    update_interval: never
+lvgl:
+  displays: [bild]
+  widgets:
+    - arc: {align: CENTER, width: 200, height: 200, value: 60}
+    - label: {align: CENTER, text: "Hallo", bg_grad_color: 0xFF0000}
+    - obj: {x: 0, y: 140, width: 320, height: 100, bg_color: 0x000000, bg_grad_color: 0x000000, bg_grad_dir: VER, bg_main_opa: 0%, bg_grad_opa: 92%}
