@@ -68,6 +68,7 @@ Hintergrund: [`docs/hardware-referenz.md`](../hardware-referenz.md).
 | **Taktik** | Photonentorpedos (Salven vorn/achtern, Vorrat), Phaser, Schilde mit Stärke und Nachladen, Treffer mit Flackern von Modell und Display, Gefechtsmodus | `taktik.yaml` |
 | **Energie-Effekte** | Das Display folgt dem Energiezustand des Modells: Notstrom flackert und dimmt, kein Strom wird fast dunkel | `display_power.yaml` |
 | **Präsenz** | Mit LD2410B: Display geht still an, wenn jemand kommt, und aus, wenn niemand mehr da ist | `praesenz.yaml` |
+| **Musik-Pause ohne Präsenz** | Läuft Musik und ist niemand mehr da, fragt die Konsole nach „Musik-Pause nach“ (Std. 2 min) mit Countdown „NOCH DA?“ nach. Ohne Bestätigung verlässt sie die Wiedergabe (oder pausiert mit „Musik-Pause für die ganze Gruppe“ die Gruppe); kommt jemand zurück, tritt sie wieder der laufenden Gruppe bei bzw. die Gruppe spielt weiter. Antippen, Sprache oder Präsenz bestätigen; nur mit Präsenz-Automatik | `common/musik_praesenz.yaml`, `ui/ui_musik_rueckfrage.yaml` |
 | **Ruhe (Nicht stören)** | Schalter und Zeitplan: keine Effekt-Töne, Display wacht bei Präsenz nicht auf, Mikrofon wahlweise stumm, „NICHT STÖREN“ auf dem Standby | `common/dnd.yaml`, `dnd.yaml` |
 | **Mikrofon stumm** | Antippen der Kappe oben rechts (bzw. des Felds unter der Navigation) schaltet die Sprachsteuerung aus; stumm = rote Kappe mit Symbol | `ui/ui_1024x600.yaml` |
 | **Akku** | Anzeige oben links; Akku-Sparmodus dimmt das Display im Akkubetrieb | `ui/ui_akku.yaml`, `akku_sparen.yaml` |
@@ -193,6 +194,10 @@ Reiter links: Anzeige, Sprache, Taktik, Diagnose, Audio, Ruhe.
 - Startet Musik in Music Assistant, blendet die Konsole COMM ein (abschaltbar). 30 Sekunden nach
   dem Ende geht es zur vorherigen Seite zurück.
 - Während Musik läuft, ist das Aufwachwort auf dem Gerät pausiert.
+- Ist niemand mehr da, kommt nach „Musik-Pause nach“ die Rückfrage „NOCH DA?“ mit Countdown
+  („Rückfrage-Dauer“, Std. 30 s). Irgendwo antippen oder sprechen = bestätigt. Schalter: „Musik pausiert ohne
+  Präsenz“, „Musik-Pause für die ganze Gruppe“. Ist die Konsole das Hauptgerät der Gruppe, endet beim
+  Verlassen die ganze Gruppe (siehe [bekannte Einschränkungen](bekannte-einschraenkungen.md)).
 
 **Sprache**
 - „Computer“ → Statusfeld oben in der Mitte und Seite COMPUTER → Frage stellen.
@@ -320,7 +325,6 @@ Noch nicht in `main`, also noch nicht Teil der Beschreibung oben:
 
 | PR | Was sich ändert |
 |---|---|
-| #99 | Musik-Pause ohne Präsenz: nach „Musik-Pause nach“ eine Rückfrage mit Countdown („NOCH DA?“), ohne Bestätigung verlässt die Konsole die Wiedergabe oder pausiert die ganze Gruppe; kommt jemand zurück, tritt sie wieder der Gruppe bei. Berührung zählt als Anwesenheit |
 | #119 | Keine Effekt-Töne, solange Musik läuft (Schalter „Effekt-Töne bei Musik“) |
 | #46 | Aufwachwort reagiert nicht auf die eigenen Ansagen (wartet auf ESPHome-PR #24359) |
 

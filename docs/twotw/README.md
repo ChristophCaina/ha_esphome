@@ -38,6 +38,7 @@ auf der Box3 (320 × 240) erscheint sie verkleinert im Kreis.
 | **Sprache** | Aufwachwort auf dem Gerät (zurzeit „Okay Nabu“), dann Home-Assistant-Assist. Hört auch während der Musik zu; die Musik wird beim Zuhören leiser. Der Ring leuchtet grün, solange das Mikrofon zuhört | `sprache.yaml` |
 | **Mikro stumm** | Schalter in HA, später auch als Kippschalter am Gehäuse | `sprache.yaml` |
 | **Präsenz** | Ist „Ruhe nach“ (Std. 5 min) lang niemand da und läuft weder Musik noch Sprache, wird das Display schwarz und das Licht geht aus. Wer kommt oder das Display berührt, holt die Oberfläche zurück | `praesenz.yaml`, `common/display_backlight.yaml` |
+| **Musik-Pause ohne Präsenz** | Läuft Musik und ist niemand mehr da, kommt nach „Musik-Pause nach“ eine Rückfrage mit Countdown. Ohne Bestätigung verlässt der Player die Wiedergabe (oder pausiert die Gruppe); kommt jemand zurück, tritt er wieder der laufenden Gruppe bei. Antippen, Sprache oder Präsenz bestätigen | `common/musik_praesenz.yaml` |
 | **SD-Karte** | Album von der Karte, als Ersatz, wenn kein Music Assistant da ist. Befüllt wird per Kartenleser (kein Dateiserver im Browser, das spart Speicher) | `sd_karte.yaml` |
 | **Fernbedienung** | IR-Empfänger: jede Fernbedienung kann den Player steuern, die Codes werden einmal angelernt | `bedienung.yaml` |
 | **Augen** (nur Zielgerät) | WS2812-LEDs in den Figuren: Effekte „Dead London“ und „charging“, dazu der Sprachzustand (grün hört zu, gelb verarbeitet, rot Fehler, schwach rot stumm) | `augen.yaml` |
@@ -76,6 +77,7 @@ Das Gerät erscheint als ESPHome-Gerät (Box3: `twotw-box3`).
 | Text-Sensoren „Titel“, „Interpret“ | aktueller Titel aus Music Assistant |
 | Schalter „Präsenz-Automatik“, Zahl „Ruhe nach“ | Display aus, wenn niemand da ist |
 | Schalter „Mikro stumm“ | Sprachsteuerung aus |
+| „Musik pausiert ohne Präsenz“, „Musik-Pause für die ganze Gruppe“, „Musik-Pause nach“, „Rückfrage-Dauer“ | Musik-Pause, wenn niemand da ist |
 | Licht „Augen“, Schalter „Modus: Dead London“ | Augen der Figuren (Zielgerät) |
 | „Aufziehschlüssel“, „Aufziehschlüssel Tempo“, Taste „Aufziehschlüssel testen“ | Motor (Zielgerät, optional) |
 | „SD-Karte Größe“, „SD-Karte frei“ | Diagnose der Karte |
@@ -135,7 +137,6 @@ Noch nicht in `main`. Zum Testen gibt es den Sammel-Branch `test/alle` (`main` +
 
 | PR | Was sich ändert |
 |---|---|
-| #99 | Musik-Pause ohne Präsenz: Rückfrage mit Countdown, ohne Bestätigung verlässt der Player die Wiedergabe (oder pausiert die ganze Gruppe); kommt jemand zurück, tritt er wieder der Gruppe bei |
 | #95 | Aufwachwort reagiert nicht auf die eigene Wiedergabe (braucht ESPHome dev, wartet auf ESPHome-PR #24359) |
 | #122 | Player-Bereich stärker abgedunkelt, Texte besser lesbar |
 | #123 | Cover ohne Überblenden (gegen Knacken beim Titelwechsel), Schalter „Cover überblenden“ |
@@ -158,6 +159,10 @@ Assistant wandelt die Musik dafür passend um. Auf dem Zielgerät soll die Musik
 
 **MP3 oder FLAC in der Bibliothek?**
 Egal. Music Assistant wandelt für die Übertragung ohnehin um. Eine MP3-Bibliothek muss nicht umgestellt werden.
+
+**Nach der Musik-Pause hat die ganze Gruppe aufgehört, nicht nur der Player.**
+War der Player das Hauptgerät der Gruppe (von ihm aus gestartet), endet in Music Assistant mit ihm die ganze
+Gruppe. Gruppen besser von einem Player aus starten, der sicher weiterläuft.
 
 **Das Display bleibt an, obwohl niemand da ist.**
 Musik oder Sprache halten es an. Sonst prüfen: „Präsenz-Automatik“ an? „Ruhe nach“ abgewartet? Zeigt der
