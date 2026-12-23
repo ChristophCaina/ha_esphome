@@ -34,7 +34,7 @@ substitutions:
   ui_status_oben: "60"    # Musik: Statuszeile oben
   # Player (Abstände von der Mitte nach unten)
   ui_cover: "466"         # Cover-Größe in Pixeln (füllt den Kreis)
-  ui_verlauf_h: "210"     # Höhe des dunklen Verlaufs unten
+  ui_verlauf_h: "330"     # Höhe des dunklen Verlaufs unten
   ui_titel_b: "330"
   ui_titel_y: "57"
   ui_interpret_b: "300"
@@ -183,7 +183,8 @@ lvgl:
                   bg_grad_color: 0x000000
                   bg_grad_dir: VER
                   bg_main_opa: 0%
-                  bg_grad_opa: 85%
+                  bg_grad_opa: 92%
+                  bg_grad_stop: 90               # nach gut einem Drittel voll dunkel: ab dem Titel dunkel hinterlegt
               - label:
                   id: lbl_titel
                   align: CENTER
