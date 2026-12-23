@@ -8,6 +8,9 @@
 name: Vorschau
 
 on:
+  # nur zum Ausprobieren der Konsolen-Vorschau auf diesem Branch – vor dem Merge entfernen
+  push:
+    branches: [feature/vorschau-konsole]
   pull_request:
     paths:
       - "esphome/projects/twotw/ui.yaml"
@@ -20,7 +23,7 @@ on:
       vorschau:
         description: "Welche Vorschau"
         type: choice
-        options: [twotw-amoled, twotw-box3]
+        options: [twotw-amoled, twotw-box3, konsole]
         default: twotw-amoled
       ziel:
         description: "Ordner im Branch vorschau (z. B. pr93)"
@@ -40,7 +43,7 @@ jobs:
       fail-fast: false
       matrix:
         # von Hand: die gewählte Vorschau; beim Push: beide TWOTW-Varianten
-        vorschau: ${{ fromJSON(inputs.vorschau && format('["{0}"]', inputs.vorschau) || '["twotw-amoled","twotw-box3"]') }}
+        vorschau: ${{ fromJSON(inputs.vorschau && format('["{0}"]', inputs.vorschau) || (github.event_name == 'push' && '["konsole"]') || '["twotw-amoled","twotw-box3"]') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -61,10 +64,13 @@ jobs:
           case "$v" in
             twotw-*) k=esphome/vorschau_${v//-/_}.yaml
                      python3 tools/vorschau/host/twotw.py "${v#twotw-}" > "$k" ;;
+            konsole) k=$(python3 tools/vorschau/host/konsole.py "$RUNNER_TEMP/vorschau-konsole") ;;
           esac
           echo "datei=$k" >> "$GITHUB_OUTPUT"
       - name: Bauen
-        run: esphome compile "${{ steps.konfig.outputs.datei }}"
+        run: |
+          esphome compile "${{ steps.konfig.outputs.datei }}" 2>&1 | tee bau.log
+          exit ${PIPESTATUS[0]}
       - name: Ausführen (macht die Bilder)
         run: |
           k="${{ steps.konfig.outputs.datei }}"
@@ -86,6 +92,13 @@ jobs:
               Image.open(f).save(f[:-4] + '.png')
               print(f)
           "
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: konfig-${{ matrix.vorschau }}
+          path: |
+            ${{ steps.konfig.outputs.datei }}
+            bau.log
       - uses: actions/upload-artifact@v4
         with:
           name: vorschau-${{ matrix.vorschau }}
