@@ -10,7 +10,8 @@
 #  common/display_backlight.yaml). Kommt jemand oder wird das Display berührt, erscheint
 #  die Oberfläche wieder.
 #
-#  Braucht: twotw_audio (player.yaml), va_phase (sprache.yaml), ui.yaml (LVGL),
+#  Dazu: Musik pausiert ohne Präsenz mit Rückfrage „Noch da?“ (common/musik_praesenz.yaml, im Gerät eingebunden)
+#  Braucht: twotw_audio (player.yaml), va_phase (sprache.yaml), ui.yaml (LVGL, f_text, c_messing),
 #           Skripte display_aus und display_an (z. B. common/display_backlight.yaml)
 # ============================================================================
 switch:
@@ -23,6 +24,7 @@ switch:
     restore_mode: RESTORE_DEFAULT_ON
     on_turn_off:
       - script.stop: presence_cleared
+      - script.execute: musik_bestaetigt     # laufende Wartezeit/Rückfrage beenden (common/musik_praesenz.yaml)
       - lvgl.widget.hide: ruhe_schleier
       - script.execute: display_an
 
@@ -55,16 +57,58 @@ lvgl:
           on_click:
             - lvgl.widget.hide: ruhe_schleier
             - script.execute: display_an
+      # Rückfrage „Noch da?“ vor der Musik-Pause (common/musik_praesenz.yaml); Antippen = weiter
+      - obj:
+          id: musik_rueckfrage_feld
+          align: CENTER
+          width: 100%
+          height: 100%
+          bg_color: 0x000000
+          bg_opa: 80%
+          border_width: 0
+          radius: 0
+          hidden: true
+          on_click:
+            - script.execute: musik_bestaetigt
+          widgets:
+            - label:
+                id: musik_rueckfrage_text
+                align: CENTER
+                text_font: f_text
+                text_color: ${c_messing}
+                text_align: CENTER
+                text: "Noch da?"
+
+interval:
+  - interval: 500ms
+    then:
+      - lambda: |-
+          int rest = id(musik_rest);
+          bool versteckt = lv_obj_has_flag(id(musik_rueckfrage_feld), LV_OBJ_FLAG_HIDDEN);
+          if (rest > 0) {
+            char t[48];
+            snprintf(t, sizeof(t), "Noch da?\nPause in %d s", rest);
+            lv_label_set_text(id(musik_rueckfrage_text), t);
+            if (versteckt) {
+              lv_obj_remove_flag(id(musik_rueckfrage_feld), LV_OBJ_FLAG_HIDDEN);
+              lv_obj_add_flag(id(ruhe_schleier), LV_OBJ_FLAG_HIDDEN);
+              id(display_an).execute();
+            }
+          } else if (!versteckt) {
+            lv_obj_add_flag(id(musik_rueckfrage_feld), LV_OBJ_FLAG_HIDDEN);
+          }
 
 script:
   - id: presence_detected
     then:
       - script.stop: presence_cleared
+      - script.execute: musik_jemand_da      # common/musik_praesenz.yaml
       - lvgl.widget.hide: ruhe_schleier
       - script.execute: display_an
   - id: presence_cleared
     mode: restart
     then:
+      - script.execute: musik_niemand_da     # common/musik_praesenz.yaml
       - if:
           condition:
             switch.is_on: praesenz_auto
