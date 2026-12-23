@@ -77,6 +77,9 @@ BLEIBT = {"esphome", "logger", "globals", "script", "interval", "font", "image",
 # Plattformen, die es auf host gibt
 GEHT = {"template", "copy", "monochromatic", "binary", "rgb", "rgbw", "rgbww", "cwww", "color_temperature",
         "file", "host"}
+# Listen von Entitäten/Plattformen (die übrigen Bereiche wie lvgl, script, globals bleiben unverändert)
+ENTITAETEN = {"image", "light", "output", "switch", "number", "select", "sensor", "text_sensor", "binary_sensor",
+              "button", "text", "datetime", "time"}
 LOG_STUFEN = ["NONE", "ERROR", "WARN", "INFO", "DEBUG", "VERBOSE", "VERY_VERBOSE"]
 
 # Ersetzungen im C++ der Lambdas (Hardware-Aufrufe ohne Gegenstück auf host)
@@ -166,6 +169,7 @@ def aufgeloest(arbeit: Path) -> dict:
             sys.exit(r.stdout + r.stderr)
     text = r.stdout
     start = re.search(r"^[a-z_]+:", text, re.M)
+    (arbeit / "aufgeloest.yaml").write_text(text[start.start():], encoding="utf-8")
     return yaml.load(text[start.start():], Lader)
 
 
@@ -180,7 +184,7 @@ def main() -> None:
     for domain, inhalt in konfig.items():
         if domain not in BLEIBT:
             continue
-        if isinstance(inhalt, list) and domain not in ("globals", "script", "interval", "font", "color"):
+        if isinstance(inhalt, list) and domain in ENTITAETEN:
             liste = []
             for e in inhalt:
                 if not isinstance(e, dict) or e.get("platform") in GEHT or domain == "image" and e.get("platform") is None:
