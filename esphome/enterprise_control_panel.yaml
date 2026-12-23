@@ -18,7 +18,7 @@
 #             TAKTIK-Seite, Steuerkreuz auf CONN (Kurs, Geschwindigkeit, ENGAGE)
 #
 #  Gleicher Gerätename wie die Konsole -> OTA/HA-Gerät bleiben gleich.
-#  Nur lokal in /config/esphome (nicht im Repo): ${snd}/main_theme.mp3 und die übrigen Sounds
+#  Nur lokal in /config/esphome (nicht im Repo): die Sounds (main_theme.mp3 liegt auf der SD-Karte unter /audio, siehe sd_audio.yaml)
 # ============================================================================
 
 substitutions:
@@ -75,10 +75,22 @@ packages:
   nfc: !include common/nfc/pn532_i2c.yaml
   nfc_effekte: !include projects/enterprise/nfc_effekte.yaml
   einstellungen: !include projects/enterprise/einstellungen.yaml
+  sd_karte: !include projects/enterprise/sd_karte.yaml   # microSD-Karte (Steckplatz 0, neben dem C6) – Issue #41
+  video_seite: !include projects/enterprise/ui/video_1024x600.yaml   # Seite HAUPTSCHIRM
+  video: !include projects/enterprise/video.yaml   # Videos von der SD-Karte auf dem Hauptschirm – Issue #44
+  sd_audio: !include projects/enterprise/sd_audio.yaml   # Haupt-Theme von der SD-Karte – Issue #43
   # Akku an der BAT-Buchse: Akkustand, Spannung und Ladezustand vom Hilfsprozessor STC8H (I²C 0x2F)
   akku: !include common/battery/crowpanel_stc8.yaml
   presence: !include common/presence/ld2410.yaml
   praesenz: !include projects/enterprise/praesenz.yaml
+  # Musik pausiert ohne Präsenz, mit Rückfrage „Noch da?“ (Totmannschalter)
+  musik_praesenz: !include
+    file: common/musik_praesenz.yaml
+    vars:
+      musik_ansage_player: enterprise_audio
+      musik_praesenz_auto: presence_auto
+      musik_ton: audio-file://snd_computer_beep_1
+  ui_musik_rueckfrage: !include projects/enterprise/ui/ui_musik_rueckfrage.yaml
   dnd_kern: !include common/dnd.yaml
   dnd: !include projects/enterprise/dnd.yaml
   # Bluetooth-Proxy über den ESP32-C6 (esp32_hosted); Bluetooth-Stack im PSRAM (siehe esp32_ble unten)
@@ -96,24 +108,21 @@ esphome:
       then:
         - delay: 500ms
         # Schalter „Startsequenz automatisch starten“ (startsequenz.yaml):
-        #   an:  TNG-Logo, Haupt-Theme + Lichtsequenz, dann Standby (Skript startsequenz in der UI)
-        #   aus: direkt der Standby-Bildschirm
+        #   an:  TNG-Logo, Haupt-Theme + Lichtsequenz, Standby, nach dem Theme CONN (Skript startsequenz in der UI)
+        #   aus: direkt CONN
+        # In beiden Fällen meldet sich die Konsole erst danach bei Music Assistant an (start_abschliessen).
         - if:
             condition:
               switch.is_on: seq_auto
             then:
               - script.execute: startsequenz
             else:
-              - lvgl.page.show:
-                  id: page_standby
-                  animation: FADE_IN
-                  time: 500ms
+              - script.execute: start_abschliessen
 
 # ---- Ton -------------------------------------------------------------------
 # Player (enterprise_audio) kommt aus projects/enterprise/player.yaml
 audio_file:
-  - id: main_theme
-    file: ${snd}/main_theme.mp3
+  # main_theme kommt von der SD-Karte (projects/enterprise/sd_audio.yaml)
   - id: snd_enterprise_warping_out      # Warpsprung (lights.yaml, warp_jump)
     file: ${snd}/enterprise_warping_out.mp3
 
@@ -143,7 +152,8 @@ button:
     name: "Haupt-Theme abspielen"
     icon: mdi:music
     on_press:
+      - script.execute: theme_lautstaerke_setzen
       - media_player.play_media:
           id: enterprise_audio
-          media_url: "audio-file://main_theme"
+          media_url: "sd-audio://main_theme"
           announcement: true

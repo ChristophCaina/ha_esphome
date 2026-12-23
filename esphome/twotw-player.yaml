@@ -32,7 +32,7 @@ packages:
   sprache: !include projects/twotw/sprache.yaml
   augen: !include projects/twotw/augen.yaml
   bedienung: !include projects/twotw/bedienung.yaml
-  ui: !include projects/twotw/ui_466.yaml
+  ui: !include projects/twotw/ui.yaml
   # Optional: Aufziehschlüssel dreht sich, solange Musik läuft (Motor an IO16).
   # Zum Abschalten auskommentieren.
   schluessel: !include projects/twotw/schluessel.yaml

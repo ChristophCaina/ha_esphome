@@ -1,4 +1,4 @@
-**Braucht ESPHome:** ≥ 2026.11
+**Braucht ESPHome:** ≥ 2026.12.0
 **Geräte:** 
 
 ## Was

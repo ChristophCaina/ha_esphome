@@ -4,7 +4,7 @@
 #  laufen über einen Mischer; während einer Ansage wird die Musik leiser.
 #
 #  Braucht vom Board: i2s_speaker, resampling_speaker, ${audio_rate}
-#  Liefert: twotw_audio (Media Player), sendspin_group, ss_title, ss_artist
+#  Liefert: twotw_audio (Media Player), sendspin_group, ss_title, ss_artist, ss_position, ss_dauer
 # ============================================================================
 substitutions:
   volume_min: "0.0"
@@ -17,24 +17,29 @@ speaker:
   - platform: mixer
     id: audio_mixer
     output_speaker: i2s_speaker
+    task_stack_in_psram: true   # interner RAM des S3 ist knapp
     num_channels: 1          # Lautsprecher ist mono
     source_speakers:
       - id: announcement_mixer_input
       - id: media_mixer_input
   - id: !extend resampling_speaker
     output_speaker: announcement_mixer_input
+    task_stack_in_psram: true
     num_channels: 1
     sample_rate: ${audio_rate}
     bits_per_sample: 16
   - platform: resampler
     id: media_resampling_speaker
     output_speaker: media_mixer_input
+    task_stack_in_psram: true
     num_channels: 1
     sample_rate: ${audio_rate}
     bits_per_sample: 16
 
 sendspin:
   id: sendspin_hub
+  # Sendspin im internen RAM: der Zeitabgleich mit Music Assistant ist zeitkritisch – aus dem PSRAM
+  # driftete die Box3 bei Gruppenwiedergabe gegenüber anderen Playern auseinander
   task_stack_in_psram: false
 
 media_source:
@@ -42,9 +47,11 @@ media_source:
   - platform: audio_http
     id: http_announcement_source
     buffer_size: 250000
+    task_stack_in_psram: true
   - platform: audio_http
     id: http_media_source
     buffer_size: 500000
+    task_stack_in_psram: true
   - platform: sendspin
     id: sendspin_media_source
     codecs: [FLAC, PCM]
@@ -61,6 +68,17 @@ text_sensor:
     id: ss_artist
     name: "Interpret"
     icon: mdi:account-music
+
+# Fortschritt für die Anzeige (Millisekunden)
+sensor:
+  - platform: sendspin
+    type: track_progress
+    id: ss_position
+    internal: true
+  - platform: sendspin
+    type: track_duration
+    id: ss_dauer
+    internal: true
 
 media_player:
   - platform: sendspin
