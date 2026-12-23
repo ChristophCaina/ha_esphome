@@ -81,6 +81,14 @@ packages:
   akku: !include common/battery/crowpanel_stc8.yaml
   presence: !include common/presence/ld2410.yaml
   praesenz: !include projects/enterprise/praesenz.yaml
+  # Musik pausiert ohne Präsenz, mit Rückfrage „Noch da?“ (Totmannschalter)
+  musik_praesenz: !include
+    file: common/musik_praesenz.yaml
+    vars:
+      musik_ansage_player: enterprise_audio
+      musik_praesenz_auto: presence_auto
+      musik_ton: audio-file://snd_computer_beep_1
+  ui_musik_rueckfrage: !include projects/enterprise/ui/ui_musik_rueckfrage.yaml
   dnd_kern: !include common/dnd.yaml
   dnd: !include projects/enterprise/dnd.yaml
   # Bluetooth-Proxy über den ESP32-C6 (esp32_hosted); Bluetooth-Stack im PSRAM (siehe esp32_ble unten)

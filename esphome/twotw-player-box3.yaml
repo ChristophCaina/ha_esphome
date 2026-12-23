@@ -70,5 +70,23 @@ packages:
   presence: !include common/presence/at581x_box3.yaml
   sensor_dock: !include common/box3/sensor_dock.yaml
   praesenz: !include projects/twotw/praesenz.yaml
+  musik_praesenz: !include
+    file: common/musik_praesenz.yaml
+    vars:
+      musik_ansage_player: twotw_audio
+      musik_praesenz_auto: praesenz_auto
   # ohne Präsenz geht auch das Backlight aus
   display_licht: !include common/display_backlight.yaml
+
+# Speicher im Blick (der interne RAM des S3 ist knapp): freier interner Heap, größter Block, freier PSRAM
+sensor:
+  - platform: debug
+    free:
+      name: "Freier Heap (intern)"
+      entity_category: diagnostic
+    block:
+      name: "Größter Block (intern)"
+      entity_category: diagnostic
+    psram:
+      name: "Freier PSRAM"
+      entity_category: diagnostic

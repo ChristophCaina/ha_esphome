@@ -183,3 +183,14 @@ switch:
     name: "Music Assistant"
     internal: true
     restore_mode: ALWAYS_OFF
+
+# Fortschritt für die COMM-Seite (Millisekunden, nur intern)
+sensor:
+  - platform: sendspin
+    type: track_progress
+    id: ss_position
+    internal: true
+  - platform: sendspin
+    type: track_duration
+    id: ss_dauer
+    internal: true
