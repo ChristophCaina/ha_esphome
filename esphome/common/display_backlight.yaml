@@ -1,0 +1,22 @@
+# ============================================================================
+#  Display-Licht aus/an für Präsenz- oder Ruhe-Automatiken
+#  Liefert die Skripte display_aus und display_an, die z. B. projects/twotw/praesenz.yaml
+#  aufruft. Für Displays mit Backlight als light (Box3: backlight).
+#  Weich aus- und einblenden; beim Einschalten die zuletzt eingestellte Helligkeit.
+#
+#  Braucht: light ${backlight_id} (Board)
+# ============================================================================
+substitutions:
+  backlight_id: backlight
+
+script:
+  - id: display_aus
+    then:
+      - light.turn_off:
+          id: ${backlight_id}
+          transition_length: 1s
+  - id: display_an
+    then:
+      - light.turn_on:
+          id: ${backlight_id}
+          transition_length: 250ms

@@ -173,3 +173,24 @@ number:
 logger:
   logs:
     micro_wake_word: ERROR
+
+# Sendspin (Music Assistant) startet aus und meldet sich erst nach dem Haupt-Theme an
+# (Skript start_abschliessen in startsequenz.yaml). Intern, damit es nicht versehentlich aus bleibt.
+switch:
+  - platform: sendspin
+    type: enabled
+    id: sendspin_an
+    name: "Music Assistant"
+    internal: true
+    restore_mode: ALWAYS_OFF
+
+# Fortschritt für die COMM-Seite (Millisekunden, nur intern)
+sensor:
+  - platform: sendspin
+    type: track_progress
+    id: ss_position
+    internal: true
+  - platform: sendspin
+    type: track_duration
+    id: ss_dauer
+    internal: true
