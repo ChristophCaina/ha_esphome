@@ -144,7 +144,7 @@ def bereinigen(knoten, weg_domains: set, weg_ids: set):
     if isinstance(knoten, dict):
         neu = {}
         for k, v in knoten.items():
-            if k in ("condition", "if", "while", "wait_until") and isinstance(v, dict) and len(v) == 1:
+            if isinstance(v, dict) and len(v) == 1:   # Bedingung (auch in not/and/or)
                 schluessel = next(iter(v))
                 if "." in schluessel and schluessel.split(".")[0] not in AKTIONEN_OK:
                     v = {"lambda": lam("return false;")}
