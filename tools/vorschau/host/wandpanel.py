@@ -32,10 +32,9 @@ def main() -> None:
         {"lvgl.label.update": {"id": "datum", "text": "DO 24.12.2026"}},
         {"delay": "700ms"},
         {"snapshot.take": {"id": "bild", "filename": "wandpanel_start.bmp"}},
-        # Seite LICHT mit Beispielstand: Positions-, Navigationslichter, Beacons, Brücke, Fenster an
+        # Seite LICHT mit Beispielstand: Untertasse und Außen an, Stardrive und Gondeln aus
         {"lvgl.page.show": "seite_licht"},
-        {"lambda": "for (auto *o : {id(lp0), id(lp1), id(lp2), id(lp3), id(lp8), id(lp9)}) "
-                   "lv_obj_add_state(o, LV_STATE_CHECKED);"},
+        {"lambda": "for (auto *o : {id(lp0), id(lp3)}) lv_obj_add_state(o, LV_STATE_CHECKED);"},
         {"delay": "700ms"},
         {"snapshot.take": {"id": "bild", "filename": "wandpanel_licht.bmp"}},
         {"delay": "300ms"},
