@@ -25,6 +25,9 @@ substitutions:
   # AMOLED zeigt Farben kräftiger als das LCD der Box3: das Creme der Schrift (Box3 0xF4E9CF)
   # wirkt hier gelb – darum weniger Gelbanteil, fast ein warmes Weiß
   c_creme: "0xEFEBE3"
+  # Messing (Uhr, Titel, Ring, Tasten; Box3 0xC8A24A) wirkt auf dem AMOLED ebenfalls zu gelb:
+  # weniger gesättigt, etwas bräunlicher
+  c_messing: "0xB99B63"
 
 packages:
   base: !include common/base.yaml
