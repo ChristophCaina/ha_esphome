@@ -70,6 +70,9 @@ display:
     id: amoled
     spi_id: display_qspi
     model: WAVESHARE-ESP32-S3-TOUCH-AMOLED-1.75   # setzt CS (IO12) und Reset (IO39)
+    # Das Modell gibt keinen Takt vor, ESPHome nimmt dann 10 MHz – zu langsam: das Bild baut sich
+    # sichtbar zeilenweise auf. Der CO5300 schafft mehr; bei Bildfehlern auf 40MHz zurück.
+    data_rate: 80MHz
     update_interval: never
     auto_clear_enabled: false
 
