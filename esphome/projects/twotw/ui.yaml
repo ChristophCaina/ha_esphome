@@ -365,7 +365,8 @@ script:
           char d[40];
           snprintf(d, sizeof(d), "%s, %d.%d.", TAGE[now.day_of_week - 1], now.day_of_month, now.month);
           lv_label_set_text(id(lbl_datum), d);
-          int dx = (now.minute % 5) * 4 - 8, dy = ((now.minute / 5) % 5) * 4 - 8;
+          // gegen Einbrennen (AMOLED): jede Minute ein anderer Platz in einem 5 × 5-Raster, ±24 px
+          int dx = (now.minute % 5) * 12 - 24, dy = ((now.minute / 5) % 5) * 12 - 24;
           lv_obj_align(id(box_uhr), LV_ALIGN_CENTER, dx, ${ui_uhr_y} + dy);
 
   - id: ui_aktualisieren
