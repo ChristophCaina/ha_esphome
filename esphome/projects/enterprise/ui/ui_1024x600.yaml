@@ -619,10 +619,12 @@ script:
                 id(nav_ziel)[i] = felder[i].seite;
                 lv_obj_set_style_bg_color(feld[i], lv_color_hex(aktiv ? ${c_peach} : felder[i].farbe), LV_PART_MAIN);
                 lv_label_set_text(txt[i], felder[i].text.c_str());
-              } else {                             // leerer Platz: ruhiges Deko-Feld
+              } else {                             // leerer Platz: Deko-Feld mit wechselnder Zahl (interval unten)
                 id(nav_ziel)[i] = -1;
                 lv_obj_set_style_bg_color(feld[i], lv_color_hex(${c_rust}), LV_PART_MAIN);
-                lv_label_set_text(txt[i], "");
+                char b[12];
+                snprintf(b, sizeof(b), "%02u-%04u", (unsigned) (random_uint32() % 100), (unsigned) (random_uint32() % 10000));
+                lv_label_set_text(txt[i], b);
               }
             }
             lv_obj_remove_flag(id(nav_spalte), LV_OBJ_FLAG_HIDDEN);
@@ -1438,6 +1440,24 @@ interval:
             if (on) id(media_start).execute(); else id(media_return).execute();
             id(nav_aktualisieren).execute();
           }
+
+  # Navigation: leere Plätze zeigen wechselnde Zahlen, damit die Spalte lebt
+  - interval: 2s
+    then:
+      - if:
+          condition:
+            and:
+              - lambda: return !lv_obj_has_flag(id(nav_spalte), LV_OBJ_FLAG_HIDDEN);
+              - not: lvgl.is_paused
+          then:
+            - lambda: |-
+                lv_obj_t *txt[] = {id(nav_t0), id(nav_t1), id(nav_t2)};
+                for (int i = 0; i < 3; i++) {
+                  if (id(nav_ziel)[i] >= 0) continue;
+                  char b[12];
+                  snprintf(b, sizeof(b), "%02u-%04u", (unsigned) (random_uint32() % 100), (unsigned) (random_uint32() % 10000));
+                  lv_label_set_text(txt[i], b);
+                }
 
   # TAKTIK: Sterne ziehen durch die Flugbahn-Anzeige (Tempo nach Fahrstufe), Kurs ändert sich langsam
   - interval: 100ms

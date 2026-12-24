@@ -4,7 +4,7 @@ Offene Pull Requests im ESPHome-Projekt, die wir nutzen oder später nutzen woll
 Die Spalte „Projekt“ (bei Aufzählungen „Projekt: …“) sagt, welches Gerät betroffen ist – sie erscheint auch in der Tabelle im Issue #50.
 Bei jedem ESPHome-Update kurz prüfen: gemergt? In welcher Version (Release Notes)?
 
-Stand: 21.12.2026, gebaut wird mit ESPHome 2026.12.2. Neue PRs zu unseren Komponenten sucht der Workflow „ESPHome-PRs“ täglich (`tools/ci/esphome_prs_neu.py`) und schreibt sie als Kandidaten ins Issue „ESPHome-PRs: Stand“; was passt, kommt hierher.
+Stand: 24.12.2026, gebaut wird mit ESPHome 2026.12.2. Neue PRs zu unseren Komponenten sucht der Workflow „ESPHome-PRs“ täglich (`tools/ci/esphome_prs_neu.py`) und schreibt sie als Kandidaten ins Issue „ESPHome-PRs: Stand“; was passt, kommt hierher.
 
 ## Im Einsatz (als externe Komponente)
 
@@ -19,7 +19,7 @@ an `speaker_level`, hat sich der PR geändert – dann hier nachsehen.
 
 | PR | Projekt | Was | Für uns | Wann einbauen |
 |---|---|---|---|---|
-| [#23798](https://github.com/esphome/esphome/pull/23798) | Konsole, Steampunk-Player | `voice_assistant`: „Stopp“ wertet das Gesagte noch aus, neue Aktion `voice_assistant.cancel` | Konsole (`sprache.yaml`): Abbruch-Stellen auf `cancel` umstellen | erst mit einer ESPHome-Version, die ihn enthält – braucht neueren Kern als 2026.12.0 (als externe Komponente nicht baubar, getestet 19.12.) |
+| [#23798](https://github.com/esphome/esphome/pull/23798) | Konsole, Box3, Steampunk-Player | `voice_assistant`: `stop` bricht den ganzen Durchlauf ab (das Gesagte wird nicht mehr ausgewertet); eine eigene `cancel`-Aktion gibt es seit dem Umbau nicht mehr | Konsole (#47), TWOTW (#98): externe Komponente `va_cancel.yaml`, die Geräte bleiben bei `stop`; Voice PE profitiert ohne Änderung | sobald in einer Version: `va_cancel.yaml` löschen, #47/#98 schließen |
 | [#23454](https://github.com/esphome/esphome/pull/23454) | Konsole, Voice PE | `micro_wake_word`: kein Hängen beim OTA-Update während der Erkennung | Konsole, Voice PE | nur falls OTA-Updates hängen/abbrechen |
 | [#24576](https://github.com/esphome/esphome/pull/24576) | Konsole | `usb_audio`: Gerät per VID/PID wählen | Konsole (`audio_usb_media.yaml`) | sobald ein zweites USB-Audiogerät dazukommt |
 | [#24568](https://github.com/esphome/esphome/pull/24568) | Konsole | `usb_host` `dual_port`: beide USB-Anschlüsse des P4 als Host (ersetzt #24368) | Konsole | nur wenn der zweite USB-Anschluss des CrowPanels am P4 hängt (Schaltplan prüfen); ändert den Kern → erst nach dem Merge |
@@ -47,6 +47,11 @@ an `speaker_level`, hat sich der PR geändert – dann hier nachsehen.
 | [#24668](https://github.com/esphome/esphome/pull/24668) | Schreibtischlampe | `light`: Helligkeit bleibt beim Wechsel zwischen kalt- und warmweiß gleich (vorher Helligkeitseinbruch in der Mitte des Übergangs, auch mit `constant_brightness`) | Schreibtischlampe nutzt genau `cwww` mit `constant_brightness: true` – Farbtemperatur-Wechsel ohne Dunkel-Delle | kommt mit dem Update |
 | [#24661](https://github.com/esphome/esphome/pull/24661) | Teelichter | `nrf52`: Bootloader-Option `adafruit_nrf52_no_sd` (ohne SoftDevice, zwei Speicher-Slots) für u. a. `xiao_ble` – Vorbereitung für OTA auf dem nRF52 (OTA selbst folgt in einem eigenen PR) | Teelichter (XIAO nRF52840): später Updates über Thread statt per USB, bei 12 Stück ein großer Gewinn; braucht Umstellung von `adafruit_nrf52_sd140_v7` und einmaliges Flashen per UF2 | beobachten, mit dem OTA-PR zusammen |
 | [#24658](https://github.com/esphome/esphome/pull/24658) | Teelichter | `openthread` (Zephyr): Absturz-Schleife mit Zephyr 4.4 / NCS 3.4 behoben | Teelichter laufen mit OpenThread auf dem nRF52 – wichtig, sobald ESPHome auf NCS 3.4 wechselt (oder für #24661 nötig ist) | kommt mit dem Update |
+| [#24723](https://github.com/esphome/esphome/pull/24723) | Box3, Steampunk-Player | `voice_assistant`: Mikro bleibt an, wenn der Assistent gestoppt wird, während das Mikro noch startet | Box3 und Waveshare teilen Mikro und Lautsprecher auf einem I²S-Bus – ein hängendes Mikro blockiert dann die Wiedergabe („Parent bus is busy“) | kommt mit dem Update; bei Hängern nach kurzem Antippen/Stummschalten vorziehen |
+| [#24708](https://github.com/esphome/esphome/pull/24708) | Konsole | `wifi`: WLAN-Verbindung nach Neustart des ESP32-P4 mit `esp32_hosted` (Co-Prozessor läuft weiter) | Konsole (CrowPanel, C6 per SDIO) | nur falls die Konsole nach OTA/Neustart kein WLAN bekommt; sonst kommt es mit dem Update |
+| [#24715](https://github.com/esphome/esphome/pull/24715) | Konsole, Box3, Steampunk-Player | `mixer`: seltener Absturz, wenn eine Durchsage einen gestoppten Mixer-Eingang startet | alle drei nutzen den Mixer; beim Player laufen die Eingänge seit #141 durch (geringeres Risiko) | kommt mit dem Update |
+| [#24733](https://github.com/esphome/esphome/pull/24733) | Konsole, Box3, Steampunk-Player | `resampler` (Entwurf, baut auf #24717 auf): seltener Absturz, wenn der Resampler startet, während Audio geschrieben wird | alle drei nutzen den Resampler | kommt mit dem Update |
+| [#24697](https://github.com/esphome/esphome/pull/24697) | Konsole, Box3, Steampunk-Player | `voice_assistant`: Home Assistant erfährt vom Stopp, auch wenn er kommt, während das Mikro herunterfährt | passt zu #23798 (Abbrechen); HA zeigt den Lauf dann nicht mehr als offen | kommt mit dem Update |
 
 ## Beobachtete Issues (Fehlerberichte)
 
@@ -65,6 +70,9 @@ ist einer erledigt, prüfen, ob der Fix in unserer ESPHome-Version steckt.
 
 ## Achtung bei Updates (ändern Verhalten)
 
+- [#24702](https://github.com/esphome/esphome/pull/24702) *(Projekt: Konsole, Box3, Steampunk-Player)* `media_player`: `on_play`, `on_idle`, `on_pause`, `on_announcement`, `on_turn_on/off`
+  laufen nur noch beim Eintritt in den Zustand, nicht mehr bei jeder Meldung (Lautstärke, Titel) → `musik_praesenz.yaml` nutzt dafür seit #144 `on_state`
+  mit eigener Prüfung; nach dem Update die übrigen `on_*` (Konsole `on_idle`, `on_announcement`) kurz prüfen
 - [#24434](https://github.com/esphome/esphome/pull/24434) *(Projekt: Konsole, Box3)* `sendspin`: Zugriff ohne Kopplung ist künftig standardmäßig aus, wenn eine
   Quelle eingerichtet ist → nach dem Update prüfen, ob Music Assistant die Konsole/Box3 noch findet; sonst koppeln bzw. Option setzen
 - [#22784](https://github.com/esphome/esphome/pull/22784) *(Projekt: Konsole, Box3, Steampunk-Player)* `sendspin`: statt `sample_rate`/`bits_per_sample` eine Liste `formats` (bis 192 kHz)
