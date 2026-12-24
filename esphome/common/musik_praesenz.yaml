@@ -1,0 +1,223 @@
+# ============================================================================
+#  Musik pausiert, wenn niemand mehr da ist – mit Rückfrage („Totmannschalter“)
+#
+#  Ablauf (Schalter „Musik pausiert ohne Präsenz“ an):
+#   1. Präsenz weg, Music Assistant spielt → nach „Musik-Pause nach“ (Std. 2 min) Rückfrage
+#   2. Rückfrage: Countdown „Rückfrage-Dauer“ (Std. 30 s) auf dem Display, dazu ein leiser Ton
+#   3. Bestätigt (Antippen, Präsenz, Sprache) → Musik läuft weiter, die Wartezeit beginnt neu
+#      Keine Bestätigung → je nach Schalter „Musik-Pause für die ganze Gruppe“:
+#        aus (Std.): nur dieses Gerät hört auf (verlässt die Sendspin-Gruppe), andere Player spielen
+#                    weiter; kommt jemand zurück, tritt es wieder einer laufenden Gruppe bei
+#                    (sendspin.switch – laufen mehrere Gruppen, die nächste, nicht unbedingt die alte)
+#        an:         die ganze Gruppe pausiert (Pause an Music Assistant – hielt im Test auch Player
+#                    mit eigener Wiedergabe an); kommt jemand zurück, läuft sie von selbst weiter
+#  Verhindert ein Stoppen, wenn der Präsenzmelder eine ruhig sitzende Person nicht mehr sieht.
+#  Nur aktiv, wenn auch die „Präsenz-Automatik“ des Geräts an ist (Substitution musik_praesenz_auto);
+#  Einschalten der Musik-Pause schaltet die Präsenz-Automatik mit ein.
+#  Berührungen zählen als Anwesenheit: die Wartezeit läuft erst ab der letzten Berührung, und ein
+#  Antippen irgendwo während der Rückfrage bestätigt sie.
+#
+#  Anbindung im Gerät:
+#   - presence_detected ruft  script musik_jemand_da,  presence_cleared ruft  script musik_niemand_da
+#   - Die Oberfläche zeigt die Rückfrage, solange musik_rest > 0 (Sekunden), und ruft beim Antippen
+#     script musik_bestaetigt
+#  Substitutions: musik_ansage_player (Media Player des Geräts, Pflicht),
+#                 musik_praesenz_auto (id des Schalters „Präsenz-Automatik“, Pflicht),
+#                 musik_ton (media_url für den Hinweiston, "" = kein Ton)
+#  Braucht: sendspin_group, sendspin_hub (Music Assistant über Sendspin), va_phase (Sprache: 0 = Ruhe),
+#           binary_sensor presence (common/presence/…), LVGL (Berührungen)
+# ============================================================================
+substitutions:
+  musik_ton: ""                 # z. B. audio-file://snd_computer_beep_1
+  # musik_ansage_player: Media Player für den Ton (Pflicht, im Gerät setzen)
+  # musik_praesenz_auto: Schalter „Präsenz-Automatik“ (Pflicht, im Gerät setzen)
+
+globals:
+  - id: musik_rest            # Sekunden bis zur Pause; 0 = keine Rückfrage
+    type: int
+    initial_value: "0"
+  - id: musik_auto_pausiert   # true = diese Automatik hat die Gruppe pausiert (nur dann von selbst weiter)
+    type: bool
+    initial_value: "false"
+  - id: musik_gruppe_verlassen   # true = diese Automatik hat die Gruppe verlassen (bei Rückkehr wieder beitreten)
+    type: bool
+    initial_value: "false"
+
+switch:
+  - platform: template
+    id: musik_praesenz
+    name: "Musik pausiert ohne Präsenz"
+    icon: mdi:motion-pause
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    on_turn_on:
+      # Wirkt nur mit Präsenz-Automatik: wer die Musik-Pause einschaltet (auch in HA), schaltet sie mit ein.
+      # Nicht beim Start, sonst würde das Wiederherstellen eine ausgeschaltete Automatik wieder anschalten.
+      - if:
+          condition:
+            lambda: return App.is_setup_complete();
+          then:
+            - switch.turn_on: ${musik_praesenz_auto}
+    on_turn_off:
+      - script.execute: musik_bestaetigt
+  - platform: template
+    id: musik_pause_gruppe
+    name: "Musik-Pause für die ganze Gruppe"
+    icon: mdi:speaker-multiple
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+
+number:
+  - platform: template
+    id: musik_pause_nach
+    name: "Musik-Pause nach"
+    icon: mdi:timer-pause-outline
+    entity_category: config
+    unit_of_measurement: min
+    min_value: 1
+    max_value: 30
+    step: 1
+    initial_value: 2
+    optimistic: true
+    restore_value: true
+  - platform: template
+    id: musik_rueckfrage_dauer
+    name: "Rückfrage-Dauer"
+    icon: mdi:timer-alert-outline
+    entity_category: config
+    unit_of_measurement: s
+    min_value: 10
+    max_value: 120
+    step: 5
+    initial_value: 30
+    optimistic: true
+    restore_value: true
+
+script:
+  # Niemand mehr da: warten, dann nachfragen, dann pausieren
+  - id: musik_niemand_da
+    mode: restart
+    then:
+      - if:
+          condition:
+            and:
+              - switch.is_on: musik_praesenz
+              - switch.is_on: ${musik_praesenz_auto}
+              - lambda: return id(sendspin_group).state == media_player::MEDIA_PLAYER_STATE_PLAYING;
+          then:
+            - delay: !lambda return (uint32_t) id(musik_pause_nach).state * 60000;
+            # Berührung zählt als Anwesenheit: erst fragen, wenn auch so lange niemand getippt hat
+            - wait_until:
+                condition:
+                  lambda: return lv_display_get_inactive_time(NULL) >= (uint32_t) id(musik_pause_nach).state * 60000;
+            - if:
+                condition:
+                  and:
+                    - binary_sensor.is_off: presence
+                    - lambda: return id(sendspin_group).state == media_player::MEDIA_PLAYER_STATE_PLAYING;
+                then:
+                  - script.execute: musik_rueckfrage
+
+  # Countdown; Sprache (va_phase) zählt als Bestätigung
+  - id: musik_rueckfrage
+    mode: restart
+    then:
+      - logger.log: {tag: musik, format: "Niemand da – Rückfrage vor der Pause"}
+      - lambda: id(musik_rest) = (int) id(musik_rueckfrage_dauer).state;
+      - if:
+          condition:
+            lambda: return strlen("${musik_ton}") > 0;
+          then:
+            - media_player.play_media:
+                id: ${musik_ansage_player}
+                media_url: !lambda 'return std::string("${musik_ton}");'   # Lambda: leere URL ist sonst ungültig
+                announcement: true
+      - while:
+          condition:
+            lambda: return id(musik_rest) > 0;
+          then:
+            - delay: 1s
+            - lambda: |-
+                // Antippen irgendwo bestätigt; die ersten 2 s nicht (das Einblenden der Rückfrage
+                // meldet selbst eine Aktivität, damit das Display nicht in den Standby geht)
+                int vergangen = (int) id(musik_rueckfrage_dauer).state - id(musik_rest);
+                bool getippt = vergangen >= 2 && lv_display_get_inactive_time(NULL) < 1000;
+                if (id(va_phase) != 0 || getippt) id(musik_rest) = -1;   // jemand spricht/tippt → bestätigt
+                else id(musik_rest)--;
+      - if:
+          condition:
+            lambda: return id(musik_rest) == 0 && id(sendspin_group).state == media_player::MEDIA_PLAYER_STATE_PLAYING;
+          then:
+            - if:
+                condition:
+                  switch.is_on: musik_pause_gruppe
+                then:
+                  # Pause an Music Assistant: gilt für die ganze Gruppe (im Test auch für andere Player)
+                  - logger.log: {tag: musik, format: "Keine Bestätigung – Gruppe pausiert"}
+                  - media_player.pause: sendspin_group
+                  - lambda: id(musik_auto_pausiert) = true;
+                else:
+                  # Nur dieses Gerät anhalten: Gruppe verlassen, andere Player spielen weiter
+                  - logger.log: {tag: musik, format: "Keine Bestätigung – Gerät verlässt die Wiedergabe"}
+                  - lambda: |-
+                      id(sendspin_hub).leave_group();
+                      id(musik_gruppe_verlassen) = true;
+          else:
+            - lambda: id(musik_rest) = 0;
+
+  # Antippen der Rückfrage (oder Schalter aus): Musik läuft weiter, Wartezeit beginnt neu
+  - id: musik_bestaetigt
+    then:
+      - script.stop: musik_niemand_da
+      - script.stop: musik_rueckfrage
+      - lambda: id(musik_rest) = 0;
+      - if:
+          condition:
+            binary_sensor.is_off: presence
+          then:
+            - script.execute: musik_niemand_da
+
+  # Jemand ist (wieder) da: Wartezeit und Rückfrage abbrechen; nach einer Gruppen-Pause weiterspielen,
+  # nach dem Verlassen wieder einer laufenden Gruppe beitreten
+  - id: musik_jemand_da
+    then:
+      - script.stop: musik_niemand_da
+      - script.stop: musik_rueckfrage
+      - lambda: id(musik_rest) = 0;
+      - if:
+          condition:
+            lambda: return id(musik_auto_pausiert);
+          then:
+            - lambda: id(musik_auto_pausiert) = false;
+            - if:
+                condition:
+                  lambda: return id(sendspin_group).state == media_player::MEDIA_PLAYER_STATE_PAUSED;
+                then:
+                  - logger.log: {tag: musik, format: "Präsenz – Musik läuft weiter"}
+                  - media_player.play: sendspin_group
+      - if:
+          condition:
+            lambda: return id(musik_gruppe_verlassen);
+          then:
+            - lambda: id(musik_gruppe_verlassen) = false;
+            - logger.log: {tag: musik, format: "Präsenz – tritt wieder der laufenden Gruppe bei"}
+            - sendspin.switch: sendspin_hub
+
+# Startet die Musik, während schon niemand erkannt wird, beginnt die Wartezeit sofort
+# (sonst käme nie ein „Präsenz weg“-Ereignis, das sie startet).
+media_player:
+  - id: !extend sendspin_group
+    on_play:
+      - lambda: |-
+          // wer selbst wieder abspielt, beendet die Auto-Pause und das spätere Wieder-Beitreten
+          id(musik_auto_pausiert) = false;
+          id(musik_gruppe_verlassen) = false;
+      - if:
+          condition:
+            binary_sensor.is_off: presence
+          then:
+            - script.execute: musik_niemand_da
+    on_idle:
+      - lambda: id(musik_auto_pausiert) = false;   # gestoppt: kein Weiterspielen mehr

@@ -24,6 +24,10 @@ sensor:
       name: "Luftfeuchtigkeit"
       id: box3_humidity
 
+  # Akku (18650): Spannung über 2 min gemittelt, Prozent aus der Ruhespannungs-Kurve einer
+  # Li-Ionen-Zelle (wie bei der Konsole: voll geladen sinkt die Zelle von selbst auf ~4,15 V,
+  # deshalb gilt das schon als 100 %). Die Anzeige ändert sich höchstens um 2 % pro Minute –
+  # so pendelt sie nicht mehr zwischen zwei Werten.
   - platform: adc
     pin: GPIO10
     id: box3_battery_voltage
@@ -33,10 +37,15 @@ sensor:
     device_class: voltage
     entity_category: diagnostic
     disabled_by_default: true
-    update_interval: 30s
+    update_interval: 10s
     attenuation: auto
     filters:
       - multiply: 4.11
+      - sliding_window_moving_average:
+          window_size: 12
+          send_every: 6
+          send_first_at: 1
+      - delta: 0.02
   - platform: copy
     source_id: box3_battery_voltage
     id: box3_battery_level
@@ -46,5 +55,32 @@ sensor:
     device_class: battery
     entity_category: diagnostic
     filters:
-      - lambda: return (x - 2.7) / (4.2 - 2.7) * 100;
-      - clamp: {min_value: 0, max_value: 100}
+      - lambda: |-
+          // Ruhespannung (V) -> %, dazwischen linear
+          static constexpr float KURVE[][2] = {{3.45f, 0},  {3.68f, 10}, {3.74f, 20}, {3.77f, 30},
+                                               {3.79f, 40}, {3.82f, 50}, {3.87f, 60}, {3.92f, 70},
+                                               {3.98f, 80}, {4.06f, 90}, {4.15f, 100}};
+          float ziel;
+          if (x >= KURVE[10][0]) {
+            ziel = 100;
+          } else if (x <= KURVE[0][0]) {
+            ziel = 0;
+          } else {
+            uint8_t i = 1;
+            while (x > KURVE[i][0]) i++;
+            ziel = KURVE[i - 1][1] + (KURVE[i][1] - KURVE[i - 1][1]) * (x - KURVE[i - 1][0]) /
+                                         (KURVE[i][0] - KURVE[i - 1][0]);
+          }
+          // höchstens 2 % pro Minute ändern
+          static float anzeige = NAN;
+          static uint32_t zeit_vorher = 0;
+          const uint32_t jetzt = millis();
+          if (std::isnan(anzeige)) {
+            anzeige = ziel;
+          } else {
+            const float schritt = 2.0f * (jetzt - zeit_vorher) / 60000.0f;
+            anzeige = std::clamp(ziel, anzeige - schritt, anzeige + schritt);
+          }
+          zeit_vorher = jetzt;
+          return roundf(anzeige);
+      - delta: 1
