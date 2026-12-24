@@ -23,7 +23,7 @@ Lokal:
 ```bash
 pip install "esphome==2026.12.2" cairosvg
 python3 tools/ci/esphome_pruefen.py                                   # alle Geräte, config
-python3 tools/ci/esphome_pruefen.py enterprise_control_panel.yaml --compile
+python3 tools/ci/esphome_pruefen.py enterprise-control-panel.yaml --compile
 ```
 
 ## esphome_prs_stand.py
