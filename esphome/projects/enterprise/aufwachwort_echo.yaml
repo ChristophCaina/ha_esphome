@@ -1,0 +1,39 @@
+# ============================================================================
+#  Konsole: Aufwachwort aus der eigenen Wiedergabe ignorieren
+#
+#  ESPHome-PR #24359 (noch nicht gemergt): Ein loopback-Lautsprecher gibt das Abgespielte als virtuelles
+#  Mikro zurück; micro_wake_word prüft „Computer“ zusätzlich darauf und verwirft es, wenn es aus der
+#  Wiedergabe kam (playback_rejection). Nötig, weil die Konsole keine Echounterdrückung hat.
+#
+#  Erfasst wird nur der Ansage-/Effekt-Weg (Durchsagen, Antworten, Effekte) – die Erkennung braucht 16 kHz,
+#  dieser Weg läuft deshalb hier mit 16 kHz und wird danach wieder auf ${audio_rate} gebracht.
+#  Die Musik bleibt in voller Qualität und wird nicht geprüft.
+#  Siehe docs/esphome-prs.md. Braucht ESPHome mit neuerem Kern als 2026.12.0 (CI: „Run workflow“ mit esphome = dev).
+#  Sobald #24359 in einer Version steckt: Block external_components löschen.
+# ============================================================================
+external_components:
+  - source: github://pr#24359
+    components: [loopback, micro_wake_word]
+    refresh: 1d
+
+speaker:
+  - id: !extend resampling_speaker
+    output_speaker: ansage_loopback
+    sample_rate: 16000
+  - platform: loopback
+    id: ansage_loopback
+    output_speaker: ansage_hoch
+    sample_rate: 16000
+    microphone:
+      id: ansage_echo
+  - platform: resampler
+    id: ansage_hoch
+    output_speaker: announcement_mixer_input
+    num_channels: 1
+    sample_rate: ${audio_rate}
+    bits_per_sample: 16
+
+micro_wake_word:
+  playback_rejection:
+    model: ww_computer
+    microphone: ansage_echo
