@@ -58,7 +58,7 @@ packages:
   # Auswahl „Line-Out“ im Feld „Musikausgang“. Braucht usb_media (Umschalter) davor.
   line_out: !include projects/enterprise/audio_line_out.yaml
   sprache: !include projects/enterprise/sprache.yaml
-  va_cancel: !include projects/enterprise/va_cancel.yaml   # voice_assistant.cancel – ESPHome-PR #23798 (siehe docs/esphome-prs.md)
+  va_cancel: !include projects/enterprise/va_cancel.yaml   # stop bricht wirklich ab – ESPHome-PR #23798 (siehe docs/esphome-prs.md)
   # Musikpegel für die Signalbalken auf COMM – speaker_level aus ESPHome-PR #23803 (siehe docs/esphome-prs.md)
   audio_pegel: !include projects/enterprise/audio_pegel.yaml
   timer: !include projects/enterprise/timer.yaml
