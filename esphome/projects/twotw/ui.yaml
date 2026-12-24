@@ -27,10 +27,10 @@ substitutions:
   c_uhr: "0xC8A24A"     # Uhrzeit (Standard wie Messing; das AMOLED setzt einen eigenen Wert)
   # Display und Maße – Standard: rundes 466 × 466 AMOLED
   ui_display: amoled
-  ui_puffer: 50%
-  # Cover rund ausschneiden: kostet bei 466 × 466 viel Rechenzeit (Maske für jedes Pixel).
-  # Das runde AMOLED zeigt die Ecken ohnehin nicht – dort aus; die Box3 (eckiges Display) braucht es
-  ui_cover_rund: "false"          # Zeichenpuffer (PSRAM): größer = weniger Streifen beim Aufbau
+  ui_puffer: 50%                  # Zeichenpuffer (PSRAM): größer = weniger Streifen beim Aufbau
+  # Cover-Ecken ausschneiden kostet viel Rechenzeit (Maske für jedes Pixel).
+  # Auf dem AMOLED aus; die Box3 braucht es
+  ui_cover_rund: "false"
   ui_touch: amoled_touch
   ui_ring: "456"
   ui_ring_breite: "6"
