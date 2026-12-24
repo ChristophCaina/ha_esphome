@@ -22,6 +22,7 @@ substitutions:
   c_dunkel: "0x3A2A12"
   c_gruen: "0x4CD964"
   c_creme: "0xF4E9CF"   # Datum: hell genug für den Mars-Hintergrund
+  c_uhr: "0xC8A24A"     # Uhrzeit (Standard wie Messing; das AMOLED setzt einen eigenen Wert)
   # Display und Maße – Standard: rundes 466 × 466 AMOLED
   ui_display: amoled
   ui_touch: amoled_touch
@@ -307,7 +308,7 @@ lvgl:
                   id: lbl_uhr
                   align: TOP_MID
                   text_font: f_uhr
-                  text_color: ${c_messing}
+                  text_color: ${c_uhr}
                   text: "--:--"
               - label:
                   id: lbl_datum
