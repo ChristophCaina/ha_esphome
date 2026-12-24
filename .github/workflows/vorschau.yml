@@ -54,8 +54,11 @@ jobs:
           pip install pyyaml
           v="${{ inputs.esphome }}"
           if [ -z "$v" ]; then
-            # Komponenten aus noch offenen ESPHome-PRs passen meist nur zum aktuellen dev-Kern
-            if grep -rqs "github://pr#" esphome --include=*.yaml; then v=dev; else v=2026.12.2; fi
+            # Die Konsole läuft auf ESPHome dev (Komponenten aus offenen ESPHome-PRs brauchen den dev-Kern),
+            # der TWOTW-Player nur, wenn er selbst solche Komponenten einbindet.
+            if [ "${{ matrix.vorschau }}" = "konsole" ]; then v=dev
+            elif grep -qs "github://pr#" esphome/projects/twotw/*.yaml esphome/twotw-player*.yaml; then v=dev
+            else v=2026.12.2; fi
           fi
           echo "ESPHome: $v"
           if [ "$v" = "dev" ]; then
