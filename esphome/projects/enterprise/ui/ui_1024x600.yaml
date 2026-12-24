@@ -403,10 +403,17 @@ script:
                           media_player.is_announcing: enterprise_audio
                       timeout: 500ms
                   - delay: 150ms                 # Wiedergabe erst ganz beenden, sonst geht der neue Ton verloren
-            - logger.log: {tag: ton, format: "Ton: %s", args: ["name.c_str()"]}
+            # Effekt-Töne zuerst von der SD-Karte (sd_audio.yaml, /audio/efx/<name>.mp3), sonst aus dem Flash
+            - logger.log:
+                tag: ton
+                format: "Ton: %s (%s)"
+                args: ["name.c_str()", "id(sd_audio_source)->is_loaded(name) ? \"SD\" : \"Flash\""]
             - media_player.play_media:
                 id: enterprise_audio
-                media_url: !lambda 'return std::string("audio-file://snd_") + name;'
+                media_url: !lambda |-
+                  if (id(sd_audio_source)->is_loaded(name))
+                    return std::string("sd-audio://") + name;
+                  return std::string("audio-file://snd_") + name;
                 announcement: true
   - id: ton_taste           # einer der vier Brückentöne, zufällig (Schalter „Tastentöne“)
     then:
