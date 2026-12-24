@@ -4,16 +4,18 @@
 #  Gegenstück: projects/wandpanel/konsole_licht.yaml (Seite LICHT am Wandpanel).
 #    Panel -> Konsole:  licht|<nr>  umschalten · licht|aus  alle aus (Skript licht_alle_aus) · lichter?  Stand anfragen
 #    Konsole -> Panel:  lichter|<hex>  welche Lichter an sind (Bit = nr), bei jeder Änderung und alle 10 s
-#  Nummern (Reihenfolge der Pillen am Panel):
-#    0 Positionslichter · 1 Navigationslichter · 2 Beacons · 3 Brücke · 4 Impulsantrieb · 5 Deflektor ·
-#    6 Warp (links + rechts) · 7 Bussard (links + rechts) · 8 Fenster Untertasse · 9 Fenster Stardrive
-#  Bei Paaren gilt: eines an = an; Umschalten schaltet beide gemeinsam.
+#  Nummern = Sektionen (Reihenfolge der Pillen am Panel):
+#    0 Untertasse: Brücke, Fenster Untertasse
+#    1 Stardrive:  Deflektor, Impulsantrieb, Fenster Stardrive
+#    2 Gondeln:    Warp und Bussard, links und rechts
+#    3 Außen:      Positionslichter, Navigationslichter, Beacons
+#  Eine Sektion gilt als an, wenn eines ihrer Lichter an ist; Umschalten schaltet alle gemeinsam.
 #
 #  Braucht: common/espnow.yaml, projects/enterprise/lights.yaml, projects/enterprise/startsequenz.yaml
 # ============================================================================
 globals:
-  - id: wp_gruppen            # Licht(er) je Nummer, zweiter Platz nur bei Paaren
-    type: std::array<std::array<light::LightState *, 2>, 10>
+  - id: wp_gruppen            # Lichter je Sektion, freie Plätze nullptr
+    type: std::array<std::array<light::LightState *, 4>, 4>
   - id: wp_maske              # zuletzt gesendeter Stand, -1 = beim nächsten Durchlauf senden
     type: int32_t
     initial_value: "-1"
@@ -23,10 +25,10 @@ esphome:
     - priority: -100
       then:
         - lambda: |-
-            id(wp_gruppen) = {{{id(l_nav), nullptr}, {id(l_navl), nullptr}, {id(l_beacon), nullptr},
-                               {id(l_bridge), nullptr}, {id(l_impulse), nullptr}, {id(l_deflector), nullptr},
-                               {id(l_warp_l), id(l_warp_r)}, {id(l_bussard_l), id(l_bussard_r)},
-                               {id(l_win_s), nullptr}, {id(l_win_d), nullptr}}};
+            id(wp_gruppen) = {{{id(l_bridge), id(l_win_s), nullptr, nullptr},
+                               {id(l_deflector), id(l_impulse), id(l_win_d), nullptr},
+                               {id(l_warp_l), id(l_warp_r), id(l_bussard_l), id(l_bussard_r)},
+                               {id(l_nav), id(l_navl), id(l_beacon), nullptr}}};
 
 espnow:
   on_broadcast:
@@ -43,9 +45,9 @@ espnow:
                 id(wp_maske) = -1;
                 return;
               }
-              if (size <= LICHT_LEN || size > LICHT_LEN + 2 || memcmp(data, LICHT, LICHT_LEN) != 0)
+              if (size <= LICHT_LEN || size > LICHT_LEN + 1 || memcmp(data, LICHT, LICHT_LEN) != 0)
                 return;
-              char zahl[3] = {};
+              char zahl[2] = {};
               memcpy(zahl, data + LICHT_LEN, size - LICHT_LEN);
               const int nr = atoi(zahl);
               if (nr < 0 || nr >= (int) id(wp_gruppen).size())
@@ -54,7 +56,7 @@ espnow:
               for (auto *l : id(wp_gruppen)[nr])
                 if (l != nullptr && l->remote_values.is_on())
                   an = true;
-              ESP_LOGI("wandpanel", "Licht %d %s", nr, an ? "aus" : "an");
+              ESP_LOGI("wandpanel", "Sektion %d %s", nr, an ? "aus" : "an");
               for (auto *l : id(wp_gruppen)[nr])
                 if (l != nullptr)
                   l->make_call().set_state(!an).perform();

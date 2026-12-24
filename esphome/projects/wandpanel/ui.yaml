@@ -27,7 +27,7 @@ font:
     id: lcars_16
     size: 16
     bpp: 4
-    glyphs: " -.:0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÜ"
+    glyphs: " -.:0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"
   - file: gfonts://Antonio@400
     id: lcars_uhr
     size: 60
