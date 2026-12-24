@@ -10,7 +10,7 @@
 #  per Kartenleser befüllt. Die SD-Karte ist nur die Alternative, wenn Music Assistant fehlt.
 # ============================================================================
 external_components:
-  - source: github://ChristophCaina/esphome_sd_card@ha_esphome
+  - source: github://ChristophCaina/esphome_sd_card@fix/stabilitaet
     components: [sd_mmc_card, sd_audio]
     refresh: 1d
 

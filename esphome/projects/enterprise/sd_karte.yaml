@@ -16,7 +16,7 @@
 # (Original n-serrette/esphome_sd_card + ESPHome 2026.12, P4-Steckplatz neben dem C6, Fixes).
 # Verbesserungen gehen von dort als PRs zurück ins Original.
 external_components:
-  - source: github://ChristophCaina/esphome_sd_card@ha_esphome
+  - source: github://ChristophCaina/esphome_sd_card@fix/stabilitaet
     components: [sd_mmc_card, sd_file_server, sd_audio]
     refresh: 1d
 
