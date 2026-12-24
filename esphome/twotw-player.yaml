@@ -38,6 +38,12 @@ packages:
   augen: !include projects/twotw/augen.yaml
   bedienung: !include projects/twotw/bedienung.yaml
   ui: !include projects/twotw/ui.yaml
+  # Display aus nach „Ruhe nach“ Minuten ohne Berührung, Antippen holt den letzten Inhalt zurück
+  ruhe: !include projects/twotw/ruhe.yaml
+  display_ruhe: !include
+    file: common/display_lvgl_pause.yaml
+    vars:
+      touch_id: amoled_touch
   # Optional: Aufziehschlüssel dreht sich, solange Musik läuft (Motor an IO16).
   # Zum Abschalten auskommentieren.
   schluessel: !include projects/twotw/schluessel.yaml

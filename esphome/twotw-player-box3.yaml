@@ -73,6 +73,10 @@ packages:
   # SENSOR-Fuß: nur das Radar. Klima und Akku (common/box3/sensor_dock.yaml) sind zur Entlastung aus;
   # der Akku kommt ggf. später wieder (zum Überbrücken wie bei der Konsole).
   presence: !include common/presence/at581x_box3.yaml
+  ruhe: !include
+    file: projects/twotw/ruhe.yaml
+    vars:
+      ruhe_bei_beruehrung: "false"   # dunkel wird es hier nur ohne Präsenz (praesenz.yaml)
   praesenz: !include projects/twotw/praesenz.yaml
   musik_praesenz: !include
     file: common/musik_praesenz.yaml
