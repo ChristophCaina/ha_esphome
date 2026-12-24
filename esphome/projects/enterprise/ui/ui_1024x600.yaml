@@ -660,9 +660,12 @@ script:
           lv_obj_add_flag(id(mikro_kappe), LV_OBJ_FLAG_HIDDEN);
           if (cur == ${s_logo}) return;
           int kx = -1, ky = 0, kd = 0;               // Lage und Durchmesser der Kappe
+          // Seiten mit Navigationsspalte (und ALARM): Mikro-Feld darunter, überall an derselben Stelle;
+          // alle anderen mit Kappe oben rechts (EINSTELLUNGEN, HAUPTSCHIRM aus video.yaml)
+          bool mit_feld = cur == ${s_conn} || cur == ${s_comm} || cur == ${s_licht} || cur == ${s_computer} ||
+                          cur == ${s_timer} || cur == ${s_taktik} || cur == ${s_alarm};
           if (cur == ${s_standby}) { kx = 964; ky = 55; kd = 26; }
-          // alle anderen Seiten mit Kappe oben rechts (auch HAUPTSCHIRM aus video.yaml); ohne Kappe: LICHT, TAKTIK, COMPUTER, ALARM
-          else if (cur != ${s_licht} && cur != ${s_taktik} && cur != ${s_computer} && cur != ${s_alarm}) { kx = 976; ky = 10; kd = 36; }
+          else if (!mit_feld) { kx = 976; ky = 10; kd = 36; }
           if (kx >= 0) {
             lv_obj_set_pos(id(mikro_kappe), kx, ky);
             lv_obj_set_size(id(mikro_kappe), kd, kd);
@@ -1757,7 +1760,7 @@ lvgl:
                 height: 52
                 bg_color: ${c_lila}
                 styles: lcars_block
-                pressed: {bg_opa: 70%}
+                pressed: {bg_color: "${c_peach}"}
                 widgets: [{label: {id: nav_t0, text: "", styles: lcars_text, text_align: RIGHT}}]
                 on_click: [script.execute: {id: nav_gehe, platz: 0}]
             - obj:
@@ -1768,7 +1771,7 @@ lvgl:
                 height: 52
                 bg_color: ${c_orange}
                 styles: lcars_block
-                pressed: {bg_opa: 70%}
+                pressed: {bg_color: "${c_peach}"}
                 widgets: [{label: {id: nav_t1, text: "", styles: lcars_text, text_align: RIGHT}}]
                 on_click: [script.execute: {id: nav_gehe, platz: 1}]
             - obj:
@@ -1779,7 +1782,7 @@ lvgl:
                 height: 52
                 bg_color: ${k_blau}
                 styles: lcars_block
-                pressed: {bg_opa: 70%}
+                pressed: {bg_color: "${c_peach}"}
                 widgets: [{label: {id: nav_t2, text: "", styles: lcars_text, text_align: RIGHT}}]
                 on_click: [script.execute: {id: nav_gehe, platz: 2}]
       - obj:
@@ -1830,7 +1833,7 @@ lvgl:
           height: 52
           bg_color: ${c_lila}
           styles: lcars_block
-          pressed: {bg_opa: 70%}
+          pressed: {bg_color: "${c_peach}"}   # deckend: sonst scheint die Seite darunter durch
           hidden: true
           widgets: [{label: {id: mikro_txt, text: "\U000F036C", styles: lcars_text, text_font: mdi_mikro_feld, text_align: RIGHT}}]
           on_click:
@@ -2035,7 +2038,7 @@ lvgl:
         - label: {id: conn_display_txt, x: 480, y: 466, width: 520, height: 50, text: "DISPLAY  100 %", styles: tile_text, clickable: false, align: TOP_LEFT, pad_top: 5}
 
         # Ellbogen unten links (außen r49, innen r10) + Leiste unten (45 hoch)
-        - obj: {x: 12, y: 381, width: 90, height: 150, bg_color: "${c_gold2}", styles: lcars_block}
+        - obj: {x: 12, y: 433, width: 90, height: 98, bg_color: "${c_gold2}", styles: lcars_block}
         - obj: {x: 12, y: 474, width: 99, height: 112, radius: 49, bg_color: "${c_gold2}", border_width: 0}
         - obj: {x: 62, y: 474, width: 49, height: 112, bg_color: "${c_gold2}", styles: lcars_block}
         - obj: {x: 102, y: 520, width: 9, height: 21, bg_color: "${c_gold2}", styles: lcars_block}
@@ -2155,7 +2158,7 @@ lvgl:
         - obj: {x: 12, y: 310, width: 90, height: 25, bg_color: "${k_hell}", styles: lcars_block, widgets: [{label: {text: "47-1701", styles: lcars_text}}]}
         - obj: {x: 12, y: 339, width: 90, height: 32, bg_color: "${k_mauve}", styles: lcars_block, widgets: [{label: {text: "3", styles: lcars_text}}]}
 
-        - obj: {x: 12, y: 381, width: 90, height: 150, bg_color: "${k_blau}", styles: lcars_block}
+        - obj: {x: 12, y: 433, width: 90, height: 98, bg_color: "${k_blau}", styles: lcars_block}
         - obj: {x: 12, y: 474, width: 99, height: 112, radius: 49, bg_color: "${k_blau}", border_width: 0}
         - obj: {x: 62, y: 474, width: 49, height: 112, bg_color: "${k_blau}", styles: lcars_block}
         - obj: {x: 102, y: 520, width: 9, height: 21, bg_color: "${k_blau}", styles: lcars_block}
@@ -2687,7 +2690,7 @@ lvgl:
         - obj: {x: 12, y: 205, width: 90, height: 52, bg_color: "${c_peach}", styles: lcars_block, widgets: [{label: {text: "CHRONO", styles: lcars_text}}]}
         - obj: {x: 12, y: 262, width: 90, height: 52, bg_color: "${c_salmon}", styles: lcars_block, widgets: [{label: {text: "11-02", styles: lcars_text}}]}
         - obj: {x: 12, y: 319, width: 90, height: 52, bg_color: "${c_rust}", styles: lcars_block, widgets: [{label: {text: "7", styles: lcars_text}}]}
-        - obj: {x: 12, y: 381, width: 90, height: 150, bg_color: "${c_orange}", styles: lcars_block}
+        - obj: {x: 12, y: 433, width: 90, height: 98, bg_color: "${c_orange}", styles: lcars_block}
         - obj: {x: 12, y: 474, width: 99, height: 112, radius: 49, bg_color: "${c_orange}", border_width: 0}
         - obj: {x: 62, y: 474, width: 49, height: 112, bg_color: "${c_orange}", styles: lcars_block}
         - obj: {x: 102, y: 520, width: 9, height: 21, bg_color: "${c_orange}", styles: lcars_block}
