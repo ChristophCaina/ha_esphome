@@ -69,6 +69,10 @@ packages:
   # SENSOR-Fuß: Radar + Klima/Akku (wie früher bei der Box3-Konsole)
   presence: !include common/presence/at581x_box3.yaml
   sensor_dock: !include common/box3/sensor_dock.yaml
+  ruhe: !include
+    file: projects/twotw/ruhe.yaml
+    vars:
+      ruhe_bei_beruehrung: "false"   # dunkel wird es hier nur ohne Präsenz (praesenz.yaml)
   praesenz: !include projects/twotw/praesenz.yaml
   musik_praesenz: !include
     file: common/musik_praesenz.yaml
