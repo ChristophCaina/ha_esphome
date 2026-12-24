@@ -4,7 +4,7 @@
 Läuft in GitHub Actions, geht aber genauso lokal:
 
     python3 tools/ci/esphome_pruefen.py                      # alle Geräte, nur config
-    python3 tools/ci/esphome_pruefen.py enterprise_control_panel.yaml --compile
+    python3 tools/ci/esphome_pruefen.py enterprise-control-panel.yaml --compile
 
 Ablauf je Gerät:
   * Arbeitskopie von esphome/ in einem Temp-Ordner (das Repo bleibt unberührt)
