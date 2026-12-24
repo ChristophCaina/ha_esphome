@@ -99,15 +99,25 @@ image:
     transition_image:
       id: cover_vorher
     on_image_display:
-      # Oberes Bild zeigt das alte Cover und blendet aus, darunter liegt schon das neue
-      - lvgl.image.update:
-          id: cover_alt
-          src: cover_vorher
       - lvgl.image.update:
           id: cover
           src: cover_bild
       - lvgl.widget.show: cover_rund
-      - lvgl.animation.start: cover_blende
+      - if:
+          condition:
+            switch.is_on: cover_ueberblenden
+          then:
+            # Oberes Bild zeigt das alte Cover und blendet aus, darunter liegt schon das neue
+            - lvgl.image.update:
+                id: cover_alt
+                src: cover_vorher
+            - lvgl.widget.show: cover_alt
+            - lvgl.animation.start: cover_blende
+          else:
+            # Ohne Überblenden: 800 ms lang den ganzen runden Bereich neu zeichnen fällt weg –
+            # genau dann, wenn am Titelanfang der Audiopuffer gefüllt wird (Knacken, #115/#116)
+            - lvgl.widget.hide: cover_alt
+            - sendspin.image.transition_finished: cover_platz
     on_image_clear:
       - lvgl.widget.hide: cover_rund
 
@@ -326,6 +336,17 @@ lvgl:
             styles: s_text
             text_font: f_klein
             text: ""
+
+switch:
+  # Aus (Std.): neues Cover erscheint sofort. An: altes Cover blendet 0,8 s aus (kostet Rechenzeit,
+  # kann beim Titelwechsel die Wiedergabe stören)
+  - platform: template
+    id: cover_ueberblenden
+    name: "Cover überblenden"
+    icon: mdi:image-filter-center-focus-weak
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
 
 script:
   - id: uhr_stellen
