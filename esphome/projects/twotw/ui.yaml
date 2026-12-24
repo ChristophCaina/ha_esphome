@@ -34,10 +34,7 @@ substitutions:
   ui_status_oben: "60"    # Musik: Statuszeile oben
   # Player (Abstände von der Mitte nach unten)
   ui_cover: "216"         # Cover-Größe in Pixeln (Quadrat oben)
-  ui_cover_rand: "3"      # Rahmen ums Cover
-  ui_cover_rahmen: "222"  # Cover + 2 × Rahmen
   ui_cover_y: "-90"       # Mitte des Covers über der Bildmitte
-  c_cover_rand: "0x6E0A0A"
   ui_verlauf_h: "330"     # Höhe des dunklen Verlaufs unten
   ui_titel_b: "330"
   ui_titel_y: "57"
@@ -160,18 +157,17 @@ lvgl:
             scrollable: false
             hidden: true
             widgets:
-              # Cover als Quadrat im oberen Teil, mit dunkelrotem Rand; dahinter bleibt der Hintergrund sichtbar
+              # Cover als Quadrat im oberen Teil, ohne Rahmen; dahinter bleibt der Hintergrund sichtbar
               - obj:
                   id: cover_rund
                   align: CENTER
                   y: ${ui_cover_y}
-                  width: ${ui_cover_rahmen}
-                  height: ${ui_cover_rahmen}
+                  width: ${ui_cover}
+                  height: ${ui_cover}
                   radius: 3
                   clip_corner: true
                   bg_color: 0x000000
-                  border_width: ${ui_cover_rand}
-                  border_color: ${c_cover_rand}
+                  border_width: 0
                   pad_all: 0
                   scrollable: false
                   clickable: false

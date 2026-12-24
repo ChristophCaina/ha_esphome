@@ -37,8 +37,6 @@ substitutions:
   ui_status_y: "-28"
   ui_status_oben: "22"
   ui_cover: "100"
-  ui_cover_rand: "2"
-  ui_cover_rahmen: "104"
   ui_cover_y: "-52"
   ui_verlauf_h: "170"
   ui_titel_b: "170"
