@@ -149,6 +149,12 @@ jobs:
               echo "| $g | ![]($basis/twotw_${g}_uhr.png?v=$v) | ![]($basis/twotw_${g}_player.png?v=$v) | ![]($basis/twotw_${g}_zuhoeren.png?v=$v) |"
             done
             echo
+            echo "<details><summary>Wechselnde Hintergründe (AMOLED)</summary>"
+            echo
+            echo "![]($basis/twotw_amoled_hg_strasse.png?v=$v) ![]($basis/twotw_amoled_hg_zylinder.png?v=$v) ![]($basis/twotw_amoled_hg_london.png?v=$v)"
+            echo
+            echo "</details>"
+            echo
             echo "**Konsole** (lokale Grafiken wie Wappen und Bauplan sind Platzhalter)"
             echo
             echo "| | | |"

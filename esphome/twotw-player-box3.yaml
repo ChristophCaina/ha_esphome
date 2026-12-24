@@ -58,6 +58,7 @@ substitutions:
   ui_schrift_klein: "16"
   ui_schrift_mini: "11"
   ui_hintergrund: projects/twotw/bilder/twotw_hintergrund_230.png
+  ui_bild: "230"
 
 packages:
   base: !include common/base.yaml

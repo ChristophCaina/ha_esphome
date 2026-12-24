@@ -10,7 +10,9 @@
 #  - Ring am Rand: bei Musik Lautstärke, mit dem Finger ziehbar; sonst nur dunkler Zierring.
 #    Grün, solange das Mikro zuhört
 #  - Sprache: Statuszeile zeigt Zuhören/Verarbeiten/Antwort
-#  - Hintergrund: Mars vor Sternenhimmel rund im Ring wie auf dem späteren AMOLED (${ui_hintergrund})
+#  - Hintergrund: Mars vor Sternenhimmel rund im Ring (${ui_hintergrund}), im Wechsel mit
+#    Straße, Zylinder und London (projects/twotw/bilder/twotw_<name>_${ui_bild}.png) –
+#    alle „Hintergrund wechseln“ Minuten das nächste Bild (0 = nur Mars)
 #
 #  Braucht: ${ui_display}, ${ui_touch} (Board), twotw_audio, sendspin_group, sendspin_hub,
 #           ss_title, ss_artist, ss_position, ss_dauer (player.yaml),
@@ -58,6 +60,7 @@ substitutions:
   ui_schrift_klein: "26"
   ui_schrift_mini: "18"
   ui_hintergrund: projects/twotw/bilder/twotw_hintergrund_466.png
+  ui_bild: "466"          # Größe der Wechselbilder (Box3: 230)
 
 font:
   - file:
@@ -90,6 +93,10 @@ image:
     file: ${ui_hintergrund}
     id: img_hintergrund
     type: RGB565
+  # Wechselbilder (rund, außen schwarz) – Reihenfolge in hintergrund_weiter
+  - {platform: file, file: "projects/twotw/bilder/twotw_strasse_${ui_bild}.png", id: img_hg_strasse, type: RGB565}
+  - {platform: file, file: "projects/twotw/bilder/twotw_zylinder_${ui_bild}.png", id: img_hg_zylinder, type: RGB565}
+  - {platform: file, file: "projects/twotw/bilder/twotw_london_${ui_bild}.png", id: img_hg_london, type: RGB565}
   # Cover von Music Assistant (Sendspin, Rolle „artwork“) – direkt in Kreisgröße angefordert
   - platform: sendspin
     id: cover_platz
@@ -458,6 +465,44 @@ interval:
   - interval: 500ms
     then:
       - script.execute: ui_aktualisieren
+  # Hintergrund im Wechsel: alle „Hintergrund wechseln“ Minuten das nächste Bild
+  - interval: 1min
+    then:
+      - lambda: |-
+          static uint32_t minuten = 0;
+          const uint32_t alle = (uint32_t) id(hintergrund_wechsel).state;
+          if (alle == 0) {
+            if (minuten != 0) {
+              minuten = 0;
+              id(hintergrund_nr) = 0;
+              lv_image_set_src(id(hintergrund), id(img_hintergrund)->get_lv_image_dsc());
+            }
+            return;
+          }
+          if (++minuten < alle)
+            return;
+          minuten = 0;
+          image::Image *bilder[] = {id(img_hintergrund), id(img_hg_strasse), id(img_hg_zylinder), id(img_hg_london)};
+          id(hintergrund_nr) = (id(hintergrund_nr) + 1) % 4;
+          lv_image_set_src(id(hintergrund), bilder[id(hintergrund_nr)]->get_lv_image_dsc());
+
+globals:
+  - id: hintergrund_nr        # 0 Mars, 1 Straße, 2 Zylinder, 3 London
+    type: uint8_t
+
+number:
+  - platform: template
+    id: hintergrund_wechsel
+    name: "Hintergrund wechseln"
+    icon: mdi:image-multiple
+    entity_category: config
+    unit_of_measurement: min
+    min_value: 0
+    max_value: 60
+    step: 1
+    initial_value: 2
+    optimistic: true
+    restore_value: true
 
 # Uhr: zur vollen Minute und sofort nach dem Zeitabgleich, leicht versetzt gegen Einbrennen
 time:
