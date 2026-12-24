@@ -52,10 +52,16 @@ jobs:
       - name: ESPHome installieren
         run: |
           pip install pyyaml
-          if [ "${{ inputs.esphome || '2026.12.2' }}" = "dev" ]; then
+          v="${{ inputs.esphome }}"
+          if [ -z "$v" ]; then
+            # Komponenten aus noch offenen ESPHome-PRs passen meist nur zum aktuellen dev-Kern
+            if grep -rqs "github://pr#" esphome --include=*.yaml; then v=dev; else v=2026.12.2; fi
+          fi
+          echo "ESPHome: $v"
+          if [ "$v" = "dev" ]; then
             pip install "esphome @ git+https://github.com/esphome/esphome.git@dev" pillow
           else
-            pip install "esphome==${{ inputs.esphome || '2026.12.2' }}" pillow
+            pip install "esphome==$v" pillow
           fi
       - name: Konfiguration erzeugen
         id: konfig
