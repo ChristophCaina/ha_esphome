@@ -52,10 +52,19 @@ jobs:
       - name: ESPHome installieren
         run: |
           pip install pyyaml
-          if [ "${{ inputs.esphome || '2026.12.2' }}" = "dev" ]; then
+          v="${{ inputs.esphome }}"
+          if [ -z "$v" ]; then
+            # Die Konsole läuft auf ESPHome dev (Komponenten aus offenen ESPHome-PRs brauchen den dev-Kern),
+            # der TWOTW-Player nur, wenn er selbst solche Komponenten einbindet.
+            if [ "${{ matrix.vorschau }}" = "konsole" ]; then v=dev
+            elif grep -qs "github://pr#" esphome/projects/twotw/*.yaml esphome/twotw-player*.yaml; then v=dev
+            else v=2026.12.2; fi
+          fi
+          echo "ESPHome: $v"
+          if [ "$v" = "dev" ]; then
             pip install "esphome @ git+https://github.com/esphome/esphome.git@dev" pillow
           else
-            pip install "esphome==${{ inputs.esphome || '2026.12.2' }}" pillow
+            pip install "esphome==$v" pillow
           fi
       - name: Konfiguration erzeugen
         id: konfig
