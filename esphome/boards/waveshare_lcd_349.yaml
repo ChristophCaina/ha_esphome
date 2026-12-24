@@ -73,6 +73,7 @@ output:
   - platform: ledc
     id: backlight_output
     pin: GPIO42   # V1: GPIO8
+    inverted: true   # Hintergrundlicht ist low-aktiv (sonst bleibt das Display dunkel)
 
 light:
   - platform: monochromatic
