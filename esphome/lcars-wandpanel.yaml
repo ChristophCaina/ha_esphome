@@ -7,9 +7,9 @@
 # ============================================================================
 
 substitutions:
-  name: lcars-wandpanel
-  friendly_name: LCARS-Wandpanel
-  comment: "LCARS-Wandpanel [board: waveshare-esp32-s3-touch-lcd-3.49b]"
+  name: lacrs-wandpanel
+  friendly_name: LCARS Wand-Panel
+  comment: "LCARS Wand-Panel für Enterprise D Konsole [board: waveshare-esp32-s3-touch-lcd-3.49b]"
   log_level: DEBUG
 
 packages:
