@@ -104,6 +104,11 @@ touchscreen:
     id: panel_touch
     i2c_id: bus_a
     display: panel
+    # Der Touch misst quer (X entlang der langen Seite, 0–640), das Bild steht hochkant:
+    # Bild-x = Touch-Y, Bild-y = 640 − Touch-X (wie im Waveshare-Beispiel 10_LVGL_V9_Test, ohne Drehung)
+    transform:
+      swap_xy: true
+      mirror_y: true
     # Zum Abgleich: wo der Touch ein Tippen meldet (passt es nicht zum Bild, fehlt transform/calibration)
     on_touch:
       - logger.log:
