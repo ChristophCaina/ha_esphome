@@ -77,7 +77,7 @@ switch:
       - script.execute: sprache_starten
       - script.execute: mikro_anzeige
     on_turn_off:
-      - voice_assistant.cancel:
+      - voice_assistant.stop:
       - micro_wake_word.stop:
       - script.execute: mikro_anzeige
   - platform: template
@@ -89,11 +89,11 @@ switch:
     restore_mode: RESTORE_DEFAULT_OFF
     on_turn_on:
       - micro_wake_word.stop:
-      - voice_assistant.cancel:
+      - voice_assistant.stop:
       - delay: 300ms
       - script.execute: sprache_starten
     on_turn_off:
-      - voice_assistant.cancel:
+      - voice_assistant.stop:
       - delay: 300ms
       - script.execute: sprache_starten
   # Aus: das Aufwachwort hört auch bei Musik zu (kann bei lauter Musik öfter falsch auslösen)
@@ -111,7 +111,7 @@ script:
   - id: sprache_abbrechen
     mode: single
     then:
-      - voice_assistant.cancel:
+      - voice_assistant.stop:
       - if:
           condition:
             lambda: return id(duck_restore) >= 0;
@@ -153,7 +153,7 @@ script:
           format: "Sprachanfrage gescheitert (%s) – abgebrochen"
           args: ["grund.c_str()"]
       - lambda: id(va_phase) = 4;          // vor dem Stoppen, damit on_end die Fehleranzeige stehen lässt
-      - voice_assistant.cancel:
+      - voice_assistant.stop:
       - media_player.stop:                 # eine schon begonnene (englische) Ansage abbrechen
           id: enterprise_audio
           announcement: true
@@ -251,7 +251,7 @@ micro_wake_word:
               condition: voice_assistant.is_running
               then:
                 - logger.log: {level: WARN, tag: sprache, format: "Alte Assist-Sitzung läuft noch – wird beendet"}
-                - voice_assistant.cancel:
+                - voice_assistant.stop:
                 - wait_until:
                     condition:
                       not: voice_assistant.is_running
@@ -435,7 +435,7 @@ voice_assistant:
   on_client_connected:
     - script.execute: sprache_starten
   on_client_disconnected:
-    - voice_assistant.cancel:
+    - voice_assistant.stop:
     - micro_wake_word.stop:
 
 # Während Musik läuft: Aufwachwort auf dem Gerät pausieren, 3 s nach dem Ende wieder an
