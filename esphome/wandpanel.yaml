@@ -1,0 +1,67 @@
+# ============================================================================
+#  Wand-Panel – Waveshare ESP32-S3-Touch-LCD-3.49B, hochkant (172 × 640)
+#
+#  Erste Inbetriebnahme: prüft Display, Touch, Hintergrundlicht und die I²C-Busse.
+#  Die eigentliche Oberfläche kommt, wenn das Board sicher läuft.
+#  Beim Start im Log: I²C-Scan beider Busse (Adressen für Audio, IMU, RTC, Erweiterung notieren).
+# ============================================================================
+
+substitutions:
+  name: wandpanel
+  friendly_name: Wand-Panel
+  comment: "Wand-Panel [board: waveshare-esp32-s3-touch-lcd-3.49b]"
+  log_level: DEBUG
+
+packages:
+  base: !include common/base.yaml
+  wifi: !include common/wifi.yaml
+  diag: !include common/diagnostics.yaml
+  board: !include boards/waveshare_lcd_349.yaml
+
+font:
+  - file: "gfonts://Roboto"
+    id: schrift
+    size: 28
+
+lvgl:
+  displays: [panel]
+  touchscreens: [panel_touch]
+  buffer_size: 25%
+  widgets:
+    - label:
+        id: titel
+        align: TOP_MID
+        y: 40
+        text: "Wand-Panel"
+        text_font: schrift
+    - label:
+        id: beruehrung
+        align: CENTER
+        text: "Bitte\nberühren"
+        text_align: CENTER
+        text_font: schrift
+    - obj:
+        align: BOTTOM_MID
+        y: -30
+        width: 140
+        height: 60
+        radius: 30
+        bg_color: 0x2E7D32
+        widgets:
+          - label: {align: CENTER, text: "Test", text_font: schrift}
+        on_click:
+          - lvgl.label.update: {id: titel, text: "Taste OK"}
+  on_idle:
+    timeout: 10s
+    then:
+      - lvgl.label.update: {id: titel, text: "Wand-Panel"}
+
+touchscreen:
+  - id: !extend panel_touch
+    on_touch:
+      - lvgl.label.update:
+          id: beruehrung
+          text: !lambda |-
+            static char b[32];
+            snprintf(b, sizeof(b), "x %d\ny %d", touch.x, touch.y);
+            return b;
