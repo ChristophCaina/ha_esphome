@@ -124,6 +124,18 @@ font:
     size: 20
     bpp: 4
     glyphs: ["\U000F036D"]
+  # Mikro-Feld unter der Navigation: Mikrofon an / aus
+  - file: *mdi_datei
+    id: mdi_mikro_feld
+    size: 28
+    bpp: 4
+    glyphs: ["\U000F036C", "\U000F036D"]
+  # EINSTELLUNGEN in einer Zeile im 90 px breiten Navigationsfeld
+  - file: gfonts://Antonio@400
+    id: lcars_16
+    size: 16
+    bpp: 4
+    glyphs: "EINSTLUG"
   - file: gfonts://Antonio@400
     id: lcars_22
     size: 22
@@ -606,7 +618,7 @@ script:
           // (nur kurz während einer Sprachanfrage), entfällt TIMER so lange
           if (felder.size() > 2) felder.erase(felder.begin() + 1);
           while (felder.size() < 2) felder.push_back({-1, "", ${c_rust}});
-          felder.push_back({${s_einst}, "EINSTEL-\nLUNGEN", ${c_sand}});
+          felder.push_back({${s_einst}, "EINSTELLUNGEN", ${c_sand}});
           lv_obj_set_y(id(nav_spalte), cur == ${s_taktik} || cur == ${s_computer} ? 236 : 205);   // unter dem Doppel-Ellbogen
           lv_obj_t *feld[] = {id(nav_f0), id(nav_f1), id(nav_f2)};
           lv_obj_t *txt[] = {id(nav_t0), id(nav_t1), id(nav_t2)};
@@ -619,6 +631,7 @@ script:
                 id(nav_ziel)[i] = felder[i].seite;
                 lv_obj_set_style_bg_color(feld[i], lv_color_hex(aktiv ? ${c_peach} : felder[i].farbe), LV_PART_MAIN);
                 lv_label_set_text(txt[i], felder[i].text.c_str());
+                lv_obj_set_style_text_font(txt[i], (felder[i].seite == ${s_einst} ? id(lcars_16) : id(lcars_22))->get_lv_font(), 0);
               } else {                             // leerer Platz: ruhiges Deko-Feld
                 id(nav_ziel)[i] = -1;
                 lv_obj_set_style_bg_color(feld[i], lv_color_hex(${c_rust}), LV_PART_MAIN);
@@ -667,7 +680,7 @@ script:
           // unter der Navigation; auf TAKTIK und COMPUTER sitzt die tiefer (Doppel-Ellbogen)
           lv_obj_set_y(id(mikro_feld), cur == ${s_taktik} || cur == ${s_computer} ? 407 : 376);
           lv_obj_set_style_bg_color(id(mikro_feld), lv_color_hex(an ? ${c_lila} : ${k_rot}), LV_PART_MAIN);
-          lv_label_set_text(id(mikro_txt), an ? "MIKRO" : "STUMM");
+          lv_label_set_text(id(mikro_txt), an ? "\U000F036C" : "\U000F036D");   // Mikrofon / Mikrofon aus
           lv_obj_remove_flag(id(mikro_feld), LV_OBJ_FLAG_HIDDEN);
   - id: nav_gehe
     parameters:
@@ -1816,7 +1829,7 @@ lvgl:
           styles: lcars_block
           pressed: {bg_opa: 70%}
           hidden: true
-          widgets: [{label: {id: mikro_txt, text: "MIKRO", styles: lcars_text, text_align: RIGHT}}]
+          widgets: [{label: {id: mikro_txt, text: "\U000F036C", styles: lcars_text, text_font: mdi_mikro_feld, text_align: RIGHT}}]
           on_click:
             - script.execute: seite_ton
             - switch.toggle: voice_enabled
@@ -2350,10 +2363,9 @@ lvgl:
         # Titel im Kopfbereich (Großbuchstaben y 50–86)
         - label: {x: 400, y: 38, width: 612, text_align: RIGHT, text: "BELEUCHTUNG", text_font: lcars_41, text_color: "${c_orange}"}
         # Spalte unten
-        - obj: {x: 12, y: 142, width: 90, height: 40, bg_color: "${c_lila}", styles: lcars_block, widgets: [{label: {text: "LICHT", styles: lcars_text}}]}
-        - obj: {x: 12, y: 186, width: 90, height: 120, bg_color: "${c_orange}", styles: lcars_block, widgets: [{label: {text: "04", styles: lcars_text}}]}
-        - obj: {x: 12, y: 310, width: 90, height: 60, bg_color: "${c_orange}", styles: lcars_block, widgets: [{label: {text: "21-450", styles: lcars_text}}]}
-        - obj: {x: 12, y: 374, width: 90, height: 212, bg_color: "${c_orange}", styles: lcars_block}
+        # linke Spalte passend zur Navigation (y 205–371) und zum Mikro-Feld (y 376–428) darüber
+        - obj: {x: 12, y: 142, width: 90, height: 59, bg_color: "${c_lila}", styles: lcars_block, widgets: [{label: {text: "LICHT", styles: lcars_text}}]}
+        - obj: {x: 12, y: 433, width: 90, height: 153, bg_color: "${c_orange}", styles: lcars_block}
 
         # Mitte: Draufsicht der Enterprise-D (ent_blueprint_quer.png), in LCARS-Gold eingefärbt
         - image: {id: blueprint_bild, x: 355, y: 160, src: img_blueprint, image_recolor: "${c_gold}", image_recolor_opa: 100%}
@@ -2548,10 +2560,10 @@ lvgl:
         - obj: {x: 881, y: 168, width: 131, height: 16, bg_color: "${k_blau}", styles: lcars_block}
         # Spalte unten (oben liegt die Navigation darüber) mit Ellbogen zur Leiste unten
         - obj: {x: 12, y: 236, width: 90, height: 52, bg_color: "${k_blau}", styles: lcars_block}
-        - obj: {x: 12, y: 292, width: 90, height: 52, bg_color: "${c_peach}", styles: lcars_block}
-        - obj: {x: 12, y: 348, width: 90, height: 52, bg_color: "${c_lila_hell}", styles: lcars_block}
-        - obj: {x: 12, y: 404, width: 90, height: 52, bg_color: "${c_rust}", styles: lcars_block, widgets: [{label: {text: "47", styles: lcars_text}}]}
-        - obj: {x: 12, y: 460, width: 90, height: 70, bg_color: "${c_lila}", styles: lcars_block}
+        - obj: {x: 12, y: 293, width: 90, height: 52, bg_color: "${c_peach}", styles: lcars_block}
+        - obj: {x: 12, y: 350, width: 90, height: 52, bg_color: "${c_lila_hell}", styles: lcars_block}
+        - obj: {x: 12, y: 407, width: 90, height: 52, bg_color: "${c_rust}", styles: lcars_block, widgets: [{label: {text: "47", styles: lcars_text}}]}
+        - obj: {x: 12, y: 464, width: 90, height: 66, bg_color: "${c_lila}", styles: lcars_block}
         - obj: {x: 12, y: 474, width: 99, height: 112, radius: 49, bg_color: "${c_lila}", border_width: 0}
         - obj: {x: 62, y: 474, width: 49, height: 112, bg_color: "${c_lila}", styles: lcars_block}
         - obj: {x: 102, y: 520, width: 9, height: 21, bg_color: "${c_lila}", styles: lcars_block}
@@ -2752,10 +2764,10 @@ lvgl:
         - obj: {x: 881, y: 146, width: 131, height: 16, bg_color: "${c_rust}", styles: lcars_block}
         - obj: {x: 881, y: 168, width: 131, height: 16, bg_color: "${k_blau}", styles: lcars_block}
         - obj: {x: 12, y: 236, width: 90, height: 52, bg_color: "${k_blau}", styles: lcars_block, widgets: [{label: {id: tk_s0, text: "0.0", styles: lcars_text}}]}
-        - obj: {x: 12, y: 292, width: 90, height: 52, bg_color: "${c_orange}", styles: lcars_block, widgets: [{label: {id: tk_s1, text: "0.0", styles: lcars_text}}]}
-        - obj: {x: 12, y: 348, width: 90, height: 52, bg_color: "${c_lila_hell}", styles: lcars_block, widgets: [{label: {id: tk_s2, text: "0.0", styles: lcars_text}}]}
-        - obj: {x: 12, y: 404, width: 90, height: 52, bg_color: "${c_orange}", styles: lcars_block, widgets: [{label: {id: tk_s3, text: "0.0", styles: lcars_text}}]}
-        - obj: {x: 12, y: 460, width: 90, height: 130, bg_color: "${c_lila_hell}", styles: lcars_block, widgets: [{label: {text: "LADEN", styles: lcars_text}}], on_click: [script.execute: ton_taste, number.to_max: torp_stock]}
+        - obj: {x: 12, y: 293, width: 90, height: 52, bg_color: "${c_orange}", styles: lcars_block, widgets: [{label: {id: tk_s1, text: "0.0", styles: lcars_text}}]}
+        - obj: {x: 12, y: 350, width: 90, height: 52, bg_color: "${c_lila_hell}", styles: lcars_block, widgets: [{label: {id: tk_s2, text: "0.0", styles: lcars_text}}]}
+        - obj: {x: 12, y: 407, width: 90, height: 52, bg_color: "${c_orange}", styles: lcars_block, widgets: [{label: {id: tk_s3, text: "0.0", styles: lcars_text}}]}
+        - obj: {x: 12, y: 464, width: 90, height: 122, bg_color: "${c_lila_hell}", styles: lcars_block, widgets: [{label: {text: "LADEN", styles: lcars_text}}], on_click: [script.execute: ton_taste, number.to_max: torp_stock]}
         # Kopf: Werte-Tabelle (Name, Wert, wechselnde Zahlen)
         - label: {x: 130, y: 4, text: "STATUS", text_font: lcars_22, text_color: "${c_orange}"}
         - label: {id: tk_status_txt, x: 300, y: 4, text: "BEREIT", text_font: lcars_22, text_color: "${c_peach}"}
