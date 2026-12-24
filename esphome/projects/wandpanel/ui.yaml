@@ -137,7 +137,7 @@ lvgl:
     - obj: {x: 44, y: 574, width: 22, height: 22, bg_color: "${c_lila}", styles: lcars_block}
     - obj: {x: 44, y: 536, width: 128, height: 60, radius: 18, bg_color: 0x000000, styles: lcars_block}
     - obj: {x: 0, y: 596, width: 172, height: 44, radius: 22, bg_color: "${c_lila}", styles: lcars_block}
-    - label: {id: status, x: -8, y: -9, align: BOTTOM_RIGHT, text: "BEREIT", text_font: lcars_22, text_color: 0x000000}
+    - label: {id: lcars_status, x: -8, y: -9, align: BOTTOM_RIGHT, text: "BEREIT", text_font: lcars_22, text_color: 0x000000}
 
 touchscreen:
   - id: !extend panel_touch
@@ -168,4 +168,4 @@ interval:
                   snprintf(b, sizeof(b), "%02u", (unsigned) (random_uint32() % 100));
                   lv_label_set_text(o, b);
                 }
-                lv_label_set_text(id(status), network::is_connected() ? "BEREIT" : "KEIN NETZ");
+                lv_label_set_text(id(lcars_status), network::is_connected() ? "BEREIT" : "KEIN NETZ");
