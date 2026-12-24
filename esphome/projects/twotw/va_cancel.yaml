@@ -1,5 +1,6 @@
 # ============================================================================
 #  TWOTW-Player: Sprachassistent sauber abbrechen
+#  ENTWURF – wartet auf ESPHome-PR #23798 (https://github.com/esphome/esphome/pull/23798), läuft nur mit ESPHome dev.
 #
 #  ESPHome-PR #23798 (noch nicht gemergt): bisher beendet voice_assistant.stop nur das Zuhören, das
 #  schon Gesagte wird noch ausgewertet und beantwortet. Mit #23798 bricht stop den ganzen Durchlauf ab
