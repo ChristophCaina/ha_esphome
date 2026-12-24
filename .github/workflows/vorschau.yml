@@ -14,7 +14,7 @@ on:
       - "esphome/projects/twotw/bilder/**"
       - "esphome/twotw-player*.yaml"
       - "esphome/projects/enterprise/**"
-      - "esphome/enterprise_control_panel.yaml"
+      - "esphome/enterprise-control-panel.yaml"
       - "esphome/common/**"
       - "tools/vorschau/host/**"
       - ".github/workflows/vorschau.yml"
