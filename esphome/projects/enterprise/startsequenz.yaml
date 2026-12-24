@@ -101,10 +101,7 @@ script:
   - id: start_abschliessen
     then:
       - logger.log: "Start abgeschlossen: CONN, Music Assistant an"
-      - lvgl.page.show:
-          id: page_conn
-          animation: FADE_IN
-          time: 500ms
+      - lvgl.page.show: page_conn   # direkt, ohne Überblendung (#146)
       - lambda: lv_display_trigger_activity(NULL);
       - switch.turn_on: sendspin_an
 
