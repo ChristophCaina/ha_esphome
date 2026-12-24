@@ -22,6 +22,9 @@ substitutions:
   augen_pin: GPIO18
   augen_anzahl: "2"
   ir_pin: GPIO17
+  # AMOLED zeigt Farben kräftiger als das LCD der Box3: das Creme der Schrift (Box3 0xF4E9CF)
+  # wirkt hier gelb – darum weniger Gelbanteil, fast ein warmes Weiß
+  c_creme: "0xEFEBE3"
 
 packages:
   base: !include common/base.yaml
