@@ -281,6 +281,9 @@ lvgl:
             end_angle: 45
             value: 60
             adjustable: true
+            # nur der Ring selbst nimmt Berührungen an; ohne das fängt das ganze Quadrat
+            # die Finger ab und die Medien-Tasten darunter reagieren nicht
+            adv_hittest: true
             arc_width: ${ui_ring_breite}
             arc_color: ${c_dunkel}
             indicator:
