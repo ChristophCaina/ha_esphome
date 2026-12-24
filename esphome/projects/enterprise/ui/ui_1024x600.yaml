@@ -632,10 +632,13 @@ script:
                 lv_obj_set_style_bg_color(feld[i], lv_color_hex(aktiv ? ${c_peach} : felder[i].farbe), LV_PART_MAIN);
                 lv_label_set_text(txt[i], felder[i].text.c_str());
                 lv_obj_set_style_text_font(txt[i], (felder[i].seite == ${s_einst} ? id(lcars_16) : id(lcars_22))->get_lv_font(), 0);
-              } else {                             // leerer Platz: ruhiges Deko-Feld
+              } else {                             // leerer Platz: Deko-Feld mit wechselnder Zahl (interval unten)
                 id(nav_ziel)[i] = -1;
                 lv_obj_set_style_bg_color(feld[i], lv_color_hex(${c_rust}), LV_PART_MAIN);
-                lv_label_set_text(txt[i], "");
+                char b[12];
+                snprintf(b, sizeof(b), "%02u-%04u", (unsigned) (random_uint32() % 100), (unsigned) (random_uint32() % 10000));
+                lv_label_set_text(txt[i], b);
+                lv_obj_set_style_text_font(txt[i], id(lcars_22)->get_lv_font(), 0);
               }
             }
             lv_obj_remove_flag(id(nav_spalte), LV_OBJ_FLAG_HIDDEN);
@@ -900,7 +903,10 @@ script:
                   not:
                     lvgl.page.is_showing: page_comm
                 then:
-                  - lambda: id(med_prev_page) = id(lvgl_comp)->get_current_page();
+                  # Einstellungen nicht wieder aufmachen: dorthin geht es nach der Musik nicht zurück, sondern zu CONN
+                  - lambda: |-
+                      int cur = id(lvgl_comp)->get_current_page();
+                      id(med_prev_page) = cur == ${s_einst} ? ${s_conn} : cur;
                   - lvgl.page.show: page_comm
   # Musik zu Ende: nach 30 s zurück – nur wenn automatisch eingeblendet und noch auf COMM
   # (wer selbst weiterblättert, bleibt, wo er ist)
@@ -1451,6 +1457,24 @@ interval:
             if (on) id(media_start).execute(); else id(media_return).execute();
             id(nav_aktualisieren).execute();
           }
+
+  # Navigation: leere Plätze zeigen wechselnde Zahlen, damit die Spalte lebt
+  - interval: 2s
+    then:
+      - if:
+          condition:
+            and:
+              - lambda: return !lv_obj_has_flag(id(nav_spalte), LV_OBJ_FLAG_HIDDEN);
+              - not: lvgl.is_paused
+          then:
+            - lambda: |-
+                lv_obj_t *txt[] = {id(nav_t0), id(nav_t1), id(nav_t2)};
+                for (int i = 0; i < 3; i++) {
+                  if (id(nav_ziel)[i] >= 0) continue;
+                  char b[12];
+                  snprintf(b, sizeof(b), "%02u-%04u", (unsigned) (random_uint32() % 100), (unsigned) (random_uint32() % 10000));
+                  lv_label_set_text(txt[i], b);
+                }
 
   # TAKTIK: Sterne ziehen durch die Flugbahn-Anzeige (Tempo nach Fahrstufe), Kurs ändert sich langsam
   - interval: 100ms
