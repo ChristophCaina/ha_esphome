@@ -1,7 +1,8 @@
 # ============================================================================
 #  LCARS-Wandpanel – Waveshare ESP32-S3-Touch-LCD-3.49B, hochkant (172 × 640)
 #
-#  Oberfläche: projects/wandpanel/ui.yaml (LCARS, erster Stand – Felder noch ohne Funktion).
+#  Oberfläche: projects/wandpanel/ui.yaml (LCARS); LICHT schaltet die Modellbeleuchtung der Konsole
+#  (projects/wandpanel/konsole_licht.yaml, Gegenstück projects/enterprise/wandpanel_fern.yaml).
 #  Beim Start im Log: I²C-Scan beider Busse (Adressen für Audio, IMU, RTC, Erweiterung).
 # ============================================================================
 
@@ -19,3 +20,4 @@ packages:
   board: !include boards/waveshare_lcd_349.yaml
   espnow: !include common/espnow.yaml   # meldet sich per ESP-NOW bei der Konsole
   ui: !include projects/wandpanel/ui.yaml
+  konsole_licht: !include projects/wandpanel/konsole_licht.yaml   # Lichter der Konsole schalten (ESP-NOW)
