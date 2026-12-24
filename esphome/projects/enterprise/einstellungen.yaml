@@ -17,14 +17,7 @@ switch:
     entity_category: config
     optimistic: true
     restore_mode: RESTORE_DEFAULT_ON
-  # Töne beim Tippen auf Tasten und beim Seitenwechsel
-  - platform: template
-    id: tasten_toene
-    name: "Tastentöne"
-    icon: mdi:gesture-tap-button
-    entity_category: config
-    optimistic: true
-    restore_mode: RESTORE_DEFAULT_ON
+  # „Tastentöne“ (tasten_toene): projects/enterprise/common/toene.yaml
   # Aus (Std.): solange Musik läuft, keine Effekt-Töne (Tasten, Seitenwechsel, Display an/aus,
   # Sprach-Quittungen). Alarm, Timer-Alarm und Torpedo klingen weiter.
   - platform: template
