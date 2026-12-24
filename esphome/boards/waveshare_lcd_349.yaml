@@ -104,6 +104,13 @@ touchscreen:
     id: panel_touch
     i2c_id: bus_a
     display: panel
+    # Zum Abgleich: wo der Touch ein Tippen meldet (passt es nicht zum Bild, fehlt transform/calibration)
+    on_touch:
+      - logger.log:
+          level: DEBUG
+          tag: touch
+          format: "x=%d y=%d (roh %d/%d)"
+          args: [touch.x, touch.y, touch.x_raw, touch.y_raw]
 
 sensor:
   # Akku-Spannung (Teiler auf der Platine, Faktor am Gerät nachmessen)
