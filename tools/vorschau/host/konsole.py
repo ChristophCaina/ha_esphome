@@ -3,7 +3,7 @@
 
 Ablauf:
   1. Arbeitskopie von esphome/ mit Platzhaltern für lokale Dateien (wie die CI-Prüfung)
-  2. `esphome config enterprise_control_panel.yaml` → die vollständig aufgelöste Konfiguration
+  2. `esphome config enterprise-control-panel.yaml` → die vollständig aufgelöste Konfiguration
   3. Alles, was es auf host nicht gibt (Board, Audio, Funk, SD, Sprache …), fällt weg; Entitäten, die die
      Oberfläche braucht, werden durch Template-Platzhalter mit derselben id ersetzt; Aktionen und Bedingungen
      an weggefallene Komponenten werden entfernt bzw. „falsch“
@@ -27,7 +27,7 @@ ROOT = HIER.parents[2]
 sys.path.insert(0, str(ROOT / "tools/ci"))
 import esphome_pruefen as ci  # noqa: E402
 
-GERAET = "enterprise_control_panel.yaml"
+GERAET = "enterprise-control-panel.yaml"
 
 
 # ---- YAML mit ESPHome-Tags lesen/schreiben ----------------------------------------

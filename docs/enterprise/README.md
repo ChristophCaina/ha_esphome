@@ -4,7 +4,7 @@ Die Konsole im Fuß des Fanhome-Modells der USS Enterprise NCC-1701-D. Sie steue
 Beleuchtung des Modells, spielt Musik und Effekte, hört auf „Computer“ und zeigt alles im
 LCARS-Stil aus „The Next Generation“.
 
-Gerätedatei: [`esphome/enterprise_control_panel.yaml`](../../esphome/enterprise_control_panel.yaml)
+Gerätedatei: [`esphome/enterprise-control-panel.yaml`](../../esphome/enterprise-control-panel.yaml)
 Projektpakete: [`esphome/projects/enterprise/`](../../esphome/projects/enterprise/)
 
 > Die Bilder unten sind aus der Oberflächen-Datei nachgezeichnet (Farben und Maße stimmen, Inhalte sind
@@ -261,7 +261,7 @@ data:
 
 ```
 esphome/
-├── enterprise_control_panel.yaml      Gerät: CrowPanel 9" (bindet alles unten ein)
+├── enterprise-control-panel.yaml      Gerät: CrowPanel 9" (bindet alles unten ein)
 ├── boards/crowpanel_p4_9.yaml         Board: Display, Touch, Audio, I²C, Pins
 └── projects/enterprise/
     ├── ui/                            alles, was auf dem Display zu sehen ist:
@@ -309,7 +309,7 @@ ist entfernt (20.12.2026).
    `input_failed` (vollständig in `sounds.yaml` und in den Köpfen der anderen Pakete).
 3. Haupt-Theme auf die SD-Karte: `/audio/main_theme.mp3` (Kartenleser oder Dateiseite `http://<gerät>/sd`).
    Videos nach `/video/` (Format siehe FAQ).
-4. In ESPHome `enterprise_control_panel.yaml` bauen und flashen. Zurzeit mit **ESPHome dev**, weil die
+4. In ESPHome `enterprise-control-panel.yaml` bauen und flashen. Zurzeit mit **ESPHome dev**, weil die
    Pegelanzeige auf COMM ESPHome-PR #23803 braucht (siehe [`docs/esphome-prs.md`](../esphome-prs.md)).
 5. In Home Assistant das Gerät hinzufügen. Music Assistant findet den Player über Sendspin von selbst.
 6. Für die Sprache in HA eine Assist-Pipeline wählen. Für das Aufwachwort in HA zusätzlich
