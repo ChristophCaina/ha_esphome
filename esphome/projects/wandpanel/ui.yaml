@@ -1,0 +1,171 @@
+# ============================================================================
+#  LCARS-Wandpanel – Oberfläche (172 × 640, hochkant), erster Stand
+#
+#  Aufbau von oben nach unten:
+#    Ellbogen mit Titel · große Uhr + Datum · vier Felder (noch ohne Funktion) · Fuß mit Status
+#  Links eine LCARS-Spalte mit wechselnden Zahlen (wie die freien Felder der Konsole).
+#  Nach 60 s ohne Berührung wird das Licht gedimmt, Berührung macht es wieder hell.
+#
+#  Braucht: panel, panel_touch, backlight (Board-Paket), ha_time (common/base.yaml)
+# ============================================================================
+substitutions:
+  c_orange: "0xFFB435"
+  c_peach: "0xFFCE94"
+  c_lila: "0x8C8DC5"
+  c_blau: "0x9AA6F0"
+  c_rost: "0xB8592B"
+  c_sand: "0xFFCE96"
+  c_gold: "0xFEC458"
+
+font:
+  - file: gfonts://Antonio@400
+    id: lcars_22
+    size: 22
+    bpp: 4
+    glyphs: " !%,-/0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÜ.:"
+  - file: gfonts://Antonio@400
+    id: lcars_16
+    size: 16
+    bpp: 4
+    glyphs: " -.:0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+  - file: gfonts://Antonio@400
+    id: lcars_uhr
+    size: 60
+    bpp: 4
+    glyphs: "0123456789:"
+
+lvgl:
+  displays: [panel]
+  touchscreens: [panel_touch]
+  buffer_size: 25%
+  bg_color: 0x000000
+  style_definitions:
+    - id: lcars_block
+      radius: 0
+      border_width: 0
+      pad_all: 0
+      shadow_width: 0
+    - id: lcars_text            # schwarz, unten rechts im Feld
+      text_font: lcars_16
+      text_color: 0x000000
+      align: BOTTOM_RIGHT
+      pad_right: 4
+      pad_bottom: 2
+    - id: lcars_taste           # Pille rechts
+      radius: 28
+      border_width: 0
+      pad_all: 0
+      shadow_width: 0
+  on_idle:
+    timeout: 60s
+    then:
+      - light.turn_on: {id: backlight, brightness: 20%}
+  widgets:
+    # ---- Ellbogen oben: Balken + linke Spalte, innen gerundet ----
+    - obj: {x: 0, y: 0, width: 172, height: 44, radius: 22, bg_color: "${c_orange}", styles: lcars_block}
+    - obj: {x: 0, y: 22, width: 44, height: 90, bg_color: "${c_orange}", styles: lcars_block}
+    - obj: {x: 44, y: 34, width: 22, height: 22, bg_color: "${c_orange}", styles: lcars_block}
+    - obj: {x: 44, y: 34, width: 128, height: 60, radius: 18, bg_color: 0x000000, styles: lcars_block}
+    - label: {x: -8, y: 9, align: TOP_RIGHT, text: "LCARS 47", text_font: lcars_22, text_color: 0x000000}
+
+    # ---- linke Spalte: Blöcke mit Zahlen ----
+    - obj: {x: 0, y: 116, width: 44, height: 40, bg_color: "${c_peach}", styles: lcars_block,
+            widgets: [{label: {id: z0, text: "01", styles: lcars_text}}]}
+    - obj: {x: 0, y: 160, width: 44, height: 70, bg_color: "${c_lila}", styles: lcars_block,
+            widgets: [{label: {id: z1, text: "02", styles: lcars_text}}]}
+    - obj: {x: 0, y: 234, width: 44, height: 30, bg_color: "${c_rost}", styles: lcars_block,
+            widgets: [{label: {id: z2, text: "03", styles: lcars_text}}]}
+    - obj: {x: 0, y: 268, width: 44, height: 260, bg_color: "${c_sand}", styles: lcars_block,
+            widgets: [{label: {id: z3, text: "04", styles: lcars_text}}]}
+
+    # ---- Uhr und Datum ----
+    - label:
+        id: uhr
+        x: 50
+        y: 108
+        text: "--:--"
+        text_font: lcars_uhr
+        text_color: "${c_peach}"
+    - label:
+        id: datum
+        x: 52
+        y: 186
+        text: ""
+        text_font: lcars_22
+        text_color: "${c_lila}"
+
+    # ---- vier Felder (noch ohne Funktion) ----
+    - obj:
+        x: 52
+        y: 236
+        width: 116
+        height: 56
+        bg_color: "${c_orange}"
+        styles: lcars_taste
+        pressed: {bg_color: "${c_peach}"}
+        widgets: [{label: {align: RIGHT_MID, x: -14, text: "LICHT", text_font: lcars_22, text_color: 0x000000}}]
+    - obj:
+        x: 52
+        y: 300
+        width: 116
+        height: 56
+        bg_color: "${c_lila}"
+        styles: lcars_taste
+        pressed: {bg_color: "${c_peach}"}
+        widgets: [{label: {align: RIGHT_MID, x: -14, text: "KLIMA", text_font: lcars_22, text_color: 0x000000}}]
+    - obj:
+        x: 52
+        y: 364
+        width: 116
+        height: 56
+        bg_color: "${c_blau}"
+        styles: lcars_taste
+        pressed: {bg_color: "${c_peach}"}
+        widgets: [{label: {align: RIGHT_MID, x: -14, text: "MUSIK", text_font: lcars_22, text_color: 0x000000}}]
+    - obj:
+        x: 52
+        y: 428
+        width: 116
+        height: 56
+        bg_color: "${c_gold}"
+        styles: lcars_taste
+        pressed: {bg_color: "${c_peach}"}
+        widgets: [{label: {align: RIGHT_MID, x: -14, text: "SZENEN", text_font: lcars_22, text_color: 0x000000}}]
+
+    # ---- Ellbogen unten mit Status ----
+    - obj: {x: 0, y: 532, width: 44, height: 86, bg_color: "${c_lila}", styles: lcars_block}
+    - obj: {x: 44, y: 574, width: 22, height: 22, bg_color: "${c_lila}", styles: lcars_block}
+    - obj: {x: 44, y: 536, width: 128, height: 60, radius: 18, bg_color: 0x000000, styles: lcars_block}
+    - obj: {x: 0, y: 596, width: 172, height: 44, radius: 22, bg_color: "${c_lila}", styles: lcars_block}
+    - label: {id: lcars_status, x: -8, y: -9, align: BOTTOM_RIGHT, text: "BEREIT", text_font: lcars_22, text_color: 0x000000}
+
+touchscreen:
+  - id: !extend panel_touch
+    on_touch:
+      - light.turn_on: {id: backlight, brightness: 100%}
+
+interval:
+  # Uhr, Datum und die wechselnden Zahlen der linken Spalte
+  - interval: 2s
+    then:
+      - if:
+          condition:
+            not: lvgl.is_paused
+          then:
+            - lambda: |-
+                auto now = id(ha_time).now();
+                if (now.is_valid()) {
+                  lv_label_set_text(id(uhr), now.strftime("%H:%M").c_str());
+                  static const char *TAGE[] = {"SO", "MO", "DI", "MI", "DO", "FR", "SA"};
+                  char d[24];
+                  snprintf(d, sizeof(d), "%s %02d.%02d.%04d", TAGE[now.day_of_week - 1], now.day_of_month, now.month,
+                           now.year);
+                  if (strcmp(d, lv_label_get_text(id(datum))) != 0) lv_label_set_text(id(datum), d);
+                }
+                lv_obj_t *z[] = {id(z0), id(z1), id(z2), id(z3)};
+                for (auto *o : z) {
+                  char b[8];
+                  snprintf(b, sizeof(b), "%02u", (unsigned) (random_uint32() % 100));
+                  lv_label_set_text(o, b);
+                }
+                lv_label_set_text(id(lcars_status), network::is_connected() ? "BEREIT" : "KEIN NETZ");
