@@ -61,7 +61,7 @@ packages:
   # ENTWURF – braucht ESPHome 2027.1 bzw. die verlinkten ESPHome-PRs (siehe docs/esphome-prs.md)
   aufwachwort_echo: !include projects/enterprise/aufwachwort_echo.yaml   # ENTWURF: Aufwachwort-Echo, ESPHome-PR #24359
   va_cancel: !include projects/enterprise/va_cancel.yaml                 # ENTWURF: stop bricht wirklich ab, ESPHome-PR #23798
-  # Musikpegel für die Signalbalken auf COMM – speaker_level aus ESPHome-PR #23803 (siehe docs/esphome-prs.md)
+  # ENTWURF: Spektrum statt Pegel für die Signalbalken auf COMM – audio_analyzer aus ESPHome-PR #22924
   audio_pegel: !include projects/enterprise/audio_pegel.yaml
   timer: !include projects/enterprise/timer.yaml
   ui: !include projects/enterprise/ui/ui_1024x600.yaml
