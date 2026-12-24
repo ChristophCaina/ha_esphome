@@ -19,9 +19,12 @@ speaker:
     output_speaker: i2s_speaker
     task_stack_in_psram: true   # interner RAM des S3 ist knapp
     num_channels: 1          # Lautsprecher ist mono
+    # die Mixer-Eingänge bleiben offen (siehe timeout im ES8311-Paket): kein Stopp, kein Knacken
     source_speakers:
       - id: announcement_mixer_input
+        timeout: never
       - id: media_mixer_input
+        timeout: never
   - id: !extend resampling_speaker
     output_speaker: announcement_mixer_input
     task_stack_in_psram: true
