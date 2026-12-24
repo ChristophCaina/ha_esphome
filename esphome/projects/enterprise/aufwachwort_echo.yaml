@@ -1,5 +1,6 @@
 # ============================================================================
 #  Konsole: Aufwachwort aus der eigenen Wiedergabe ignorieren
+#  ENTWURF – wartet auf ESPHome-PR #24359 (https://github.com/esphome/esphome/pull/24359), läuft nur mit ESPHome dev.
 #
 #  ESPHome-PR #24359 (noch nicht gemergt): Ein loopback-Lautsprecher gibt das Abgespielte als virtuelles
 #  Mikro zurück; micro_wake_word prüft „Computer“ zusätzlich darauf und verwirft es, wenn es aus der

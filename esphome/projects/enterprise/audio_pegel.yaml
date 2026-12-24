@@ -1,5 +1,6 @@
 # ============================================================================
 #  Konsole: echtes Spektrum für die Signalbalken auf der Medienseite (COMM)
+#  ENTWURF – wartet auf ESPHome-PR #22924 (https://github.com/esphome/esphome/pull/22924), läuft nur mit ESPHome dev.
 #
 #  Braucht die Komponente audio_analyzer aus dem ESPHome-PR #22924 (mit #22921–#22923; noch nicht
 #  gemergt). Ersetzt den Pegel-Verlauf aus #23803 (speaker_level): Der Analysator zerlegt die Musik in

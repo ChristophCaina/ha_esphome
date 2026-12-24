@@ -58,10 +58,10 @@ packages:
   # Auswahl „Line-Out“ im Feld „Musikausgang“. Braucht usb_media (Umschalter) davor.
   line_out: !include projects/enterprise/audio_line_out.yaml
   sprache: !include projects/enterprise/sprache.yaml
-  # Aufwachwort aus eigener Wiedergabe ignorieren – ESPHome-PR #24359 (siehe docs/esphome-prs.md)
-  aufwachwort_echo: !include projects/enterprise/aufwachwort_echo.yaml
-  va_cancel: !include projects/enterprise/va_cancel.yaml   # stop bricht wirklich ab – ESPHome-PR #23798 (siehe docs/esphome-prs.md)
-  # Spektrum für die Signalbalken auf COMM – audio_analyzer aus ESPHome-PR #22924 (siehe docs/esphome-prs.md)
+  # ENTWURF – braucht ESPHome 2027.1 bzw. die verlinkten ESPHome-PRs (siehe docs/esphome-prs.md)
+  aufwachwort_echo: !include projects/enterprise/aufwachwort_echo.yaml   # ENTWURF: Aufwachwort-Echo, ESPHome-PR #24359
+  va_cancel: !include projects/enterprise/va_cancel.yaml                 # ENTWURF: stop bricht wirklich ab, ESPHome-PR #23798
+  # ENTWURF: Spektrum statt Pegel für die Signalbalken auf COMM – audio_analyzer aus ESPHome-PR #22924
   audio_pegel: !include projects/enterprise/audio_pegel.yaml
   timer: !include projects/enterprise/timer.yaml
   ui: !include projects/enterprise/ui/ui_1024x600.yaml
