@@ -7,7 +7,7 @@ Es ist eine Näherung – Schrift-Feinheiten, Themes und Animationen fehlen –,
 Position, Größe und Farben zu prüfen.
 
 Aufruf (aus dem Repo-Wurzelverzeichnis):
-  python tools/vorschau/lvgl_vorschau.py esphome/enterprise_control_panel.yaml page_comm vorschau.png \
+  python tools/vorschau/lvgl_vorschau.py esphome/enterprise-control-panel.yaml page_comm vorschau.png \
       --secrets tools/ci/secrets_dummy.yaml --zeige med_cover_rahmen \
       --text med_title="Zefix – Bayerische Nacht" --text med_state=WIEDERGABE \
       --schrift Antonio=/pfad/Antonio.ttf --schrift mdi=/pfad/materialdesignicons-webfont.ttf

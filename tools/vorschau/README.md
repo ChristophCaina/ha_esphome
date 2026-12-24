@@ -4,7 +4,7 @@ Zeichnet eine LVGL-Seite aus der Geräte-YAML als PNG nach – ohne Gerät und o
 Gedacht für Vorschaubilder in PRs, die die Oberfläche ändern.
 
 ```bash
-python tools/vorschau/lvgl_vorschau.py esphome/enterprise_control_panel.yaml page_comm vorschau.png \
+python tools/vorschau/lvgl_vorschau.py esphome/enterprise-control-panel.yaml page_comm vorschau.png \
   --secrets meine_dummy_secrets.yaml \
   --zeige med_cover_rahmen --bild cover_bild=beispiel.png \
   --text med_title="TITEL – INTERPRET" --text med_state=WIEDERGABE --text med_sig_0=60 \
