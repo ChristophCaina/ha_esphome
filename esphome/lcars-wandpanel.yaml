@@ -1,0 +1,21 @@
+# ============================================================================
+#  LCARS-Wandpanel – Waveshare ESP32-S3-Touch-LCD-3.49B, hochkant (172 × 640)
+#
+#  Oberfläche: projects/wandpanel/ui.yaml (LCARS, erster Stand – Felder noch ohne Funktion).
+#  Beim Start im Log: I²C-Scan beider Busse (Adressen für Audio, IMU, RTC, Erweiterung).
+# ============================================================================
+
+substitutions:
+  name: lacrs-wandpanel
+  friendly_name: LCARS Wand-Panel
+  comment: "LCARS Wand-Panel für Enterprise D Konsole [board: waveshare-esp32-s3-touch-lcd-3.49b]"
+  log_level: DEBUG
+  espnow_station: WANDPANEL   # so erscheint es in der Stationsliste der Konsole
+
+packages:
+  base: !include common/base.yaml
+  wifi: !include common/wifi.yaml
+  diag: !include common/diagnostics.yaml
+  board: !include boards/waveshare_lcd_349.yaml
+  espnow: !include common/espnow.yaml   # meldet sich per ESP-NOW bei der Konsole
+  ui: !include projects/wandpanel/ui.yaml
