@@ -31,6 +31,7 @@ packages:
   player: !include projects/twotw/player.yaml
   sprache: !include projects/twotw/sprache.yaml
   aufwachwort_echo: !include projects/twotw/aufwachwort_echo.yaml   # Draft: ESPHome-PR #24359
+  va_cancel: !include projects/twotw/va_cancel.yaml   # Draft: ESPHome-PR #23798
   augen: !include projects/twotw/augen.yaml
   bedienung: !include projects/twotw/bedienung.yaml
   ui: !include projects/twotw/ui.yaml
