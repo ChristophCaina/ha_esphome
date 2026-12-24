@@ -2,7 +2,7 @@
 #  Enterprise-Konsole – Modellbeleuchtung vom LCARS-Wandpanel aus schalten (ESP-NOW)
 #
 #  Gegenstück: projects/wandpanel/konsole_licht.yaml (Seite LICHT am Wandpanel).
-#    Panel -> Konsole:  licht|<nr>  umschalten · licht|aus  alle aus (Skript licht_alle_aus) · lichter?  Stand anfragen
+#    Panel -> Konsole:  licht|<nr>  umschalten · licht|aus  alle aus (Skript licht_alle_aus) · licht|an  alle Sektionen an · lichter?  Stand anfragen
 #    Konsole -> Panel:  lichter|<hex>  welche Lichter an sind (Bit = nr), bei jeder Änderung und alle 10 s
 #  Nummern = Sektionen (Reihenfolge der Pillen am Panel):
 #    0 Untertasse: Brücke, Fenster Untertasse
@@ -43,6 +43,14 @@ espnow:
               static constexpr size_t LICHT_LEN = sizeof(LICHT) - 1;
               if (size == 8 && memcmp(data, "lichter?", 8) == 0) {
                 id(wp_maske) = -1;
+                return;
+              }
+              if (size == 8 && memcmp(data, "licht|an", 8) == 0) {
+                ESP_LOGI("wandpanel", "Alle Sektionen an");
+                for (auto &gruppe : id(wp_gruppen))
+                  for (auto *l : gruppe)
+                    if (l != nullptr && !l->remote_values.is_on())
+                      l->turn_on().perform();
                 return;
               }
               if (size <= LICHT_LEN || size > LICHT_LEN + 1 || memcmp(data, LICHT, LICHT_LEN) != 0)
