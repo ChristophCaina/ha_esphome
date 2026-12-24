@@ -345,9 +345,14 @@ script:
     mode: restart
     then:
       - lambda: |-
-          auto st = id(twotw_audio).state;
+          // Pausiert Music Assistant, geht der eigene Player auf „leer“, die Gruppe bleibt aber „Pause“:
+          // dann bleibt die Player-Ansicht stehen, damit man fortsetzen kann
+          auto eigen = id(twotw_audio).state;
+          auto gruppe = id(sendspin_group).state;
+          auto st = eigen == media_player::MEDIA_PLAYER_STATE_PLAYING ? eigen : gruppe;
           bool musik = st == media_player::MEDIA_PLAYER_STATE_PLAYING ||
-                       st == media_player::MEDIA_PLAYER_STATE_PAUSED;
+                       st == media_player::MEDIA_PLAYER_STATE_PAUSED ||
+                       eigen == media_player::MEDIA_PLAYER_STATE_PAUSED;
           // Musik: Player statt Uhr
           if (musik) {
             lv_obj_add_flag(id(box_uhr), LV_OBJ_FLAG_HIDDEN);
