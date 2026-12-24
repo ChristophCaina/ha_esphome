@@ -70,6 +70,7 @@ packages:
   lights: !include projects/enterprise/lights.yaml
   licht_ausgaenge: !include projects/enterprise/outputs_dummy.yaml
   startsequenz: !include projects/enterprise/startsequenz.yaml
+  wandpanel_fern: !include projects/enterprise/wandpanel_fern.yaml   # Lichter vom LCARS-Wandpanel aus schalten (ESP-NOW)
   taktik: !include projects/enterprise/taktik.yaml
   einstellungen: !include projects/enterprise/einstellungen.yaml
   sd_karte: !include projects/enterprise/sd_karte.yaml   # microSD-Karte (Steckplatz 0, neben dem C6) – Issue #41

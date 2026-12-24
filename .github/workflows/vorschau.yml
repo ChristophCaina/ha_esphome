@@ -168,7 +168,7 @@ jobs:
             echo
             echo "**LCARS-Wandpanel**"
             echo
-            echo "![]($basis/wandpanel_start.png?v=$v)"
+            echo "![]($basis/wandpanel_start.png?v=$v) ![]($basis/wandpanel_licht.png?v=$v)"
           } > kommentar.md
           id=$(gh api "repos/$REPO/issues/$PR/comments" --paginate -q '.[] | select(.body | startswith("<!-- vorschau-lvgl -->")) | .id' | head -1)
           if [ -n "$id" ]; then

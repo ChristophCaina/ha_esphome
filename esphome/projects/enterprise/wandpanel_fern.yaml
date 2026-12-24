@@ -1,0 +1,97 @@
+# ============================================================================
+#  Enterprise-Konsole – Modellbeleuchtung vom LCARS-Wandpanel aus schalten (ESP-NOW)
+#
+#  Gegenstück: projects/wandpanel/konsole_licht.yaml (Seite LICHT am Wandpanel).
+#    Panel -> Konsole:  licht|<nr>  umschalten · licht|aus  alle aus (Skript licht_alle_aus) · licht|an  alle Sektionen an · lichter?  Stand anfragen
+#    Konsole -> Panel:  lichter|<hex>  welche Lichter an sind (Bit = nr), bei jeder Änderung und alle 10 s
+#  Nummern = Sektionen (Reihenfolge der Pillen am Panel):
+#    0 Untertasse: Brücke, Fenster Untertasse
+#    1 Stardrive:  Deflektor, Impulsantrieb, Fenster Stardrive
+#    2 Gondeln:    Warp und Bussard, links und rechts
+#    3 Außen:      Positionslichter, Navigationslichter, Beacons
+#  Eine Sektion gilt als an, wenn eines ihrer Lichter an ist; Umschalten schaltet alle gemeinsam.
+#
+#  Braucht: common/espnow.yaml, projects/enterprise/lights.yaml, projects/enterprise/startsequenz.yaml
+# ============================================================================
+globals:
+  - id: wp_gruppen            # Lichter je Sektion, freie Plätze nullptr
+    type: std::array<std::array<light::LightState *, 4>, 4>
+  - id: wp_maske              # zuletzt gesendeter Stand, -1 = beim nächsten Durchlauf senden
+    type: int32_t
+    initial_value: "-1"
+
+esphome:
+  on_boot:
+    - priority: -100
+      then:
+        - lambda: |-
+            id(wp_gruppen) = {{{id(l_bridge), id(l_win_s), nullptr, nullptr},
+                               {id(l_deflector), id(l_impulse), id(l_win_d), nullptr},
+                               {id(l_warp_l), id(l_warp_r), id(l_bussard_l), id(l_bussard_r)},
+                               {id(l_nav), id(l_navl), id(l_beacon), nullptr}}};
+
+espnow:
+  on_broadcast:
+    - if:
+        condition:
+          lambda: return size == 9 && memcmp(data, "licht|aus", 9) == 0;
+        then:
+          - script.execute: licht_alle_aus
+        else:
+          - lambda: |-
+              static constexpr char LICHT[] = "licht|";
+              static constexpr size_t LICHT_LEN = sizeof(LICHT) - 1;
+              if (size == 8 && memcmp(data, "lichter?", 8) == 0) {
+                id(wp_maske) = -1;
+                return;
+              }
+              if (size == 8 && memcmp(data, "licht|an", 8) == 0) {
+                ESP_LOGI("wandpanel", "Alle Sektionen an");
+                for (auto &gruppe : id(wp_gruppen))
+                  for (auto *l : gruppe)
+                    if (l != nullptr && !l->remote_values.is_on())
+                      l->turn_on().perform();
+                return;
+              }
+              if (size <= LICHT_LEN || size > LICHT_LEN + 1 || memcmp(data, LICHT, LICHT_LEN) != 0)
+                return;
+              char zahl[2] = {};
+              memcpy(zahl, data + LICHT_LEN, size - LICHT_LEN);
+              const int nr = atoi(zahl);
+              if (nr < 0 || nr >= (int) id(wp_gruppen).size())
+                return;
+              bool an = false;
+              for (auto *l : id(wp_gruppen)[nr])
+                if (l != nullptr && l->remote_values.is_on())
+                  an = true;
+              ESP_LOGI("wandpanel", "Sektion %d %s", nr, an ? "aus" : "an");
+              for (auto *l : id(wp_gruppen)[nr])
+                if (l != nullptr)
+                  l->make_call().set_state(!an).perform();
+
+interval:
+  # Stand an das Panel melden: sofort bei Änderung (geprüft alle 250 ms), sonst alle 10 s
+  - interval: 250ms
+    then:
+      - if:
+          condition:
+            lambda: |-
+              static uint32_t gesendet = 0;
+              int32_t m = 0;
+              for (size_t i = 0; i < id(wp_gruppen).size(); i++)
+                for (auto *l : id(wp_gruppen)[i])
+                  if (l != nullptr && l->remote_values.is_on())
+                    m |= 1 << i;
+              const uint32_t jetzt = millis();
+              if (m == id(wp_maske) && jetzt - gesendet < 10000)
+                return false;
+              id(wp_maske) = m;
+              gesendet = jetzt;
+              return true;
+          then:
+            - espnow.broadcast:
+                data: !lambda |-
+                  char t[16];
+                  const int n = snprintf(t, sizeof(t), "lichter|%x", (unsigned) id(wp_maske));
+                  return std::vector<uint8_t>(t, t + n);
+                continue_on_error: true

@@ -1,10 +1,10 @@
 # ============================================================================
 #  LCARS-Wandpanel – Oberfläche (172 × 640, hochkant), erster Stand
 #
-#  Aufbau von oben nach unten:
-#    Ellbogen mit Titel · große Uhr + Datum · vier Felder (noch ohne Funktion) · Fuß mit Status
-#  Links eine LCARS-Spalte mit wechselnden Zahlen (wie die freien Felder der Konsole).
-#  Nach 60 s ohne Berührung wird das Licht gedimmt, Berührung macht es wieder hell.
+#  Rahmen (top_layer, auf allen Seiten): Ellbogen mit Titel · linke Spalte mit wechselnden Zahlen · Fuß mit Status
+#  Seiten im Feld rechts (x 52–168, y 108–528):
+#    seite_start: große Uhr + Datum · vier Felder; LICHT öffnet seite_licht (projects/wandpanel/konsole_licht.yaml)
+#  Nach 60 s ohne Berührung: zurück zur Startseite, Licht gedimmt. Berührung macht es wieder hell.
 #
 #  Braucht: panel, panel_touch, backlight (Board-Paket), ha_time (common/base.yaml)
 # ============================================================================
@@ -60,7 +60,9 @@ lvgl:
     timeout: 60s
     then:
       - light.turn_on: {id: backlight, brightness: 20%}
-  widgets:
+      - lvgl.page.show: seite_start
+  top_layer:
+    widgets:
     # ---- Ellbogen oben: Balken + linke Spalte, innen gerundet ----
     - obj: {x: 0, y: 0, width: 172, height: 44, radius: 22, bg_color: "${c_orange}", styles: lcars_block}
     - obj: {x: 0, y: 22, width: 44, height: 90, bg_color: "${c_orange}", styles: lcars_block}  # Spalte bis y 112
@@ -79,66 +81,71 @@ lvgl:
     - obj: {x: 0, y: 268, width: 44, height: 260, bg_color: "${c_sand}", styles: lcars_block,
             widgets: [{label: {id: z3, text: "04", styles: lcars_text}}]}
 
-    # ---- Uhr und Datum ----
-    - label:
-        id: uhr
-        x: 50
-        y: 108
-        text: "--:--"
-        text_font: lcars_uhr
-        text_color: "${c_peach}"
-    - label:
-        id: datum
-        x: 52
-        y: 186
-        text: ""
-        text_font: lcars_22
-        text_color: "${c_lila}"
-
-    # ---- vier Felder (noch ohne Funktion) ----
-    - obj:
-        x: 52
-        y: 236
-        width: 116
-        height: 56
-        bg_color: "${c_orange}"
-        styles: lcars_taste
-        pressed: {bg_color: "${c_peach}"}
-        widgets: [{label: {align: RIGHT_MID, x: -14, text: "LICHT", text_font: lcars_22, text_color: 0x000000}}]
-    - obj:
-        x: 52
-        y: 300
-        width: 116
-        height: 56
-        bg_color: "${c_lila}"
-        styles: lcars_taste
-        pressed: {bg_color: "${c_peach}"}
-        widgets: [{label: {align: RIGHT_MID, x: -14, text: "KLIMA", text_font: lcars_22, text_color: 0x000000}}]
-    - obj:
-        x: 52
-        y: 364
-        width: 116
-        height: 56
-        bg_color: "${c_blau}"
-        styles: lcars_taste
-        pressed: {bg_color: "${c_peach}"}
-        widgets: [{label: {align: RIGHT_MID, x: -14, text: "MUSIK", text_font: lcars_22, text_color: 0x000000}}]
-    - obj:
-        x: 52
-        y: 428
-        width: 116
-        height: 56
-        bg_color: "${c_gold}"
-        styles: lcars_taste
-        pressed: {bg_color: "${c_peach}"}
-        widgets: [{label: {align: RIGHT_MID, x: -14, text: "SZENEN", text_font: lcars_22, text_color: 0x000000}}]
-
     # ---- Ellbogen unten mit Status ----
     - obj: {x: 0, y: 532, width: 44, height: 86, bg_color: "${c_lila}", styles: lcars_block}
     - obj: {x: 44, y: 574, width: 22, height: 22, bg_color: "${c_lila}", styles: lcars_block}
     - obj: {x: 44, y: 536, width: 128, height: 60, radius: 18, bg_color: 0x000000, styles: lcars_block}
     - obj: {x: 0, y: 596, width: 172, height: 44, radius: 22, bg_color: "${c_lila}", styles: lcars_block}
     - label: {id: lcars_status, x: -8, y: -9, align: BOTTOM_RIGHT, text: "BEREIT", text_font: lcars_22, text_color: 0x000000}
+
+  pages:
+    - id: seite_start
+      widgets:
+        # ---- Uhr und Datum ----
+        - label:
+            id: uhr
+            x: 50
+            y: 108
+            text: "--:--"
+            text_font: lcars_uhr
+            text_color: "${c_peach}"
+        - label:
+            id: datum
+            x: 52
+            y: 186
+            text: ""
+            text_font: lcars_22
+            text_color: "${c_lila}"
+
+        # ---- vier Felder (LICHT öffnet die Lichter der Konsole, die übrigen noch ohne Funktion) ----
+        - obj:
+            x: 52
+            y: 236
+            width: 116
+            height: 56
+            bg_color: "${c_orange}"
+            styles: lcars_taste
+            pressed: {bg_color: "${c_peach}"}
+            on_click:
+              - lvgl.page.show: seite_licht
+            widgets: [{label: {align: RIGHT_MID, x: -14, text: "LICHT", text_font: lcars_22, text_color: 0x000000}}]
+        - obj:
+            x: 52
+            y: 300
+            width: 116
+            height: 56
+            bg_color: "${c_lila}"
+            styles: lcars_taste
+            pressed: {bg_color: "${c_peach}"}
+            widgets: [{label: {align: RIGHT_MID, x: -14, text: "KLIMA", text_font: lcars_22, text_color: 0x000000}}]
+        - obj:
+            x: 52
+            y: 364
+            width: 116
+            height: 56
+            bg_color: "${c_blau}"
+            styles: lcars_taste
+            pressed: {bg_color: "${c_peach}"}
+            widgets: [{label: {align: RIGHT_MID, x: -14, text: "MUSIK", text_font: lcars_22, text_color: 0x000000}}]
+        - obj:
+            x: 52
+            y: 428
+            width: 116
+            height: 56
+            bg_color: "${c_gold}"
+            styles: lcars_taste
+            pressed: {bg_color: "${c_peach}"}
+            widgets: [{label: {align: RIGHT_MID, x: -14, text: "SZENEN", text_font: lcars_22, text_color: 0x000000}}]
 
 touchscreen:
   - id: !extend panel_touch
