@@ -1,9 +1,9 @@
 # ============================================================================
 #  TWOTW-Player: Sprachassistent sauber abbrechen
 #
-#  ESPHome-PR #23798 (noch nicht gemergt): voice_assistant.stop wertet das schon Gesagte noch aus;
-#  neue Aktion voice_assistant.cancel bricht wirklich ab. sprache.yaml nutzt cancel beim Stummschalten.
-#  Gleicher Ansatz für die Konsole: projects/enterprise/va_cancel.yaml (Draft #47).
+#  ESPHome-PR #23798 (noch nicht gemergt): bisher beendet voice_assistant.stop nur das Zuhören, das
+#  schon Gesagte wird noch ausgewertet und beantwortet. Mit #23798 bricht stop den ganzen Durchlauf ab
+#  (eine eigene cancel-Aktion gibt es dort nicht mehr). Die Gerätedateien bleiben deshalb bei stop.
 #  Braucht ESPHome mit neuerem Kern als 2026.12.0 (CI: „Run workflow“ mit esphome = dev).
 #  Sobald #23798 in einer Version steckt: diese Datei und ihre Zeile in den Gerätedateien löschen.
 # ============================================================================
