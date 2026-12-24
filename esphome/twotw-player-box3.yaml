@@ -29,6 +29,7 @@ substitutions:
   # Oberfläche auf 320 × 240
   ui_display: s3_box_lcd
   ui_touch: box_touch
+  ui_puffer: 25%
   ui_ring: "230"
   ui_ring_breite: "4"
   ui_uhr_b: "220"
