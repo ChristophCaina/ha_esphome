@@ -1,5 +1,5 @@
 # ============================================================================
-#  Board-Paket: Waveshare ESP32-S3-Touch-LCD-3.49 / 3.49B (SKU 32373–32376)
+#  Board-Paket (LCARS-Wandpanel): Waveshare ESP32-S3-Touch-LCD-3.49 / 3.49B (SKU 32373–32376)
 #  3,49" IPS 172 × 640 (AXS15231B, QSPI) – von Haus aus hochkant, Touch im selben Chip (I²C),
 #  ES8311 + ES7210 (zwei Mikros, Echounterdrückung), QMI8658 (IMU), PCF85063 (RTC),
 #  TCA9554 (Port-Erweiterung), TF-Karte (SPI), Akku-Messung an GPIO4, 16 MB Flash, 8 MB PSRAM.

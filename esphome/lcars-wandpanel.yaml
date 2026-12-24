@@ -1,5 +1,5 @@
 # ============================================================================
-#  Wand-Panel – Waveshare ESP32-S3-Touch-LCD-3.49B, hochkant (172 × 640)
+#  LCARS-Wandpanel – Waveshare ESP32-S3-Touch-LCD-3.49B, hochkant (172 × 640)
 #
 #  Erste Inbetriebnahme: prüft Display, Touch, Hintergrundlicht und die I²C-Busse.
 #  Die eigentliche Oberfläche kommt, wenn das Board sicher läuft.
@@ -7,9 +7,9 @@
 # ============================================================================
 
 substitutions:
-  name: wandpanel
-  friendly_name: Wand-Panel
-  comment: "Wand-Panel [board: waveshare-esp32-s3-touch-lcd-3.49b]"
+  name: lcars-wandpanel
+  friendly_name: LCARS-Wandpanel
+  comment: "LCARS-Wandpanel [board: waveshare-esp32-s3-touch-lcd-3.49b]"
   log_level: DEBUG
 
 packages:
@@ -32,7 +32,7 @@ lvgl:
         id: titel
         align: TOP_MID
         y: 40
-        text: "Wand-Panel"
+        text: "LCARS-Wandpanel"
         text_font: schrift
     - label:
         id: beruehrung
@@ -54,7 +54,7 @@ lvgl:
   on_idle:
     timeout: 10s
     then:
-      - lvgl.label.update: {id: titel, text: "Wand-Panel"}
+      - lvgl.label.update: {id: titel, text: "LCARS-Wandpanel"}
 
 touchscreen:
   - id: !extend panel_touch
