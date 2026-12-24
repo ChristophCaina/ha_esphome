@@ -67,7 +67,9 @@ packages:
   board: !include boards/esp32_s3_box3.yaml
   player: !include projects/twotw/player.yaml
   sprache: !include projects/twotw/sprache.yaml
-  aufwachwort_echo: !include projects/twotw/aufwachwort_echo.yaml   # Draft: ESPHome-PR #24359
+  # ENTWURF – braucht ESPHome 2027.1 bzw. die verlinkten ESPHome-PRs (Komponenten aus github://pr#…)
+  aufwachwort_echo: !include projects/twotw/aufwachwort_echo.yaml   # ENTWURF: ESPHome-PR #24359
+  va_cancel: !include projects/twotw/va_cancel.yaml                 # ENTWURF: ESPHome-PR #23798
   bedienung: !include projects/twotw/bedienung.yaml
   ui: !include projects/twotw/ui.yaml
   sd_karte: !include projects/twotw/sd_karte.yaml
