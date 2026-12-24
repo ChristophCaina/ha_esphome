@@ -884,7 +884,10 @@ script:
                   not:
                     lvgl.page.is_showing: page_comm
                 then:
-                  - lambda: id(med_prev_page) = id(lvgl_comp)->get_current_page();
+                  # Einstellungen nicht wieder aufmachen: dorthin geht es nach der Musik nicht zurück, sondern zu CONN
+                  - lambda: |-
+                      int cur = id(lvgl_comp)->get_current_page();
+                      id(med_prev_page) = cur == ${s_einst} ? ${s_conn} : cur;
                   - lvgl.page.show: page_comm
   # Musik zu Ende: nach 30 s zurück – nur wenn automatisch eingeblendet und noch auf COMM
   # (wer selbst weiterblättert, bleibt, wo er ist)
