@@ -4,7 +4,7 @@ Die Konsole im Fuß des Fanhome-Modells der USS Enterprise NCC-1701-D. Sie steue
 Beleuchtung des Modells, spielt Musik und Effekte, hört auf „Computer“ und zeigt alles im
 LCARS-Stil aus „The Next Generation“.
 
-Gerätedatei: [`esphome/enterprise_control_panel.yaml`](../../esphome/enterprise_control_panel.yaml)
+Gerätedatei: [`esphome/enterprise-control-panel.yaml`](../../esphome/enterprise-control-panel.yaml)
 Projektpakete: [`esphome/projects/enterprise/`](../../esphome/projects/enterprise/)
 
 > Die Bilder unten sind aus der Oberflächen-Datei nachgezeichnet (Farben und Maße stimmen, Inhalte sind
@@ -68,7 +68,7 @@ Hintergrund: [`docs/hardware-referenz.md`](../hardware-referenz.md).
 | **Taktik** | Photonentorpedos (Salven vorn/achtern, Vorrat), Phaser, Schilde mit Stärke und Nachladen, Treffer mit Flackern von Modell und Display, Gefechtsmodus | `taktik.yaml` |
 | **Energie-Effekte** | Das Display folgt dem Energiezustand des Modells: Notstrom flackert und dimmt, kein Strom wird fast dunkel | `display_power.yaml` |
 | **Präsenz** | Mit LD2410B: Display geht still an, wenn jemand kommt, und aus, wenn niemand mehr da ist | `praesenz.yaml` |
-| **Musik-Pause ohne Präsenz** | Läuft Musik und ist niemand mehr da, fragt die Konsole nach „Musik-Pause nach“ (Std. 2 min) mit Countdown „NOCH DA?“ nach. Ohne Bestätigung verlässt sie die Wiedergabe (oder pausiert mit „Musik-Pause für die ganze Gruppe“ die Gruppe); kommt jemand zurück, tritt sie wieder der laufenden Gruppe bei bzw. die Gruppe spielt weiter. Antippen, Sprache oder Präsenz bestätigen; nur mit Präsenz-Automatik | `common/musik_praesenz.yaml`, `ui/ui_musik_rueckfrage.yaml` |
+| **Musik-Pause ohne Präsenz** | Läuft Musik und ist niemand mehr da, fragt die Konsole nach „Musik-Pause nach“ (Std. 2 min) mit Countdown „NOCH DA?“ nach. Ohne Bestätigung verlässt sie die Wiedergabe (oder pausiert mit „Musik-Pause für die ganze Gruppe“ die Gruppe); kommt jemand zurück, tritt sie wieder der laufenden Gruppe bei bzw. die Gruppe spielt weiter. Antippen, Sprache oder Präsenz bestätigen; nur mit Präsenz-Automatik (Einschalten schaltet sie mit ein, ohne sie ist die Einstellung am Display ausgegraut) | `common/musik_praesenz.yaml`, `ui/ui_musik_rueckfrage.yaml` |
 | **Ruhe (Nicht stören)** | Schalter und Zeitplan: keine Effekt-Töne, Display wacht bei Präsenz nicht auf, Mikrofon wahlweise stumm, „NICHT STÖREN“ auf dem Standby | `common/dnd.yaml`, `dnd.yaml` |
 | **Mikrofon stumm** | Antippen der Kappe oben rechts (bzw. des Felds unter der Navigation) schaltet die Sprachsteuerung aus; stumm = rote Kappe mit Symbol | `ui/ui_1024x600.yaml` |
 | **Akku** | Anzeige oben links; Akku-Sparmodus dimmt das Display im Akkubetrieb | `ui/ui_akku.yaml`, `akku_sparen.yaml` |
@@ -152,12 +152,12 @@ abspielen“), und geht am Ende zur vorherigen Seite zurück. Das Bild bleibt im
 
 ### EINSTELLUNGEN
 
-Reiter links: Anzeige, Sprache, Taktik, Diagnose, Audio, Ruhe.
+Reiter links: Anzeige, Sprache, Taktik, Diagnose, Audio, Präsenz, Ruhe.
 
 | Anzeige und Töne | Sprache, Timer und Start |
 |---|---|
 | ![Anzeige](screens/einst_0.png) | ![Sprache](screens/einst_1.png) |
-| Bildschirm- und Tastentöne, Standby nach, Display aus nach, Medienseite bei Musik, Präsenz-Automatik | Sprachsteuerung, Aufwachwort in HA, Wiederholungen des Timer-Alarms, Startsequenz beim Einschalten, Lichter mit Startsequenz, Überblendung Logo → Standby |
+| Bildschirm- und Tastentöne, Effekt-Lautstärke, Standby nach, Display aus nach, Medienseite bei Musik | Sprachsteuerung, Aufwachwort in HA, Wiederholungen des Timer-Alarms, Startsequenz beim Einschalten, Lichter mit Startsequenz, Überblendung Logo → Standby |
 
 | Taktik | Diagnose |
 |---|---|
@@ -168,6 +168,8 @@ Reiter links: Anzeige, Sprache, Taktik, Diagnose, Audio, Ruhe.
 |---|
 | ![Audio](screens/einst_4.png) |
 | Musikausgang: **Intern / USB** (steckt ein USB-Dongle, läuft die Musik dort, sonst über die internen Lautsprecher) oder **Line-Out**. Der gewählte ist orange; gleiche Wirkung wie das Auswahlfeld „Musikausgang“ in HA. Effekte, Sprache und Alarm bleiben immer intern |
+
+**Präsenz:** Präsenz-Automatik, Musik-Pause ohne Präsenz, Pause für die ganze Gruppe, Musik-Pause nach, Rückfrage-Dauer.
 
 **Ruhe:** „Bitte nicht stören“ an/aus, Zeitplan mit Start- und Endzeit, Mikrofon bei DnD (bleibt an / stumm).
 
@@ -259,7 +261,7 @@ data:
 
 ```
 esphome/
-├── enterprise_control_panel.yaml      Gerät: CrowPanel 9" (bindet alles unten ein)
+├── enterprise-control-panel.yaml      Gerät: CrowPanel 9" (bindet alles unten ein)
 ├── boards/crowpanel_p4_9.yaml         Board: Display, Touch, Audio, I²C, Pins
 └── projects/enterprise/
     ├── ui/                            alles, was auf dem Display zu sehen ist:
@@ -307,7 +309,7 @@ ist entfernt (20.12.2026).
    `input_failed` (vollständig in `sounds.yaml` und in den Köpfen der anderen Pakete).
 3. Haupt-Theme auf die SD-Karte: `/audio/main_theme.mp3` (Kartenleser oder Dateiseite `http://<gerät>/sd`).
    Videos nach `/video/` (Format siehe FAQ).
-4. In ESPHome `enterprise_control_panel.yaml` bauen und flashen. Zurzeit mit **ESPHome dev**, weil die
+4. In ESPHome `enterprise-control-panel.yaml` bauen und flashen. Zurzeit mit **ESPHome dev**, weil die
    Pegelanzeige auf COMM ESPHome-PR #23803 braucht (siehe [`docs/esphome-prs.md`](../esphome-prs.md)).
 5. In Home Assistant das Gerät hinzufügen. Music Assistant findet den Player über Sendspin von selbst.
 6. Für die Sprache in HA eine Assist-Pipeline wählen. Für das Aufwachwort in HA zusätzlich
