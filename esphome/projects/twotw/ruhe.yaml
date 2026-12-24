@@ -1,0 +1,69 @@
+# ============================================================================
+#  TWOTW-Player: Ruhe – Display dunkel, Oberfläche bleibt darunter erhalten
+#
+#  Ein schwarzer Schleier liegt über allem (auf dem AMOLED heißt Schwarz: Pixel aus), dazu schalten
+#  die Skripte display_aus / display_an des Geräts das Licht bzw. die Anzeige ab.
+#  Antippen nimmt den Schleier weg – darunter ist wieder der zuletzt gezeigte Inhalt (Uhr oder Player).
+#  Spricht der Sprachassistent, geht der Schleier ebenfalls weg.
+#
+#  Auslöser:
+#    - ruhe_bei_beruehrung: "true" – „Ruhe nach“ Minuten ohne Berührung (AMOLED, ohne Präsenzsensor)
+#    - praesenz.yaml – „Ruhe nach“ Minuten ohne Präsenz (Box3; dort ruhe_bei_beruehrung: "false")
+#  Liefert: ruhe_schleier, Zahl „Ruhe nach“ (ruhe_nach), Skripte ruhe_beginnen / ruhe_beenden
+#  Braucht: ui.yaml (LVGL), va_phase (sprache.yaml), Skripte display_aus und display_an
+#           (z. B. common/display_backlight.yaml oder common/display_lvgl_pause.yaml)
+# ============================================================================
+substitutions:
+  ruhe_bei_beruehrung: "true"
+
+number:
+  - platform: template
+    id: ruhe_nach
+    name: "Ruhe nach"
+    icon: mdi:timer-sand
+    entity_category: config
+    unit_of_measurement: min
+    min_value: 1
+    max_value: 60
+    step: 1
+    initial_value: 5
+    optimistic: true
+    restore_value: true
+
+lvgl:
+  top_layer:
+    widgets:
+      - obj:
+          id: ruhe_schleier
+          width: 100%
+          height: 100%
+          bg_color: 0x000000
+          bg_opa: COVER
+          border_width: 0
+          radius: 0
+          hidden: true
+          on_click:
+            - script.execute: ruhe_beenden
+
+interval:
+  - interval: 500ms
+    then:
+      - lambda: |-
+          const bool ruhe = !lv_obj_has_flag(id(ruhe_schleier), LV_OBJ_FLAG_HIDDEN);
+          if (ruhe && id(va_phase) != 0) {
+            id(ruhe_beenden).execute();   // Sprachassistent aktiv -> Oberfläche zeigen
+          } else if (${ruhe_bei_beruehrung} && !ruhe && id(va_phase) == 0 &&
+                     lv_display_get_inactive_time(NULL) >= (uint32_t) (id(ruhe_nach).state * 60000)) {
+            id(ruhe_beginnen).execute();  // „Ruhe nach“ Minuten ohne Berührung
+          }
+
+script:
+  - id: ruhe_beginnen
+    then:
+      - lvgl.widget.show: ruhe_schleier
+      - script.execute: display_aus
+  - id: ruhe_beenden
+    then:
+      - lvgl.widget.hide: ruhe_schleier
+      - script.execute: display_an
+      - lambda: lv_display_trigger_activity(NULL);   # „Ruhe nach“ zählt ab jetzt neu

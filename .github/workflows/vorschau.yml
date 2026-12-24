@@ -13,8 +13,10 @@ on:
       - "esphome/projects/twotw/ui.yaml"
       - "esphome/projects/twotw/bilder/**"
       - "esphome/twotw-player*.yaml"
+      - "esphome/projects/wandpanel/**"
+      - "esphome/lcars-wandpanel.yaml"
       - "esphome/projects/enterprise/**"
-      - "esphome/enterprise_control_panel.yaml"
+      - "esphome/enterprise-control-panel.yaml"
       - "esphome/common/**"
       - "tools/vorschau/host/**"
       - ".github/workflows/vorschau.yml"
@@ -23,7 +25,7 @@ on:
       vorschau:
         description: "Welche Vorschau"
         type: choice
-        options: [twotw-amoled, twotw-box3, konsole]
+        options: [twotw-amoled, twotw-box3, konsole, wandpanel]
         default: twotw-amoled
       ziel:
         description: "Ordner im Branch vorschau (z. B. pr93)"
@@ -43,7 +45,7 @@ jobs:
       fail-fast: false
       matrix:
         # von Hand: die gewählte Vorschau; beim Push: beide TWOTW-Varianten
-        vorschau: ${{ fromJSON(inputs.vorschau && format('["{0}"]', inputs.vorschau) || '["twotw-amoled","twotw-box3","konsole"]') }}
+        vorschau: ${{ fromJSON(inputs.vorschau && format('["{0}"]', inputs.vorschau) || '["twotw-amoled","twotw-box3","konsole","wandpanel"]') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -65,6 +67,8 @@ jobs:
             twotw-*) k=esphome/vorschau_${v//-/_}.yaml
                      python3 tools/vorschau/host/twotw.py "${v#twotw-}" > "$k" ;;
             konsole) k=$(python3 tools/vorschau/host/konsole.py "$RUNNER_TEMP/vorschau-konsole") ;;
+            wandpanel) k=esphome/vorschau_wandpanel.yaml
+                       python3 tools/vorschau/host/wandpanel.py > "$k" ;;
           esac
           echo "datei=$k" >> "$GITHUB_OUTPUT"
       - name: Bauen
@@ -161,6 +165,10 @@ jobs:
             done
             echo
             echo "</details>"
+            echo
+            echo "**LCARS-Wandpanel**"
+            echo
+            echo "![]($basis/wandpanel_start.png?v=$v)"
           } > kommentar.md
           id=$(gh api "repos/$REPO/issues/$PR/comments" --paginate -q '.[] | select(.body | startswith("<!-- vorschau-lvgl -->")) | .id' | head -1)
           if [ -n "$id" ]; then

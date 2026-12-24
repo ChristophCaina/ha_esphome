@@ -1,0 +1,28 @@
+# ============================================================================
+#  Display ohne Hintergrundlicht (AMOLED): Ruhe = schwarz und LVGL angehalten
+#  Liefert die Skripte display_aus und display_an für projects/twotw/ruhe.yaml.
+#  display_aus wartet, bis der schwarze Schleier gezeichnet ist, und hält dann LVGL an
+#  (kein Zeichnen mehr, weniger Last). Eine Berührung lässt LVGL weiterlaufen; der Schleier
+#  fängt dieses Antippen ab, darunter wird also nichts ausgelöst.
+#
+#  Braucht: touchscreen ${touch_id} (Board)
+# ============================================================================
+substitutions:
+  touch_id: touch
+
+touchscreen:
+  - id: !extend ${touch_id}
+    on_touch:
+      - if:
+          condition: lvgl.is_paused
+          then:
+            - lvgl.resume:
+
+script:
+  - id: display_aus
+    then:
+      - delay: 200ms             # Schleier erst zeichnen lassen
+      - lvgl.pause:
+  - id: display_an
+    then:
+      - lvgl.resume:
