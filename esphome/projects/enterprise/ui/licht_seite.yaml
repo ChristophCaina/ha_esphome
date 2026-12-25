@@ -49,9 +49,9 @@ interval:
       - lambda: |-
           if (id(ls_lichter)[0][0] == nullptr)
             id(ls_tabelle_fuellen).execute();
-          lv_obj_t *pillen[] = {id(l_position)->obj, id(l_navigation)->obj, id(l_beacons)->obj,
-                                id(l_fenster_u)->obj, id(l_warp)->obj, id(l_bussard)->obj,
-                                id(l_impuls)->obj, id(l_deflektor)->obj, id(l_fenster_s)->obj};
+          lv_obj_t *pillen[] = {id(l_position), id(l_navigation), id(l_beacons),
+                                id(l_fenster_u), id(l_warp), id(l_bussard),
+                                id(l_impuls), id(l_deflektor), id(l_fenster_s)};
           for (size_t i = 0; i < id(ls_lichter).size(); i++) {
             bool an = false;
             for (auto *l : id(ls_lichter)[i])
