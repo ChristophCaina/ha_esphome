@@ -1,7 +1,8 @@
 # ============================================================================
 #  LCARS-Wandpanel – Oberfläche (172 × 640, hochkant), erster Stand
 #
-#  Rahmen (top_layer, auf allen Seiten): Ellbogen mit Titel · linke Spalte mit wechselnden Zahlen · Fuß mit Status
+#  Rahmen (top_layer, auf allen Seiten): Ellbogen mit Titel (Startseite „LCARS 47“, sonst Uhrzeit) · linke Spalte
+#  mit wechselnden Zahlen · schmalerer Fuß mit Status der Konsole (BEREIT = erreichbar, OFFLINE = nicht erreichbar)
 #  Seiten im Feld rechts (x 52–168, y 108–528):
 #    seite_start: große Uhr + Datum · vier Felder; LICHT öffnet seite_licht (projects/wandpanel/konsole_licht.yaml)
 #  Nach 60 s ohne Berührung: zurück zur Startseite, Licht gedimmt. Berührung macht es wieder hell.
@@ -72,7 +73,11 @@ lvgl:
     # Innenkurve erst unter dem Balken, damit der Titel nicht angeschnitten wird
     - obj: {x: 44, y: 44, width: 22, height: 22, bg_color: "${c_orange}", styles: lcars_block}
     - obj: {x: 44, y: 44, width: 128, height: 60, radius: 18, bg_color: 0x000000, styles: lcars_block}
-    - label: {x: -8, y: 9, align: TOP_RIGHT, text: "LCARS 47", text_font: lcars_22, text_color: 0x000000}
+    # Titel: auf der Startseite „LCARS 47“, auf den anderen Seiten die Uhrzeit (rahmen_text)
+    - label: {id: lcars_titel, x: -8, y: 9, align: TOP_RIGHT, text: "LCARS 47", text_font: lcars_22, text_color: 0x000000}
+    # Trennstriche: Ellbogen vom Titelbalken und von der Spalte abtrennen
+    - obj: {x: 66, y: 0, width: 4, height: 44, bg_color: 0x000000, styles: lcars_block}
+    - obj: {x: 0, y: 68, width: 44, height: 4, bg_color: 0x000000, styles: lcars_block}
 
     # ---- linke Spalte: Blöcke mit Zahlen ----
     - obj: {x: 0, y: 116, width: 44, height: 40, bg_color: "${c_peach}", styles: lcars_block,
@@ -84,15 +89,20 @@ lvgl:
     - obj: {x: 0, y: 268, width: 44, height: 260, bg_color: "${c_sand}", styles: lcars_block,
             widgets: [{label: {id: z3, text: "04", styles: lcars_text}}]}
 
-    # ---- Ellbogen unten mit Status ----
-    - obj: {x: 0, y: 532, width: 44, height: 86, bg_color: "${c_lila}", styles: lcars_block}
-    - obj: {x: 44, y: 574, width: 22, height: 22, bg_color: "${c_lila}", styles: lcars_block}
-    - obj: {x: 44, y: 536, width: 128, height: 60, radius: 18, bg_color: 0x000000, styles: lcars_block}
-    - obj: {x: 0, y: 596, width: 172, height: 44, radius: 22, bg_color: "${c_lila}", styles: lcars_block}
-    - label: {id: lcars_status, x: -8, y: -9, align: BOTTOM_RIGHT, text: "BEREIT", text_font: lcars_22, text_color: 0x000000}
+    # ---- Ellbogen unten, schmaler als oben; Status = Konsole erreichbar (rahmen_text) ----
+    - obj: {x: 0, y: 532, width: 44, height: 94, bg_color: "${c_lila}", styles: lcars_block}
+    - obj: {x: 44, y: 590, width: 22, height: 22, bg_color: "${c_lila}", styles: lcars_block}
+    - obj: {x: 44, y: 552, width: 128, height: 60, radius: 10, bg_color: 0x000000, styles: lcars_block}  # kleinere Rundung zum schmaleren Balken
+    - obj: {x: 0, y: 612, width: 172, height: 28, radius: 14, bg_color: "${c_lila}", styles: lcars_block}
+    - label: {id: lcars_status, x: -8, y: -5, align: BOTTOM_RIGHT, text: "OFFLINE", text_font: lcars_16, text_color: 0x000000}
+    # Trennstriche, unten an anderer Stelle als oben
+    - obj: {x: 90, y: 612, width: 4, height: 28, bg_color: 0x000000, styles: lcars_block}
+    - obj: {x: 0, y: 594, width: 44, height: 4, bg_color: 0x000000, styles: lcars_block}
 
   pages:
     - id: seite_start
+      on_load:
+        - script.execute: rahmen_text
       widgets:
         # ---- Uhr und Datum ----
         - label:
@@ -180,4 +190,21 @@ interval:
                   snprintf(b, sizeof(b), "%02u", (unsigned) (random_uint32() % 100));
                   lv_label_set_text(o, b);
                 }
-                lv_label_set_text(id(lcars_status), network::is_connected() ? "BEREIT" : "KEIN NETZ");
+            - script.execute: rahmen_text
+
+script:
+  # Titel oben und Status unten im Rahmen
+  - id: rahmen_text
+    then:
+      - lambda: |-
+          const char *titel = "LCARS 47";
+          char uhr[8];
+          auto now = id(ha_time).now();
+          if (lv_scr_act() != id(seite_start)->obj && now.is_valid()) {
+            snprintf(uhr, sizeof(uhr), "%02d:%02d", now.hour, now.minute);
+            titel = uhr;
+          }
+          if (strcmp(titel, lv_label_get_text(id(lcars_titel))) != 0) lv_label_set_text(id(lcars_titel), titel);
+          const uint32_t zeit = id(wp_konsole_zeit);
+          const bool da = zeit != 0 && millis() - zeit < 25000;
+          lv_label_set_text(id(lcars_status), da ? "BEREIT" : "OFFLINE");
