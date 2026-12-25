@@ -118,6 +118,9 @@ display:
     id: panel
     spi_id: display_qspi
     model: WAVESHARE-ESP32-S3-TOUCH-LCD-3.49   # setzt CS (GPIO9), 172 × 640
+    # Der Controller schreibt in Schritten von 8 Pixeln, der Speicher ist 176 breit. Bei 172 blieben rechts
+    # 4 Spalten unbeschrieben und zeigten nach dem Einschalten bunten Müll; mit 176 zeichnet LVGL sie mit.
+    dimensions: {width: 176, height: 640}
     reset_pin: {pca9554: exio, number: 5}       # V2; V1: GPIO21 (Vorgabe des Modells)
     update_interval: never
     auto_clear_enabled: false
