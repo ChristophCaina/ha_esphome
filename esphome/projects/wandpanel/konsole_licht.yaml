@@ -60,7 +60,7 @@ interval:
 lvgl:
   style_definitions:
     - id: licht_pille           # Sektion, aus: gedimmt (checked = an: volle Farbe)
-      width: 120
+      width: 116
       height: 56
       radius: 28
       border_width: 0
@@ -79,7 +79,7 @@ lvgl:
         - script.execute: wp_licht_zeigen
         - script.execute: rahmen_text
       widgets:
-        - obj: {x: 52, y: 108, width: 120, height: 40, radius: 20, bg_color: "${c_peach}", styles: lcars_block,
+        - obj: {x: 52, y: 108, width: 116, height: 40, radius: 20, bg_color: "${c_peach}", styles: lcars_block,
                 pressed: {bg_color: "${c_orange}"}, on_click: [{script.execute: seite_ton}, {lvgl.page.show: seite_start}],
                 widgets: [{label: {text: "ZURÜCK", styles: licht_text}}]}
         - obj: {id: lp0, x: 52, y: 156, bg_color: "${c_orange}", styles: licht_pille, checked: {bg_opa: COVER},
@@ -97,7 +97,7 @@ lvgl:
         - obj:
             x: 52
             y: 420
-            width: 120
+            width: 116
             height: 56
             radius: 28
             bg_color: "${c_rost}"

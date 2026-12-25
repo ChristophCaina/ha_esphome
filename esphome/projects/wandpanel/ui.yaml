@@ -1,5 +1,6 @@
 # ============================================================================
-#  LCARS-Wandpanel – Oberfläche (176 × 640, hochkant; sichtbar ca. 172), erster Stand
+#  LCARS-Wandpanel – Oberfläche (172 × 640, hochkant)
+#  Das Display ist 176 breit (Board-Paket); die rechten 4 px bleiben schwarz, sonst schneidet der Glasrand die Rundungen ab, erster Stand
 #
 #  Rahmen (top_layer, auf allen Seiten): Ellbogen mit Titel (Startseite „LCARS 47“, sonst Uhrzeit) · linke Spalte
 #  mit wechselnden Zahlen · schmalerer Fuß mit Status der Konsole (BEREIT = erreichbar, OFFLINE = nicht erreichbar)
@@ -68,11 +69,11 @@ lvgl:
   top_layer:
     widgets:
     # ---- Ellbogen oben: Balken + linke Spalte, innen gerundet ----
-    - obj: {x: 0, y: 0, width: 176, height: 44, radius: 22, bg_color: "${c_orange}", styles: lcars_block}
+    - obj: {x: 0, y: 0, width: 172, height: 44, radius: 22, bg_color: "${c_orange}", styles: lcars_block}
     - obj: {x: 0, y: 22, width: 44, height: 90, bg_color: "${c_orange}", styles: lcars_block}  # Spalte bis y 112
     # Innenkurve erst unter dem Balken, damit der Titel nicht angeschnitten wird
     - obj: {x: 44, y: 44, width: 22, height: 22, bg_color: "${c_orange}", styles: lcars_block}
-    - obj: {x: 44, y: 44, width: 132, height: 60, radius: 18, bg_color: 0x000000, styles: lcars_block}
+    - obj: {x: 44, y: 44, width: 128, height: 60, radius: 18, bg_color: 0x000000, styles: lcars_block}
     # Titel: auf der Startseite „LCARS 47“, auf den anderen Seiten die Uhrzeit (rahmen_text)
     - label: {id: lcars_titel, x: -8, y: 9, align: TOP_RIGHT, text: "LCARS 47", text_font: lcars_22, text_color: 0x000000}
     # Trennstriche: Ellbogen vom Titelbalken und von der Spalte abtrennen
@@ -92,8 +93,8 @@ lvgl:
     # ---- Ellbogen unten, schmaler als oben; Status = Konsole erreichbar (rahmen_text) ----
     - obj: {x: 0, y: 532, width: 44, height: 94, bg_color: "${c_lila}", styles: lcars_block}
     - obj: {x: 44, y: 590, width: 22, height: 22, bg_color: "${c_lila}", styles: lcars_block}
-    - obj: {x: 44, y: 552, width: 132, height: 60, radius: 10, bg_color: 0x000000, styles: lcars_block}  # kleinere Rundung zum schmaleren Balken
-    - obj: {x: 0, y: 612, width: 176, height: 28, radius: 14, bg_color: "${c_lila}", styles: lcars_block}
+    - obj: {x: 44, y: 552, width: 128, height: 60, radius: 10, bg_color: 0x000000, styles: lcars_block}  # kleinere Rundung zum schmaleren Balken
+    - obj: {x: 0, y: 612, width: 172, height: 28, radius: 14, bg_color: "${c_lila}", styles: lcars_block}
     - label: {id: lcars_status, x: -8, y: -5, align: BOTTOM_RIGHT, text: "OFFLINE", text_font: lcars_16, text_color: 0x000000}
     # Trennstriche, unten an anderer Stelle als oben
     - obj: {x: 90, y: 612, width: 4, height: 28, bg_color: 0x000000, styles: lcars_block}
@@ -124,7 +125,7 @@ lvgl:
         - obj:
             x: 52
             y: 236
-            width: 120
+            width: 116
             height: 56
             bg_color: "${c_orange}"
             styles: lcars_taste
@@ -136,7 +137,7 @@ lvgl:
         - obj:
             x: 52
             y: 300
-            width: 120
+            width: 116
             height: 56
             bg_color: "${c_lila}"
             styles: lcars_taste
@@ -145,7 +146,7 @@ lvgl:
         - obj:
             x: 52
             y: 364
-            width: 120
+            width: 116
             height: 56
             bg_color: "${c_blau}"
             styles: lcars_taste
@@ -154,7 +155,7 @@ lvgl:
         - obj:
             x: 52
             y: 428
-            width: 120
+            width: 116
             height: 56
             bg_color: "${c_gold}"
             styles: lcars_taste
