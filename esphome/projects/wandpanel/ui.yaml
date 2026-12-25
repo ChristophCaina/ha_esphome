@@ -73,6 +73,9 @@ lvgl:
     - obj: {x: 44, y: 44, width: 22, height: 22, bg_color: "${c_orange}", styles: lcars_block}
     - obj: {x: 44, y: 44, width: 128, height: 60, radius: 18, bg_color: 0x000000, styles: lcars_block}
     - label: {x: -8, y: 9, align: TOP_RIGHT, text: "LCARS 47", text_font: lcars_22, text_color: 0x000000}
+    # Trennstriche: Ellbogen vom Titelbalken und von der Spalte abtrennen
+    - obj: {x: 66, y: 0, width: 4, height: 44, bg_color: 0x000000, styles: lcars_block}
+    - obj: {x: 0, y: 68, width: 44, height: 4, bg_color: 0x000000, styles: lcars_block}
 
     # ---- linke Spalte: Blöcke mit Zahlen ----
     - obj: {x: 0, y: 116, width: 44, height: 40, bg_color: "${c_peach}", styles: lcars_block,
@@ -90,6 +93,9 @@ lvgl:
     - obj: {x: 44, y: 536, width: 128, height: 60, radius: 18, bg_color: 0x000000, styles: lcars_block}
     - obj: {x: 0, y: 596, width: 172, height: 44, radius: 22, bg_color: "${c_lila}", styles: lcars_block}
     - label: {id: lcars_status, x: -8, y: -9, align: BOTTOM_RIGHT, text: "BEREIT", text_font: lcars_22, text_color: 0x000000}
+    # Trennstriche wie oben, gespiegelt
+    - obj: {x: 66, y: 596, width: 4, height: 44, bg_color: 0x000000, styles: lcars_block}
+    - obj: {x: 0, y: 568, width: 44, height: 4, bg_color: 0x000000, styles: lcars_block}
 
   pages:
     - id: seite_start
