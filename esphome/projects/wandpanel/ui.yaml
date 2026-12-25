@@ -5,7 +5,7 @@
 #  Rahmen (top_layer, auf allen Seiten): Ellbogen mit Titel (Startseite „LCARS 47“, sonst Uhrzeit) · linke Spalte
 #  mit wechselnden Zahlen · schmalerer Fuß mit Status der Konsole (BEREIT = erreichbar, OFFLINE = nicht erreichbar)
 #  Seiten im Feld rechts (x 52–168, y 108–528):
-#    seite_start: große Uhr + Datum · vier Felder; LICHT öffnet seite_licht (projects/wandpanel/konsole_licht.yaml)
+#    seite_start: große Uhr + Datum · vier Felder und COMPUTER; LICHT öffnet seite_licht (projects/wandpanel/konsole_licht.yaml)
 #  Nach 60 s ohne Berührung: zurück zur Startseite, Licht gedimmt. Berührung macht es wieder hell.
 #
 #  Braucht: panel, panel_touch, backlight (Board-Paket), ha_time (common/base.yaml)
@@ -121,7 +121,7 @@ lvgl:
             text_font: lcars_22
             text_color: "${c_lila}"
 
-        # ---- vier Felder (LICHT öffnet die Lichter der Konsole, die übrigen noch ohne Funktion) ----
+        # ---- vier Felder (LICHT öffnet die Lichter der Konsole, die übrigen noch ohne Funktion) und COMPUTER ----
         - obj:
             x: 52
             y: 236
@@ -161,6 +161,18 @@ lvgl:
             styles: lcars_taste
             pressed: {bg_color: "${c_peach}"}
             widgets: [{label: {align: RIGHT_MID, x: -14, text: "SZENEN", text_font: lcars_22, text_color: 0x000000}}]
+        # COMPUTER: die Konsole hört zu (projects/enterprise/wandpanel_fern.yaml), als ob man „Computer“ gesagt hätte
+        - obj:
+            x: 52
+            y: 492
+            width: 116
+            height: 56
+            bg_color: "${c_peach}"
+            styles: lcars_taste
+            pressed: {bg_color: "${c_orange}"}
+            on_click:
+              - espnow.broadcast: {data: "computer", continue_on_error: true}
+            widgets: [{label: {align: RIGHT_MID, x: -14, text: "COMPUTER", text_font: lcars_22, text_color: 0x000000}}]
 
 touchscreen:
   - id: !extend panel_touch

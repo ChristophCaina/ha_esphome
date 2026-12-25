@@ -3,6 +3,7 @@
 #
 #  Gegenstück: projects/wandpanel/konsole_licht.yaml (Seite LICHT am Wandpanel).
 #    Panel -> Konsole:  licht|<nr>  umschalten · licht|aus  alle aus (Skript licht_alle_aus) · licht|an  alle Sektionen an · lichter?  Stand anfragen
+#                       computer  Sprachanfrage starten, die Konsole hört mit ihrem Mikro zu (wie nach „Computer“)
 #    Konsole -> Panel:  lichter|<hex>  welche Lichter an sind (Bit = nr), bei jeder Änderung und alle 10 s
 #  Nummern = Sektionen (Reihenfolge der Pillen am Panel):
 #    0 Untertasse: Brücke, Fenster Untertasse
@@ -32,6 +33,19 @@ esphome:
 
 espnow:
   on_broadcast:
+    # Taste COMPUTER am Panel: zuhören wie nach dem Aufwachwort (nur mit Erkennung auf dem Gerät, sonst läuft
+    # die Erkennung in HA durchgehend und braucht keinen Anstoß)
+    - if:
+        condition:
+          and:
+            - lambda: return size == 8 && memcmp(data, "computer", 8) == 0;
+            - switch.is_on: voice_enabled
+            - switch.is_off: ww_in_ha
+            - api.connected:
+        then:
+          - logger.log: {tag: wandpanel, format: "Sprachanfrage vom Panel"}
+          - micro_wake_word.stop:
+          - script.execute: {id: zuhoeren_starten, wake_word: ""}
     - if:
         condition:
           lambda: return size == 9 && memcmp(data, "licht|aus", 9) == 0;
