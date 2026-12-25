@@ -37,7 +37,10 @@ font:
 lvgl:
   displays: [panel]
   touchscreens: [panel_touch]
-  buffer_size: 25%
+  # Immer das ganze Bild neu zeichnen: Der AXS15231 zeigt bei Teil-Updates Reste alter Farben
+  # (z. B. an der Rundung einer abgeschalteten Pille, #193). 172 × 640 ist klein genug dafür.
+  full_refresh: true
+  buffer_size: 100%
   bg_color: 0x000000
   style_definitions:
     - id: lcars_block
