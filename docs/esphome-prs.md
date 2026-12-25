@@ -4,7 +4,7 @@ Offene Pull Requests im ESPHome-Projekt, die wir nutzen oder später nutzen woll
 Die Spalte „Projekt“ (bei Aufzählungen „Projekt: …“) sagt, welches Gerät betroffen ist – sie erscheint auch in der Tabelle im Issue #50.
 Bei jedem ESPHome-Update kurz prüfen: gemergt? In welcher Version (Release Notes)?
 
-Stand: 24.12.2026, gebaut wird mit ESPHome 2026.12.2. Neue PRs zu unseren Komponenten sucht der Workflow „ESPHome-PRs“ täglich (`tools/ci/esphome_prs_neu.py`) und schreibt sie als Kandidaten ins Issue „ESPHome-PRs: Stand“; was passt, kommt hierher.
+Stand: 25.12.2026, gebaut wird mit ESPHome 2026.12.2. Neue PRs zu unseren Komponenten sucht der Workflow „ESPHome-PRs“ täglich (`tools/ci/esphome_prs_neu.py`) und schreibt sie als Kandidaten ins Issue „ESPHome-PRs: Stand“; was passt, kommt hierher.
 
 ## Im Einsatz (als externe Komponente)
 
@@ -38,7 +38,7 @@ an `speaker_level`, hat sich der PR geändert – dann hier nachsehen.
 | [#22924](https://github.com/esphome/esphome/pull/22924) (mit #22921–#22923) | Konsole | `audio_analyzer`: Klanganalyse mit 12 Frequenzbändern + Pegel, als Zwischen-Lautsprecher oder am Mikro | Konsole: echtes Spektrum (Bass … Höhen) statt nur Pegel auf COMM; Modell-Lichter im Takt | als Alternative zu #23803 ausprobieren |
 | [#22782](https://github.com/esphome/esphome/pull/22782) | Konsole, Steampunk-Player | `voice_assistant`: `on_idle` kommt nach einer einzelnen Anfrage zuverlässig | Konsole (`sprache.yaml`): evtl. weniger „hört zu“-Hänger; die Notbremse dort bleibt trotzdem | kommt mit dem Update; als externe Komponente mit 2026.12.0 nicht baubar (getestet 19.12.) |
 | [#21074](https://github.com/esphome/esphome/pull/21074) | Wand-Panel | Aufwachen per GPIO aus dem Light-Sleep (`enable_gpio_wakeup`) | Wand-Panel mit Akku: Touch-Interrupt weckt den S3 | wenn das Wand-Panel gebaut wird |
-| [#16489](https://github.com/esphome/esphome/pull/16489) | Konsole, Box3, Steampunk-Player | `speaker_source`: Media Player mit Ein/Aus (Ein/Aus-Taste in HA, Aus stoppt alle Pipelines) | Konsole/Box3: „Sound aus“ z. B. im Standby oder Akkubetrieb | nach dem Merge |
+| [#16489](https://github.com/esphome/esphome/pull/16489) | Konsole, Box3, Steampunk-Player | `speaker_source`: Media Player mit Ein/Aus (Ein/Aus-Taste in HA, Aus stoppt alle Pipelines) | Konsole/Box3: „Sound aus“ z. B. im Standby oder Akkubetrieb | gemergt (in dev, noch ohne Version): im Entwurf `paket/*-2` eingebaut |
 | [#24566](https://github.com/esphome/esphome/pull/24566) | Konsole | `usb_uvc` (Entwurf): USB-Webcams als Kamera am USB-Host | Konsole: Alternative zur eingebauten MIPI-Kamera für Kamera/Videotelefonie (#53, #54) – der USB-Anschluss ist aber schon vom Jabra-Dongle belegt | nur beobachten |
 | [#21107](https://github.com/esphome/esphome/pull/21107) | Box3, Steampunk-Player | `i2s_audio` `keep_tx_active`: Sender bleibt bei Vollduplex-Bussen aktiv, bessere Echounterdrückung | Box3 und Waveshare teilen Lautsprecher und Mikro auf einem I²S-Bus – weniger Fehlauslöser während der Wiedergabe (ergänzt #24359) | auf der Box3 mit dev testen |
 | [#24650](https://github.com/esphome/esphome/pull/24650) | Konsole, Siedle, Schreibtischlampe | `esp32_ble` (Entwurf): hält in der Warteschlange Plätze für Verbindungs-Ereignisse frei, wenn viele Benachrichtigungen auf einmal kommen | Bluetooth-Proxy auf allen drei; Konsole zusätzlich mit BRU-Verbindung (`ble_client`) – dort können sonst Verbindungsereignisse verloren gehen | nach dem Merge nichts einzubauen, nur Version notieren |
@@ -52,6 +52,11 @@ an `speaker_level`, hat sich der PR geändert – dann hier nachsehen.
 | [#24715](https://github.com/esphome/esphome/pull/24715) | Konsole, Box3, Steampunk-Player | `mixer`: seltener Absturz, wenn eine Durchsage einen gestoppten Mixer-Eingang startet | alle drei nutzen den Mixer; beim Player laufen die Eingänge seit #141 durch (geringeres Risiko) | kommt mit dem Update |
 | [#24733](https://github.com/esphome/esphome/pull/24733) | Konsole, Box3, Steampunk-Player | `resampler` (Entwurf, baut auf #24717 auf): seltener Absturz, wenn der Resampler startet, während Audio geschrieben wird | alle drei nutzen den Resampler | kommt mit dem Update |
 | [#24697](https://github.com/esphome/esphome/pull/24697) | Konsole, Box3, Steampunk-Player | `voice_assistant`: Home Assistant erfährt vom Stopp, auch wenn er kommt, während das Mikro herunterfährt | passt zu #23798 (Abbrechen); HA zeigt den Lauf dann nicht mehr als offen | kommt mit dem Update |
+| [#24720](https://github.com/esphome/esphome/pull/24720) | Wand-Panel, Box3 | `audio_dac`/`speaker`/`i2s_audio`: der Lautsprecher gibt beim Start die Abtastrate des Streams an den Audio-DAC weiter | beide mit ES8311 (Wand-Panel 48 kHz, Box3); falsche DAC-Rate klingt zu schnell/langsam oder verzerrt | kommt mit dem Update; vorziehen, falls Töne am Wand-Panel falsch klingen |
+| [#24731](https://github.com/esphome/esphome/pull/24731) | Wand-Panel, Konsole, Box3 | `i2s_audio` (Entwurf): Media Player hängt in „Durchsage“, wenn Audio genau dann kommt, wenn der Lautsprecher abschaltet | Wand-Panel-Töne: das Skript `ton` wartet auf das Ende der Durchsage; Konsole spielt Effekte als Durchsage | kommt mit dem Update; bei hängenden Tönen vorziehen |
+| [#24725](https://github.com/esphome/esphome/pull/24725) | Konsole, Box3, Steampunk-Player | `i2s_audio` (Entwurf): Watchdog-Neustart, wenn Audio stoppt, während der Mixer noch schreibt | alle drei mit Mixer vor I²S | kommt mit dem Update |
+| [#24742](https://github.com/esphome/esphome/pull/24742) | Konsole, Box3, Steampunk-Player | `mixer` (Entwurf): versucht die Wiedergabe erneut, wenn der Ausgabepuffer nicht angelegt werden konnte | Box3/Steampunk mit wenig internem RAM; vorher blieb es still | kommt mit dem Update |
+| [#24714](https://github.com/esphome/esphome/pull/24714) / [#24741](https://github.com/esphome/esphome/pull/24741) | Box3, Steampunk-Player | `i2s_audio`: Mikrofonstart vor `setup()` geht nicht verloren; ein wartender Neuversuch wird abgebrochen, wenn niemand das Mikro braucht | beide teilen Mikro und Lautsprecher auf einem Bus (vgl. #24723) | kommt mit dem Update |
 
 ## Beobachtete Issues (Fehlerberichte)
 
@@ -87,6 +92,8 @@ ist einer erledigt, prüfen, ob der Fix in unserer ESPHome-Version steckt.
 - Kamera (`esp32_camera` #24411–#24429), Ethernet, Modem, STM32, BK72xx/RTL87xx, Bluetooth Classic (nur Controller, kein A2DP)
 - #24574 (PDM-Mikro, nur klassischer ESP32), #24565 (USB-Steuerpakete für Webcams),
   #24389 (Thread mit externem Funkchip), #24305 / #24452 (interne Umbauten)
+- #24709 (WLAN-Roaming), #24724 (Ethernet am P4), #24735 (Konsolen-UART), #24736 (`usb_host` JTAG-Pins), #24740 (`esp32_ble` IRAM),
+  #24744 (`api` große Pakete), #24647, #24663, #24665, #24678, #24679, #24688 – kein Bezug zu unseren Problemen
 - #24628 (`serial_proxy`: USB-Gerät hinter UART-Ports melden) und #24623 (`uart`: Pfade wie `/dev/serial/by-id/…`) – nur Host-Plattform (Linux-PC), nicht ESP32
 - #24620 (`mipi_dsi`/`mipi_rgb`: Timing-Werte 0, wenn das Modell keine hat) – unser CrowPanel-Modell gibt alle Timings vor, keine Änderung für uns
 - #24647 (`api`: Ethernet-MAC in der Geräteinfo) – kein Gerät im Repo nutzt Ethernet
