@@ -47,7 +47,7 @@ def main() -> None:
         "esphome": {"name": "vorschau-wandpanel", "on_boot": {"priority": -100, "then": szene}},
         "host": {},
         "logger": {"level": "INFO"},
-        "display": [{"platform": "snapshot", "id": "bild", "dimensions": "172x640",
+        "display": [{"platform": "snapshot", "id": "bild", "dimensions": "176x640",
                      "auto_clear_enabled": False, "update_interval": "never"}],
         "font": ui["font"],
         "lvgl": lvgl,
