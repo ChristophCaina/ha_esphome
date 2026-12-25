@@ -117,11 +117,21 @@ display:
   - platform: mipi_spi
     id: panel
     spi_id: display_qspi
-    model: WAVESHARE-ESP32-S3-TOUCH-LCD-3.49   # setzt CS (GPIO9), 172 × 640
-    # Der Controller schreibt in Schritten von 8 Pixeln, der Speicher ist 176 breit. Bei 172 blieben rechts
-    # 4 Spalten unbeschrieben und zeigten nach dem Einschalten bunten Müll; mit 176 zeichnet LVGL sie mit.
+    # Wie das Modell WAVESHARE-ESP32-S3-TOUCH-LCD-3.49 (AXS15231), aber 176 statt 172 breit: Der Controller wird in
+    # Schritten von 8 Pixeln beschrieben. Bei 172 blieben rechts 4 Spalten unbeschrieben und zeigten nach dem
+    # Einschalten bunten Müll; mit 176 zeichnet LVGL sie mit. Das Modell lässt keine größere Breite zu, daher custom.
+    model: CUSTOM
+    bus_mode: quad
+    data_rate: 80MHz
+    cs_pin: GPIO9
+    color_order: rgb
+    draw_rounding: 8
     dimensions: {width: 176, height: 640}
-    reset_pin: {pca9554: exio, number: 5}       # V2; V1: GPIO21 (Vorgabe des Modells)
+    init_sequence:
+      - [0xBB, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x5A, 0xA5]
+      - [0xC1, 0x33]
+      - [0xBB, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]
+    reset_pin: {pca9554: exio, number: 5}       # V2; V1: GPIO21
     update_interval: never
     auto_clear_enabled: false
 
