@@ -79,19 +79,19 @@ lvgl:
         - script.execute: wp_licht_zeigen
       widgets:
         - obj: {x: 52, y: 108, width: 116, height: 40, radius: 20, bg_color: "${c_peach}", styles: lcars_block,
-                pressed: {bg_color: "${c_orange}"}, on_click: {lvgl.page.show: seite_start},
+                pressed: {bg_color: "${c_orange}"}, on_click: [{script.execute: seite_ton}, {lvgl.page.show: seite_start}],
                 widgets: [{label: {text: "ZURÜCK", styles: licht_text}}]}
         - obj: {id: lp0, x: 52, y: 156, bg_color: "${c_orange}", styles: licht_pille, checked: {bg_opa: COVER},
-                disabled: {bg_color: 0x3A3A3A, bg_opa: COVER}, on_click: {espnow.broadcast: {data: "licht|0", continue_on_error: true}},
+                disabled: {bg_color: 0x3A3A3A, bg_opa: COVER}, on_click: [{script.execute: ton_taste}, {espnow.broadcast: {data: "licht|0", continue_on_error: true}}],
                 widgets: [{label: {text: "UNTERTASSE", styles: licht_text}}]}
         - obj: {id: lp1, x: 52, y: 220, bg_color: "${c_lila}", styles: licht_pille, checked: {bg_opa: COVER},
-                disabled: {bg_color: 0x3A3A3A, bg_opa: COVER}, on_click: {espnow.broadcast: {data: "licht|1", continue_on_error: true}},
+                disabled: {bg_color: 0x3A3A3A, bg_opa: COVER}, on_click: [{script.execute: ton_taste}, {espnow.broadcast: {data: "licht|1", continue_on_error: true}}],
                 widgets: [{label: {text: "STARDRIVE", styles: licht_text}}]}
         - obj: {id: lp2, x: 52, y: 284, bg_color: "${c_blau}", styles: licht_pille, checked: {bg_opa: COVER},
-                disabled: {bg_color: 0x3A3A3A, bg_opa: COVER}, on_click: {espnow.broadcast: {data: "licht|2", continue_on_error: true}},
+                disabled: {bg_color: 0x3A3A3A, bg_opa: COVER}, on_click: [{script.execute: ton_taste}, {espnow.broadcast: {data: "licht|2", continue_on_error: true}}],
                 widgets: [{label: {text: "GONDELN", styles: licht_text}}]}
         - obj: {id: lp3, x: 52, y: 348, bg_color: "${c_gold}", styles: licht_pille, checked: {bg_opa: COVER},
-                disabled: {bg_color: 0x3A3A3A, bg_opa: COVER}, on_click: {espnow.broadcast: {data: "licht|3", continue_on_error: true}},
+                disabled: {bg_color: 0x3A3A3A, bg_opa: COVER}, on_click: [{script.execute: ton_taste}, {espnow.broadcast: {data: "licht|3", continue_on_error: true}}],
                 widgets: [{label: {text: "AUSSEN", styles: licht_text}}]}
         - obj:
             x: 52
@@ -103,6 +103,7 @@ lvgl:
             styles: lcars_block
             pressed: {bg_color: "${c_peach}"}
             on_click:
+              - script.execute: ton_taste
               - espnow.broadcast:
                   # alles aus -> ALLE AN, sonst ALLE AUS (Beschriftung setzt wp_licht_zeigen)
                   data: !lambda |-

@@ -1,0 +1,51 @@
+# ============================================================================
+#  LCARS-Wandpanel – Tastentöne wie an der Konsole (Issue #148)
+#
+#  Tondateien, Schalter „Tastentöne“ und die Skripte ton_taste / seite_ton kommen aus
+#  projects/enterprise/common/toene.yaml (gemeinsam mit der Konsole). Hier: Media-Player und das
+#  Skript „ton“. Die Töne liegen vorerst im Flash; später von der SD-Karte wie bei der Konsole.
+#  Tondateien: ${snd}/<name>.mp3 (nur lokal, nicht im Repo)
+#
+#  Braucht: resampling_speaker (Board), projects/enterprise/common/toene.yaml
+# ============================================================================
+media_source:
+  - platform: audio_file
+    id: file_source
+
+media_player:
+  - platform: speaker_source
+    id: panel_audio
+    name: "Sound"
+    volume_initial: 0.6
+    announcement_pipeline:
+      speaker: resampling_speaker
+      format: FLAC
+      num_channels: 1
+      sample_rate: ${audio_rate}
+      sources:
+        - file_source
+
+script:
+  # Ton abspielen: audio-file://snd_<name>; ein laufender Ton wird erst beendet (sonst geht der neue verloren)
+  - id: ton
+    mode: restart
+    parameters:
+      name: string
+    then:
+      - if:
+          condition:
+            media_player.is_announcing: panel_audio
+          then:
+            - media_player.stop:
+                id: panel_audio
+                announcement: true
+            - wait_until:
+                condition:
+                  not:
+                    media_player.is_announcing: panel_audio
+                timeout: 500ms
+            - delay: 150ms
+      - media_player.play_media:
+          id: panel_audio
+          media_url: !lambda 'return std::string("audio-file://snd_") + name;'
+          announcement: true

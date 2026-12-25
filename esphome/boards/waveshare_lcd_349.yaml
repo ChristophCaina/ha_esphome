@@ -11,10 +11,13 @@
 #  V1 (eingestellt): Hintergrundlicht GPIO8, Display-Reset GPIO21 → unten die zwei Zeilen tauschen.
 #
 #  IDs für Projekte: panel, panel_touch, bus_a (Touch), bus_b (Audio/IMU/RTC/Erweiterung),
-#                    exio (TCA9554), backlight
+#                    exio (TCA9554), backlight, i2s_speaker, resampling_speaker
 #
-#  Noch nicht drin (erst am echten Board prüfen): Audio (Freigabe des Verstärkers unbekannt),
-#  IMU, RTC, TF-Karte, Akku-/PWR-Taste.
+#  Audio laut Waveshare-Beispiel 08_Audio_Test (board_cfg „S3_LCD_3_49“): ES8311 an bus_b,
+#    I²S MCLK GPIO7, BCLK GPIO15, LRCK GPIO46, DOUT GPIO45 (zum ES8311), DIN GPIO6 (vom ES7210, noch nicht genutzt);
+#    Verstärker NS4150B über EXIO7 (High = an).
+#  TF-Karte (später): SDMMC 1-Bit, CLK GPIO41, CMD GPIO39, D0 GPIO40 (Beispiel 04_SD_Card).
+#  Noch nicht drin: Mikrofone (ES7210), IMU, RTC, TF-Karte, Akku-/PWR-Taste.
 # ============================================================================
 
 packages:
@@ -32,6 +35,20 @@ packages:
       i2c_sda_pin: GPIO47
       i2c_scl_pin: GPIO48
       i2c_frequency: 100kHz
+  i2s: !include
+    file: ../common/i2s.yaml
+    vars:
+      i2s_lrclk_pin: GPIO46
+      i2s_bclk_pin: GPIO15
+  audio: !include
+    file: ../common/audio/es8311.yaml
+    vars:
+      i2c_id: bus_b
+      i2s_mclk_pin: GPIO7
+      i2s_dout_pin: GPIO45
+
+substitutions:
+  audio_rate: "48000"
 
 esp32:
   variant: esp32s3
@@ -60,6 +77,12 @@ switch:
   - platform: gpio
     id: sys_en
     pin: {pca9554: exio, number: 6, mode: {output: true}}
+    restore_mode: ALWAYS_ON
+    internal: true
+  # Verstärker NS4150B (NS_MODE an EXIO7, High = an)
+  - platform: gpio
+    id: verstaerker
+    pin: {pca9554: exio, number: 7, mode: {output: true}}
     restore_mode: ALWAYS_ON
     internal: true
   # Freigabe des Hintergrundlichts
