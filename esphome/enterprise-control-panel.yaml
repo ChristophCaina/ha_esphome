@@ -62,6 +62,7 @@ packages:
   audio_pegel: !include projects/enterprise/audio_pegel.yaml
   timer: !include projects/enterprise/timer.yaml
   ui: !include projects/enterprise/ui/ui_1024x600.yaml
+  licht_seite: !include projects/enterprise/ui/licht_seite.yaml   # Seite LICHT schaltet die echten Lichter (#197)
   toene: !include projects/enterprise/common/toene.yaml   # Tastentöne (gemeinsam mit dem LCARS-Wandpanel)
   cover: !include projects/enterprise/ui/cover_1024x600.yaml   # Albumcover von Music Assistant (Sendspin) auf COMM
   ui_audio_ausgang: !include projects/enterprise/ui/ui_audio_ausgang.yaml   # EINSTELLUNGEN → AUDIO: Musikausgang
