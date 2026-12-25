@@ -11,6 +11,7 @@ substitutions:
   friendly_name: LCARS Wand-Panel
   comment: "LCARS Wand-Panel für Enterprise D Konsole [board: waveshare-esp32-s3-touch-lcd-3.49b]"
   log_level: DEBUG
+  snd: projects/enterprise/audio   # Tondateien (nur lokal), dieselben wie an der Konsole
   espnow_station: WANDPANEL   # so erscheint es in der Stationsliste der Konsole
 
 packages:
@@ -21,3 +22,5 @@ packages:
   espnow: !include common/espnow.yaml   # meldet sich per ESP-NOW bei der Konsole
   ui: !include projects/wandpanel/ui.yaml
   konsole_licht: !include projects/wandpanel/konsole_licht.yaml   # Lichter der Konsole schalten (ESP-NOW)
+  toene_gemeinsam: !include projects/enterprise/common/toene.yaml  # Tondateien, Schalter „Tastentöne“, ton_taste/seite_ton
+  toene: !include projects/wandpanel/toene.yaml                    # Media-Player und Skript „ton“

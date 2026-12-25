@@ -120,6 +120,7 @@ lvgl:
             styles: lcars_taste
             pressed: {bg_color: "${c_peach}"}
             on_click:
+              - script.execute: seite_ton
               - lvgl.page.show: seite_licht
             widgets: [{label: {align: RIGHT_MID, x: -14, text: "LICHT", text_font: lcars_22, text_color: 0x000000}}]
         - obj:
