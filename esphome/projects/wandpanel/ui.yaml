@@ -1,5 +1,6 @@
 # ============================================================================
-#  LCARS-Wandpanel – Oberfläche (172 × 640, hochkant), erster Stand
+#  LCARS-Wandpanel – Oberfläche (172 × 640, hochkant)
+#  Das Display ist 176 breit (Board-Paket); die rechten 4 px bleiben schwarz, sonst schneidet der Glasrand die Rundungen ab, erster Stand
 #
 #  Rahmen (top_layer, auf allen Seiten): Ellbogen mit Titel (Startseite „LCARS 47“, sonst Uhrzeit) · linke Spalte
 #  mit wechselnden Zahlen · schmalerer Fuß mit Status der Konsole (BEREIT = erreichbar, OFFLINE = nicht erreichbar)
@@ -39,7 +40,7 @@ lvgl:
   displays: [panel]
   touchscreens: [panel_touch]
   # Immer das ganze Bild neu zeichnen: Der AXS15231 zeigt bei Teil-Updates Reste alter Farben
-  # (z. B. an der Rundung einer abgeschalteten Pille, #193). 172 × 640 ist klein genug dafür.
+  # (z. B. an der Rundung einer abgeschalteten Pille, #193). 176 × 640 ist klein genug dafür.
   full_refresh: true
   buffer_size: 100%
   bg_color: 0x000000
