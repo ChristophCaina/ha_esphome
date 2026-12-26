@@ -5,7 +5,7 @@
 #    Panel -> Konsole:  licht|<nr>  umschalten · licht|aus  alle aus (Skript licht_alle_aus) · licht|an  alle Sektionen an · lichter?  Stand anfragen
 #                       va|hoere · va|denke · va|frage|<text> · va|antwort|<text> · va|ton|<url> · va|ende · va|fehler
 #                       Sprachanfrage über das Mikro des Panels: Anzeige auf der COMPUTER-Seite, Antwort hier abspielen
-#                       musik|zurueck · musik|toggle · musik|weiter  Music Assistant steuern
+#                       musik|zurueck · musik|pause · musik|play · musik|weiter  Music Assistant steuern
 #    Konsole -> Panel:  musik|<P/S/->|<pos s>|<dauer s>|<titel – interpret>  (projects/wandpanel/musik.yaml)
 #    Konsole -> Panel:  lichter|<hex>  welche Lichter an sind (Bit = nr), bei jeder Änderung und alle 10 s
 #  Nummern = Sektionen (Reihenfolge der Pillen am Panel):
@@ -44,9 +44,14 @@ espnow:
           - media_player.previous: sendspin_group
     - if:
         condition:
-          lambda: return size == 12 && memcmp(data, "musik|toggle", 12) == 0;
+          lambda: return size == 11 && memcmp(data, "musik|pause", 11) == 0;
         then:
-          - media_player.toggle: sendspin_group
+          - media_player.pause: sendspin_group
+    - if:
+        condition:
+          lambda: return size == 10 && memcmp(data, "musik|play", 10) == 0;
+        then:
+          - media_player.play: sendspin_group
     - if:
         condition:
           lambda: return size == 12 && memcmp(data, "musik|weiter", 12) == 0;
