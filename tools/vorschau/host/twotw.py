@@ -119,6 +119,7 @@ def main() -> None:
         + szene("hg_london", [hintergrund("img_hg_london")])
         + szene("hg_schiff", [hintergrund("img_hg_schiff")])
         + szene("hg_pfarrer", [hintergrund("img_hg_pfarrer")])
+        + szene("hg_kirche", [hintergrund("img_hg_kirche")])
         + [hintergrund("img_hintergrund")]
         + szene("player", [
             {"lambda": spielt.value},
