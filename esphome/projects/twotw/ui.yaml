@@ -29,6 +29,7 @@ substitutions:
   # Display und Maße – Standard: rundes 466 × 466 AMOLED
   ui_display: amoled
   ui_puffer: 50%                  # Zeichenpuffer (PSRAM): größer = weniger Streifen beim Aufbau
+  ui_bildrate: 16ms               # LVGL zeichnet so oft neu: kleiner = flüssigere Laufschrift (Standard 33 ms)
   # Cover-Ecken ausschneiden kostet viel Rechenzeit (Maske für jedes Pixel).
   # Auf dem AMOLED aus; die Box3 braucht es
   ui_cover_rund: "false"
@@ -43,7 +44,7 @@ substitutions:
   # Player (Abstände von der Mitte nach unten)
   ui_cover: "216"         # Cover-Größe in Pixeln (Quadrat oben)
   ui_cover_y: "-90"       # Mitte des Covers über der Bildmitte
-  ui_verlauf_h: "330"     # Höhe des dunklen Verlaufs unten
+  ui_verlauf_h: "214"     # Höhe des dunklen Verlaufs unten: beginnt unter dem Cover (Mitte -90 + 108), nicht darüber
   ui_titel_b: "330"
   ui_titel_y: "57"
   ui_interpret_b: "300"
@@ -144,6 +145,7 @@ lvgl:
   touchscreens:
     - ${ui_touch}
   buffer_size: ${ui_puffer}
+  refresh_interval: ${ui_bildrate}
   bg_color: 0x000000
   style_definitions:
     - id: s_text
@@ -215,7 +217,9 @@ lvgl:
                   bg_grad_dir: VER
                   bg_main_opa: 0%
                   bg_grad_opa: COVER
-                  bg_grad_stop: 90               # nach gut einem Drittel voll dunkel: ab dem Titel dunkel hinterlegt
+                  # kurzer Übergang direkt unter dem Cover, danach voll dunkel. Der halbdurchsichtige Teil liegt nicht
+                  # mehr über dem Cover: dort gab er auf dem AMOLED Streifen (16-Bit-Farbe, Issue #196)
+                  bg_grad_stop: 40
               - label:
                   id: lbl_titel
                   align: CENTER
