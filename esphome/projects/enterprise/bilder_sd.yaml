@@ -1,0 +1,53 @@
+# ============================================================================
+#  Konsole: Grafiken von der SD-Karte (/img/) statt aus der Firmware
+#
+#  Die Grafiken gehören nicht ins Repo und später nicht in ein Installer-Paket: jeder legt seine
+#  eigenen auf die Karte. Fehlt eine Datei oder die Karte, bleibt die Stelle leer und das Log nennt
+#  die fehlende Datei.
+#
+#  Auf der Karte unter /img/ (PNG, gern mit Transparenz; Größe genau so, sonst verrutscht die Seite):
+#    tng_logo.png            700 × 400   Startlogo
+#    standby_wappen.png      418 × 305   Standby, Föderationswappen
+#    ent_blueprint_quer.png  420 × 300   LICHT, Draufsicht (Untertasse links), wird gold eingefärbt
+#    ent_blueprint_quer_r.png 420 × 300  TAKTIK, dieselbe Draufsicht gespiegelt
+#
+#  LVGL liest die Dateien selbst (Laufwerk S: = Dateisystem des Geräts) und entpackt sie einmal
+#  in den Bildspeicher im PSRAM.
+#
+#  Braucht: sd_karte (sd_karte.yaml), logo_bild, standby_wappen, blueprint_bild, taktik_schiff (UI)
+# ============================================================================
+esphome:
+  build_flags:
+    - -DLV_USE_FS_STDIO=1
+    - -DLV_FS_STDIO_LETTER=83       # 'S'
+    - -DLV_USE_LODEPNG=1
+    # entpackte Bilder behalten (sonst wird ein PNG bei jedem Neuzeichnen neu entpackt); 4 MB im PSRAM
+    - -DLV_CACHE_DEF_SIZE=4194304
+  on_boot:
+    # nach der SD-Karte (startet nach dem WLAN), vor der Startsequenz (-100)
+    - priority: -90
+      then:
+        - lambda: |-
+            if (id(sd_karte).is_failed()) {
+              ESP_LOGW("bilder", "Keine SD-Karte – Logo, Wappen und Bauplan bleiben leer");
+              return;
+            }
+            struct Bild { lv_obj_t *obj; const char *datei; };
+            const Bild bilder[] = {
+                {id(logo_bild), "tng_logo.png"},
+                {id(standby_wappen), "standby_wappen.png"},
+                {id(blueprint_bild), "ent_blueprint_quer.png"},
+                {id(taktik_schiff), "ent_blueprint_quer_r.png"},
+            };
+            char pfad[64];
+            for (const auto &b : bilder) {
+              snprintf(pfad, sizeof(pfad), "/sdcard/img/%s", b.datei);
+              FILE *f = fopen(pfad, "rb");
+              if (f == nullptr) {
+                ESP_LOGW("bilder", "Fehlt auf der SD-Karte: %s", pfad);
+                continue;
+              }
+              fclose(f);
+              snprintf(pfad, sizeof(pfad), "S:/sdcard/img/%s", b.datei);
+              lv_image_set_src(b.obj, pfad);
+            }
