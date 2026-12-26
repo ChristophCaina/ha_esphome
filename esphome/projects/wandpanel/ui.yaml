@@ -161,7 +161,7 @@ lvgl:
             styles: lcars_taste
             pressed: {bg_color: "${c_peach}"}
             widgets: [{label: {align: RIGHT_MID, x: -14, text: "SZENEN", text_font: lcars_22, text_color: 0x000000}}]
-        # COMPUTER: die Konsole hört zu (projects/enterprise/wandpanel_fern.yaml), als ob man „Computer“ gesagt hätte
+        # COMPUTER: Sprachanfrage über das Mikro des Panels, nochmal tippen bricht ab (projects/wandpanel/sprache.yaml)
         - obj:
             x: 52
             y: 492
@@ -171,8 +171,13 @@ lvgl:
             styles: lcars_taste
             pressed: {bg_color: "${c_orange}"}
             on_click:
-              - espnow.broadcast: {data: "computer", continue_on_error: true}
-            widgets: [{label: {align: RIGHT_MID, x: -14, text: "COMPUTER", text_font: lcars_22, text_color: 0x000000}}]
+              - if:
+                  condition: voice_assistant.is_running
+                  then:
+                    - voice_assistant.stop:
+                  else:
+                    - voice_assistant.start:
+            widgets: [{label: {id: lcars_computer, align: RIGHT_MID, x: -14, text: "COMPUTER", text_font: lcars_22, text_color: 0x000000}}]
 
 touchscreen:
   - id: !extend panel_touch

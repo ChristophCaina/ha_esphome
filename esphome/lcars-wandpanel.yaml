@@ -24,3 +24,4 @@ packages:
   konsole_licht: !include projects/wandpanel/konsole_licht.yaml   # Lichter der Konsole schalten (ESP-NOW)
   toene_gemeinsam: !include projects/enterprise/common/toene.yaml  # Tondateien, Schalter „Tastentöne“, ton_taste/seite_ton
   toene: !include projects/wandpanel/toene.yaml                    # Media-Player und Skript „ton“
+  sprache: !include projects/wandpanel/sprache.yaml                # Taste COMPUTER: Mikro des Panels, Antwort auf der Konsole

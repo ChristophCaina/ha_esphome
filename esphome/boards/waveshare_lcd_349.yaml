@@ -14,10 +14,11 @@
 #                    exio (TCA9554), backlight, i2s_speaker, resampling_speaker
 #
 #  Audio laut Waveshare-Beispiel 08_Audio_Test (board_cfg „S3_LCD_3_49“): ES8311 an bus_b,
-#    I²S MCLK GPIO7, BCLK GPIO15, LRCK GPIO46, DOUT GPIO45 (zum ES8311), DIN GPIO6 (vom ES7210, noch nicht genutzt);
+#    I²S MCLK GPIO7, BCLK GPIO15, LRCK GPIO46, DOUT GPIO45 (zum ES8311), DIN GPIO6 (vom ES7210, Mikrofone);
 #    Verstärker NS4150B über EXIO7 (High = an).
 #  TF-Karte (später): SDMMC 1-Bit, CLK GPIO41, CMD GPIO39, D0 GPIO40 (Beispiel 04_SD_Card).
-#  Noch nicht drin: Mikrofone (ES7210), IMU, RTC, TF-Karte, Akku-/PWR-Taste.
+#  Mikrofone: ES7210 an bus_b, Mikro „panel_mic“; Mikro und Lautsprecher teilen den I²S-Bus, daher beide 16 kHz.
+#  Noch nicht drin: IMU, RTC, TF-Karte, Akku-/PWR-Taste.
 # ============================================================================
 
 packages:
@@ -46,9 +47,26 @@ packages:
       i2c_id: bus_b
       i2s_mclk_pin: GPIO7
       i2s_dout_pin: GPIO45
+      full_duplex: "true"
 
 substitutions:
-  audio_rate: "48000"
+  audio_rate: "16000"
+
+audio_adc:
+  - platform: es7210
+    id: es7210_adc
+    i2c_id: bus_b
+    bits_per_sample: 16bit
+    sample_rate: ${audio_rate}
+
+microphone:
+  - platform: i2s_audio
+    id: panel_mic
+    i2s_audio_id: i2s_bus
+    i2s_din_pin: GPIO6
+    adc_type: external
+    sample_rate: ${audio_rate}
+    bits_per_sample: 16bit
 
 esp32:
   variant: esp32s3
