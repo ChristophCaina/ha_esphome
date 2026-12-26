@@ -398,8 +398,6 @@ script:
                        eigen == media_player::MEDIA_PLAYER_STATE_PAUSED;
           // Musik: Player statt Uhr
           if (musik) {
-            lv_obj_add_flag(id(box_uhr), LV_OBJ_FLAG_HIDDEN);
-            lv_obj_remove_flag(id(box_player), LV_OBJ_FLAG_HIDDEN);
             const std::string &t = id(ss_title).state;
             const std::string &a = id(ss_artist).state;
             if (t != lv_label_get_text(id(lbl_titel))) lv_label_set_text(id(lbl_titel), t.c_str());
@@ -424,11 +422,20 @@ script:
               setzen(id(lbl_position), "");
               setzen(id(lbl_dauer), "");
             }
-            lv_obj_align(id(lbl_status), LV_ALIGN_TOP_MID, 0, ${ui_status_oben});
-          } else {
-            lv_obj_remove_flag(id(box_uhr), LV_OBJ_FLAG_HIDDEN);
-            lv_obj_add_flag(id(box_player), LV_OBJ_FLAG_HIDDEN);
-            lv_obj_align(id(lbl_status), LV_ALIGN_BOTTOM_MID, 0, ${ui_status_y});
+          }
+          // Ansicht wechseln nur bei Änderung (Ausblenden/Ausrichten zeichnet den Bereich sonst jedes Mal neu)
+          static int ansicht = -1;
+          if (ansicht != (int) musik) {
+            ansicht = musik;
+            if (musik) {
+              lv_obj_add_flag(id(box_uhr), LV_OBJ_FLAG_HIDDEN);
+              lv_obj_remove_flag(id(box_player), LV_OBJ_FLAG_HIDDEN);
+              lv_obj_align(id(lbl_status), LV_ALIGN_TOP_MID, 0, ${ui_status_oben});
+            } else {
+              lv_obj_remove_flag(id(box_uhr), LV_OBJ_FLAG_HIDDEN);
+              lv_obj_add_flag(id(box_player), LV_OBJ_FLAG_HIDDEN);
+              lv_obj_align(id(lbl_status), LV_ALIGN_BOTTOM_MID, 0, ${ui_status_y});
+            }
           }
           // Statuszeile
           const char *status = "";
@@ -455,11 +462,15 @@ script:
             int vol = (int) lroundf(id(twotw_audio).volume * 100.0f);
             if (vol != lv_arc_get_value(id(ring))) lv_arc_set_value(id(ring), vol);
           }
-          lv_obj_set_style_arc_color(id(ring), lv_color_hex(id(va_phase) == 1 ? ${c_gruen} : ${c_messing}),
-                                     LV_PART_INDICATOR);
-          // Zuhören auch ohne Musik sichtbar: dann leuchtet der ganze Ring grün
-          lv_obj_set_style_arc_color(id(ring), lv_color_hex(id(va_phase) == 1 ? ${c_gruen} : ${c_dunkel}),
-                                     LV_PART_MAIN);
+          // Ringfarbe nur bei Änderung setzen: jedes Setzen zeichnet den ganzen Ring über dem Hintergrund neu
+          // (fast der ganze Bildschirm) – alle 500 ms ließ das Laufschrift und Lautstärkeregler ruckeln (#196)
+          static int ring_gruen = -1;
+          if (ring_gruen != (int) (id(va_phase) == 1)) {
+            ring_gruen = id(va_phase) == 1;
+            lv_obj_set_style_arc_color(id(ring), lv_color_hex(ring_gruen ? ${c_gruen} : ${c_messing}), LV_PART_INDICATOR);
+            // Zuhören auch ohne Musik sichtbar: dann leuchtet der ganze Ring grün
+            lv_obj_set_style_arc_color(id(ring), lv_color_hex(ring_gruen ? ${c_gruen} : ${c_dunkel}), LV_PART_MAIN);
+          }
 
 interval:
   - interval: 500ms
