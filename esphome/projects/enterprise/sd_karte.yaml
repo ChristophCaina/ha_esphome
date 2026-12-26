@@ -42,7 +42,7 @@ sd_mmc_card:
   max_frequency: 10MHz
 
 # Dateien auf der Karte im Browser: http://<gerät>/sd/ (Benutzer admin, Passwort wie web_password)
-# Hochladen, Herunterladen und Löschen – Karte muss dafür nicht mehr aus dem Gehäuse.
+# Hochladen, Herunterladen, Löschen, Ordner anlegen und Dateien verschieben – Karte muss dafür nicht aus dem Gehäuse.
 sd_file_server:
   id: sd_dateien
   url_prefix: sd
