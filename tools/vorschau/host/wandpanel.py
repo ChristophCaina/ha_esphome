@@ -61,7 +61,7 @@ def main() -> None:
         "logger": {"level": "INFO"},
         "display": [{"platform": "snapshot", "id": "bild", "dimensions": "176x640",
                      "auto_clear_enabled": False, "update_interval": "never"}],
-        "font": ui["font"],
+        "font": ui["font"] + musik["font"],
         "lvgl": lvgl,
     }
     sys.stdout.write(yaml.dump(konfig, Dumper=Schreiber, allow_unicode=True, sort_keys=False, width=120))
