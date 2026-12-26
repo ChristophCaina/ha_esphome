@@ -33,6 +33,7 @@ substitutions:
   ui_cover_rund: "true"
   ui_ring: "230"
   ui_ring_breite: "4"
+  ui_ring_tasten: "16"
   ui_uhr_b: "220"
   ui_uhr_h: "120"
   ui_uhr_y: "-30"
