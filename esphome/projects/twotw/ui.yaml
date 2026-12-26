@@ -6,11 +6,14 @@
 #    Gegen Einbrennen wandert die Uhr jede Minute ein paar Pixel.
 #  - Musik: Cover füllt den Kreis (über Sendspin von Music Assistant), unten dunkler Verlauf
 #    mit Titel, Interpret, Fortschritt und Tasten Zurück / Play-Pause / Vor.
-#    Ohne Cover bleibt der Mars dahinter.
+#    Hinter dem Player ist es schwarz: bei Musik wird kein Hintergrundbild gezeigt.
 #  - Ring am Rand: bei Musik Lautstärke, mit dem Finger ziehbar; sonst nur dunkler Zierring.
 #    Grün, solange das Mikro zuhört
 #  - Sprache: Statuszeile zeigt Zuhören/Verarbeiten/Antwort
-#  - Hintergrund: Mars vor Sternenhimmel rund im Ring wie auf dem späteren AMOLED (${ui_hintergrund})
+#  - Hintergrund: Mars vor Sternenhimmel rund im Ring (${ui_hintergrund}), im Wechsel mit
+#    Sternwarte, Zylinder, Flucht, Herbst („Forever Autumn“), Schiff, Kirche, Straße, Brücke, Artillerist und London
+#    (projects/twotw/bilder/twotw_<name>_${ui_bild}.png) –
+#    alle „Hintergrund wechseln“ Minuten das nächste Bild (0 = nur Mars), nur in der Ruhe-Ansicht
 #
 #  Braucht: ${ui_display}, ${ui_touch} (Board), twotw_audio, sendspin_group, sendspin_hub,
 #           ss_title, ss_artist, ss_position, ss_dauer (player.yaml),
@@ -25,9 +28,14 @@ substitutions:
   c_uhr: "0xC8A24A"     # Uhrzeit (Standard wie Messing; das AMOLED setzt einen eigenen Wert)
   # Display und Maße – Standard: rundes 466 × 466 AMOLED
   ui_display: amoled
+  ui_puffer: 50%                  # Zeichenpuffer (PSRAM): größer = weniger Streifen beim Aufbau
+  # Cover-Ecken ausschneiden kostet viel Rechenzeit (Maske für jedes Pixel).
+  # Auf dem AMOLED aus; die Box3 braucht es
+  ui_cover_rund: "false"
   ui_touch: amoled_touch
   ui_ring: "456"
   ui_ring_breite: "6"
+  ui_ring_tasten: "28"    # zusätzliche Tastfläche des Rings nach innen (px)
   ui_uhr_b: "380"
   ui_uhr_h: "200"
   ui_uhr_y: "-90"        # Uhr oben im Sternenhimmel
@@ -36,7 +44,7 @@ substitutions:
   # Player (Abstände von der Mitte nach unten)
   ui_cover: "216"         # Cover-Größe in Pixeln (Quadrat oben)
   ui_cover_y: "-90"       # Mitte des Covers über der Bildmitte
-  ui_verlauf_h: "330"     # Höhe des dunklen Verlaufs unten
+  ui_verlauf_h: "214"     # Höhe des dunklen Verlaufs unten: beginnt unter dem Cover (Mitte -90 + 108), nicht darüber
   ui_titel_b: "330"
   ui_titel_y: "57"
   ui_interpret_b: "300"
@@ -54,6 +62,7 @@ substitutions:
   ui_schrift_klein: "26"
   ui_schrift_mini: "18"
   ui_hintergrund: projects/twotw/bilder/twotw_hintergrund_466.png
+  ui_bild: "466"          # Größe der Wechselbilder (Box3: 230)
 
 font:
   - file:
@@ -86,6 +95,17 @@ image:
     file: ${ui_hintergrund}
     id: img_hintergrund
     type: RGB565
+  # Wechselbilder (rund, außen schwarz) – Reihenfolge in hintergrund_weiter
+  - {platform: file, file: "projects/twotw/bilder/twotw_strasse_${ui_bild}.png", id: img_hg_strasse, type: RGB565}
+  - {platform: file, file: "projects/twotw/bilder/twotw_zylinder_${ui_bild}.png", id: img_hg_zylinder, type: RGB565}
+  - {platform: file, file: "projects/twotw/bilder/twotw_london_${ui_bild}.png", id: img_hg_london, type: RGB565}
+  - {platform: file, file: "projects/twotw/bilder/twotw_schiff_${ui_bild}.png", id: img_hg_schiff, type: RGB565}
+  - {platform: file, file: "projects/twotw/bilder/twotw_kirche_${ui_bild}.png", id: img_hg_kirche, type: RGB565}  # Pfarrer in der Kirche
+  - {platform: file, file: "projects/twotw/bilder/twotw_artillerist_${ui_bild}.png", id: img_hg_artillerist, type: RGB565}
+  - {platform: file, file: "projects/twotw/bilder/twotw_bruecke_${ui_bild}.png", id: img_hg_bruecke, type: RGB565}
+  - {platform: file, file: "projects/twotw/bilder/twotw_sternwarte_${ui_bild}.png", id: img_hg_sternwarte, type: RGB565}
+  - {platform: file, file: "projects/twotw/bilder/twotw_flucht_${ui_bild}.png", id: img_hg_flucht, type: RGB565}
+  - {platform: file, file: "projects/twotw/bilder/twotw_herbst_${ui_bild}.png", id: img_hg_herbst, type: RGB565}  # Forever Autumn
   # Cover von Music Assistant (Sendspin, Rolle „artwork“) – direkt in Kreisgröße angefordert
   - platform: sendspin
     id: cover_platz
@@ -99,15 +119,25 @@ image:
     transition_image:
       id: cover_vorher
     on_image_display:
-      # Oberes Bild zeigt das alte Cover und blendet aus, darunter liegt schon das neue
-      - lvgl.image.update:
-          id: cover_alt
-          src: cover_vorher
       - lvgl.image.update:
           id: cover
           src: cover_bild
       - lvgl.widget.show: cover_rund
-      - lvgl.animation.start: cover_blende
+      - if:
+          condition:
+            switch.is_on: cover_ueberblenden
+          then:
+            # Oberes Bild zeigt das alte Cover und blendet aus, darunter liegt schon das neue
+            - lvgl.image.update:
+                id: cover_alt
+                src: cover_vorher
+            - lvgl.widget.show: cover_alt
+            - lvgl.animation.start: cover_blende
+          else:
+            # Ohne Überblenden: 800 ms lang den ganzen runden Bereich neu zeichnen fällt weg –
+            # genau dann, wenn am Titelanfang der Audiopuffer gefüllt wird (Knacken, #115/#116)
+            - lvgl.widget.hide: cover_alt
+            - sendspin.image.transition_finished: cover_platz
     on_image_clear:
       - lvgl.widget.hide: cover_rund
 
@@ -116,7 +146,7 @@ lvgl:
     - ${ui_display}
   touchscreens:
     - ${ui_touch}
-  buffer_size: 25%
+  buffer_size: ${ui_puffer}
   bg_color: 0x000000
   style_definitions:
     - id: s_text
@@ -158,7 +188,7 @@ lvgl:
             scrollable: false
             hidden: true
             widgets:
-              # Cover als Quadrat im oberen Teil, ohne Rahmen; dahinter bleibt der Hintergrund sichtbar
+              # Cover als Quadrat im oberen Teil, ohne Rahmen; dahinter ist es schwarz (kein Hintergrundbild bei Musik)
               - obj:
                   id: cover_rund
                   align: CENTER
@@ -166,7 +196,7 @@ lvgl:
                   width: ${ui_cover}
                   height: ${ui_cover}
                   radius: 3
-                  clip_corner: true
+                  clip_corner: ${ui_cover_rund}
                   bg_color: 0x000000
                   border_width: 0
                   pad_all: 0
@@ -187,11 +217,16 @@ lvgl:
                   bg_grad_color: 0x000000
                   bg_grad_dir: VER
                   bg_main_opa: 0%
-                  bg_grad_opa: 92%
-                  bg_grad_stop: 90               # nach gut einem Drittel voll dunkel: ab dem Titel dunkel hinterlegt
+                  bg_grad_opa: COVER
+                  # kurzer Übergang direkt unter dem Cover, danach voll dunkel. Der halbdurchsichtige Teil liegt nicht
+                  # mehr über dem Cover: dort gab er auf dem AMOLED Streifen (16-Bit-Farbe, Issue #196)
+                  bg_grad_stop: 40
               - label:
                   id: lbl_titel
                   align: CENTER
+                  # deckender Hintergrund: die Laufschrift zeichnet nur sich selbst neu, nicht Cover und Verlauf
+                  bg_color: 0x000000
+                  bg_opa: COVER
                   y: ${ui_titel_y}
                   width: ${ui_titel_b}
                   long_mode: SCROLL_CIRCULAR
@@ -201,6 +236,9 @@ lvgl:
               - label:
                   id: lbl_interpret
                   align: CENTER
+                  # deckender Hintergrund: die Laufschrift zeichnet nur sich selbst neu, nicht Cover und Verlauf
+                  bg_color: 0x000000
+                  bg_opa: COVER
                   y: ${ui_interpret_y}
                   width: ${ui_interpret_b}
                   long_mode: SCROLL_CIRCULAR
@@ -285,6 +323,12 @@ lvgl:
             end_angle: 45
             value: 60
             adjustable: true
+            # nur der Ring selbst nimmt Berührungen an; ohne das fängt das ganze Quadrat
+            # die Finger ab und die Medien-Tasten darunter reagieren nicht
+            adv_hittest: true
+            # Tastfläche über den schmalen Strich hinaus nach innen: am Rand des runden Displays trifft man
+            # den 6-px-Ring sonst kaum
+            ext_click_area: ${ui_ring_tasten}
             arc_width: ${ui_ring_breite}
             arc_color: ${c_dunkel}
             indicator:
@@ -327,6 +371,17 @@ lvgl:
             text_font: f_klein
             text: ""
 
+switch:
+  # Aus (Std.): neues Cover erscheint sofort. An: altes Cover blendet 0,8 s aus (kostet Rechenzeit,
+  # kann beim Titelwechsel die Wiedergabe stören)
+  - platform: template
+    id: cover_ueberblenden
+    name: "Cover überblenden"
+    icon: mdi:image-filter-center-focus-weak
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+
 script:
   - id: uhr_stellen
     then:
@@ -347,18 +402,25 @@ script:
     mode: restart
     then:
       - lambda: |-
-          auto st = id(twotw_audio).state;
+          // Pausiert Music Assistant, geht der eigene Player auf „leer“, die Gruppe bleibt aber „Pause“:
+          // dann bleibt die Player-Ansicht stehen, damit man fortsetzen kann
+          auto eigen = id(twotw_audio).state;
+          auto gruppe = id(sendspin_group).state;
+          auto st = eigen == media_player::MEDIA_PLAYER_STATE_PLAYING ? eigen : gruppe;
           bool musik = st == media_player::MEDIA_PLAYER_STATE_PLAYING ||
-                       st == media_player::MEDIA_PLAYER_STATE_PAUSED;
+                       st == media_player::MEDIA_PLAYER_STATE_PAUSED ||
+                       eigen == media_player::MEDIA_PLAYER_STATE_PAUSED;
           // Musik: Player statt Uhr
           if (musik) {
-            lv_obj_add_flag(id(box_uhr), LV_OBJ_FLAG_HIDDEN);
-            lv_obj_remove_flag(id(box_player), LV_OBJ_FLAG_HIDDEN);
             const std::string &t = id(ss_title).state;
             const std::string &a = id(ss_artist).state;
             if (t != lv_label_get_text(id(lbl_titel))) lv_label_set_text(id(lbl_titel), t.c_str());
             if (a != lv_label_get_text(id(lbl_interpret))) lv_label_set_text(id(lbl_interpret), a.c_str());
-            lv_label_set_text(id(lbl_play), st == media_player::MEDIA_PLAYER_STATE_PLAYING ? "\uF04C" : "\uF04B");
+            // nur Geändertes setzen: jedes Setzen zeichnet die Stelle neu (samt Cover darunter)
+            auto setzen = [](lv_obj_t *l, const char *t) {
+              if (strcmp(t, lv_label_get_text(l)) != 0) lv_label_set_text(l, t);
+            };
+            setzen(id(lbl_play), st == media_player::MEDIA_PLAYER_STATE_PLAYING ? "\uF04C" : "\uF04B");
             // Fortschritt (ms); ohne Dauer (z. B. Radio) bleiben Balken und Zeiten leer
             float pos = id(ss_position).state, dauer = id(ss_dauer).state;
             char z[12];
@@ -366,19 +428,31 @@ script:
               lv_bar_set_value(id(balken), (int32_t) (pos * 1000.0f / dauer), LV_ANIM_OFF);
               int p = (int) (pos / 1000), d = (int) (dauer / 1000);
               snprintf(z, sizeof(z), "%d:%02d", p / 60, p % 60);
-              lv_label_set_text(id(lbl_position), z);
+              setzen(id(lbl_position), z);
               snprintf(z, sizeof(z), "%d:%02d", d / 60, d % 60);
-              lv_label_set_text(id(lbl_dauer), z);
+              setzen(id(lbl_dauer), z);
             } else {
               lv_bar_set_value(id(balken), 0, LV_ANIM_OFF);
-              lv_label_set_text(id(lbl_position), "");
-              lv_label_set_text(id(lbl_dauer), "");
+              setzen(id(lbl_position), "");
+              setzen(id(lbl_dauer), "");
             }
-            lv_obj_align(id(lbl_status), LV_ALIGN_TOP_MID, 0, ${ui_status_oben});
-          } else {
-            lv_obj_remove_flag(id(box_uhr), LV_OBJ_FLAG_HIDDEN);
-            lv_obj_add_flag(id(box_player), LV_OBJ_FLAG_HIDDEN);
-            lv_obj_align(id(lbl_status), LV_ALIGN_BOTTOM_MID, 0, ${ui_status_y});
+          }
+          // Ansicht wechseln nur bei Änderung (Ausblenden/Ausrichten zeichnet den Bereich sonst jedes Mal neu)
+          static int ansicht = -1;
+          if (ansicht != (int) musik) {
+            ansicht = musik;
+            // Bei Musik kein Hintergrundbild: die Fläche bleibt schwarz, ein Bildwechsel zeichnet dann nichts neu
+            if (musik) {
+              lv_obj_add_flag(id(hintergrund), LV_OBJ_FLAG_HIDDEN);
+              lv_obj_add_flag(id(box_uhr), LV_OBJ_FLAG_HIDDEN);
+              lv_obj_remove_flag(id(box_player), LV_OBJ_FLAG_HIDDEN);
+              lv_obj_align(id(lbl_status), LV_ALIGN_TOP_MID, 0, ${ui_status_oben});
+            } else {
+              lv_obj_remove_flag(id(hintergrund), LV_OBJ_FLAG_HIDDEN);
+              lv_obj_remove_flag(id(box_uhr), LV_OBJ_FLAG_HIDDEN);
+              lv_obj_add_flag(id(box_player), LV_OBJ_FLAG_HIDDEN);
+              lv_obj_align(id(lbl_status), LV_ALIGN_BOTTOM_MID, 0, ${ui_status_y});
+            }
           }
           // Statuszeile
           const char *status = "";
@@ -405,16 +479,61 @@ script:
             int vol = (int) lroundf(id(twotw_audio).volume * 100.0f);
             if (vol != lv_arc_get_value(id(ring))) lv_arc_set_value(id(ring), vol);
           }
-          lv_obj_set_style_arc_color(id(ring), lv_color_hex(id(va_phase) == 1 ? ${c_gruen} : ${c_messing}),
-                                     LV_PART_INDICATOR);
-          // Zuhören auch ohne Musik sichtbar: dann leuchtet der ganze Ring grün
-          lv_obj_set_style_arc_color(id(ring), lv_color_hex(id(va_phase) == 1 ? ${c_gruen} : ${c_dunkel}),
-                                     LV_PART_MAIN);
+          // Ringfarbe nur bei Änderung setzen: jedes Setzen zeichnet den ganzen Ring über dem Hintergrund neu
+          // (fast der ganze Bildschirm) – alle 500 ms ließ das Laufschrift und Lautstärkeregler ruckeln (#196)
+          static int ring_gruen = -1;
+          if (ring_gruen != (int) (id(va_phase) == 1)) {
+            ring_gruen = id(va_phase) == 1;
+            lv_obj_set_style_arc_color(id(ring), lv_color_hex(ring_gruen ? ${c_gruen} : ${c_messing}), LV_PART_INDICATOR);
+            // Zuhören auch ohne Musik sichtbar: dann leuchtet der ganze Ring grün
+            lv_obj_set_style_arc_color(id(ring), lv_color_hex(ring_gruen ? ${c_gruen} : ${c_dunkel}), LV_PART_MAIN);
+          }
 
 interval:
   - interval: 500ms
     then:
       - script.execute: ui_aktualisieren
+  # Hintergrund im Wechsel: alle „Hintergrund wechseln“ Minuten das nächste Bild
+  - interval: 1min
+    then:
+      - lambda: |-
+          static uint32_t minuten = 0;
+          const uint32_t alle = (uint32_t) id(hintergrund_wechsel).state;
+          if (alle == 0) {
+            if (minuten != 0) {
+              minuten = 0;
+              id(hintergrund_nr) = 0;
+              lv_image_set_src(id(hintergrund), id(img_hintergrund)->get_lv_image_dsc());
+            }
+            return;
+          }
+          if (++minuten < alle)
+            return;
+          minuten = 0;
+          image::Image *bilder[] = {id(img_hintergrund), id(img_hg_sternwarte), id(img_hg_zylinder), id(img_hg_flucht),
+                                    id(img_hg_herbst), id(img_hg_schiff),
+                                    id(img_hg_kirche), id(img_hg_strasse), id(img_hg_bruecke), id(img_hg_artillerist),
+                                    id(img_hg_london)};
+          id(hintergrund_nr) = (id(hintergrund_nr) + 1) % (sizeof(bilder) / sizeof(bilder[0]));
+          lv_image_set_src(id(hintergrund), bilder[id(hintergrund_nr)]->get_lv_image_dsc());
+
+globals:
+  - id: hintergrund_nr        # 0 Mars, 1 Sternwarte, 2 Zylinder, 3 Flucht, 4 Herbst, 5 Schiff, 6 Kirche, 7 Straße, 8 Brücke, 9 Artillerist, 10 London
+    type: uint8_t
+
+number:
+  - platform: template
+    id: hintergrund_wechsel
+    name: "Hintergrund wechseln"
+    icon: mdi:image-multiple
+    entity_category: config
+    unit_of_measurement: min
+    min_value: 0
+    max_value: 60
+    step: 1
+    initial_value: 2
+    optimistic: true
+    restore_value: true
 
 # Uhr: zur vollen Minute und sofort nach dem Zeitabgleich, leicht versetzt gegen Einbrennen
 time:
