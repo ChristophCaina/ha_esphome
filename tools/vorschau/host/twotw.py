@@ -118,7 +118,6 @@ def main() -> None:
         + szene("hg_zylinder", [hintergrund("img_hg_zylinder")])
         + szene("hg_london", [hintergrund("img_hg_london")])
         + szene("hg_schiff", [hintergrund("img_hg_schiff")])
-        + szene("hg_pfarrer", [hintergrund("img_hg_pfarrer")])
         + szene("hg_kirche", [hintergrund("img_hg_kirche")])
         + szene("hg_artillerist", [hintergrund("img_hg_artillerist")])
         + szene("hg_bruecke", [hintergrund("img_hg_bruecke")])
