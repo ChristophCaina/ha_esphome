@@ -6,14 +6,14 @@
 #    Gegen Einbrennen wandert die Uhr jede Minute ein paar Pixel.
 #  - Musik: Cover füllt den Kreis (über Sendspin von Music Assistant), unten dunkler Verlauf
 #    mit Titel, Interpret, Fortschritt und Tasten Zurück / Play-Pause / Vor.
-#    Ohne Cover bleibt der Mars dahinter.
+#    Hinter dem Player ist es schwarz: bei Musik wird kein Hintergrundbild gezeigt.
 #  - Ring am Rand: bei Musik Lautstärke, mit dem Finger ziehbar; sonst nur dunkler Zierring.
 #    Grün, solange das Mikro zuhört
 #  - Sprache: Statuszeile zeigt Zuhören/Verarbeiten/Antwort
 #  - Hintergrund: Mars vor Sternenhimmel rund im Ring (${ui_hintergrund}), im Wechsel mit
 #    Sternwarte, Zylinder, Schiff, Kirche, Straße, Brücke, Artillerist und London
 #    (projects/twotw/bilder/twotw_<name>_${ui_bild}.png) –
-#    alle „Hintergrund wechseln“ Minuten das nächste Bild (0 = nur Mars)
+#    alle „Hintergrund wechseln“ Minuten das nächste Bild (0 = nur Mars), nur in der Ruhe-Ansicht
 #
 #  Braucht: ${ui_display}, ${ui_touch} (Board), twotw_audio, sendspin_group, sendspin_hub,
 #           ss_title, ss_artist, ss_position, ss_dauer (player.yaml),
@@ -186,7 +186,7 @@ lvgl:
             scrollable: false
             hidden: true
             widgets:
-              # Cover als Quadrat im oberen Teil, ohne Rahmen; dahinter bleibt der Hintergrund sichtbar
+              # Cover als Quadrat im oberen Teil, ohne Rahmen; dahinter ist es schwarz (kein Hintergrundbild bei Musik)
               - obj:
                   id: cover_rund
                   align: CENTER
@@ -439,11 +439,14 @@ script:
           static int ansicht = -1;
           if (ansicht != (int) musik) {
             ansicht = musik;
+            // Bei Musik kein Hintergrundbild: die Fläche bleibt schwarz, ein Bildwechsel zeichnet dann nichts neu
             if (musik) {
+              lv_obj_add_flag(id(hintergrund), LV_OBJ_FLAG_HIDDEN);
               lv_obj_add_flag(id(box_uhr), LV_OBJ_FLAG_HIDDEN);
               lv_obj_remove_flag(id(box_player), LV_OBJ_FLAG_HIDDEN);
               lv_obj_align(id(lbl_status), LV_ALIGN_TOP_MID, 0, ${ui_status_oben});
             } else {
+              lv_obj_remove_flag(id(hintergrund), LV_OBJ_FLAG_HIDDEN);
               lv_obj_remove_flag(id(box_uhr), LV_OBJ_FLAG_HIDDEN);
               lv_obj_add_flag(id(box_player), LV_OBJ_FLAG_HIDDEN);
               lv_obj_align(id(lbl_status), LV_ALIGN_BOTTOM_MID, 0, ${ui_status_y});
