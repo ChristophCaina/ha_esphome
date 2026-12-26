@@ -60,7 +60,7 @@ Hintergrund: [`docs/hardware-referenz.md`](../hardware-referenz.md).
 | **Musik** | Music-Assistant-Player über Sendspin (wie der Voice PE): Titel, Interpret, Albumcover, Position und Länge mit Fortschrittsbalken, Vor/Zurück/Pause, Lautstärke, Pegelanzeige im Takt. Effekte senken die Musik kurz ab | `player.yaml`, `ui/cover_1024x600.yaml`, `audio_pegel.yaml` |
 | **Musikausgang** | Intern / USB (automatisch: Dongle steckt → USB, sonst Lautsprecher) oder Line-Out; wählbar in HA und am Display (EINSTELLUNGEN → AUDIO). Nur die Musik wechselt, Effekte und Sprache bleiben intern | `audio_usb_media.yaml`, `audio_line_out.yaml`, `ui/ui_audio_ausgang.yaml` |
 | **Effekt-Töne** | Tastentöne, Seitenwechsel, Display an/aus, Alarm, Torpedo, Warpsprung – alles lokal im Flash. Einzeln abspielbar über die HA-Aktion `sound_abspielen`. Solange Musik läuft, schweigen die Effekt-Töne (außer Roter Alarm, Timer-Alarm, Torpedo); Schalter „Effekt-Töne bei Musik“ holt sie zurück | `sounds.yaml` |
-| **SD-Karte** | Haupt-Theme von der Karte statt aus der Firmware (`/audio/main_theme.mp3`), Dateiseite im Browser unter `http://<gerät>/sd` zum Hochladen | `sd_karte.yaml`, `sd_audio.yaml` |
+| **SD-Karte** | Haupt-Theme (`/audio/main_theme.mp3`) und Grafiken (`/img/`) von der Karte statt aus der Firmware, Dateiseite im Browser unter `http://<gerät>/sd` zum Hochladen | `sd_karte.yaml`, `sd_audio.yaml` |
 | **Videos** | MJPEG-Videos von der SD-Karte auf der Seite HAUPTSCHIRM, im LCARS-Rahmen (704 × 396, 24 fps). Noch ohne Ton | `video.yaml`, `ui/video_1024x600.yaml` |
 | **Sprachsteuerung** | Aufwachwort „Computer“ auf dem Gerät (microWakeWord) oder in HA, dann Home-Assistant-Assist. Frage und Antwort erscheinen auf der Computer-Seite | `sprache.yaml` |
 | **Timer** | „Computer, stelle einen Timer auf 5 Minuten“: Anzeige oben links auf jeder Seite, gelber Alarm und Ton am Ende | `timer.yaml` |
@@ -287,11 +287,12 @@ esphome/
     ├── sd_karte.yaml                  microSD-Karte und Dateiseite /sd
     ├── sd_audio.yaml                  Haupt-Theme von der SD-Karte
     ├── video.yaml                     Videos von der SD-Karte
+    ├── bilder_sd.yaml                 TNG-Logo, Wappen und Bauplan von der SD-Karte (/img/)
     ├── einstellungen.yaml             Einstellungen der Konsole
     ├── audio_usb_media.yaml           Musikausgang: USB-Dongle (z. B. Jabra Link → Headset)
     ├── audio_line_out.yaml            Musikausgang: Line-Out über PCM5102A an J7
     ├── audio_pegel.yaml               Pegelanzeige auf COMM
-    ├── fonts/  img/                   Schrift Antonio, Wappen, TNG-Logo
+    ├── fonts/  img/                   Schrift Antonio, Alarmgrafik (Logo, Wappen, Bauplan: SD-Karte)
     └── audio/                         Sounds – nur lokal, nicht im Repo
 ```
 
@@ -309,6 +310,9 @@ ist entfernt (20.12.2026).
    `input_failed` (vollständig in `sounds.yaml` und in den Köpfen der anderen Pakete).
 3. Haupt-Theme auf die SD-Karte: `/audio/main_theme.mp3` (Kartenleser oder Dateiseite `http://<gerät>/sd`).
    Videos nach `/video/` (Format siehe FAQ).
+   Grafiken nach `/img/` (PNG, genau diese Größen): `tng_logo.png` 700 × 400, `standby_wappen.png` 418 × 305,
+   `ent_blueprint_quer.png` und `ent_blueprint_quer_r.png` je 420 × 300. Fehlt eine, bleibt die Stelle leer
+   und das Log nennt die Datei (`bilder_sd.yaml`).
 4. In ESPHome `enterprise-control-panel.yaml` bauen und flashen. Zurzeit mit **ESPHome dev**, weil die
    Pegelanzeige auf COMM ESPHome-PR #23803 braucht (siehe [`docs/esphome-prs.md`](../esphome-prs.md)).
 5. In Home Assistant das Gerät hinzufügen. Music Assistant findet den Player über Sendspin von selbst.
