@@ -41,7 +41,6 @@ substitutions:
   ui_cover: "100"
   ui_cover_y: "-52"
   ui_verlauf_h: "122"     # unter dem Cover (Mitte -52 + 50)
-  ui_bildrate: 33ms       # SPI-Display: Standardrate reicht
   ui_titel_b: "170"
   ui_titel_y: "22"
   ui_interpret_b: "160"
