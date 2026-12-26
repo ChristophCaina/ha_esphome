@@ -1,0 +1,52 @@
+# ============================================================================
+#  Enterprise (gemeinsam für Konsole und LCARS-Wandpanel) – Tastentöne der LCARS-Oberfläche
+#
+#  Liefert: Tondateien snd_bridge_button_1..4 und snd_computer_beep_1 (${snd}/<name>.mp3),
+#           Schalter „Tastentöne“ (tasten_toene),
+#           Skripte ton_taste (einer der vier Brückentöne, zufällig) und seite_ton (Seitenwechsel)
+#  Braucht im Gerät: Substitution snd (Ordner der Tondateien, z. B. projects/enterprise/audio)
+#           und ein Skript „ton“ mit dem Parameter name (string), das „audio-file://snd_<name>“ spielt –
+#           dort entscheidet das Gerät, wann es still bleibt (Nicht stören, Musik, Startsequenz …).
+#  Die Tondateien liegen nur lokal (nicht im Repo).
+# ============================================================================
+audio_file:
+  - id: snd_bridge_button_1
+    file: ${snd}/bridge_button_1.mp3
+  - id: snd_bridge_button_2
+    file: ${snd}/bridge_button_2.mp3
+  - id: snd_bridge_button_3
+    file: ${snd}/bridge_button_3.mp3
+  - id: snd_bridge_button_4
+    file: ${snd}/bridge_button_4.mp3
+  - id: snd_computer_beep_1
+    file: ${snd}/computer_beep_1.mp3
+
+switch:
+  # Töne beim Tippen auf Tasten und beim Seitenwechsel
+  - platform: template
+    id: tasten_toene
+    name: "Tastentöne"
+    icon: mdi:gesture-tap-button
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+
+script:
+  - id: ton_taste           # einer der vier Brückentöne, zufällig
+    then:
+      - if:
+          condition:
+            switch.is_on: tasten_toene
+          then:
+            - script.execute:
+                id: ton
+                name: !lambda 'return std::string("bridge_button_") + to_string(1 + esp_random() % 4);'
+  - id: seite_ton
+    then:
+      - if:
+          condition:
+            switch.is_on: tasten_toene
+          then:
+            - script.execute:
+                id: ton
+                name: computer_beep_1

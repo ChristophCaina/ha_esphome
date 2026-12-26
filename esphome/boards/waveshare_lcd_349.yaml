@@ -11,10 +11,14 @@
 #  V1 (eingestellt): Hintergrundlicht GPIO8, Display-Reset GPIO21 → unten die zwei Zeilen tauschen.
 #
 #  IDs für Projekte: panel, panel_touch, bus_a (Touch), bus_b (Audio/IMU/RTC/Erweiterung),
-#                    exio (TCA9554), backlight
+#                    exio (TCA9554), backlight, i2s_speaker, resampling_speaker
 #
-#  Noch nicht drin (erst am echten Board prüfen): Audio (Freigabe des Verstärkers unbekannt),
-#  IMU, RTC, TF-Karte, Akku-/PWR-Taste.
+#  Audio laut Waveshare-Beispiel 08_Audio_Test (board_cfg „S3_LCD_3_49“): ES8311 an bus_b,
+#    I²S MCLK GPIO7, BCLK GPIO15, LRCK GPIO46, DOUT GPIO45 (zum ES8311), DIN GPIO6 (vom ES7210, Mikrofone);
+#    Verstärker NS4150B über EXIO7 (High = an).
+#  TF-Karte (später): SDMMC 1-Bit, CLK GPIO41, CMD GPIO39, D0 GPIO40 (Beispiel 04_SD_Card).
+#  Mikrofone: ES7210 an bus_b, Mikro „panel_mic“; Mikro und Lautsprecher teilen den I²S-Bus, daher beide 16 kHz.
+#  Noch nicht drin: IMU, RTC, TF-Karte, Akku-/PWR-Taste.
 # ============================================================================
 
 packages:
@@ -32,6 +36,37 @@ packages:
       i2c_sda_pin: GPIO47
       i2c_scl_pin: GPIO48
       i2c_frequency: 100kHz
+  i2s: !include
+    file: ../common/i2s.yaml
+    vars:
+      i2s_lrclk_pin: GPIO46
+      i2s_bclk_pin: GPIO15
+  audio: !include
+    file: ../common/audio/es8311.yaml
+    vars:
+      i2c_id: bus_b
+      i2s_mclk_pin: GPIO7
+      i2s_dout_pin: GPIO45
+      full_duplex: "true"
+
+substitutions:
+  audio_rate: "16000"
+
+audio_adc:
+  - platform: es7210
+    id: es7210_adc
+    i2c_id: bus_b
+    bits_per_sample: 16bit
+    sample_rate: ${audio_rate}
+
+microphone:
+  - platform: i2s_audio
+    id: panel_mic
+    i2s_audio_id: i2s_bus
+    i2s_din_pin: GPIO6
+    adc_type: external
+    sample_rate: ${audio_rate}
+    bits_per_sample: 16bit
 
 esp32:
   variant: esp32s3
@@ -60,6 +95,12 @@ switch:
   - platform: gpio
     id: sys_en
     pin: {pca9554: exio, number: 6, mode: {output: true}}
+    restore_mode: ALWAYS_ON
+    internal: true
+  # Verstärker NS4150B (NS_MODE an EXIO7, High = an)
+  - platform: gpio
+    id: verstaerker
+    pin: {pca9554: exio, number: 7, mode: {output: true}}
     restore_mode: ALWAYS_ON
     internal: true
   # Freigabe des Hintergrundlichts
@@ -94,8 +135,21 @@ display:
   - platform: mipi_spi
     id: panel
     spi_id: display_qspi
-    model: WAVESHARE-ESP32-S3-TOUCH-LCD-3.49   # setzt CS (GPIO9), 172 × 640
-    reset_pin: {pca9554: exio, number: 5}       # V2; V1: GPIO21 (Vorgabe des Modells)
+    # Wie das Modell WAVESHARE-ESP32-S3-TOUCH-LCD-3.49 (AXS15231), aber 176 statt 172 breit: Der Controller wird in
+    # Schritten von 8 Pixeln beschrieben. Bei 172 blieben rechts 4 Spalten unbeschrieben und zeigten nach dem
+    # Einschalten bunten Müll; mit 176 zeichnet LVGL sie mit. Das Modell lässt keine größere Breite zu, daher custom.
+    model: CUSTOM
+    bus_mode: quad
+    data_rate: 80MHz
+    cs_pin: GPIO9
+    color_order: rgb
+    draw_rounding: 8
+    dimensions: {width: 176, height: 640}
+    init_sequence:
+      - [0xBB, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x5A, 0xA5]
+      - [0xC1, 0x33]
+      - [0xBB, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]
+    reset_pin: {pca9554: exio, number: 5}       # V2; V1: GPIO21
     update_interval: never
     auto_clear_enabled: false
 
@@ -104,6 +158,18 @@ touchscreen:
     id: panel_touch
     i2c_id: bus_a
     display: panel
+    # Der Touch misst quer (X entlang der langen Seite, 0–640), das Bild steht hochkant:
+    # Bild-x = Touch-Y, Bild-y = 640 − Touch-X (wie im Waveshare-Beispiel 10_LVGL_V9_Test, ohne Drehung)
+    transform:
+      swap_xy: true
+      mirror_y: true
+    # Zum Abgleich: wo der Touch ein Tippen meldet (passt es nicht zum Bild, fehlt transform/calibration)
+    on_touch:
+      - logger.log:
+          level: DEBUG
+          tag: touch
+          format: "x=%d y=%d (roh %d/%d)"
+          args: [touch.x, touch.y, touch.x_raw, touch.y_raw]
 
 sensor:
   # Akku-Spannung (Teiler auf der Platine, Faktor am Gerät nachmessen)

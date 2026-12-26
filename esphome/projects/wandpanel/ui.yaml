@@ -1,10 +1,13 @@
 # ============================================================================
-#  LCARS-Wandpanel – Oberfläche (172 × 640, hochkant), erster Stand
+#  LCARS-Wandpanel – Oberfläche (172 × 640, hochkant)
+#  Das Display ist 176 breit (Board-Paket); die rechten 4 px bleiben schwarz, sonst schneidet der Glasrand die Rundungen ab, erster Stand
 #
-#  Aufbau von oben nach unten:
-#    Ellbogen mit Titel · große Uhr + Datum · vier Felder (noch ohne Funktion) · Fuß mit Status
-#  Links eine LCARS-Spalte mit wechselnden Zahlen (wie die freien Felder der Konsole).
-#  Nach 60 s ohne Berührung wird das Licht gedimmt, Berührung macht es wieder hell.
+#  Rahmen (top_layer, auf allen Seiten): Ellbogen mit Titel (Startseite „LCARS 47“, sonst Uhrzeit) · linke Spalte
+#  mit wechselnden Zahlen · schmalerer Fuß mit Status der Konsole (BEREIT = erreichbar, OFFLINE = nicht erreichbar)
+#  Seiten im Feld rechts (x 52–168, y 108–528):
+#    seite_start: große Uhr + Datum · vier Felder und COMPUTER; LICHT öffnet seite_licht (projects/wandpanel/konsole_licht.yaml),
+#                MUSIK seite_musik (projects/wandpanel/musik.yaml, nur bei Wiedergabe auf der Konsole)
+#  Nach 60 s ohne Berührung: zurück zur Startseite, Licht gedimmt. Berührung macht es wieder hell.
 #
 #  Braucht: panel, panel_touch, backlight (Board-Paket), ha_time (common/base.yaml)
 # ============================================================================
@@ -37,7 +40,10 @@ font:
 lvgl:
   displays: [panel]
   touchscreens: [panel_touch]
-  buffer_size: 25%
+  # Immer das ganze Bild neu zeichnen: Der AXS15231 zeigt bei Teil-Updates Reste alter Farben
+  # (z. B. an der Rundung einer abgeschalteten Pille, #193). 176 × 640 ist klein genug dafür.
+  full_refresh: true
+  buffer_size: 100%
   bg_color: 0x000000
   style_definitions:
     - id: lcars_block
@@ -60,14 +66,20 @@ lvgl:
     timeout: 60s
     then:
       - light.turn_on: {id: backlight, brightness: 20%}
-  widgets:
+      - lvgl.page.show: seite_start
+  top_layer:
+    widgets:
     # ---- Ellbogen oben: Balken + linke Spalte, innen gerundet ----
     - obj: {x: 0, y: 0, width: 172, height: 44, radius: 22, bg_color: "${c_orange}", styles: lcars_block}
     - obj: {x: 0, y: 22, width: 44, height: 90, bg_color: "${c_orange}", styles: lcars_block}  # Spalte bis y 112
     # Innenkurve erst unter dem Balken, damit der Titel nicht angeschnitten wird
     - obj: {x: 44, y: 44, width: 22, height: 22, bg_color: "${c_orange}", styles: lcars_block}
     - obj: {x: 44, y: 44, width: 128, height: 60, radius: 18, bg_color: 0x000000, styles: lcars_block}
-    - label: {x: -8, y: 9, align: TOP_RIGHT, text: "LCARS 47", text_font: lcars_22, text_color: 0x000000}
+    # Titel: auf der Startseite „LCARS 47“, auf den anderen Seiten die Uhrzeit (rahmen_text)
+    - label: {id: lcars_titel, x: -8, y: 9, align: TOP_RIGHT, text: "LCARS 47", text_font: lcars_22, text_color: 0x000000}
+    # Trennstriche: Ellbogen vom Titelbalken und von der Spalte abtrennen
+    - obj: {x: 66, y: 0, width: 4, height: 44, bg_color: 0x000000, styles: lcars_block}
+    - obj: {x: 0, y: 68, width: 44, height: 4, bg_color: 0x000000, styles: lcars_block}
 
     # ---- linke Spalte: Blöcke mit Zahlen ----
     - obj: {x: 0, y: 116, width: 44, height: 40, bg_color: "${c_peach}", styles: lcars_block,
@@ -79,66 +91,100 @@ lvgl:
     - obj: {x: 0, y: 268, width: 44, height: 260, bg_color: "${c_sand}", styles: lcars_block,
             widgets: [{label: {id: z3, text: "04", styles: lcars_text}}]}
 
-    # ---- Uhr und Datum ----
-    - label:
-        id: uhr
-        x: 50
-        y: 108
-        text: "--:--"
-        text_font: lcars_uhr
-        text_color: "${c_peach}"
-    - label:
-        id: datum
-        x: 52
-        y: 186
-        text: ""
-        text_font: lcars_22
-        text_color: "${c_lila}"
+    # ---- Ellbogen unten, schmaler als oben; Status = Konsole erreichbar (rahmen_text) ----
+    - obj: {x: 0, y: 532, width: 44, height: 94, bg_color: "${c_lila}", styles: lcars_block}
+    - obj: {x: 44, y: 590, width: 22, height: 22, bg_color: "${c_lila}", styles: lcars_block}
+    - obj: {x: 44, y: 552, width: 128, height: 60, radius: 10, bg_color: 0x000000, styles: lcars_block}  # kleinere Rundung zum schmaleren Balken
+    - obj: {x: 0, y: 612, width: 172, height: 28, radius: 14, bg_color: "${c_lila}", styles: lcars_block}
+    - label: {id: lcars_status, x: -8, y: -5, align: BOTTOM_RIGHT, text: "OFFLINE", text_font: lcars_16, text_color: 0x000000}
+    # Trennstriche, unten an anderer Stelle als oben
+    - obj: {x: 90, y: 612, width: 4, height: 28, bg_color: 0x000000, styles: lcars_block}
+    - obj: {x: 0, y: 594, width: 44, height: 4, bg_color: 0x000000, styles: lcars_block}
 
-    # ---- vier Felder (noch ohne Funktion) ----
-    - obj:
-        x: 52
-        y: 236
-        width: 116
-        height: 56
-        bg_color: "${c_orange}"
-        styles: lcars_taste
-        pressed: {bg_color: "${c_peach}"}
-        widgets: [{label: {align: RIGHT_MID, x: -14, text: "LICHT", text_font: lcars_22, text_color: 0x000000}}]
-    - obj:
-        x: 52
-        y: 300
-        width: 116
-        height: 56
-        bg_color: "${c_lila}"
-        styles: lcars_taste
-        pressed: {bg_color: "${c_peach}"}
-        widgets: [{label: {align: RIGHT_MID, x: -14, text: "KLIMA", text_font: lcars_22, text_color: 0x000000}}]
-    - obj:
-        x: 52
-        y: 364
-        width: 116
-        height: 56
-        bg_color: "${c_blau}"
-        styles: lcars_taste
-        pressed: {bg_color: "${c_peach}"}
-        widgets: [{label: {align: RIGHT_MID, x: -14, text: "MUSIK", text_font: lcars_22, text_color: 0x000000}}]
-    - obj:
-        x: 52
-        y: 428
-        width: 116
-        height: 56
-        bg_color: "${c_gold}"
-        styles: lcars_taste
-        pressed: {bg_color: "${c_peach}"}
-        widgets: [{label: {align: RIGHT_MID, x: -14, text: "SZENEN", text_font: lcars_22, text_color: 0x000000}}]
+  pages:
+    - id: seite_start
+      on_load:
+        - script.execute: rahmen_text
+      widgets:
+        # ---- Uhr und Datum ----
+        - label:
+            id: uhr
+            x: 50
+            y: 108
+            text: "--:--"
+            text_font: lcars_uhr
+            text_color: "${c_peach}"
+        - label:
+            id: datum
+            x: 52
+            y: 186
+            text: ""
+            text_font: lcars_22
+            text_color: "${c_lila}"
 
-    # ---- Ellbogen unten mit Status ----
-    - obj: {x: 0, y: 532, width: 44, height: 86, bg_color: "${c_lila}", styles: lcars_block}
-    - obj: {x: 44, y: 574, width: 22, height: 22, bg_color: "${c_lila}", styles: lcars_block}
-    - obj: {x: 44, y: 536, width: 128, height: 60, radius: 18, bg_color: 0x000000, styles: lcars_block}
-    - obj: {x: 0, y: 596, width: 172, height: 44, radius: 22, bg_color: "${c_lila}", styles: lcars_block}
-    - label: {id: lcars_status, x: -8, y: -9, align: BOTTOM_RIGHT, text: "BEREIT", text_font: lcars_22, text_color: 0x000000}
+        # ---- vier Felder (LICHT und MUSIK öffnen Seiten der Konsole, die übrigen noch ohne Funktion) und COMPUTER ----
+        - obj:
+            x: 52
+            y: 236
+            width: 116
+            height: 56
+            bg_color: "${c_orange}"
+            styles: lcars_taste
+            pressed: {bg_color: "${c_peach}"}
+            on_click:
+              - script.execute: seite_ton
+              - lvgl.page.show: seite_licht
+            widgets: [{label: {align: RIGHT_MID, x: -14, text: "LICHT", text_font: lcars_22, text_color: 0x000000}}]
+        - obj:
+            x: 52
+            y: 300
+            width: 116
+            height: 56
+            bg_color: "${c_lila}"
+            styles: lcars_taste
+            pressed: {bg_color: "${c_peach}"}
+            widgets: [{label: {align: RIGHT_MID, x: -14, text: "KLIMA", text_font: lcars_22, text_color: 0x000000}}]
+        - obj:
+            x: 52
+            y: 364
+            width: 116
+            height: 56
+            id: taste_musik
+            bg_color: "${c_blau}"
+            styles: lcars_taste
+            pressed: {bg_color: "${c_peach}"}
+            disabled: {bg_color: 0x3A3A3A}
+            state: {disabled: true}
+            on_click:
+              - script.execute: seite_ton
+              - lvgl.page.show: seite_musik
+            widgets: [{label: {align: RIGHT_MID, x: -14, text: "MUSIK", text_font: lcars_22, text_color: 0x000000}}]
+        - obj:
+            x: 52
+            y: 428
+            width: 116
+            height: 56
+            bg_color: "${c_gold}"
+            styles: lcars_taste
+            pressed: {bg_color: "${c_peach}"}
+            widgets: [{label: {align: RIGHT_MID, x: -14, text: "SZENEN", text_font: lcars_22, text_color: 0x000000}}]
+        # COMPUTER: Sprachanfrage über das Mikro des Panels, nochmal tippen bricht ab (projects/wandpanel/sprache.yaml)
+        - obj:
+            x: 52
+            y: 492
+            width: 116
+            height: 56
+            bg_color: "${c_peach}"
+            styles: lcars_taste
+            pressed: {bg_color: "${c_orange}"}
+            on_click:
+              - if:
+                  condition: voice_assistant.is_running
+                  then:
+                    - voice_assistant.stop:
+                  else:
+                    - voice_assistant.start:
+            widgets: [{label: {id: lcars_computer, align: RIGHT_MID, x: -14, text: "COMPUTER", text_font: lcars_22, text_color: 0x000000}}]
 
 touchscreen:
   - id: !extend panel_touch
@@ -169,4 +215,21 @@ interval:
                   snprintf(b, sizeof(b), "%02u", (unsigned) (random_uint32() % 100));
                   lv_label_set_text(o, b);
                 }
-                lv_label_set_text(id(lcars_status), network::is_connected() ? "BEREIT" : "KEIN NETZ");
+            - script.execute: rahmen_text
+
+script:
+  # Titel oben und Status unten im Rahmen
+  - id: rahmen_text
+    then:
+      - lambda: |-
+          const char *titel = "LCARS 47";
+          char uhr[8];
+          auto now = id(ha_time).now();
+          if (lv_scr_act() != id(seite_start)->obj && now.is_valid()) {
+            snprintf(uhr, sizeof(uhr), "%02d:%02d", now.hour, now.minute);
+            titel = uhr;
+          }
+          if (strcmp(titel, lv_label_get_text(id(lcars_titel))) != 0) lv_label_set_text(id(lcars_titel), titel);
+          const uint32_t zeit = id(wp_konsole_zeit);
+          const bool da = zeit != 0 && millis() - zeit < 25000;
+          lv_label_set_text(id(lcars_status), da ? "BEREIT" : "OFFLINE");

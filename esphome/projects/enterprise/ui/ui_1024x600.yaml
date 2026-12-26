@@ -207,18 +207,9 @@ image:
     type: GRAYSCALE
     transparency: alpha_channel
 
-# Töne der Oberfläche (gleiche IDs wie in sounds.yaml – wird das später eingebunden, hier entfernen)
+# Töne der Oberfläche (gleiche IDs wie in sounds.yaml – wird das später eingebunden, hier entfernen);
+# Tastentöne (Brückentöne, computer_beep_1) kommen aus projects/enterprise/common/toene.yaml
 audio_file:
-  - id: snd_bridge_button_1
-    file: ${snd}/bridge_button_1.mp3
-  - id: snd_bridge_button_2
-    file: ${snd}/bridge_button_2.mp3
-  - id: snd_bridge_button_3
-    file: ${snd}/bridge_button_3.mp3
-  - id: snd_bridge_button_4
-    file: ${snd}/bridge_button_4.mp3
-  - id: snd_computer_beep_1
-    file: ${snd}/computer_beep_1.mp3
   - id: snd_viewscreen_on
     file: ${snd}/viewscreen_on.mp3
   - id: snd_viewscreen_off
@@ -403,29 +394,19 @@ script:
                           media_player.is_announcing: enterprise_audio
                       timeout: 500ms
                   - delay: 150ms                 # Wiedergabe erst ganz beenden, sonst geht der neue Ton verloren
-            - logger.log: {tag: ton, format: "Ton: %s", args: ["name.c_str()"]}
+            # Effekt-Töne zuerst von der SD-Karte (sd_audio.yaml, /audio/efx/<name>.mp3), sonst aus dem Flash
+            - logger.log:
+                tag: ton
+                format: "Ton: %s (%s)"
+                args: ["name.c_str()", "id(sd_audio_source)->is_loaded(name) ? \"SD\" : \"Flash\""]
             - media_player.play_media:
                 id: enterprise_audio
-                media_url: !lambda 'return std::string("audio-file://snd_") + name;'
+                media_url: !lambda |-
+                  if (id(sd_audio_source)->is_loaded(name))
+                    return std::string("sd-audio://") + name;
+                  return std::string("audio-file://snd_") + name;
                 announcement: true
-  - id: ton_taste           # einer der vier Brückentöne, zufällig (Schalter „Tastentöne“)
-    then:
-      - if:
-          condition:
-            switch.is_on: tasten_toene
-          then:
-            - script.execute:
-                id: ton
-                name: !lambda 'return std::string("bridge_button_") + to_string(1 + esp_random() % 4);'
-  - id: seite_ton
-    then:
-      - if:
-          condition:
-            switch.is_on: tasten_toene
-          then:
-            - script.execute:
-                id: ton
-                name: computer_beep_1
+  # ton_taste und seite_ton (rufen ton auf): projects/enterprise/common/toene.yaml
 
   # ---- Sprachsteuerung: Statusfeld zeigen/verstecken (va_phase aus sprache.yaml) ----
   - id: sprache_anzeige
@@ -2418,15 +2399,15 @@ lvgl:
         # Pillen: links Untertasse, unten Beacons/Bussard, rechts Stardrive (Deflektor ohne Linie).
         # Linien: gerade, wo die Pille auf Höhe des Ziels sitzt, sonst genau ein Knick (Radius 10).
         # LVGL kennt keine Bögen in Linien, die Rundung ist als Polylinie angenähert. Impuls: eine Linie durch beide Punkte.
-        - button: {id: l_position, x: 130, y: 160, width: 150, height: 44, checkable: true, styles: licht_pille, bg_color: "0x6E5A48", checked: {bg_color: "${c_peach}"}, widgets: [{label: {text: "POSITION", align: CENTER}}], on_click: [script.execute: ton_taste], on_value: [lambda: 'lv_obj_set_style_line_color(id(ln_position)->obj, lv_color_hex(x ? ${c_peach} : 0x4A4A6A), LV_PART_MAIN); lv_obj_set_style_bg_color(id(pt_position), lv_color_hex(x ? ${c_peach} : 0x4A4A6A), LV_PART_MAIN);']}
-        - button: {id: l_beacons, x: 458, y: 470, width: 98, height: 44, checkable: true, styles: licht_pille, bg_color: "0x6E5A48", checked: {bg_color: "${c_peach}"}, widgets: [{label: {text: "BEACONS", align: CENTER}}], on_click: [script.execute: ton_taste], on_value: [lambda: 'lv_obj_set_style_line_color(id(ln_beacons)->obj, lv_color_hex(x ? ${c_peach} : 0x4A4A6A), LV_PART_MAIN); lv_obj_set_style_bg_color(id(pt_beacons), lv_color_hex(x ? ${c_peach} : 0x4A4A6A), LV_PART_MAIN);']}
-        - button: {id: l_navigation, x: 130, y: 288, width: 150, height: 44, checkable: true, styles: licht_pille, bg_color: "0x6E5A48", checked: {bg_color: "${c_peach}"}, widgets: [{label: {text: "NAVIGATION", align: CENTER}}], on_click: [script.execute: ton_taste], on_value: [lambda: 'lv_obj_set_style_line_color(id(ln_navigation)->obj, lv_color_hex(x ? ${c_peach} : 0x4A4A6A), LV_PART_MAIN); lv_obj_set_style_bg_color(id(pt_navigation), lv_color_hex(x ? ${c_peach} : 0x4A4A6A), LV_PART_MAIN);']}
-        - button: {id: l_fenster_u, x: 130, y: 378, width: 150, height: 44, checkable: true, styles: licht_pille, bg_color: "0x6E5A48", checked: {bg_color: "${c_peach}"}, widgets: [{label: {text: "FENSTER U.", align: CENTER}}], on_click: [script.execute: ton_taste], on_value: [lambda: 'lv_obj_set_style_line_color(id(ln_fenster_u)->obj, lv_color_hex(x ? ${c_peach} : 0x4A4A6A), LV_PART_MAIN); lv_obj_set_style_bg_color(id(pt_fenster_u), lv_color_hex(x ? ${c_peach} : 0x4A4A6A), LV_PART_MAIN);']}
-        - button: {id: l_warp, x: 850, y: 200, width: 152, height: 44, checkable: true, styles: licht_pille, bg_color: "0x4A4A6A", checked: {bg_color: "${c_lila}"}, widgets: [{label: {text: "WARP", align: CENTER}}], on_click: [script.execute: ton_taste], on_value: [lambda: 'lv_obj_set_style_line_color(id(ln_warp)->obj, lv_color_hex(x ? ${c_lila} : 0x4A4A6A), LV_PART_MAIN); lv_obj_set_style_bg_color(id(pt_warp), lv_color_hex(x ? ${c_lila} : 0x4A4A6A), LV_PART_MAIN);']}
-        - button: {id: l_bussard, x: 568, y: 470, width: 98, height: 44, checkable: true, styles: licht_pille, bg_color: "0x4A4A6A", checked: {bg_color: "${c_lila}"}, widgets: [{label: {text: "BUSSARD", align: CENTER}}], on_click: [script.execute: ton_taste], on_value: [lambda: 'lv_obj_set_style_line_color(id(ln_bussard)->obj, lv_color_hex(x ? ${c_lila} : 0x4A4A6A), LV_PART_MAIN); lv_obj_set_style_bg_color(id(pt_bussard), lv_color_hex(x ? ${c_lila} : 0x4A4A6A), LV_PART_MAIN);']}
-        - button: {id: l_impuls, x: 850, y: 285, width: 152, height: 44, checkable: true, styles: licht_pille, bg_color: "0x4A4A6A", checked: {bg_color: "${c_lila}"}, widgets: [{label: {text: "IMPULS", align: CENTER}}], on_click: [script.execute: ton_taste], on_value: [lambda: 'lv_obj_set_style_line_color(id(ln_impuls)->obj, lv_color_hex(x ? ${c_lila} : 0x4A4A6A), LV_PART_MAIN); lv_obj_set_style_bg_color(id(pt_impuls), lv_color_hex(x ? ${c_lila} : 0x4A4A6A), LV_PART_MAIN); lv_obj_set_style_bg_color(id(pt_impuls2), lv_color_hex(x ? ${c_lila} : 0x4A4A6A), LV_PART_MAIN);']}
-        - button: {id: l_deflektor, x: 850, y: 408, width: 152, height: 44, checkable: true, styles: licht_pille, bg_color: "0x4A4A6A", checked: {bg_color: "${c_lila}"}, widgets: [{label: {text: "DEFLEKTOR", align: CENTER}}], on_click: [script.execute: ton_taste]}
-        - button: {id: l_fenster_s, x: 850, y: 340, width: 152, height: 44, checkable: true, styles: licht_pille, bg_color: "0x4A4A6A", checked: {bg_color: "${c_lila}"}, widgets: [{label: {text: "FENSTER S.", align: CENTER}}], on_click: [script.execute: ton_taste], on_value: [lambda: 'lv_obj_set_style_line_color(id(ln_fenster_s)->obj, lv_color_hex(x ? ${c_lila} : 0x4A4A6A), LV_PART_MAIN); lv_obj_set_style_bg_color(id(pt_fenster_s), lv_color_hex(x ? ${c_lila} : 0x4A4A6A), LV_PART_MAIN);']}
+        - button: {id: l_position, x: 130, y: 160, width: 150, height: 44, checkable: true, styles: licht_pille, bg_color: "0x6E5A48", checked: {bg_color: "${c_peach}"}, widgets: [{label: {text: "POSITION", align: CENTER}}], on_click: [script.execute: ton_taste], on_value: [{script.execute: {id: licht_pille_setzen, nr: 0, an: !lambda 'return x;'}}, lambda: 'lv_obj_set_style_line_color(id(ln_position)->obj, lv_color_hex(x ? ${c_peach} : 0x4A4A6A), LV_PART_MAIN); lv_obj_set_style_bg_color(id(pt_position), lv_color_hex(x ? ${c_peach} : 0x4A4A6A), LV_PART_MAIN);']}
+        - button: {id: l_beacons, x: 458, y: 470, width: 98, height: 44, checkable: true, styles: licht_pille, bg_color: "0x6E5A48", checked: {bg_color: "${c_peach}"}, widgets: [{label: {text: "BEACONS", align: CENTER}}], on_click: [script.execute: ton_taste], on_value: [{script.execute: {id: licht_pille_setzen, nr: 2, an: !lambda 'return x;'}}, lambda: 'lv_obj_set_style_line_color(id(ln_beacons)->obj, lv_color_hex(x ? ${c_peach} : 0x4A4A6A), LV_PART_MAIN); lv_obj_set_style_bg_color(id(pt_beacons), lv_color_hex(x ? ${c_peach} : 0x4A4A6A), LV_PART_MAIN);']}
+        - button: {id: l_navigation, x: 130, y: 288, width: 150, height: 44, checkable: true, styles: licht_pille, bg_color: "0x6E5A48", checked: {bg_color: "${c_peach}"}, widgets: [{label: {text: "NAVIGATION", align: CENTER}}], on_click: [script.execute: ton_taste], on_value: [{script.execute: {id: licht_pille_setzen, nr: 1, an: !lambda 'return x;'}}, lambda: 'lv_obj_set_style_line_color(id(ln_navigation)->obj, lv_color_hex(x ? ${c_peach} : 0x4A4A6A), LV_PART_MAIN); lv_obj_set_style_bg_color(id(pt_navigation), lv_color_hex(x ? ${c_peach} : 0x4A4A6A), LV_PART_MAIN);']}
+        - button: {id: l_fenster_u, x: 130, y: 378, width: 150, height: 44, checkable: true, styles: licht_pille, bg_color: "0x6E5A48", checked: {bg_color: "${c_peach}"}, widgets: [{label: {text: "FENSTER U.", align: CENTER}}], on_click: [script.execute: ton_taste], on_value: [{script.execute: {id: licht_pille_setzen, nr: 3, an: !lambda 'return x;'}}, lambda: 'lv_obj_set_style_line_color(id(ln_fenster_u)->obj, lv_color_hex(x ? ${c_peach} : 0x4A4A6A), LV_PART_MAIN); lv_obj_set_style_bg_color(id(pt_fenster_u), lv_color_hex(x ? ${c_peach} : 0x4A4A6A), LV_PART_MAIN);']}
+        - button: {id: l_warp, x: 850, y: 200, width: 152, height: 44, checkable: true, styles: licht_pille, bg_color: "0x4A4A6A", checked: {bg_color: "${c_lila}"}, widgets: [{label: {text: "WARP", align: CENTER}}], on_click: [script.execute: ton_taste], on_value: [{script.execute: {id: licht_pille_setzen, nr: 4, an: !lambda 'return x;'}}, lambda: 'lv_obj_set_style_line_color(id(ln_warp)->obj, lv_color_hex(x ? ${c_lila} : 0x4A4A6A), LV_PART_MAIN); lv_obj_set_style_bg_color(id(pt_warp), lv_color_hex(x ? ${c_lila} : 0x4A4A6A), LV_PART_MAIN);']}
+        - button: {id: l_bussard, x: 568, y: 470, width: 98, height: 44, checkable: true, styles: licht_pille, bg_color: "0x4A4A6A", checked: {bg_color: "${c_lila}"}, widgets: [{label: {text: "BUSSARD", align: CENTER}}], on_click: [script.execute: ton_taste], on_value: [{script.execute: {id: licht_pille_setzen, nr: 5, an: !lambda 'return x;'}}, lambda: 'lv_obj_set_style_line_color(id(ln_bussard)->obj, lv_color_hex(x ? ${c_lila} : 0x4A4A6A), LV_PART_MAIN); lv_obj_set_style_bg_color(id(pt_bussard), lv_color_hex(x ? ${c_lila} : 0x4A4A6A), LV_PART_MAIN);']}
+        - button: {id: l_impuls, x: 850, y: 285, width: 152, height: 44, checkable: true, styles: licht_pille, bg_color: "0x4A4A6A", checked: {bg_color: "${c_lila}"}, widgets: [{label: {text: "IMPULS", align: CENTER}}], on_click: [script.execute: ton_taste], on_value: [{script.execute: {id: licht_pille_setzen, nr: 6, an: !lambda 'return x;'}}, lambda: 'lv_obj_set_style_line_color(id(ln_impuls)->obj, lv_color_hex(x ? ${c_lila} : 0x4A4A6A), LV_PART_MAIN); lv_obj_set_style_bg_color(id(pt_impuls), lv_color_hex(x ? ${c_lila} : 0x4A4A6A), LV_PART_MAIN); lv_obj_set_style_bg_color(id(pt_impuls2), lv_color_hex(x ? ${c_lila} : 0x4A4A6A), LV_PART_MAIN);']}
+        - button: {id: l_deflektor, x: 850, y: 408, width: 152, height: 44, checkable: true, styles: licht_pille, bg_color: "0x4A4A6A", checked: {bg_color: "${c_lila}"}, widgets: [{label: {text: "DEFLEKTOR", align: CENTER}}], on_click: [script.execute: ton_taste], on_value: [{script.execute: {id: licht_pille_setzen, nr: 7, an: !lambda 'return x;'}}]}
+        - button: {id: l_fenster_s, x: 850, y: 340, width: 152, height: 44, checkable: true, styles: licht_pille, bg_color: "0x4A4A6A", checked: {bg_color: "${c_lila}"}, widgets: [{label: {text: "FENSTER S.", align: CENTER}}], on_click: [script.execute: ton_taste], on_value: [{script.execute: {id: licht_pille_setzen, nr: 8, an: !lambda 'return x;'}}, lambda: 'lv_obj_set_style_line_color(id(ln_fenster_s)->obj, lv_color_hex(x ? ${c_lila} : 0x4A4A6A), LV_PART_MAIN); lv_obj_set_style_bg_color(id(pt_fenster_s), lv_color_hex(x ? ${c_lila} : 0x4A4A6A), LV_PART_MAIN);']}
 
         # Fensterhelligkeit als LCARS-Regler (Tile-Card-Stil), gekoppelt an number "Fensterhelligkeit"
         - slider:

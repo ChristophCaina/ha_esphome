@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Erzeugt die Vorschau-Konfiguration für das LCARS-Wandpanel (Plattform host, Display snapshot).
 
-Nimmt projects/wandpanel/ui.yaml als Grundlage. Auf host gibt es weder Touch noch Hintergrundlicht,
-darum fallen Touch, on_idle und das interval weg; Uhr, Datum und Status setzt die Szene selbst.
+Nimmt projects/wandpanel/ui.yaml und die Seite LICHT aus projects/wandpanel/konsole_licht.yaml als Grundlage. Auf host gibt es weder Touch noch Hintergrundlicht,
+darum fallen Touch, on_idle und das interval weg; Uhr, Datum, Titel und Status setzt die Szene selbst.
 
 Aufruf (aus dem Repo-Stamm):  python3 tools/vorschau/host/wandpanel.py > esphome/vorschau_wandpanel.yaml
 """
@@ -17,7 +17,16 @@ from twotw import ESPHOME, Lader, Schreiber, ohne_aktionen  # noqa: E402
 
 def main() -> None:
     ui = yaml.load((ESPHOME / "projects/wandpanel/ui.yaml").read_text(), Lader)
-    lvgl = ohne_aktionen(dict(ui["lvgl"]))
+    licht = yaml.load((ESPHOME / "projects/wandpanel/konsole_licht.yaml").read_text(), Lader)
+    musik = yaml.load((ESPHOME / "projects/wandpanel/musik.yaml").read_text(), Lader)
+    # Cover kommt auf dem Gerät aus HA (online_image) – in der Vorschau ohne Bild
+    for seite in musik["lvgl"]["pages"]:
+        seite["widgets"] = [w for w in seite["widgets"] if "image" not in w]
+    lvgl = dict(ui["lvgl"])
+    lvgl["style_definitions"] = ui["lvgl"]["style_definitions"] + licht["lvgl"]["style_definitions"]
+    # on_load fragt die Konsole per ESP-NOW an und ruft Skripte – gibt es auf host nicht
+    lvgl["pages"] = [{k: v for k, v in p.items() if k != "on_load"} for p in ui["lvgl"]["pages"] + licht["lvgl"]["pages"] + musik["lvgl"]["pages"]]
+    lvgl = ohne_aktionen(lvgl)
     lvgl["displays"] = ["bild"]
     lvgl.pop("touchscreens", None)
     lvgl.pop("on_idle", None)
@@ -25,8 +34,23 @@ def main() -> None:
         {"delay": "2s"},
         {"lvgl.label.update": {"id": "uhr", "text": "16:42"}},
         {"lvgl.label.update": {"id": "datum", "text": "DO 24.12.2026"}},
+        {"lvgl.label.update": {"id": "lcars_status", "text": "BEREIT"}},
         {"delay": "700ms"},
         {"snapshot.take": {"id": "bild", "filename": "wandpanel_start.bmp"}},
+        # Seite LICHT mit Beispielstand: Untertasse und Außen an, Stardrive und Gondeln aus
+        {"lvgl.page.show": "seite_licht"},
+        {"lvgl.label.update": {"id": "lcars_titel", "text": "16:42"}},
+        {"lambda": "for (auto *o : {id(lp0), id(lp3)}) lv_obj_add_state(o, LV_STATE_CHECKED);"},
+        {"delay": "700ms"},
+        {"snapshot.take": {"id": "bild", "filename": "wandpanel_licht.bmp"}},
+        # Seite MUSIK mit Beispielstand
+        {"lvgl.page.show": "seite_musik"},
+        {"lambda": "for (auto *o : {id(mu_vorher), id(mu_pause), id(mu_weiter)}) lv_obj_remove_state(o, LV_STATE_DISABLED);"},
+        {"lvgl.label.update": {"id": "mu_titel", "text": "Forever Autumn  –  Justin Hayward"}},
+        {"lvgl.label.update": {"id": "mu_rest", "text": "-2:30"}},
+        {"lvgl.label.update": {"id": "mu_zustand", "text": "WIEDERGABE"}},
+        {"delay": "700ms"},
+        {"snapshot.take": {"id": "bild", "filename": "wandpanel_musik.bmp"}},
         {"delay": "300ms"},
         {"lambda": "exit(0);"},
     ]
@@ -35,9 +59,9 @@ def main() -> None:
         "esphome": {"name": "vorschau-wandpanel", "on_boot": {"priority": -100, "then": szene}},
         "host": {},
         "logger": {"level": "INFO"},
-        "display": [{"platform": "snapshot", "id": "bild", "dimensions": "172x640",
+        "display": [{"platform": "snapshot", "id": "bild", "dimensions": "176x640",
                      "auto_clear_enabled": False, "update_interval": "never"}],
-        "font": ui["font"],
+        "font": ui["font"] + musik["font"],
         "lvgl": lvgl,
     }
     sys.stdout.write(yaml.dump(konfig, Dumper=Schreiber, allow_unicode=True, sort_keys=False, width=120))

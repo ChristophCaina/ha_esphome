@@ -207,17 +207,28 @@ script:
 
 # Startet die Musik, während schon niemand erkannt wird, beginnt die Wartezeit sofort
 # (sonst käme nie ein „Präsenz weg“-Ereignis, das sie startet).
+# Nur beim Wechsel zu „spielt“: on_play kommt bis ESPHome-PR #24702 bei jeder Meldung erneut
+# (Lautstärke, Titel …) und hätte die Wartezeit (Skript mit mode: restart) immer neu gestartet.
 media_player:
   - id: !extend sendspin_group
-    on_play:
-      - lambda: |-
-          // wer selbst wieder abspielt, beendet die Auto-Pause und das spätere Wieder-Beitreten
-          id(musik_auto_pausiert) = false;
-          id(musik_gruppe_verlassen) = false;
+    on_state:
       - if:
           condition:
-            binary_sensor.is_off: presence
+            lambda: |-
+              static bool spielte = false;
+              bool spielt = id(sendspin_group).state == media_player::MEDIA_PLAYER_STATE_PLAYING;
+              bool start = spielt && !spielte;
+              spielte = spielt;
+              return start;
           then:
-            - script.execute: musik_niemand_da
+            - lambda: |-
+                // wer selbst wieder abspielt, beendet die Auto-Pause und das spätere Wieder-Beitreten
+                id(musik_auto_pausiert) = false;
+                id(musik_gruppe_verlassen) = false;
+            - if:
+                condition:
+                  binary_sensor.is_off: presence
+                then:
+                  - script.execute: musik_niemand_da
     on_idle:
       - lambda: id(musik_auto_pausiert) = false;   # gestoppt: kein Weiterspielen mehr

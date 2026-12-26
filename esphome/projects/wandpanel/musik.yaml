@@ -1,0 +1,201 @@
+# ============================================================================
+#  LCARS-Wandpanel – Musik der Konsole (Music Assistant über Sendspin)
+#
+#  Seite seite_musik: Cover, Titel – Interpret, Restzeit (zählt herunter), Tasten Vorheriger / Pause-Weiter /
+#    Nächster. Die Taste MUSIK auf der Startseite ist nur hell, solange die Konsole etwas abspielt oder pausiert.
+#  Ablauf (Gegenstück: projects/enterprise/wandpanel_fern.yaml in der Konsole):
+#    Konsole -> Panel:  musik|<P/S/->|<position s>|<dauer s>|<titel – interpret>  jede Sekunde bei Wiedergabe
+#                       (P = spielt, S = pausiert), sonst musik|- bei Änderung und alle 10 s
+#    Panel -> Konsole:  musik|zurueck · musik|pause · musik|play · musik|weiter
+#  Cover: aus HA (Attribut entity_picture des Music-Assistant-Players ${musik_player}), geladen von ${ha_url}.
+#    Ohne Cover bleibt die Fläche leer.
+#
+#  Braucht: common/espnow.yaml, projects/wandpanel/ui.yaml, Substitutionen musik_player und ha_url
+# ============================================================================
+globals:
+  - id: mu_status             # 'P' spielt, 'S' pausiert, '-' nichts
+    type: char
+    initial_value: "'-'"
+  - id: mu_pos                # Position (s) bei der letzten Meldung
+    type: int32_t
+  - id: mu_dauer              # Dauer (s), < 0 = unbekannt
+    type: int32_t
+    initial_value: "-1"
+  - id: mu_zeit               # millis() der letzten Meldung
+    type: uint32_t
+  - id: mu_text
+    type: std::string
+
+espnow:
+  on_broadcast:
+    - lambda: |-
+        static constexpr char KOPF[] = "musik|";
+        static constexpr size_t KOPF_LEN = sizeof(KOPF) - 1;
+        if (size <= KOPF_LEN || memcmp(data, KOPF, KOPF_LEN) != 0)
+          return;
+        const std::string m(reinterpret_cast<const char *>(data) + KOPF_LEN, size - KOPF_LEN);
+        const char st = m[0];
+        if (st != 'P' && st != 'S' && st != '-')
+          return;                                   // Befehle des Panels selbst (zurueck/toggle/weiter)
+        id(mu_status) = st;
+        id(mu_zeit) = millis();
+        if (st != '-') {
+          // P|pos|dauer|text
+          const size_t a = m.find('|', 2), b = a == std::string::npos ? a : m.find('|', a + 1);
+          if (a == std::string::npos || b == std::string::npos)
+            return;
+          id(mu_pos) = atoi(m.substr(2, a - 2).c_str());
+          id(mu_dauer) = atoi(m.substr(a + 1, b - a - 1).c_str());
+          id(mu_text) = m.substr(b + 1);
+        }
+        id(musik_zeigen).execute();
+
+script:
+  # Seite und Taste MUSIK auf den letzten Stand bringen; die Restzeit rechnet seit der Meldung weiter
+  - id: musik_zeigen
+    then:
+      - lambda: |-
+          auto set_if = [](lv_obj_t *l, const char *t) { if (strcmp(lv_label_get_text(l), t) != 0) lv_label_set_text(l, t); };
+          const uint32_t jetzt = millis();
+          // ohne Meldung seit 15 s gilt die Konsole als still
+          const bool frisch = id(mu_zeit) != 0 && jetzt - id(mu_zeit) < 15000;
+          const char st = frisch ? id(mu_status) : '-';
+          const bool aktiv = st != '-';
+          for (lv_obj_t *o : {id(taste_musik), id(mu_vorher), id(mu_pause), id(mu_weiter)}) {
+            if (aktiv) lv_obj_remove_state(o, LV_STATE_DISABLED);
+            else lv_obj_add_state(o, LV_STATE_DISABLED);
+          }
+          set_if(id(mu_titel), aktiv ? id(mu_text).c_str() : "");
+          set_if(id(mu_zustand), st == 'P' ? "WIEDERGABE" : (st == 'S' ? "PAUSE" : "KEIN SIGNAL"));
+          set_if(id(mu_pause_text), st == 'S' ? "\uF04B" : "\uF04C");   // Play / Pause
+          char z[12] = "";
+          if (aktiv && id(mu_dauer) > 0) {
+            int32_t pos = id(mu_pos) + (st == 'P' ? (int32_t) ((jetzt - id(mu_zeit)) / 1000) : 0);
+            int32_t rest = std::max<int32_t>(0, id(mu_dauer) - pos);
+            snprintf(z, sizeof(z), "-%d:%02d", (int) (rest / 60), (int) (rest % 60));
+          }
+          set_if(id(mu_rest), z);
+
+interval:
+  # Restzeit herunterzählen (nur auf der Musikseite) und die Taste MUSIK aktuell halten
+  - interval: 500ms
+    then:
+      - script.execute: musik_zeigen
+
+font:
+  # Titel und Interpret: beliebige Zeichen (die LCARS-Schriften haben nur Großbuchstaben)
+  - file: gfonts://Antonio@400
+    id: mu_schrift
+    size: 16
+    bpp: 4
+    glyphs: " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[]_abcdefghijklmnopqrstuvwxyzÄÖÜäöüßéèêáàâíóòúñçø–—’‘“”„…·"
+
+http_request:
+  verify_ssl: false
+  timeout: 10s
+
+image:
+  - platform: online_image
+    id: mu_cover_bild
+    url: ${ha_url}
+    format: AUTO
+    type: RGB565
+    resize: 116x116
+    on_download_finished:
+      - lvgl.image.update: {id: mu_cover, src: mu_cover_bild}
+      - lvgl.widget.show: mu_cover
+    on_error:
+      - lvgl.widget.hide: mu_cover
+
+text_sensor:
+  # Cover-Adresse des Music-Assistant-Players aus HA; relative Adressen gehen an ${ha_url}
+  - platform: homeassistant
+    id: mu_cover_adresse
+    entity_id: ${musik_player}
+    attribute: entity_picture
+    internal: true
+    on_value:
+      - if:
+          condition:
+            lambda: return x.empty() || x == "unknown" || x == "None";
+          then:
+            - lvgl.widget.hide: mu_cover
+          else:
+            - online_image.set_url:
+                id: mu_cover_bild
+                url: !lambda 'return x[0] == ''/'' ? std::string("${ha_url}") + x : x;'
+
+lvgl:
+  pages:
+    - id: seite_musik
+      on_load:
+        - script.execute: musik_zeigen
+        - script.execute: rahmen_text
+      widgets:
+        - obj: {x: 52, y: 108, width: 116, height: 40, radius: 20, bg_color: "${c_peach}", styles: lcars_block,
+                pressed: {bg_color: "${c_orange}"}, on_click: [{script.execute: seite_ton}, {lvgl.page.show: seite_start}],
+                widgets: [{label: {text: "ZURÜCK", text_font: lcars_22, text_color: 0x000000, align: RIGHT_MID, x: -14}}]}
+        # Cover (versteckt, bis eins geladen ist)
+        - image: {id: mu_cover, x: 52, y: 156, src: mu_cover_bild, hidden: true, radius: 12, clip_corner: true}
+        - label:
+            id: mu_titel
+            x: 52
+            y: 280
+            width: 116
+            text: ""
+            text_font: mu_schrift
+            text_color: "${c_peach}"
+            long_mode: SCROLL_CIRCULAR
+        - label: {id: mu_rest, x: 52, y: 302, width: 116, text: "", text_font: lcars_22, text_color: "${c_orange}", text_align: RIGHT}
+        - label: {id: mu_zustand, x: 52, y: 330, width: 116, text: "KEIN SIGNAL", text_font: lcars_16, text_color: "${c_lila}", text_align: RIGHT}
+        # Vorheriger · Pause/Weiter · Nächster (Symbole der eingebauten LVGL-Schrift)
+        - obj:
+            id: mu_vorher
+            x: 52
+            y: 364
+            width: 36
+            height: 56
+            radius: 12
+            bg_color: "${c_lila}"
+            styles: lcars_block
+            pressed: {bg_color: "${c_peach}"}
+            disabled: {bg_color: 0x3A3A3A}
+            on_click:
+              - script.execute: ton_taste
+              - espnow.broadcast: {data: "musik|zurueck", continue_on_error: true}
+            widgets: [{label: {text: "\uF048", text_font: montserrat_20, text_color: 0x000000, align: CENTER}}]
+        - obj:
+            id: mu_pause
+            x: 92
+            y: 364
+            width: 36
+            height: 56
+            radius: 12
+            bg_color: "${c_orange}"
+            styles: lcars_block
+            pressed: {bg_color: "${c_peach}"}
+            disabled: {bg_color: 0x3A3A3A}
+            on_click:
+              - script.execute: ton_taste
+              # pausiert: weiter abspielen, sonst pausieren (ausdrücklich statt „umschalten“, damit Weiter sicher geht)
+              - espnow.broadcast:
+                  data: !lambda |-
+                    const char *t = id(mu_status) == 'S' ? "musik|play" : "musik|pause";
+                    return std::vector<uint8_t>(t, t + strlen(t));
+                  continue_on_error: true
+            widgets: [{label: {id: mu_pause_text, text: "\uF04C", text_font: montserrat_20, text_color: 0x000000, align: CENTER}}]
+        - obj:
+            id: mu_weiter
+            x: 132
+            y: 364
+            width: 36
+            height: 56
+            radius: 12
+            bg_color: "${c_lila}"
+            styles: lcars_block
+            pressed: {bg_color: "${c_peach}"}
+            disabled: {bg_color: 0x3A3A3A}
+            on_click:
+              - script.execute: ton_taste
+              - espnow.broadcast: {data: "musik|weiter", continue_on_error: true}
+            widgets: [{label: {text: "\uF051", text_font: montserrat_20, text_color: 0x000000, align: CENTER}}]

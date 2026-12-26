@@ -6,6 +6,11 @@
 #  Lichtsequenz bleibt synchron. Spart die Größe der Datei in der Firmware.
 #
 #  Datei auf die Karte: /audio/main_theme.mp3 (über die Dateiseite http://<gerät>/sd hochladen)
+#
+#  Effekt-Töne (Issue #82, Test): /audio/efx/<name>.mp3, Namen wie die Flash-Dateien ohne „snd_“
+#    (dieselben Dateien wie in projects/enterprise/audio, z. B. bridge_button_1.mp3). Das Skript „ton“ nimmt die Datei von der Karte,
+#    sobald sie geladen ist, sonst wie bisher die aus dem Flash. Im Log: „Ton: red_alert (SD)“.
+#    Alles wird beim Start in den PSRAM gelesen – beim Abspielen wird die Karte nicht gelesen.
 #  Abspielen: media_url "sd-audio://main_theme" (statt "audio-file://main_theme")
 #  Fehlt die Datei, bleibt es still; im Log steht dann „'main_theme' not found“.
 #
@@ -19,6 +24,20 @@ media_source:
     files:
       - id: main_theme
         path: /audio/main_theme.mp3
+      # Effekt-Töne (Skript „ton“ in ui_1024x600.yaml); höchstens 16 Dateien je Quelle
+      - {id: bridge_button_1, path: /audio/efx/bridge_button_1.mp3}
+      - {id: bridge_button_2, path: /audio/efx/bridge_button_2.mp3}
+      - {id: bridge_button_3, path: /audio/efx/bridge_button_3.mp3}
+      - {id: bridge_button_4, path: /audio/efx/bridge_button_4.mp3}
+      - {id: computer_beep_1, path: /audio/efx/computer_beep_1.mp3}
+      - {id: viewscreen_on, path: /audio/efx/viewscreen_on.mp3}
+      - {id: viewscreen_off, path: /audio/efx/viewscreen_off.mp3}
+      - {id: red_alert, path: /audio/efx/red_alert.mp3}
+      - {id: photon_torpedo, path: /audio/efx/photon_torpedo.mp3}
+      - {id: timer_alarm, path: /audio/efx/timer_alarm.mp3}
+      - {id: scrsearch, path: /audio/efx/scrsearch.mp3}
+      - {id: input_ok_3, path: /audio/efx/input_ok_3_clean.mp3}
+      - {id: input_failed, path: /audio/efx/input_failed_clean.mp3}
 
 media_player:
   - id: !extend enterprise_audio
