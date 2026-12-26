@@ -4,7 +4,7 @@ Offene Pull Requests im ESPHome-Projekt, die wir nutzen oder später nutzen woll
 Die Spalte „Projekt“ (bei Aufzählungen „Projekt: …“) sagt, welches Gerät betroffen ist – sie erscheint auch in der Tabelle im Issue #50.
 Bei jedem ESPHome-Update kurz prüfen: gemergt? In welcher Version (Release Notes)?
 
-Stand: 25.12.2026, gebaut wird mit ESPHome 2026.12.2. Neue PRs zu unseren Komponenten sucht der Workflow „ESPHome-PRs“ täglich (`tools/ci/esphome_prs_neu.py`) und schreibt sie als Kandidaten ins Issue „ESPHome-PRs: Stand“; was passt, kommt hierher.
+Stand: 26.12.2026, gebaut wird mit ESPHome 2026.12.2. Neue PRs zu unseren Komponenten sucht der Workflow „ESPHome-PRs“ täglich (`tools/ci/esphome_prs_neu.py`) und schreibt sie als Kandidaten ins Issue „ESPHome-PRs: Stand“; was passt, kommt hierher.
 
 ## Im Einsatz (als externe Komponente)
 
@@ -70,7 +70,7 @@ ist einer erledigt, prüfen, ob der Fix in unserer ESPHome-Version steckt.
 | [#23946](https://github.com/esphome/esphome/issues/23946) | Box3, Steampunk-Player | `sendspin` auf ESP32-S3: Aussetzer („Lost sync“) bei Live-Radio, andere Quellen sauber | Box3, Steampunk-Player (S3); Konsole (P4) bisher unauffällig | prüfen, ob die Aussetzer bei Live-Streams verschwinden |
 | [#23808](https://github.com/esphome/esphome/issues/23808) | – | `sendspin`: Absturz beim Start, wenn eine Sendspin-*Quelle* eingerichtet ist (klassischer ESP32) | nur falls wir eine Sendspin-Quelle (z. B. Line-In) bauen | – |
 | [#23235](https://github.com/esphome/esphome/issues/23235) | Voice PE, Konsole, Box3 | `voice_assistant`: `max_active_wake_words` fest auf 1, obwohl mehrere Aufwachwörter aktiv sein können (HA setzt die Auswahl dann zurück) | Voice PE, Konsole/Box3 mit zwei Aufwachwörtern | danach zweites Aufwachwort wieder zulassen |
-| [#22730](https://github.com/esphome/esphome/issues/22730) | Box3 | `speaker`-Media-Player: kein Speicher für die Tasks → Ansage hängt für immer in „Wiedergabe“, nur Neustart hilft | Box3 (alter `speaker`-Player, wenig internes RAM); Konsole nutzt `speaker_source` | Fix-Version notieren |
+| [#22730](https://github.com/esphome/esphome/issues/22730) | Box3 | `speaker`-Media-Player: kein Speicher für die Tasks → Ansage hängt für immer in „Wiedergabe“, nur Neustart hilft | Box3 (alter `speaker`-Player, wenig internes RAM); Konsole nutzt `speaker_source` | behoben durch [#23850](https://github.com/esphome/esphome/pull/23850) (gemergt, in dev): kommt mit dem nächsten Box3-Build auf dev |
 | [backlog#167](https://github.com/esphome/backlog/issues/167) | Konsole | Lautstärke auf eine dB-Skala umbauen, mit Modus ohne Abschwächung (Line-Out gibt das Original aus); offen: `GainStage` je `audio_dac`, `VolumeController`, alter Lautstärkeweg wird abgelöst | Konsole: Line-Out an der Anlage in voller Stärke, die Anlage regelt die Lautstärke (Multiroom über Sendspin) | Line-Out-Ausgang auf „ohne Abschwächung“ stellen; der Workflow verfolgt Backlog-Issues nicht automatisch, Stand von Hand prüfen |
 
 ## Achtung bei Updates (ändern Verhalten)
