@@ -114,14 +114,14 @@ def main() -> None:
     ablauf = (
         szene("uhr", [])
         # Wechselbilder des Hintergrunds, danach wieder Mars
-        + szene("hg_strasse", [hintergrund("img_hg_strasse")])
+        + szene("hg_sternwarte", [hintergrund("img_hg_sternwarte")])
         + szene("hg_zylinder", [hintergrund("img_hg_zylinder")])
-        + szene("hg_london", [hintergrund("img_hg_london")])
         + szene("hg_schiff", [hintergrund("img_hg_schiff")])
         + szene("hg_kirche", [hintergrund("img_hg_kirche")])
-        + szene("hg_artillerist", [hintergrund("img_hg_artillerist")])
+        + szene("hg_strasse", [hintergrund("img_hg_strasse")])
         + szene("hg_bruecke", [hintergrund("img_hg_bruecke")])
-        + szene("hg_sternwarte", [hintergrund("img_hg_sternwarte")])
+        + szene("hg_artillerist", [hintergrund("img_hg_artillerist")])
+        + szene("hg_london", [hintergrund("img_hg_london")])
         + [hintergrund("img_hintergrund")]
         + szene("player", [
             {"lambda": spielt.value},

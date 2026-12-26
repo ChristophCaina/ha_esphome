@@ -151,7 +151,7 @@ jobs:
             echo
             echo "<details><summary>Wechselnde Hintergründe (AMOLED)</summary>"
             echo
-            echo "![]($basis/twotw_amoled_hg_strasse.png?v=$v) ![]($basis/twotw_amoled_hg_zylinder.png?v=$v) ![]($basis/twotw_amoled_hg_london.png?v=$v) ![]($basis/twotw_amoled_hg_schiff.png?v=$v) ![]($basis/twotw_amoled_hg_kirche.png?v=$v) ![]($basis/twotw_amoled_hg_artillerist.png?v=$v) ![]($basis/twotw_amoled_hg_bruecke.png?v=$v) ![]($basis/twotw_amoled_hg_sternwarte.png?v=$v)"
+            echo "![]($basis/twotw_amoled_hg_sternwarte.png?v=$v) ![]($basis/twotw_amoled_hg_zylinder.png?v=$v) ![]($basis/twotw_amoled_hg_schiff.png?v=$v) ![]($basis/twotw_amoled_hg_kirche.png?v=$v) ![]($basis/twotw_amoled_hg_strasse.png?v=$v) ![]($basis/twotw_amoled_hg_bruecke.png?v=$v) ![]($basis/twotw_amoled_hg_artillerist.png?v=$v) ![]($basis/twotw_amoled_hg_london.png?v=$v)"
             echo
             echo "</details>"
             echo

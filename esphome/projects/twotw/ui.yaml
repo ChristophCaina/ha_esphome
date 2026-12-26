@@ -11,7 +11,8 @@
 #    Grün, solange das Mikro zuhört
 #  - Sprache: Statuszeile zeigt Zuhören/Verarbeiten/Antwort
 #  - Hintergrund: Mars vor Sternenhimmel rund im Ring (${ui_hintergrund}), im Wechsel mit
-#    Straße, Zylinder, London, Schiff, Kirche, Artillerist, Brücke und Sternwarte (projects/twotw/bilder/twotw_<name>_${ui_bild}.png) –
+#    Sternwarte, Zylinder, Schiff, Kirche, Straße, Brücke, Artillerist und London
+#    (projects/twotw/bilder/twotw_<name>_${ui_bild}.png) –
 #    alle „Hintergrund wechseln“ Minuten das nächste Bild (0 = nur Mars)
 #
 #  Braucht: ${ui_display}, ${ui_touch} (Board), twotw_audio, sendspin_group, sendspin_hub,
@@ -487,14 +488,14 @@ interval:
           if (++minuten < alle)
             return;
           minuten = 0;
-          image::Image *bilder[] = {id(img_hintergrund), id(img_hg_strasse), id(img_hg_zylinder), id(img_hg_london),
-                                    id(img_hg_schiff), id(img_hg_kirche),
-                                    id(img_hg_artillerist), id(img_hg_bruecke), id(img_hg_sternwarte)};
+          image::Image *bilder[] = {id(img_hintergrund), id(img_hg_sternwarte), id(img_hg_zylinder), id(img_hg_schiff),
+                                    id(img_hg_kirche), id(img_hg_strasse), id(img_hg_bruecke), id(img_hg_artillerist),
+                                    id(img_hg_london)};
           id(hintergrund_nr) = (id(hintergrund_nr) + 1) % (sizeof(bilder) / sizeof(bilder[0]));
           lv_image_set_src(id(hintergrund), bilder[id(hintergrund_nr)]->get_lv_image_dsc());
 
 globals:
-  - id: hintergrund_nr        # 0 Mars, 1 Straße, 2 Zylinder, 3 London, 4 Schiff, 5 Pfarrer in der Kirche, 6 Artillerist, 7 Brücke, 8 Sternwarte
+  - id: hintergrund_nr        # 0 Mars, 1 Sternwarte, 2 Zylinder, 3 Schiff, 4 Kirche, 5 Straße, 6 Brücke, 7 Artillerist, 8 London
     type: uint8_t
 
 number:
