@@ -82,6 +82,14 @@ interval:
     then:
       - script.execute: musik_zeigen
 
+font:
+  # Titel und Interpret: beliebige Zeichen (die LCARS-Schriften haben nur Großbuchstaben)
+  - file: gfonts://Antonio@400
+    id: mu_schrift
+    size: 16
+    bpp: 4
+    glyphs: " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[]_abcdefghijklmnopqrstuvwxyzÄÖÜäöüßéèêáàâíóòúñçø–—’‘“”„…·"
+
 http_request:
   verify_ssl: false
   timeout: 10s
@@ -135,7 +143,7 @@ lvgl:
             y: 280
             width: 116
             text: ""
-            text_font: lcars_16
+            text_font: mu_schrift
             text_color: "${c_peach}"
             long_mode: SCROLL_CIRCULAR
         - label: {id: mu_rest, x: 52, y: 302, width: 116, text: "", text_font: lcars_22, text_color: "${c_orange}", text_align: RIGHT}
