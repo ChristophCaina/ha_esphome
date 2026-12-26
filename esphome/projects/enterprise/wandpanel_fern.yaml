@@ -5,7 +5,7 @@
 #    Panel -> Konsole:  licht|<nr>  umschalten · licht|aus  alle aus (Skript licht_alle_aus) · licht|an  alle Sektionen an · lichter?  Stand anfragen
 #                       va|hoere · va|denke · va|frage|<text> · va|antwort|<text> · va|ton|<url> · va|ende · va|fehler
 #                       Sprachanfrage über das Mikro des Panels: Anzeige auf der COMPUTER-Seite, Antwort hier abspielen
-#                       musik|zurueck · musik|toggle · musik|weiter  Music Assistant steuern
+#                       musik|zurueck · musik|pause · musik|play · musik|weiter  Music Assistant steuern
 #    Konsole -> Panel:  musik|<P/S/->|<pos s>|<dauer s>|<titel – interpret>  (projects/wandpanel/musik.yaml)
 #    Konsole -> Panel:  lichter|<hex>  welche Lichter an sind (Bit = nr), bei jeder Änderung und alle 10 s
 #  Nummern = Sektionen (Reihenfolge der Pillen am Panel):
@@ -18,6 +18,9 @@
 #  Braucht: common/espnow.yaml, projects/enterprise/lights.yaml, projects/enterprise/startsequenz.yaml
 # ============================================================================
 globals:
+  - id: wp_musik_st           # Musik-Stand für das Panel: 'P' spielt, 'S' pausiert, '-' nichts
+    type: char
+    initial_value: "'-'"
   - id: wp_gruppen            # Lichter je Sektion, freie Plätze nullptr
     type: std::array<std::array<light::LightState *, 4>, 4>
   - id: wp_maske              # zuletzt gesendeter Stand, -1 = beim nächsten Durchlauf senden
@@ -44,9 +47,14 @@ espnow:
           - media_player.previous: sendspin_group
     - if:
         condition:
-          lambda: return size == 12 && memcmp(data, "musik|toggle", 12) == 0;
+          lambda: return size == 11 && memcmp(data, "musik|pause", 11) == 0;
         then:
-          - media_player.toggle: sendspin_group
+          - media_player.pause: sendspin_group
+    - if:
+        condition:
+          lambda: return size == 10 && memcmp(data, "musik|play", 10) == 0;
+        then:
+          - media_player.play: sendspin_group
     - if:
         condition:
           lambda: return size == 12 && memcmp(data, "musik|weiter", 12) == 0;
@@ -126,7 +134,9 @@ espnow:
                   l->make_call().set_state(!an).perform();
 
 interval:
-  # Musik an das Panel melden: jede Sekunde bei Wiedergabe/Pause, sonst bei Änderung und alle 10 s
+  # Musik an das Panel melden: jede Sekunde bei Wiedergabe/Pause, sonst bei Änderung und alle 10 s.
+  # Pausiert Music Assistant, steht die Gruppe oft auf „leer“ statt „Pause“: dann gilt sie als pausiert,
+  # solange ein Titel bekannt ist und die letzte Wiedergabe keine 30 min her ist (sonst kein Weiter am Panel)
   - interval: 1s
     then:
       - if:
@@ -134,10 +144,18 @@ interval:
             lambda: |-
               using namespace media_player;
               static char zuletzt = 0;
-              static uint32_t gesendet = 0;
+              static uint32_t gesendet = 0, gespielt = 0;
               const auto gs = id(sendspin_group).state;
-              const char st = gs == MEDIA_PLAYER_STATE_PLAYING ? 'P' : (gs == MEDIA_PLAYER_STATE_PAUSED ? 'S' : '-');
               const uint32_t jetzt = millis();
+              char st = '-';
+              if (gs == MEDIA_PLAYER_STATE_PLAYING) {
+                st = 'P';
+                gespielt = jetzt;
+              } else if (gs == MEDIA_PLAYER_STATE_PAUSED ||
+                         (gespielt != 0 && jetzt - gespielt < 30 * 60 * 1000 && !id(ss_title).state.empty())) {
+                st = 'S';
+              }
+              id(wp_musik_st) = st;
               if (st == '-' && zuletzt == '-' && jetzt - gesendet < 10000)
                 return false;
               zuletzt = st;
@@ -146,9 +164,7 @@ interval:
           then:
             - espnow.broadcast:
                 data: !lambda |-
-                  using namespace media_player;
-                  const auto gs = id(sendspin_group).state;
-                  const char st = gs == MEDIA_PLAYER_STATE_PLAYING ? 'P' : (gs == MEDIA_PLAYER_STATE_PAUSED ? 'S' : '-');
+                  const char st = id(wp_musik_st);
                   std::string m = "musik|";
                   m += st;
                   if (st != '-') {

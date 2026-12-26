@@ -6,7 +6,7 @@
 #  Ablauf (Gegenstück: projects/enterprise/wandpanel_fern.yaml in der Konsole):
 #    Konsole -> Panel:  musik|<P/S/->|<position s>|<dauer s>|<titel – interpret>  jede Sekunde bei Wiedergabe
 #                       (P = spielt, S = pausiert), sonst musik|- bei Änderung und alle 10 s
-#    Panel -> Konsole:  musik|zurueck · musik|toggle · musik|weiter
+#    Panel -> Konsole:  musik|zurueck · musik|pause · musik|play · musik|weiter
 #  Cover: aus HA (Attribut entity_picture des Music-Assistant-Players ${musik_player}), geladen von ${ha_url}.
 #    Ohne Cover bleibt die Fläche leer.
 #
@@ -177,7 +177,12 @@ lvgl:
             disabled: {bg_color: 0x3A3A3A}
             on_click:
               - script.execute: ton_taste
-              - espnow.broadcast: {data: "musik|toggle", continue_on_error: true}
+              # pausiert: weiter abspielen, sonst pausieren (ausdrücklich statt „umschalten“, damit Weiter sicher geht)
+              - espnow.broadcast:
+                  data: !lambda |-
+                    const char *t = id(mu_status) == 'S' ? "musik|play" : "musik|pause";
+                    return std::vector<uint8_t>(t, t + strlen(t));
+                  continue_on_error: true
             widgets: [{label: {id: mu_pause_text, text: "\uF04C", text_font: montserrat_20, text_color: 0x000000, align: CENTER}}]
         - obj:
             id: mu_weiter
