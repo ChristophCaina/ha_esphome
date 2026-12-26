@@ -45,9 +45,6 @@ media_player:
       sources:
         - sd_audio_source
 
-esphome:
-  includes: [sys/stat.h]     # stat() für die Taste unten
-
 # Die Dateiseite kann keine Ordner anlegen und nichts verschieben: diese Taste legt /audio/efx an und
 # verschiebt die Effekt-Töne, die direkt in /audio liegen, dorthin. Danach neu starten, damit sie geladen werden.
 button:
@@ -66,10 +63,14 @@ button:
           int verschoben = 0, fehlt = 0;
           for (const char *d : DATEIEN) {
             const std::string alt = std::string("/sdcard/audio/") + d, neu = std::string("/sdcard/audio/efx/") + d;
-            struct stat st;
-            if (stat(neu.c_str(), &st) == 0)
+            auto da = [](const std::string &p) {
+              FILE *f = fopen(p.c_str(), "rb");
+              if (f != nullptr) fclose(f);
+              return f != nullptr;
+            };
+            if (da(neu))
               continue;                                     // liegt schon richtig
-            if (stat(alt.c_str(), &st) != 0) {
+            if (!da(alt)) {
               ESP_LOGW("sd_audio", "fehlt: %s", d);
               fehlt++;
               continue;
@@ -78,7 +79,7 @@ button:
               ESP_LOGI("sd_audio", "verschoben: %s", d);
               verschoben++;
             } else {
-              ESP_LOGW("sd_audio", "konnte %s nicht verschieben (Fehler %d)", d, errno);
+              ESP_LOGW("sd_audio", "konnte %s nicht verschieben", d);
             }
           }
           ESP_LOGI("sd_audio", "Einsortieren fertig: %d verschoben, %d fehlen – bitte neu starten", verschoben, fehlt);
