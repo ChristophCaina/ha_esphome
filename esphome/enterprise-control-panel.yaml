@@ -26,6 +26,7 @@ substitutions:
   name: enterprise-crowpanel
   friendly_name: Enterprise-D Konsole
   espnow_station: KONSOLE
+  nfc_i2c_id: bus_a            # NFC-Leser am I²C1-Stecker (common/nfc/pn532_i2c.yaml)
   mixer_kanaele: "2"                   # Stereo auf SPK-L/SPK-R (player.yaml)
   min_version: "2026.12.0"   # USB-Audio ohne Fork + Lautsprecher-Erkennung (siehe audio_usb_media.yaml)
   comment: "Enterprise-D Konsole 9\" – Neuaufbau [board: elecrow-crowpanel-advanced-p4-9]"
@@ -73,6 +74,9 @@ packages:
   startsequenz: !include projects/enterprise/startsequenz.yaml
   wandpanel_fern: !include projects/enterprise/wandpanel_fern.yaml   # Lichter vom LCARS-Wandpanel aus schalten (ESP-NOW)
   taktik: !include projects/enterprise/taktik.yaml
+  # NFC-Leser PN532 am I²C1-Stecker (bus_a, IO45/46) – Chips/Requisiten lösen Effekte aus (Issue #57)
+  nfc: !include common/nfc/pn532_i2c.yaml
+  nfc_effekte: !include projects/enterprise/nfc_effekte.yaml
   einstellungen: !include projects/enterprise/einstellungen.yaml
   sd_karte: !include projects/enterprise/sd_karte.yaml   # microSD-Karte (Steckplatz 0, neben dem C6) – Issue #41
   video_seite: !include projects/enterprise/ui/video_1024x600.yaml   # Seite HAUPTSCHIRM
