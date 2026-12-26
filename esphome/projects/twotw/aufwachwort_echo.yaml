@@ -1,0 +1,35 @@
+# ============================================================================
+#  TWOTW-Player: Aufwachwort aus der eigenen Wiedergabe ignorieren
+#  ENTWURF – wartet auf ESPHome-PR #24359 (https://github.com/esphome/esphome/pull/24359), läuft nur mit ESPHome dev.
+#
+#  ESPHome-PR #24359 (noch nicht gemergt): Ein loopback-Lautsprecher gibt das Abgespielte als virtuelles
+#  Mikro zurück; micro_wake_word prüft das Aufwachwort zusätzlich darauf und verwirft es, wenn es aus der
+#  Wiedergabe kam (playback_rejection). Nötig, weil Box3 und Waveshare keine Echounterdrückung haben und
+#  Lautsprecher und Mikro dicht beieinander sitzen.
+#
+#  Anders als bei der Konsole wird hier die GESAMTE Ausgabe geprüft (Musik und Ansagen): der Mischer läuft
+#  ohnehin mit ${audio_rate} = 16 kHz, also ohne zusätzliche Umrechnung. Beim Player ist die Musik der
+#  Hauptfall.
+#  Gleicher Ansatz für die Konsole: projects/enterprise/aufwachwort_echo.yaml (Draft #46).
+#  Braucht ESPHome mit neuerem Kern als 2026.12.0 (CI: „Run workflow“ mit esphome = dev).
+#  Sobald #24359 in einer Version steckt: Block external_components löschen.
+# ============================================================================
+external_components:
+  - source: github://pr#24359
+    components: [loopback, micro_wake_word]
+    refresh: 1d
+
+speaker:
+  - id: !extend audio_mixer
+    output_speaker: ausgabe_loopback
+  - platform: loopback
+    id: ausgabe_loopback
+    output_speaker: i2s_speaker
+    sample_rate: ${audio_rate}
+    microphone:
+      id: ausgabe_echo
+
+micro_wake_word:
+  playback_rejection:
+    model: ww_aufwachwort
+    microphone: ausgabe_echo

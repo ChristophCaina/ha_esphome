@@ -39,6 +39,10 @@ speaker:
     sample_rate: ${audio_rate}
     channel: ${speaker_channel}
     buffer_duration: 100ms
+    # I²S immer laufen lassen (Stille statt Stopp): sonst stoppt der Ausgang 500 ms nach dem letzten Ton
+    # und startet beim nächsten neu. Der Verstärker ist dauerhaft an und macht jeden Stopp und Start
+    # als Knacken hörbar (vor Wiedergabebeginn, beim Titelwechsel).
+    timeout: never
   - platform: resampler
     id: resampling_speaker
     output_speaker: i2s_speaker

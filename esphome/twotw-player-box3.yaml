@@ -29,6 +29,8 @@ substitutions:
   # Oberfläche auf 320 × 240
   ui_display: s3_box_lcd
   ui_touch: box_touch
+  ui_puffer: 25%
+  ui_cover_rund: "true"
   ui_ring: "230"
   ui_ring_breite: "4"
   ui_uhr_b: "220"
@@ -56,6 +58,7 @@ substitutions:
   ui_schrift_klein: "16"
   ui_schrift_mini: "11"
   ui_hintergrund: projects/twotw/bilder/twotw_hintergrund_230.png
+  ui_bild: "230"
 
 packages:
   base: !include common/base.yaml
@@ -64,12 +67,15 @@ packages:
   board: !include boards/esp32_s3_box3.yaml
   player: !include projects/twotw/player.yaml
   sprache: !include projects/twotw/sprache.yaml
+  # ENTWURF – braucht ESPHome 2027.1 bzw. die verlinkten ESPHome-PRs (Komponenten aus github://pr#…)
+  aufwachwort_echo: !include projects/twotw/aufwachwort_echo.yaml   # ENTWURF: ESPHome-PR #24359
+  va_cancel: !include projects/twotw/va_cancel.yaml                 # ENTWURF: ESPHome-PR #23798
   bedienung: !include projects/twotw/bedienung.yaml
   ui: !include projects/twotw/ui.yaml
   sd_karte: !include projects/twotw/sd_karte.yaml
-  # SENSOR-Fuß: Radar + Klima/Akku (wie früher bei der Box3-Konsole)
+  # SENSOR-Fuß: nur das Radar. Klima und Akku (common/box3/sensor_dock.yaml) sind zur Entlastung aus;
+  # der Akku kommt ggf. später wieder (zum Überbrücken wie bei der Konsole).
   presence: !include common/presence/at581x_box3.yaml
-  sensor_dock: !include common/box3/sensor_dock.yaml
   ruhe: !include
     file: projects/twotw/ruhe.yaml
     vars:
