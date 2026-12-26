@@ -5,7 +5,8 @@
 #  Rahmen (top_layer, auf allen Seiten): Ellbogen mit Titel (Startseite „LCARS 47“, sonst Uhrzeit) · linke Spalte
 #  mit wechselnden Zahlen · schmalerer Fuß mit Status der Konsole (BEREIT = erreichbar, OFFLINE = nicht erreichbar)
 #  Seiten im Feld rechts (x 52–168, y 108–528):
-#    seite_start: große Uhr + Datum · vier Felder und COMPUTER; LICHT öffnet seite_licht (projects/wandpanel/konsole_licht.yaml)
+#    seite_start: große Uhr + Datum · vier Felder und COMPUTER; LICHT öffnet seite_licht (projects/wandpanel/konsole_licht.yaml),
+#                MUSIK seite_musik (projects/wandpanel/musik.yaml, nur bei Wiedergabe auf der Konsole)
 #  Nach 60 s ohne Berührung: zurück zur Startseite, Licht gedimmt. Berührung macht es wieder hell.
 #
 #  Braucht: panel, panel_touch, backlight (Board-Paket), ha_time (common/base.yaml)
@@ -121,7 +122,7 @@ lvgl:
             text_font: lcars_22
             text_color: "${c_lila}"
 
-        # ---- vier Felder (LICHT öffnet die Lichter der Konsole, die übrigen noch ohne Funktion) und COMPUTER ----
+        # ---- vier Felder (LICHT und MUSIK öffnen Seiten der Konsole, die übrigen noch ohne Funktion) und COMPUTER ----
         - obj:
             x: 52
             y: 236
@@ -148,9 +149,15 @@ lvgl:
             y: 364
             width: 116
             height: 56
+            id: taste_musik
             bg_color: "${c_blau}"
             styles: lcars_taste
             pressed: {bg_color: "${c_peach}"}
+            disabled: {bg_color: 0x3A3A3A}
+            state: {disabled: true}
+            on_click:
+              - script.execute: seite_ton
+              - lvgl.page.show: seite_musik
             widgets: [{label: {align: RIGHT_MID, x: -14, text: "MUSIK", text_font: lcars_22, text_color: 0x000000}}]
         - obj:
             x: 52
