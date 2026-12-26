@@ -16,7 +16,7 @@
 # (Original n-serrette/esphome_sd_card + ESPHome 2026.12, P4-Steckplatz neben dem C6, Fixes).
 # Verbesserungen gehen von dort als PRs zurück ins Original.
 external_components:
-  - source: github://ChristophCaina/esphome_sd_card@ha_esphome
+  - source: github://ChristophCaina/esphome_sd_card@feature/mkdir-move   # TEST: vor dem Mergen zurück auf @ha_esphome
     components: [sd_mmc_card, sd_file_server, sd_audio]
     refresh: 1d
 
@@ -42,7 +42,7 @@ sd_mmc_card:
   max_frequency: 10MHz
 
 # Dateien auf der Karte im Browser: http://<gerät>/sd/ (Benutzer admin, Passwort wie web_password)
-# Hochladen, Herunterladen und Löschen – Karte muss dafür nicht mehr aus dem Gehäuse.
+# Hochladen, Herunterladen, Löschen, Ordner anlegen und Dateien verschieben – Karte muss dafür nicht aus dem Gehäuse.
 sd_file_server:
   id: sd_dateien
   url_prefix: sd
