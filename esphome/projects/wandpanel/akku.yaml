@@ -1,0 +1,48 @@
+# ============================================================================
+#  LCARS-Wandpanel – Akkustand
+#
+#  Rechnet die Akkuspannung (akku_spannung, Board-Paket) in Prozent um und zeigt sie links im Fuß des
+#  Rahmens („AKKU 87%“). Unter 20 % wird die Zahl rot.
+#  Die Kurve ist eine typische LiPo-Entladekurve; beim Laden liegt die Spannung höher, die Prozent dann auch.
+#
+#  Braucht: akku_spannung (Board-Paket), rahmen im top_layer (ui.yaml)
+# ============================================================================
+sensor:
+  - platform: template
+    id: akku_prozent
+    name: "Akku"
+    unit_of_measurement: "%"
+    device_class: battery
+    state_class: measurement
+    accuracy_decimals: 0
+    update_interval: 60s
+    lambda: |-
+      const float u = id(akku_spannung).state;
+      if (std::isnan(u))
+        return NAN;
+      // Spannung → Prozent (LiPo, 1 Zelle), dazwischen linear
+      static constexpr float KURVE[][2] = {
+          {3.30f, 0}, {3.60f, 5}, {3.69f, 10}, {3.73f, 20}, {3.77f, 30}, {3.80f, 40},
+          {3.84f, 50}, {3.87f, 60}, {3.95f, 70}, {4.02f, 80}, {4.11f, 90}, {4.20f, 100}};
+      if (u <= KURVE[0][0])
+        return 0.0f;
+      for (size_t i = 1; i < sizeof(KURVE) / sizeof(KURVE[0]); i++) {
+        if (u <= KURVE[i][0]) {
+          const float t = (u - KURVE[i - 1][0]) / (KURVE[i][0] - KURVE[i - 1][0]);
+          return KURVE[i - 1][1] + t * (KURVE[i][1] - KURVE[i - 1][1]);
+        }
+      }
+      return 100.0f;
+    on_value:
+      - lambda: |-
+          char t[12] = "";
+          if (!std::isnan(x))
+            snprintf(t, sizeof(t), "AKKU %d%%", (int) roundf(x));
+          lv_label_set_text(id(lcars_akku), t);
+          lv_obj_set_style_text_color(id(lcars_akku), lv_color_hex(x < 20 ? 0x8B0000 : 0x000000), LV_PART_MAIN);
+
+lvgl:
+  top_layer:
+    widgets:
+      # links im Fuß, auf dem lila Balken
+      - label: {id: lcars_akku, x: 8, y: -5, align: BOTTOM_LEFT, text: "", text_font: lcars_16, text_color: 0x000000}
