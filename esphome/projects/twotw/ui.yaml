@@ -11,7 +11,7 @@
 #    Grün, solange das Mikro zuhört
 #  - Sprache: Statuszeile zeigt Zuhören/Verarbeiten/Antwort
 #  - Hintergrund: Mars vor Sternenhimmel rund im Ring (${ui_hintergrund}), im Wechsel mit
-#    Straße, Zylinder, London, Schiff, Pfarrer und Kirche (projects/twotw/bilder/twotw_<name>_${ui_bild}.png) –
+#    Straße, Zylinder, London, Schiff, Pfarrer, Kirche, Artillerist, Brücke und Sternwarte (projects/twotw/bilder/twotw_<name>_${ui_bild}.png) –
 #    alle „Hintergrund wechseln“ Minuten das nächste Bild (0 = nur Mars)
 #
 #  Braucht: ${ui_display}, ${ui_touch} (Board), twotw_audio, sendspin_group, sendspin_hub,
@@ -100,6 +100,9 @@ image:
   - {platform: file, file: "projects/twotw/bilder/twotw_schiff_${ui_bild}.png", id: img_hg_schiff, type: RGB565}
   - {platform: file, file: "projects/twotw/bilder/twotw_pfarrer_${ui_bild}.png", id: img_hg_pfarrer, type: RGB565}
   - {platform: file, file: "projects/twotw/bilder/twotw_kirche_${ui_bild}.png", id: img_hg_kirche, type: RGB565}  # Pfarrer, zweite Fassung (Test)
+  - {platform: file, file: "projects/twotw/bilder/twotw_artillerist_${ui_bild}.png", id: img_hg_artillerist, type: RGB565}
+  - {platform: file, file: "projects/twotw/bilder/twotw_bruecke_${ui_bild}.png", id: img_hg_bruecke, type: RGB565}
+  - {platform: file, file: "projects/twotw/bilder/twotw_sternwarte_${ui_bild}.png", id: img_hg_sternwarte, type: RGB565}
   # Cover von Music Assistant (Sendspin, Rolle „artwork“) – direkt in Kreisgröße angefordert
   - platform: sendspin
     id: cover_platz
@@ -486,12 +489,13 @@ interval:
             return;
           minuten = 0;
           image::Image *bilder[] = {id(img_hintergrund), id(img_hg_strasse), id(img_hg_zylinder), id(img_hg_london),
-                                    id(img_hg_schiff), id(img_hg_pfarrer), id(img_hg_kirche)};
+                                    id(img_hg_schiff), id(img_hg_pfarrer), id(img_hg_kirche),
+                                    id(img_hg_artillerist), id(img_hg_bruecke), id(img_hg_sternwarte)};
           id(hintergrund_nr) = (id(hintergrund_nr) + 1) % (sizeof(bilder) / sizeof(bilder[0]));
           lv_image_set_src(id(hintergrund), bilder[id(hintergrund_nr)]->get_lv_image_dsc());
 
 globals:
-  - id: hintergrund_nr        # 0 Mars, 1 Straße, 2 Zylinder, 3 London, 4 Schiff, 5 Pfarrer, 6 Pfarrer in der Kirche
+  - id: hintergrund_nr        # 0 Mars, 1 Straße, 2 Zylinder, 3 London, 4 Schiff, 5 Pfarrer, 6 Pfarrer in der Kirche, 7 Artillerist, 8 Brücke, 9 Sternwarte
     type: uint8_t
 
 number:
