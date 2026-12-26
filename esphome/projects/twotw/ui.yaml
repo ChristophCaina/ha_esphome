@@ -34,6 +34,7 @@ substitutions:
   ui_touch: amoled_touch
   ui_ring: "456"
   ui_ring_breite: "6"
+  ui_ring_tasten: "28"    # zusätzliche Tastfläche des Rings nach innen (px)
   ui_uhr_b: "380"
   ui_uhr_h: "200"
   ui_uhr_y: "-90"        # Uhr oben im Sternenhimmel
@@ -315,6 +316,9 @@ lvgl:
             # nur der Ring selbst nimmt Berührungen an; ohne das fängt das ganze Quadrat
             # die Finger ab und die Medien-Tasten darunter reagieren nicht
             adv_hittest: true
+            # Tastfläche über den schmalen Strich hinaus nach innen: am Rand des runden Displays trifft man
+            # den 6-px-Ring sonst kaum
+            ext_click_area: ${ui_ring_tasten}
             arc_width: ${ui_ring_breite}
             arc_color: ${c_dunkel}
             indicator:
