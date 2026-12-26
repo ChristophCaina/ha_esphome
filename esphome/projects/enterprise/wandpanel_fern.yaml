@@ -3,6 +3,10 @@
 #
 #  Gegenstück: projects/wandpanel/konsole_licht.yaml (Seite LICHT am Wandpanel).
 #    Panel -> Konsole:  licht|<nr>  umschalten · licht|aus  alle aus (Skript licht_alle_aus) · licht|an  alle Sektionen an · lichter?  Stand anfragen
+#                       va|hoere · va|denke · va|frage|<text> · va|antwort|<text> · va|ton|<url> · va|ende · va|fehler
+#                       Sprachanfrage über das Mikro des Panels: Anzeige auf der COMPUTER-Seite, Antwort hier abspielen
+#                       musik|zurueck · musik|pause · musik|play · musik|weiter  Music Assistant steuern
+#    Konsole -> Panel:  musik|<P/S/->|<pos s>|<dauer s>|<titel – interpret>  (projects/wandpanel/musik.yaml)
 #    Konsole -> Panel:  lichter|<hex>  welche Lichter an sind (Bit = nr), bei jeder Änderung und alle 10 s
 #  Nummern = Sektionen (Reihenfolge der Pillen am Panel):
 #    0 Untertasse: Brücke, Fenster Untertasse
@@ -14,6 +18,9 @@
 #  Braucht: common/espnow.yaml, projects/enterprise/lights.yaml, projects/enterprise/startsequenz.yaml
 # ============================================================================
 globals:
+  - id: wp_musik_st           # Musik-Stand für das Panel: 'P' spielt, 'S' pausiert, '-' nichts
+    type: char
+    initial_value: "'-'"
   - id: wp_gruppen            # Lichter je Sektion, freie Plätze nullptr
     type: std::array<std::array<light::LightState *, 4>, 4>
   - id: wp_maske              # zuletzt gesendeter Stand, -1 = beim nächsten Durchlauf senden
@@ -32,6 +39,63 @@ esphome:
 
 espnow:
   on_broadcast:
+    # Musik-Tasten am Panel (projects/wandpanel/musik.yaml)
+    - if:
+        condition:
+          lambda: return size == 13 && memcmp(data, "musik|zurueck", 13) == 0;
+        then:
+          - media_player.previous: sendspin_group
+    - if:
+        condition:
+          lambda: return size == 11 && memcmp(data, "musik|pause", 11) == 0;
+        then:
+          - media_player.pause: sendspin_group
+    - if:
+        condition:
+          lambda: return size == 10 && memcmp(data, "musik|play", 10) == 0;
+        then:
+          - media_player.play: sendspin_group
+    - if:
+        condition:
+          lambda: return size == 12 && memcmp(data, "musik|weiter", 12) == 0;
+        then:
+          - media_player.next: sendspin_group
+    # Sprachanfrage über das Mikro des Panels (projects/wandpanel/sprache.yaml): die Konsole zeigt den Stand
+    # auf ihrer COMPUTER-Seite wie bei einer eigenen Anfrage und spielt die Antwort ab
+    - lambda: |-
+        static constexpr char VA[] = "va|";
+        static constexpr size_t VA_LEN = sizeof(VA) - 1;
+        if (size < VA_LEN || memcmp(data, VA, VA_LEN) != 0)
+          return;
+        const std::string msg(reinterpret_cast<const char *>(data) + VA_LEN, size - VA_LEN);
+        const size_t trenn = msg.find('|');
+        const std::string art = msg.substr(0, trenn);
+        const std::string inhalt = trenn == std::string::npos ? "" : msg.substr(trenn + 1);
+        ESP_LOGD("wandpanel", "Sprache vom Panel: %s", art.c_str());
+        if (art == "hoere") {
+          id(va_phase) = 1;
+          id(va_had_tts) = false;
+          id(va_hoert_seit) = millis();
+          id(comp_neu)->execute();
+          id(sprache_anzeige)->execute();
+          id(ton_taste)->execute();
+        } else if (art == "denke") {
+          id(va_phase) = 2;
+          id(va_verarbeitet_seit) = millis();
+          id(sprache_anzeige)->execute();
+          id(ton)->execute(std::string("scrsearch"));
+        } else if (art == "frage") {
+          id(comp_anfrage_setzen)->execute(inhalt);
+        } else if (art == "antwort") {
+          id(va_had_tts) = true;
+          id(va_phase) = 3;
+          id(comp_antwort_setzen)->execute(inhalt);
+          id(sprache_anzeige)->execute();
+        } else if (art == "ton") {
+          id(enterprise_audio)->make_call().set_media_url(inhalt).set_announcement(true).perform();
+        } else if (art == "ende" || art == "fehler") {
+          id(panel_va_ende)->execute();
+        }
     - if:
         condition:
           lambda: return size == 9 && memcmp(data, "licht|aus", 9) == 0;
@@ -70,6 +134,53 @@ espnow:
                   l->make_call().set_state(!an).perform();
 
 interval:
+  # Musik an das Panel melden: jede Sekunde bei Wiedergabe/Pause, sonst bei Änderung und alle 10 s.
+  # Pausiert Music Assistant, steht die Gruppe oft auf „leer“ statt „Pause“: dann gilt sie als pausiert,
+  # solange ein Titel bekannt ist und die letzte Wiedergabe keine 30 min her ist (sonst kein Weiter am Panel)
+  - interval: 1s
+    then:
+      - if:
+          condition:
+            lambda: |-
+              using namespace media_player;
+              static char zuletzt = 0;
+              static uint32_t gesendet = 0, gespielt = 0;
+              const auto gs = id(sendspin_group).state;
+              const uint32_t jetzt = millis();
+              char st = '-';
+              if (gs == MEDIA_PLAYER_STATE_PLAYING) {
+                st = 'P';
+                gespielt = jetzt;
+              } else if (gs == MEDIA_PLAYER_STATE_PAUSED ||
+                         (gespielt != 0 && jetzt - gespielt < 30 * 60 * 1000 && !id(ss_title).state.empty())) {
+                st = 'S';
+              }
+              id(wp_musik_st) = st;
+              if (st == '-' && zuletzt == '-' && jetzt - gesendet < 10000)
+                return false;
+              zuletzt = st;
+              gesendet = jetzt;
+              return true;
+          then:
+            - espnow.broadcast:
+                data: !lambda |-
+                  const char st = id(wp_musik_st);
+                  std::string m = "musik|";
+                  m += st;
+                  if (st != '-') {
+                    const float pos = id(ss_position).state, dauer = id(ss_dauer).state;
+                    char z[32];
+                    snprintf(z, sizeof(z), "|%d|%d|", std::isnan(pos) ? 0 : (int) (pos / 1000),
+                             std::isnan(dauer) ? -1 : (int) (dauer / 1000));
+                    m += z;
+                    m += id(ss_title).state;
+                    if (!id(ss_artist).state.empty())
+                      m += "  –  " + id(ss_artist).state;
+                    if (m.size() > 250)
+                      m.resize(250);
+                  }
+                  return std::vector<uint8_t>(m.begin(), m.end());
+                continue_on_error: true
   # Stand an das Panel melden: sofort bei Änderung (geprüft alle 250 ms), sonst alle 10 s
   - interval: 250ms
     then:
@@ -95,3 +206,22 @@ interval:
                   const int n = snprintf(t, sizeof(t), "lichter|%x", (unsigned) id(wp_maske));
                   return std::vector<uint8_t>(t, t + n);
                 continue_on_error: true
+
+script:
+  # Anfrage vom Panel beendet: warten, bis die Antwort gesprochen ist, dann zurück in Ruhe
+  - id: panel_va_ende
+    mode: restart
+    then:
+      - wait_until:
+          condition:
+            media_player.is_announcing: enterprise_audio
+          timeout: 1s
+      - wait_until:
+          condition:
+            not:
+              media_player.is_announcing: enterprise_audio
+          timeout: 60s
+      - lambda: |-
+          id(va_phase) = 0;
+          id(va_had_tts) = false;
+      - script.execute: sprache_anzeige

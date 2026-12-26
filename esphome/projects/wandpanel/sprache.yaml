@@ -1,0 +1,54 @@
+# ============================================================================
+#  Wandpanel: Sprachanfrage über das eigene Mikro (Taste COMPUTER auf der Startseite)
+#  Das Panel schickt die Sprache an Assist in HA. Den Stand und die Antwort meldet es per ESP-NOW an die
+#  Konsole (projects/enterprise/wandpanel_fern.yaml); die zeigt ihn auf der COMPUTER-Seite und spricht
+#  die Antwort. Passt die Adresse der Antwort nicht in eine ESP-NOW-Nachricht, spielt das Panel sie selbst.
+#  Braucht: panel_mic (Board-Paket), panel_audio (toene.yaml), lcars_computer (ui.yaml)
+# ============================================================================
+voice_assistant:
+  id: va
+  microphone: panel_mic
+  noise_suppression_level: 2
+  auto_gain: 31dBFS
+  volume_multiplier: 2.0
+  on_listening:
+    - lambda: lv_label_set_text(id(lcars_computer), "HÖRE ZU");
+    - script.execute: {id: va_melden, text: "hoere"}
+  on_stt_vad_end:
+    - lambda: lv_label_set_text(id(lcars_computer), "DENKE");
+    - script.execute: {id: va_melden, text: "denke"}
+  on_stt_end:
+    - script.execute: {id: va_melden, text: !lambda 'return "frage|" + x;'}
+  on_tts_start:
+    - script.execute: {id: va_melden, text: !lambda 'return "antwort|" + x;'}
+  on_tts_end:
+    - if:
+        condition:
+          lambda: return x.size() + sizeof("va|ton|") - 1 <= 250;
+        then:
+          - script.execute: {id: va_melden, text: !lambda 'return "ton|" + x;'}
+        else:
+          - logger.log: {level: WARN, tag: sprache, format: "Antwort-Adresse zu lang für ESP-NOW – das Panel spielt sie selbst"}
+          - media_player.play_media: {id: panel_audio, media_url: !lambda 'return x;', announcement: true}
+  on_end:
+    - lambda: lv_label_set_text(id(lcars_computer), "COMPUTER");
+    - script.execute: {id: va_melden, text: "ende"}
+  on_error:
+    - logger.log: {level: WARN, tag: sprache, format: "Assist-Fehler %s: %s", args: [code.c_str(), message.c_str()]}
+    - lambda: lv_label_set_text(id(lcars_computer), "COMPUTER");
+    - script.execute: {id: va_melden, text: "fehler"}
+
+script:
+  # Stand an die Konsole melden („va|<text>“, höchstens eine ESP-NOW-Nachricht lang)
+  - id: va_melden
+    mode: queued
+    parameters:
+      text: string
+    then:
+      - espnow.broadcast:
+          data: !lambda |-
+            std::string m = "va|" + text;
+            if (m.size() > 250)
+              m.resize(250);
+            return std::vector<uint8_t>(m.begin(), m.end());
+          continue_on_error: true

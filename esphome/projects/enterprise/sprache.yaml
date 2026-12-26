@@ -190,6 +190,39 @@ script:
               media_player.is_announcing: enterprise_audio
           timeout: 5s
       - logger.log: {tag: sprache, format: "Befehl aus HA wird ausgeführt"}
+  # Zuhören starten: nach dem Aufwachwort oder per Taste COMPUTER am Wandpanel (wandpanel_fern.yaml, wake_word leer)
+  - id: zuhoeren_starten
+    parameters: {wake_word: string}
+    then:
+      - lambda: |-
+          id(va_phase) = 1;
+          id(va_had_tts) = false;
+      - script.execute: comp_neu          # COMPUTER-Seite (weckt auch das Display)
+      - script.execute: sprache_anzeige
+      # Läuft gerade ein Effekt (z. B. Alarm): leiser statt Piepser, damit das Mikro etwas versteht
+      - if:
+          condition:
+            media_player.is_announcing: enterprise_audio
+          then:
+            - lambda: id(duck_restore) = id(enterprise_audio).volume;
+            - media_player.volume_set:
+                id: enterprise_audio
+                volume: 0.15
+          else:
+            - script.execute: ton_taste
+      # Hängt noch eine alte Sitzung, startet die neue sonst nicht (zeigt „hört zu“, hört aber nicht)
+      - if:
+          condition: voice_assistant.is_running
+          then:
+            - logger.log: {level: WARN, tag: sprache, format: "Alte Assist-Sitzung läuft noch – wird beendet"}
+            - voice_assistant.stop:
+            - wait_until:
+                condition:
+                  not: voice_assistant.is_running
+                timeout: 1s
+      - lambda: id(va_hoert_seit) = millis();
+      - voice_assistant.start:
+          wake_word: !lambda return wake_word;
   # Erkennung starten – auf dem Gerät oder in HA, je nach Schalter
   - id: sprache_starten
     then:
@@ -230,35 +263,7 @@ micro_wake_word:
           - delay: 300ms
           - script.execute: {id: ton, name: input_ok_3}
         else:
-          - lambda: |-
-              id(va_phase) = 1;
-              id(va_had_tts) = false;
-          - script.execute: comp_neu          # COMPUTER-Seite (weckt auch das Display)
-          - script.execute: sprache_anzeige
-          # Läuft gerade ein Effekt (z. B. Alarm): leiser statt Piepser, damit das Mikro etwas versteht
-          - if:
-              condition:
-                media_player.is_announcing: enterprise_audio
-              then:
-                - lambda: id(duck_restore) = id(enterprise_audio).volume;
-                - media_player.volume_set:
-                    id: enterprise_audio
-                    volume: 0.15
-              else:
-                - script.execute: ton_taste
-          # Hängt noch eine alte Sitzung, startet die neue sonst nicht (zeigt „hört zu“, hört aber nicht)
-          - if:
-              condition: voice_assistant.is_running
-              then:
-                - logger.log: {level: WARN, tag: sprache, format: "Alte Assist-Sitzung läuft noch – wird beendet"}
-                - voice_assistant.stop:
-                - wait_until:
-                    condition:
-                      not: voice_assistant.is_running
-                    timeout: 1s
-          - lambda: id(va_hoert_seit) = millis();
-          - voice_assistant.start:
-              wake_word: !lambda return wake_word;
+          - script.execute: {id: zuhoeren_starten, wake_word: !lambda return wake_word;}
 
 voice_assistant:
   id: va

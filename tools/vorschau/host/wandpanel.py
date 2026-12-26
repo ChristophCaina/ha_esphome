@@ -18,10 +18,14 @@ from twotw import ESPHOME, Lader, Schreiber, ohne_aktionen  # noqa: E402
 def main() -> None:
     ui = yaml.load((ESPHOME / "projects/wandpanel/ui.yaml").read_text(), Lader)
     licht = yaml.load((ESPHOME / "projects/wandpanel/konsole_licht.yaml").read_text(), Lader)
+    musik = yaml.load((ESPHOME / "projects/wandpanel/musik.yaml").read_text(), Lader)
+    # Cover kommt auf dem Gerät aus HA (online_image) – in der Vorschau ohne Bild
+    for seite in musik["lvgl"]["pages"]:
+        seite["widgets"] = [w for w in seite["widgets"] if "image" not in w]
     lvgl = dict(ui["lvgl"])
     lvgl["style_definitions"] = ui["lvgl"]["style_definitions"] + licht["lvgl"]["style_definitions"]
     # on_load fragt die Konsole per ESP-NOW an und ruft Skripte – gibt es auf host nicht
-    lvgl["pages"] = [{k: v for k, v in p.items() if k != "on_load"} for p in ui["lvgl"]["pages"] + licht["lvgl"]["pages"]]
+    lvgl["pages"] = [{k: v for k, v in p.items() if k != "on_load"} for p in ui["lvgl"]["pages"] + licht["lvgl"]["pages"] + musik["lvgl"]["pages"]]
     lvgl = ohne_aktionen(lvgl)
     lvgl["displays"] = ["bild"]
     lvgl.pop("touchscreens", None)
@@ -39,6 +43,14 @@ def main() -> None:
         {"lambda": "for (auto *o : {id(lp0), id(lp3)}) lv_obj_add_state(o, LV_STATE_CHECKED);"},
         {"delay": "700ms"},
         {"snapshot.take": {"id": "bild", "filename": "wandpanel_licht.bmp"}},
+        # Seite MUSIK mit Beispielstand
+        {"lvgl.page.show": "seite_musik"},
+        {"lambda": "for (auto *o : {id(mu_vorher), id(mu_pause), id(mu_weiter)}) lv_obj_remove_state(o, LV_STATE_DISABLED);"},
+        {"lvgl.label.update": {"id": "mu_titel", "text": "Forever Autumn  –  Justin Hayward"}},
+        {"lvgl.label.update": {"id": "mu_rest", "text": "-2:30"}},
+        {"lvgl.label.update": {"id": "mu_zustand", "text": "WIEDERGABE"}},
+        {"delay": "700ms"},
+        {"snapshot.take": {"id": "bild", "filename": "wandpanel_musik.bmp"}},
         {"delay": "300ms"},
         {"lambda": "exit(0);"},
     ]
@@ -49,7 +61,7 @@ def main() -> None:
         "logger": {"level": "INFO"},
         "display": [{"platform": "snapshot", "id": "bild", "dimensions": "176x640",
                      "auto_clear_enabled": False, "update_interval": "never"}],
-        "font": ui["font"],
+        "font": ui["font"] + musik["font"],
         "lvgl": lvgl,
     }
     sys.stdout.write(yaml.dump(konfig, Dumper=Schreiber, allow_unicode=True, sort_keys=False, width=120))
