@@ -10,7 +10,7 @@ Stand: 27.12.2026, gebaut wird mit ESPHome 2026.12.2. Neue PRs zu unseren Kompon
 
 | PR | Projekt | Komponente | Wo | Wenn gemergt und in einer Version |
 |---|---|---|---|---|
-| [#23803](https://github.com/esphome/esphome/pull/23803) | Konsole | `speaker_level` – Pegelmesser für Lautsprecher | Konsole: `projects/enterprise/audio_pegel.yaml` (Signalbalken auf COMM) | Block `external_components` in `audio_pegel.yaml` löschen, `min_version` im Gerät anheben |
+| [#23803](https://github.com/esphome/esphome/pull/23803) | Konsole, Voice PE | `speaker_level` – Pegelmesser für Lautsprecher | Konsole: `projects/enterprise/audio_pegel.yaml` (Signalbalken auf COMM); Voice PE: `projects/voice_pe/ring_musik.yaml` (LED-Ring zur Musik) | Block `external_components` in beiden Dateien löschen, `min_version` in den Geräten anheben |
 
 Hinweis: Die externe Komponente holt den PR-Stand täglich neu (`refresh: 1d`). Bricht der Build plötzlich
 an `speaker_level`, hat sich der PR geändert – dann hier nachsehen.
