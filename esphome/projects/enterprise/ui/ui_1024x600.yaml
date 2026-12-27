@@ -642,12 +642,12 @@ script:
           bool an = id(voice_enabled).state;
           lv_obj_add_flag(id(mikro_feld), LV_OBJ_FLAG_HIDDEN);
           lv_obj_add_flag(id(mikro_kappe), LV_OBJ_FLAG_HIDDEN);
-          if (cur == ${s_logo}) return;
+          if (cur == ${s_logo} || cur == ${s_alarm}) return;   // ALARM: kein Mikro-Feld, dort sitzt TAKTIK
           int kx = -1, ky = 0, kd = 0;               // Lage und Durchmesser der Kappe
-          // Seiten mit Navigationsspalte (und ALARM): Mikro-Feld darunter, überall an derselben Stelle;
+          // Seiten mit Navigationsspalte: Mikro-Feld darunter, überall an derselben Stelle;
           // alle anderen mit Kappe oben rechts (EINSTELLUNGEN, HAUPTSCHIRM aus video.yaml)
           bool mit_feld = cur == ${s_conn} || cur == ${s_comm} || cur == ${s_licht} || cur == ${s_computer} ||
-                          cur == ${s_timer} || cur == ${s_taktik} || cur == ${s_alarm};
+                          cur == ${s_timer} || cur == ${s_taktik};
           if (cur == ${s_standby}) { kx = 964; ky = 55; kd = 26; }
           else if (!mit_feld) { kx = 976; ky = 10; kd = 36; }
           if (kx >= 0) {
@@ -2517,18 +2517,18 @@ lvgl:
             border_width: 0
             on_click:
               - script.execute: alarm_beenden
-        # nur bei Rot: in die TAKTIK-Konsole wechseln, der Alarm läuft dort weiter
+        # nur bei Rot: in die TAKTIK-Konsole wechseln, der Alarm läuft dort weiter – als Feld in der Spalte
+        # (deckt „1701“ und das kleine Feld darunter ab)
         - button:
             id: alarm_taktik
-            x: 862
-            y: 541
-            width: 150
-            height: 45
-            radius: 22
+            x: 12
+            y: 364
+            width: 90
+            height: 76
             bg_color: 0xFF9988
-            shadow_width: 0
+            styles: lcars_block
             pressed: {bg_color: 0xFFFFFF}
-            widgets: [{label: {text: "TAKTIK", align: RIGHT_MID, x: -18, text_font: lcars_22, text_color: 0x000000}}]
+            widgets: [{label: {text: "TAKTIK", styles: lcars_text}}]
             on_click:
               - script.execute: gefecht_start
 
@@ -2792,18 +2792,23 @@ lvgl:
         - label: {x: 765, y: 0, text: "TAKTIK", text_font: lcars_41, text_color: "${c_orange}"}
         - obj: {x: 869, y: 20, width: 16, height: 16, radius: 8, bg_color: "${c_orange}", border_width: 0}
         - label: {x: 899, y: 0, text: "SCHILDE", text_font: lcars_41, text_color: "${c_orange}"}
+        # TNG-Stil: Farbmarke, Nummer, Pille (links eckig, rechts rund)
+        - obj: {x: 680, y: 52, width: 10, height: 40, bg_color: "${k_blau}", styles: lcars_block, clickable: false}
+        - label: {x: 694, y: 58, width: 30, text: "04", text_font: lcars_22, text_color: "${k_blau}", text_align: RIGHT}
         - button:
             id: tk_torp_v
-            x: 680
+            x: 728
             y: 52
-            width: 162
+            width: 114
             height: 40
             radius: 20
             bg_color: ${k_blau}
             shadow_width: 0
             pressed: {bg_color: "${c_peach}"}
             pad_all: 0
-            widgets: [{label: {text: "TORPEDO VORN", align: RIGHT_MID, x: -16, text_font: lcars_22, text_color: 0x000000}}]
+            widgets:
+              - obj: {x: 0, y: 0, width: 20, height: 40, bg_color: "${k_blau}", styles: lcars_block, clickable: false}
+              - label: {text: "TORPEDO VORN", align: RIGHT_MID, x: -16, text_font: lcars_22, text_color: 0x000000}
             on_click:
               - script.execute: {id: torpedo_salve, rampe: 0, anzahl: 0}
         - button:
@@ -2820,18 +2825,23 @@ lvgl:
             widgets: [{label: {text: "TORPEDO ACHTERN", align: RIGHT_MID, x: -16, text_font: lcars_22, text_color: 0x000000}}]
             on_click:
               - script.execute: {id: torpedo_salve, rampe: 1, anzahl: 0}
+        # TNG-Stil: Farbmarke, Nummer, Pille (links eckig, rechts rund)
+        - obj: {x: 680, y: 98, width: 10, height: 40, bg_color: "${c_orange}", styles: lcars_block, clickable: false}
+        - label: {x: 694, y: 104, width: 30, text: "07", text_font: lcars_22, text_color: "${c_orange}", text_align: RIGHT}
         - button:
             id: tk_phaser_taste
-            x: 680
+            x: 728
             y: 98
-            width: 162
+            width: 114
             height: 40
             radius: 20
             bg_color: ${c_orange}
             shadow_width: 0
             pressed: {bg_color: "${c_peach}"}
             pad_all: 0
-            widgets: [{label: {text: "PHASER", align: RIGHT_MID, x: -16, text_font: lcars_22, text_color: 0x000000}}]
+            widgets:
+              - obj: {x: 0, y: 0, width: 20, height: 40, bg_color: "${c_orange}", styles: lcars_block, clickable: false}
+              - label: {text: "PHASER", align: RIGHT_MID, x: -16, text_font: lcars_22, text_color: 0x000000}
             on_click:
               - script.execute: phaser
         - button:
