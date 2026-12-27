@@ -7,7 +7,7 @@
 #  Die Farbe ist die eingestellte Farbe von „LED Ring“.
 #
 #  Zusätzliche Entität in HA:
-#    Auswahl „Ring bei Musik“ – Aus / Pulsieren / Pegelbalken / Lauflicht   (Konfiguration)
+#    Auswahl „Ring bei Musik“ – Aus / Pulsieren / Pegelbalken   (Konfiguration)
 #
 #  Vorrang wie bisher: Assistent, Timer, Stumm usw. zeigt das Original-Paket; solange es den Ring
 #  benutzt (voice_assistant_leds an), schreibt der Musik-Effekt nichts. Im DnD bleibt der Ring dunkel.
@@ -63,7 +63,7 @@ select:
     entity_category: config
     optimistic: true
     restore_value: true
-    options: ["Aus", "Pulsieren", "Pegelbalken", "Lauflicht"]
+    options: ["Aus", "Pulsieren", "Pegelbalken"]
     initial_option: "Pulsieren"
 
 light:
@@ -94,24 +94,6 @@ light:
               const int abstand = std::min(i, n - i);   // 0 … halb
               const float f = std::clamp(stufen - abstand, 0.0f, 1.0f);
               it[i] = current_color * (uint8_t) (255 * f);
-            }
-      # ein Punkt kreist, Helligkeit und Schweif folgen dem Pegel
-      - addressable_lambda:
-          name: "Musik: Lauflicht"
-          update_interval: 50ms
-          lambda: |-
-            if (id(voice_assistant_leds).remote_values.is_on()) return;
-            static float w = 0, pos = 0;
-            const float p = id(ring_pegel);
-            w = p > w ? p : w * 0.85f + p * 0.15f;
-            const int n = it.size();
-            pos += 0.15f + 0.5f * w;                    // lauter = schneller
-            if (pos >= n) pos -= n;
-            for (int i = 0; i < n; i++) {
-              float d = pos - i;
-              if (d < 0) d += n;                        // Abstand hinter dem Punkt
-              const float f = std::max(0.0f, 1.0f - d / (1.0f + 3.0f * w));
-              it[i] = current_color * (uint8_t) (255 * f * (0.15f + 0.85f * w));
             }
 
 interval:
