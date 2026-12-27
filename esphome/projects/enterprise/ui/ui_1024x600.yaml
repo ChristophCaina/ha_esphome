@@ -106,12 +106,12 @@ font:
     size: 40
     bpp: 4
     glyphs: ["\U000F0360", "\U000F035D", "\U000F035E", "\U000F035F"]
-  # Medientasten: zurück, abspielen, pause, vor, stopp, Lautsprecher
+  # Medientasten: zurück, abspielen, pause, vor, Lautsprecher
   - file: *mdi_datei
     id: mdi_medien
     size: 36
     bpp: 4
-    glyphs: ["\U000F04AE", "\U000F040A", "\U000F03E4", "\U000F04AD", "\U000F04DB", "\U000F057E"]
+    glyphs: ["\U000F04AE", "\U000F040A", "\U000F03E4", "\U000F04AD", "\U000F057E"]
   # großes Symbol im Bildfeld der COMPUTER-Seite: Datenbank, Mikrofon, Zahnrad, Sprecher, Info, Fehler
   - file: *mdi_datei
     id: mdi_gross
@@ -2245,24 +2245,28 @@ lvgl:
         - label: {id: med_state, x: 730, y: 368, width: 270, text_align: RIGHT, text_font: lcars_41, text_color: "${c_lila}", text: "BEREIT"}
         - label: {x: 744, y: 322, width: 256, text_align: RIGHT, text_font: lcars_22, text_color: "${k_blau}", text: "SUBRAUM-KANAL 47-1701"}
 
-        # Steuertasten als LCARS-Leiste: Zurück | Play/Pause | Vor | Stopp
+        # Steuertasten als LCARS-Leiste: Zurück | Play/Pause | Vor (ohne Stopp: Music Assistant behandelt
+        # Stopp und Pause über Sendspin gleich). Die runden Tasten sind nur außen rund: das eckige Stück
+        # innen liegt IN der Taste, damit die ganze Fläche tippbar bleibt.
         - button:
             x: 130
             y: 365
-            width: 143
+            width: 193
             height: 60
             radius: 30
             bg_color: ${c_lila}
             styles: medien_taste
             pressed: {bg_color: "${c_lila_hell}"}
-            widgets: [{label: {text: "\U000F04AE", styles: medien_icon}}]
+            widgets:
+              - obj: {x: 153, y: 0, width: 40, height: 60, bg_color: "${c_lila}", styles: lcars_block, clickable: false}
+              - label: {text: "\U000F04AE", styles: medien_icon}
             on_click:
               - script.execute: ton_taste
               - media_player.previous: sendspin_group
         - button:
-            x: 279
+            x: 329
             y: 365
-            width: 143
+            width: 193
             height: 60
             bg_color: ${c_gold}
             styles: medien_taste
@@ -2280,41 +2284,20 @@ lvgl:
                   else:
                     - media_player.toggle: enterprise_audio
         - button:
-            x: 428
+            x: 528
             y: 365
-            width: 143
+            width: 192
             height: 60
+            radius: 30
             bg_color: ${c_lila}
             styles: medien_taste
             pressed: {bg_color: "${c_lila_hell}"}
-            widgets: [{label: {text: "\U000F04AD", styles: medien_icon}}]
+            widgets:
+              - obj: {x: 0, y: 0, width: 40, height: 60, bg_color: "${c_lila}", styles: lcars_block, clickable: false}
+              - label: {text: "\U000F04AD", styles: medien_icon}
             on_click:
               - script.execute: ton_taste
               - media_player.next: sendspin_group
-        - button:
-            x: 577
-            y: 365
-            width: 143
-            height: 60
-            radius: 30
-            bg_color: ${k_rot}
-            styles: medien_taste
-            pressed: {bg_color: "${c_salmon}"}
-            widgets: [{label: {text: "\U000F04DB", styles: medien_icon}}]
-            on_click:
-              - script.execute: ton_taste
-              - if:
-                  condition:
-                    lambda: |-
-                      auto gs = id(sendspin_group).state;
-                      return gs == media_player::MEDIA_PLAYER_STATE_PLAYING || gs == media_player::MEDIA_PLAYER_STATE_PAUSED;
-                  then:
-                    - media_player.stop: sendspin_group
-                  else:
-                    - media_player.stop: enterprise_audio
-        # die runden Tasten nur außen rund: innere Ecken eckig auffüllen
-        - obj: {x: 233, y: 365, width: 40, height: 60, bg_color: "${c_lila}", styles: lcars_block, clickable: false}
-        - obj: {x: 577, y: 365, width: 40, height: 60, bg_color: "${k_rot}", styles: lcars_block, clickable: false}
 
         # Lautstärke als LCARS-Regler (Tile-Card-Stil): Pille füllt sich, Wert steht darin
         - slider:
