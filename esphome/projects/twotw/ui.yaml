@@ -7,6 +7,7 @@
 #  - Musik: Cover füllt den Kreis (über Sendspin von Music Assistant), unten dunkler Verlauf
 #    mit Titel, Interpret, Fortschritt und Tasten Zurück / Play-Pause / Vor.
 #    Hinter dem Player ist es schwarz: bei Musik wird kein Hintergrundbild gezeigt.
+#    TEST: Schalter „Hintergrund weich bei Musik“ zeigt es stattdessen stark weichgezeichnet und dunkler.
 #  - Ring am Rand: bei Musik Lautstärke, mit dem Finger ziehbar; sonst nur dunkler Zierring.
 #    Grün, solange das Mikro zuhört
 #  - Sprache: Statuszeile zeigt Zuhören/Verarbeiten/Antwort
@@ -62,6 +63,7 @@ substitutions:
   ui_schrift_klein: "26"
   ui_schrift_mini: "18"
   ui_hintergrund: projects/twotw/bilder/twotw_hintergrund_466.png
+  ui_weich_radius: "40"        # Weichzeichnen bei Musik (Test „Hintergrund weich bei Musik“), Pixel
   ui_bild: "466"          # Größe der Wechselbilder (Box3: 230)
 
 font:
@@ -182,6 +184,8 @@ lvgl:
             id: hintergrund
             align: CENTER
             src: img_hintergrund
+            blur_radius: 0          # bei Musik ggf. weich (Schalter „Hintergrund weich bei Musik“)
+            blur_quality: SPEED
         # Player: Cover rund, darüber Verlauf, Texte, Fortschritt und Tasten
         - obj:
             id: box_player
@@ -387,8 +391,23 @@ switch:
     entity_category: config
     optimistic: true
     restore_mode: RESTORE_DEFAULT_OFF
+  # TEST: bei Musik das Hintergrundbild stark weichgezeichnet und abgedunkelt zeigen statt schwarz.
+  # Kostet Rechenzeit: jede Änderung über dem Bild (Fortschritt, Texte) zeichnet den Bereich weich neu.
+  - platform: template
+    id: hintergrund_weich
+    name: "Hintergrund weich bei Musik"
+    icon: mdi:blur
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    on_state:
+      - script.execute: player_ansicht_neu
 
 script:
+  # Ansicht (Uhr/Player, Hintergrund) beim nächsten Aufruf neu setzen
+  - id: player_ansicht_neu
+    then:
+      - lambda: id(ansicht_neu) = true;
   - id: uhr_stellen
     then:
       - lambda: |-
@@ -445,11 +464,18 @@ script:
           }
           // Ansicht wechseln nur bei Änderung (Ausblenden/Ausrichten zeichnet den Bereich sonst jedes Mal neu)
           static int ansicht = -1;
-          if (ansicht != (int) musik) {
+          if (ansicht != (int) musik || id(ansicht_neu)) {
             ansicht = musik;
-            // Bei Musik kein Hintergrundbild: die Fläche bleibt schwarz, ein Bildwechsel zeichnet dann nichts neu
+            id(ansicht_neu) = false;
+            // Bei Musik: Hintergrund schwarz (Std.) oder – Test „Hintergrund weich bei Musik“ – stark
+            // weichgezeichnet und abgedunkelt
+            const bool weich = musik && id(hintergrund_weich).state;
+            lv_obj_set_style_blur_radius(id(hintergrund), weich ? ${ui_weich_radius} : 0, LV_PART_MAIN);
+            lv_obj_set_style_image_recolor(id(hintergrund), lv_color_hex(0x000000), LV_PART_MAIN);
+            lv_obj_set_style_image_recolor_opa(id(hintergrund), weich ? 110 : 0, LV_PART_MAIN);
             if (musik) {
-              lv_obj_add_flag(id(hintergrund), LV_OBJ_FLAG_HIDDEN);
+              if (weich) lv_obj_remove_flag(id(hintergrund), LV_OBJ_FLAG_HIDDEN);
+              else lv_obj_add_flag(id(hintergrund), LV_OBJ_FLAG_HIDDEN);
               lv_obj_add_flag(id(box_uhr), LV_OBJ_FLAG_HIDDEN);
               lv_obj_remove_flag(id(box_player), LV_OBJ_FLAG_HIDDEN);
               lv_obj_align(id(lbl_status), LV_ALIGN_TOP_MID, 0, ${ui_status_oben});
@@ -524,6 +550,9 @@ interval:
           lv_image_set_src(id(hintergrund), bilder[id(hintergrund_nr)]->get_lv_image_dsc());
 
 globals:
+  - id: ansicht_neu   # Schalter „Hintergrund weich“ geändert: Ansicht neu setzen
+    type: bool
+    initial_value: "false"
   - id: hintergrund_nr        # 0 Mars, 1 Sternwarte, 2 Zylinder, 3 Flucht, 4 Herbst, 5 Schiff, 6 Kirche, 7 Straße, 8 Brücke, 9 Artillerist, 10 London
     type: uint8_t
 
