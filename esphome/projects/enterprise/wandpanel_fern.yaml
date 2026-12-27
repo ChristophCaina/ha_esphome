@@ -94,8 +94,12 @@ espnow:
         } else if (art == "ton") {
           id(enterprise_audio)->make_call().set_media_url(inhalt).set_announcement(true).perform();
         } else if (art == "ende" || art == "fehler") {
+          id(panel_va_wache)->stop();
           id(panel_va_ende)->execute();
+          return;
         }
+        // „ende“ kann per ESP-NOW verloren gehen: ohne weitere Nachricht vom Panel selbst aufräumen
+        id(panel_va_wache)->execute();
     - if:
         condition:
           lambda: return size == 9 && memcmp(data, "licht|aus", 9) == 0;
@@ -208,6 +212,15 @@ interval:
                 continue_on_error: true
 
 script:
+  # Wächter für eine Anfrage vom Panel: jede va|-Nachricht startet ihn neu; kommt 90 s lang nichts
+  # (auch kein „ende“), geht die Anzeige trotzdem zurück in Ruhe
+  - id: panel_va_wache
+    mode: restart
+    then:
+      - delay: 90s
+      - logger.log: {format: "Panel-Anfrage ohne Ende-Meldung – Anzeige zurückgesetzt", level: WARN}
+      - script.execute: panel_va_ende
+
   # Anfrage vom Panel beendet: warten, bis die Antwort gesprochen ist, dann zurück in Ruhe
   - id: panel_va_ende
     mode: restart
