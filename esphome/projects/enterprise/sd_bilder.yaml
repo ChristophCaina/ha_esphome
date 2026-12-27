@@ -4,7 +4,8 @@
 #  Die Grafiken gehören nicht ins Repo und später nicht in ein Installer-Paket: jeder legt seine
 #  eigenen auf die Karte. Die Bilder selbst sind in der UI als online_image eingetragen (Pfad dort);
 #  sie kommen über den eigenen SD-Webserver (http://127.0.0.1/sd/img/…). Dieses Paket stößt das
-#  Laden an, sobald das WLAN verbunden ist (vorher lehnt http_request jede Anfrage ab). Fehlt eine Datei oder die Karte, bleibt die Stelle leer und das Log nennt
+#  Laden an, sobald das WLAN verbunden ist (vorher lehnt http_request jede Anfrage ab), und
+#  schickt dabei die Anmeldung des SD-Webservers mit (sonst antwortet er mit 401). Fehlt eine Datei oder die Karte, bleibt die Stelle leer und das Log nennt
 #  das Bild.
 #
 #  Auf der Karte unter /img/ (PNG; andere Größen werden auf diese umgerechnet):
@@ -22,21 +23,29 @@ http_request:
 
 image:
   - id: !extend img_logo
+    request_headers:
+      Authorization: !lambda 'auto *h = id(sd_dateien)->get_auth_header(); return std::string(h != nullptr ? h : "");'
     on_download_finished:
       - logger.log: {format: "Bild geladen: /img/tng_logo.png", level: INFO}
     on_error:
       - logger.log: {format: "Bild fehlt auf der SD-Karte: /img/tng_logo.png", level: WARN}
   - id: !extend img_wappen
+    request_headers:
+      Authorization: !lambda 'auto *h = id(sd_dateien)->get_auth_header(); return std::string(h != nullptr ? h : "");'
     on_download_finished:
       - logger.log: {format: "Bild geladen: /img/standby_wappen.png", level: INFO}
     on_error:
       - logger.log: {format: "Bild fehlt auf der SD-Karte: /img/standby_wappen.png", level: WARN}
   - id: !extend img_blueprint
+    request_headers:
+      Authorization: !lambda 'auto *h = id(sd_dateien)->get_auth_header(); return std::string(h != nullptr ? h : "");'
     on_download_finished:
       - logger.log: {format: "Bild geladen: /img/ent_blueprint_quer.png", level: INFO}
     on_error:
       - logger.log: {format: "Bild fehlt auf der SD-Karte: /img/ent_blueprint_quer.png", level: WARN}
   - id: !extend img_schiff_r
+    request_headers:
+      Authorization: !lambda 'auto *h = id(sd_dateien)->get_auth_header(); return std::string(h != nullptr ? h : "");'
     on_download_finished:
       - logger.log: {format: "Bild geladen: /img/ent_blueprint_quer_r.png", level: INFO}
     on_error:
