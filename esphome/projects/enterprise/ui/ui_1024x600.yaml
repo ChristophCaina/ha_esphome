@@ -929,7 +929,7 @@ script:
             {id(af_0), id(af_bd), nullptr, nullptr, nullptr, nullptr},
             {id(af_1), id(af_1b), id(af_1c), id(af_1d), id(af_bc), nullptr},
             {id(af_2), id(af_bb), nullptr, nullptr, nullptr, nullptr},
-            {id(af_3), id(af_be), nullptr, nullptr, nullptr, nullptr},
+            {id(af_3), nullptr, nullptr, nullptr, nullptr, nullptr},
             {id(af_4), id(af_be2), id(af_ba), nullptr, nullptr, nullptr}};
           for (int i = 0; i < 5; i++)
             for (lv_obj_t *o : teile[i])
@@ -2477,7 +2477,6 @@ lvgl:
         - obj: {id: af_bb, x: 12, y: 364, width: 90, height: 40, bg_color: "${a_dunkel}", styles: lcars_block, widgets: [{label: {text: "1701", styles: lcars_text}}]}
         - obj: {id: af_bc, x: 12, y: 410, width: 90, height: 30, bg_color: "${a_dunkel}", styles: lcars_block}
         - obj: {id: af_bd, x: 12, y: 446, width: 90, height: 140, bg_color: "${a_dunkel}", styles: lcars_block}
-        - obj: {id: af_be, x: 108, y: 541, width: 904, height: 45, radius: 22, bg_color: "${a_dunkel}", border_width: 0}
         # Alarmgrafik (eingefärbt) + Text
         - image:
             id: alarm_bild
@@ -2834,16 +2833,19 @@ lvgl:
             shadow_width: 0
             pressed: {bg_color: "${c_peach}"}
             pad_all: 0
+            state_trickle: true
             widgets:
-              - obj: {x: 0, y: 0, width: 20, height: 40, bg_color: "${c_orange}", styles: lcars_block, clickable: false}
+              - obj: {x: 0, y: 0, width: 20, height: 40, bg_color: "${c_orange}", pressed: {bg_color: "${c_peach}"}, styles: lcars_block, clickable: false}
               - label: {text: "PHASER", align: RIGHT_MID, x: -16, text_font: lcars_22, text_color: 0x000000}
             on_click:
               - script.execute: phaser
+        - obj: {x: 850, y: 98, width: 10, height: 40, bg_color: "${c_lila_hell}", styles: lcars_block, clickable: false}
+        - label: {x: 864, y: 104, width: 30, text: "09", text_font: lcars_22, text_color: "${c_lila_hell}", text_align: RIGHT}
         - button:
             id: tk_schild_taste
-            x: 850
+            x: 898
             y: 98
-            width: 162
+            width: 114
             height: 40
             radius: 20
             bg_color: ${c_lila_hell}
@@ -2852,7 +2854,10 @@ lvgl:
             checkable: true
             checked: {bg_color: "${k_hell}"}
             pad_all: 0
-            widgets: [{label: {text: "SCHILDE", align: RIGHT_MID, x: -16, text_font: lcars_22, text_color: 0x000000}}]
+            state_trickle: true
+            widgets:
+              - obj: {x: 0, y: 0, width: 20, height: 40, bg_color: "${c_lila_hell}", pressed: {bg_color: "${c_peach}"}, checked: {bg_color: "${k_hell}"}, styles: lcars_block, clickable: false}
+              - label: {text: "SCHILDE", align: RIGHT_MID, x: -16, text_font: lcars_22, text_color: 0x000000}
             on_click:
               - switch.toggle: schilde_oben
         # Schiff mit zwei Schild-Ellipsen
@@ -2953,7 +2958,10 @@ lvgl:
             shadow_width: 0
             pressed: {bg_color: "${c_peach}"}
             pad_all: 0
-            widgets: [{label: {id: tk_alarm_txt, text: "ROTER ALARM", align: RIGHT_MID, x: -16, text_font: lcars_22, text_color: 0x000000}}]
+            state_trickle: true
+            widgets:
+              - obj: {x: 0, y: 0, width: 20, height: 40, bg_color: "${k_rot}", pressed: {bg_color: "${c_peach}"}, styles: lcars_block, clickable: false}
+              - {label: {id: tk_alarm_txt, text: "ROTER ALARM", align: RIGHT_MID, x: -16, text_font: lcars_22, text_color: 0x000000}}
             on_click:
               - if:
                   condition:
@@ -2964,21 +2972,20 @@ lvgl:
                   else:
                     - script.execute: gefecht_start
         # weiter zur LICHT-Seite (Reihenfolge CONN -> TAKTIK -> LICHT); der Alarm läuft dabei weiter
-        # TNG-Stil: Farbmarke, Nummer, Pille (links eckig, rechts rund)
-        - obj: {x: 680, y: 545, width: 10, height: 40, bg_color: "${k_mauve}", styles: lcars_block, clickable: false}
-        - label: {x: 694, y: 551, width: 30, text: "12", text_font: lcars_22, text_color: "${k_mauve}", text_align: RIGHT}
+        # ( LICHT |  | ROTER ALARM ): außen rund, innen eckig
         - button:
-            x: 728
+            x: 680
             y: 545
-            width: 114
+            width: 162
             height: 40
             radius: 20
             bg_color: "${k_mauve}"
             shadow_width: 0
             pad_all: 0
+            state_trickle: true
             pressed: {bg_color: "${c_peach}"}
             widgets:
-              - obj: {x: 0, y: 0, width: 20, height: 40, bg_color: "${k_mauve}", styles: lcars_block, clickable: false}
+              - obj: {x: 142, y: 0, width: 20, height: 40, bg_color: "${k_mauve}", pressed: {bg_color: "${c_peach}"}, styles: lcars_block, clickable: false}
               - label: {text: "LICHT", align: RIGHT_MID, x: -16, text_font: lcars_22, text_color: 0x000000}
             on_click:
               - script.execute: {id: seite_weiter, ziel: 2}
