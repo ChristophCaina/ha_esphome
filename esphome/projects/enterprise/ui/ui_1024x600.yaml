@@ -1226,11 +1226,12 @@ script:
   - id: tk_alarm_farben
     then:
       - lambda: |-
-          static constexpr size_t MAX = 128;
+          // alle Teile der Seite und die Teile in den Tasten (eckige Stücke der TNG-Tasten) umfärben
+          static constexpr size_t MAX = 192;
+          static lv_obj_t *teil[MAX];
           static uint32_t bg[MAX], rand_f[MAX], txt[MAX];
+          static size_t n = 0;
           static bool gemerkt = false;
-          lv_obj_t *seite = id(page_taktik)->obj;
-          size_t n = std::min<size_t>(lv_obj_get_child_count(seite), MAX);
           bool rot = id(gefecht);
           auto rotton = [](uint32_t c) -> uint32_t {
             uint32_t h = (((c >> 16) & 0xFF) * 3 + ((c >> 8) & 0xFF) * 6 + (c & 0xFF)) / 10;
@@ -1239,20 +1240,33 @@ script:
                  : h >= 140 ? 0xCC4444 : h >= 100 ? 0xAA3333 : 0x882222;
           };
           if (rot && !gemerkt) {
-            for (size_t i = 0; i < n; i++) {
-              lv_obj_t *o = lv_obj_get_child(seite, i);
-              bg[i] = lv_color_to_u32(lv_obj_check_type(o, &lv_image_class)
+            lv_obj_t *seite = id(page_taktik)->obj;
+            auto merken = [&](lv_obj_t *o) {
+              if (n >= MAX) return;
+              teil[n] = o;
+              bg[n] = lv_color_to_u32(lv_obj_check_type(o, &lv_image_class)
                                           ? lv_obj_get_style_image_recolor(o, LV_PART_MAIN)
                                           : lv_obj_get_style_bg_color(o, LV_PART_MAIN)) & 0xFFFFFF;
-              rand_f[i] = lv_color_to_u32(lv_obj_get_style_border_color(o, LV_PART_MAIN)) & 0xFFFFFF;
-              txt[i] = lv_color_to_u32(lv_obj_get_style_text_color(o, LV_PART_MAIN)) & 0xFFFFFF;
+              rand_f[n] = lv_color_to_u32(lv_obj_get_style_border_color(o, LV_PART_MAIN)) & 0xFFFFFF;
+              txt[n] = lv_color_to_u32(lv_obj_get_style_text_color(o, LV_PART_MAIN)) & 0xFFFFFF;
+              n++;
+            };
+            for (uint32_t i = 0; i < lv_obj_get_child_count(seite); i++) {
+              lv_obj_t *o = lv_obj_get_child(seite, i);
+              if (o == id(tk_alarm) || o == id(tk_sterne)) continue;
+              merken(o);
+              if (lv_obj_check_type(o, &lv_button_class))
+                for (uint32_t k = 0; k < lv_obj_get_child_count(o); k++) {
+                  lv_obj_t *c = lv_obj_get_child(o, k);
+                  if (!lv_obj_check_type(c, &lv_label_class)) merken(c);
+                }
             }
+            if (n >= MAX) ESP_LOGW("taktik", "Mehr als %u Teile – nicht alle werden rot", (unsigned) MAX);
             gemerkt = true;
           }
           if (!gemerkt) return;
           for (size_t i = 0; i < n; i++) {
-            lv_obj_t *o = lv_obj_get_child(seite, i);
-            if (o == id(tk_alarm) || o == id(tk_sterne)) continue;
+            lv_obj_t *o = teil[i];
             if (lv_obj_check_type(o, &lv_image_class)) {
               lv_obj_set_style_image_recolor(o, lv_color_hex(rot ? 0xFF5544 : bg[i]), LV_PART_MAIN);
               continue;
