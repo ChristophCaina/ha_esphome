@@ -7,7 +7,8 @@
 #  - Musik: Cover füllt den Kreis (über Sendspin von Music Assistant), unten dunkler Verlauf
 #    mit Titel, Interpret, Fortschritt und Tasten Zurück / Play-Pause / Vor.
 #    Hinter dem Player ist es schwarz: bei Musik wird kein Hintergrundbild gezeigt.
-#    TEST: Schalter „Hintergrund weich bei Musik“ zeigt es stattdessen stark weichgezeichnet und dunkler.
+#    TEST: Schalter „Hintergrund in Coverfarbe“ färbt die Fläche stattdessen in der Farbe des Covers
+#    (Verlauf, hell oben, dunkel unten; Farbe einmal je Cover aus dessen Pixeln gemittelt).
 #  - Ring am Rand: bei Musik Lautstärke, mit dem Finger ziehbar; sonst nur dunkler Zierring.
 #    Grün, solange das Mikro zuhört
 #  - Sprache: Statuszeile zeigt Zuhören/Verarbeiten/Antwort
@@ -63,7 +64,6 @@ substitutions:
   ui_schrift_klein: "26"
   ui_schrift_mini: "18"
   ui_hintergrund: projects/twotw/bilder/twotw_hintergrund_466.png
-  ui_weich_radius: "40"        # Weichzeichnen bei Musik (Test „Hintergrund weich bei Musik“), Pixel
   ui_bild: "466"          # Größe der Wechselbilder (Box3: 230)
 
 font:
@@ -130,6 +130,25 @@ image:
       - lvgl.image.update:
           id: cover
           src: cover_bild
+      # Hauptfarbe des Covers: Mittel über ein 16 × 16-Raster, auf gleiche Helligkeit gebracht
+      - lambda: |-
+          const lv_image_dsc_t *d = id(cover_bild)->get_lv_image_dsc();
+          if (d == nullptr || d->data == nullptr || d->header.w == 0 || d->header.h == 0) return;
+          if (d->header.cf != LV_COLOR_FORMAT_RGB565 && d->header.cf != LV_COLOR_FORMAT_RGB565A8) return;
+          uint32_t r = 0, g = 0, b = 0, n = 0;
+          const uint32_t w = d->header.w, h = d->header.h, stride = d->header.stride ? d->header.stride : w * 2;
+          for (uint32_t y = h / 32; y < h; y += h / 16 ? h / 16 : 1)
+            for (uint32_t x = w / 32; x < w; x += w / 16 ? w / 16 : 1) {
+              uint16_t p;
+              memcpy(&p, d->data + y * stride + x * 2, 2);
+              r += (p >> 11) << 3; g += ((p >> 5) & 0x3F) << 2; b += (p & 0x1F) << 3; n++;
+            }
+          if (n == 0) return;
+          r /= n; g /= n; b /= n;
+          const uint32_t m = std::max({r, g, b});
+          if (m >= 24) { r = r * 190 / m; g = g * 190 / m; b = b * 190 / m; }   // gleich hell, Farbton bleibt
+          id(cover_farbe) = (r << 16) | (g << 8) | b;
+          id(ansicht_neu) = true;
       - lvgl.widget.show: cover_rund
       - if:
           condition:
@@ -184,8 +203,6 @@ lvgl:
             id: hintergrund
             align: CENTER
             src: img_hintergrund
-            blur_radius: 0          # bei Musik ggf. weich (Schalter „Hintergrund weich bei Musik“)
-            blur_quality: SPEED
         # Player: Cover rund, darüber Verlauf, Texte, Fortschritt und Tasten
         - obj:
             id: box_player
@@ -392,12 +409,12 @@ switch:
     entity_category: config
     optimistic: true
     restore_mode: RESTORE_DEFAULT_OFF
-  # TEST: bei Musik das Hintergrundbild stark weichgezeichnet und abgedunkelt zeigen statt schwarz.
-  # Kostet Rechenzeit: jede Änderung über dem Bild (Fortschritt, Texte) zeichnet den Bereich weich neu.
+  # TEST: bei Musik die Fläche in der Farbe des Covers statt schwarz (kostet kaum Rechenzeit:
+  # die Farbe wird einmal je Cover berechnet, der Verlauf ist ein einfacher LVGL-Hintergrund)
   - platform: template
-    id: hintergrund_weich
-    name: "Hintergrund weich bei Musik"
-    icon: mdi:blur
+    id: hintergrund_farbe
+    name: "Hintergrund in Coverfarbe"
+    icon: mdi:palette
     entity_category: config
     optimistic: true
     restore_mode: RESTORE_DEFAULT_ON
@@ -468,21 +485,25 @@ script:
           if (ansicht != (int) musik || id(ansicht_neu)) {
             ansicht = musik;
             id(ansicht_neu) = false;
-            // Bei Musik: Hintergrund schwarz (Std.) oder – Test „Hintergrund weich bei Musik“ – stark
-            // weichgezeichnet und abgedunkelt
-            const bool weich = musik && id(hintergrund_weich).state;
-            lv_obj_set_style_blur_radius(id(hintergrund), weich ? ${ui_weich_radius} : 0, LV_PART_MAIN);
-            lv_obj_set_style_image_recolor(id(hintergrund), lv_color_hex(0x000000), LV_PART_MAIN);
-            lv_obj_set_style_image_recolor_opa(id(hintergrund), weich ? 110 : 0, LV_PART_MAIN);
-            // Test „weich“: ohne dunklen Verlauf und ohne schwarzen Grund hinter Titel/Interpret,
-            // damit das ganze weiche Bild zu sehen ist (die Laufschrift zeichnet dann das Bild darunter mit neu)
-            if (weich) lv_obj_add_flag(id(verlauf), LV_OBJ_FLAG_HIDDEN);
+            // Bei Musik: Fläche schwarz (Std.) oder – Test „Hintergrund in Coverfarbe“ – ein Verlauf in der
+            // Farbe des Covers; dann ohne dunklen Verlauf und ohne schwarzen Grund hinter Titel/Interpret
+            const bool farbe = musik && id(hintergrund_farbe).state;
+            lv_obj_t *flaeche = id(box_player);
+            if (farbe) {
+              const lv_color_t c = lv_color_hex(id(cover_farbe));
+              lv_obj_set_style_bg_color(flaeche, c, LV_PART_MAIN);
+              lv_obj_set_style_bg_grad_color(flaeche, lv_color_mix(c, lv_color_black(), 70), LV_PART_MAIN);
+              lv_obj_set_style_bg_grad_dir(flaeche, LV_GRAD_DIR_VER, LV_PART_MAIN);
+              lv_obj_set_style_bg_opa(flaeche, LV_OPA_COVER, LV_PART_MAIN);
+            } else {
+              lv_obj_set_style_bg_opa(flaeche, LV_OPA_TRANSP, LV_PART_MAIN);
+            }
+            if (farbe) lv_obj_add_flag(id(verlauf), LV_OBJ_FLAG_HIDDEN);
             else lv_obj_remove_flag(id(verlauf), LV_OBJ_FLAG_HIDDEN);
             for (lv_obj_t *l : {id(lbl_titel), id(lbl_interpret)})
-              lv_obj_set_style_bg_opa(l, weich ? LV_OPA_TRANSP : LV_OPA_COVER, LV_PART_MAIN);
+              lv_obj_set_style_bg_opa(l, farbe ? LV_OPA_TRANSP : LV_OPA_COVER, LV_PART_MAIN);
             if (musik) {
-              if (weich) lv_obj_remove_flag(id(hintergrund), LV_OBJ_FLAG_HIDDEN);
-              else lv_obj_add_flag(id(hintergrund), LV_OBJ_FLAG_HIDDEN);
+              lv_obj_add_flag(id(hintergrund), LV_OBJ_FLAG_HIDDEN);
               lv_obj_add_flag(id(box_uhr), LV_OBJ_FLAG_HIDDEN);
               lv_obj_remove_flag(id(box_player), LV_OBJ_FLAG_HIDDEN);
               lv_obj_align(id(lbl_status), LV_ALIGN_TOP_MID, 0, ${ui_status_oben});
@@ -557,9 +578,12 @@ interval:
           lv_image_set_src(id(hintergrund), bilder[id(hintergrund_nr)]->get_lv_image_dsc());
 
 globals:
-  - id: ansicht_neu   # Schalter „Hintergrund weich“ geändert: Ansicht neu setzen
+  - id: ansicht_neu   # Schalter „Hintergrund in Coverfarbe“ oder Cover geändert: Ansicht neu setzen
     type: bool
     initial_value: "false"
+  - id: cover_farbe   # Hauptfarbe des aktuellen Covers (0xRRGGBB)
+    type: uint32_t
+    initial_value: "0x3A4A6A"
   - id: hintergrund_nr        # 0 Mars, 1 Sternwarte, 2 Zylinder, 3 Flucht, 4 Herbst, 5 Schiff, 6 Kirche, 7 Straße, 8 Brücke, 9 Artillerist, 10 London
     type: uint8_t
 

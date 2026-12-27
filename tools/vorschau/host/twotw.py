@@ -161,11 +161,12 @@ def main() -> None:
         "sensor": [{"platform": "template", "id": "ss_position"},
                    {"platform": "template", "id": "ss_dauer"}],
         "switch": [{"platform": "template", "id": "mikro_stumm", "optimistic": True},
-                   # Vorschau zeigt den Player mit weichem Hintergrund (Schalter in ui.yaml)
-                   {"platform": "template", "id": "hintergrund_weich", "optimistic": True,
+                   # Vorschau zeigt den Player mit Coverfarbe als Hintergrund (Schalter in ui.yaml)
+                   {"platform": "template", "id": "hintergrund_farbe", "optimistic": True,
                     "restore_mode": "ALWAYS_ON"}],
         "globals": [{"id": "va_phase", "type": "int", "initial_value": "0"},
-                    {"id": "ansicht_neu", "type": "bool", "initial_value": "false"}],
+                    {"id": "ansicht_neu", "type": "bool", "initial_value": "false"},
+                    {"id": "cover_farbe", "type": "uint32_t", "initial_value": "0x3A4A6A"}],
     }
     text = yaml.dump(konfig, Dumper=Schreiber, allow_unicode=True, sort_keys=False, width=120)
     # Lambdas in Skripten bleiben Tag-Objekte; die Szene oben nutzt einfache Strings → als Lambda markieren

@@ -59,7 +59,6 @@ substitutions:
   ui_schrift_klein: "16"
   ui_schrift_mini: "11"
   ui_hintergrund: projects/twotw/bilder/twotw_hintergrund_230.png
-  ui_weich_radius: "20"        # kleineres Display: weniger Weichzeichnen
   ui_bild: "230"
 
 packages:
