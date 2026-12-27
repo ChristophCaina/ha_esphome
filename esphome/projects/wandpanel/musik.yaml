@@ -83,12 +83,13 @@ interval:
       - script.execute: musik_zeigen
 
 font:
-  # Titel und Interpret: beliebige Zeichen (die LCARS-Schriften haben nur Großbuchstaben)
+  # Titel und Interpret: beliebige Zeichen, derselbe Zeichensatz wie die Konsole (lcars_30);
+  # die LCARS-Schriften des Panels haben nur Großbuchstaben
   - file: gfonts://Antonio@400
     id: mu_schrift
     size: 16
     bpp: 4
-    glyphs: " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[]_abcdefghijklmnopqrstuvwxyzÄÖÜäöüßéèêáàâíóòúñçø–—’‘“”„…·"
+    glyphs: " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~ÄÖÜäöüßÀÁÂÃÅÇÈÉÊËÌÍÎÏÑÒÓÔÕØÙÚÛÝàáâãåçèéêëìíîïñòóôõøùúûýÿ…–—’‘“”„‚«»"
 
 http_request:
   verify_ssl: false
