@@ -53,8 +53,6 @@ substitutions:
   ziel_warp: "715,222"
   ziel_bussard: "617,393"
   ziel_fenster_s: "655,333"
-  # TNG-Logo beim Start (SVG, im Repo)
-  logo_datei: projects/enterprise/img/tng_logo.svg
   # ---- LCARS-Rahmen 1024 × 600: Maße für alle Seiten (nach Christophs CONN-Entwurf) ----
   #  Rand außen links 12 / oben 10 / rechts 12 / unten 14
   #  Balken oben 36 hoch, Balken unten 45 hoch, linke Spalte 90 breit
@@ -175,35 +173,47 @@ font:
     glyphs: "ALERT"
 
 image:
-  # TNG-Logo (SVG wird beim Build in ein Bild umgerechnet), Originalfarben mit Transparenz
-  - platform: file
+  # TNG-Logo, Wappen und Bauplan liegen auf der SD-Karte (/img/) und kommen über den eigenen
+  # SD-Webserver (sd_file_server, /sd/…); geladen werden sie beim Start (sd_bilder.yaml).
+  # Bauplan in Graustufen mit Transparenz -> LVGL färbt ihn in LCARS-Gold ein
+  - platform: online_image
     id: img_logo
-    file: ${logo_datei}
-    resize: 700x400
+    url: http://127.0.0.1/sd/img/tng_logo.png
+    format: PNG
     type: RGB565
     transparency: alpha_channel
-  # nur das Föderationswappen (418 × 305, ca. 250 KB) für die gezeichnete Standby-Seite
-  - platform: file
+    resize: 695x258
+    # nur das Föderationswappen (418 × 305, ca. 250 KB) für die gezeichnete Standby-Seite
+  - platform: online_image
     id: img_wappen
-    file: projects/enterprise/img/standby_wappen.png
+    url: http://127.0.0.1/sd/img/standby_wappen.png
+    format: PNG
     type: RGB565
-  # Engineering-Grafik: Draufsicht aus ent_blueprint.png, gedreht (Untertasse links), 420 × 300,
-  # Graustufen + Transparenz -> LVGL färbt sie in LCARS-Gold ein
-  - platform: file
+    resize: 418x305
+    # Engineering-Grafik: Draufsicht aus ent_blueprint.png, gedreht (Untertasse links), 420 × 300,
+    # Graustufen + Transparenz -> LVGL färbt sie in LCARS-Gold ein
+  - platform: online_image
     id: img_blueprint
-    file: projects/enterprise/img/ent_blueprint_quer.png
+    url: http://127.0.0.1/sd/img/ent_blueprint_quer.png
+    format: PNG
     type: GRAYSCALE
     transparency: alpha_channel
-  - platform: file                # TAKTIK: dieselbe Draufsicht gespiegelt (Untertasse rechts)
+    resize: 420x300
+  # TAKTIK: dieselbe Draufsicht gespiegelt (Untertasse rechts)
+  - platform: online_image
     id: img_schiff_r
-    file: projects/enterprise/img/ent_blueprint_quer_r.png
+    url: http://127.0.0.1/sd/img/ent_blueprint_quer_r.png
+    format: PNG
     type: GRAYSCALE
     transparency: alpha_channel
+    resize: 420x300
   # Alarmgrafik aus Daniels Enterprise-D-lighting-effects (MIT-Lizenz, © 2026 Daniel), ohne Text,
   # in Graustufen mit Transparenz: LVGL färbt sie ein (image_recolor) und lässt sie pulsieren
-  - platform: file
+  - platform: online_image
     id: img_alarm
-    file: projects/enterprise/img/alarm_rahmen.png
+    url: http://127.0.0.1/sd/img/alarm_rahmen.png
+    format: PNG
+    resize: 600x373
     type: GRAYSCALE
     transparency: alpha_channel
 
