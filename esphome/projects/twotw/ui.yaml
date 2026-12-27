@@ -217,6 +217,7 @@ lvgl:
                     - image: {id: cover, align: CENTER, src: img_hintergrund}
                     - image: {id: cover_alt, align: CENTER, src: img_hintergrund}
               - obj:
+                  id: verlauf
                   align: BOTTOM_MID
                   width: 100%
                   height: ${ui_verlauf_h}
@@ -473,6 +474,12 @@ script:
             lv_obj_set_style_blur_radius(id(hintergrund), weich ? ${ui_weich_radius} : 0, LV_PART_MAIN);
             lv_obj_set_style_image_recolor(id(hintergrund), lv_color_hex(0x000000), LV_PART_MAIN);
             lv_obj_set_style_image_recolor_opa(id(hintergrund), weich ? 110 : 0, LV_PART_MAIN);
+            // Test „weich“: ohne dunklen Verlauf und ohne schwarzen Grund hinter Titel/Interpret,
+            // damit das ganze weiche Bild zu sehen ist (die Laufschrift zeichnet dann das Bild darunter mit neu)
+            if (weich) lv_obj_add_flag(id(verlauf), LV_OBJ_FLAG_HIDDEN);
+            else lv_obj_remove_flag(id(verlauf), LV_OBJ_FLAG_HIDDEN);
+            for (lv_obj_t *l : {id(lbl_titel), id(lbl_interpret)})
+              lv_obj_set_style_bg_opa(l, weich ? LV_OPA_TRANSP : LV_OPA_COVER, LV_PART_MAIN);
             if (musik) {
               if (weich) lv_obj_remove_flag(id(hintergrund), LV_OBJ_FLAG_HIDDEN);
               else lv_obj_add_flag(id(hintergrund), LV_OBJ_FLAG_HIDDEN);
