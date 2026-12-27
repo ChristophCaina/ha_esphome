@@ -2819,12 +2819,12 @@ lvgl:
             widgets: [{label: {text: "TORPEDO ACHTERN", align: RIGHT_MID, x: -16, text_font: lcars_22, text_color: 0x000000}}]
             on_click:
               - script.execute: {id: torpedo_salve, rampe: 1, anzahl: 0}
-        # TNG-Stil: Farbmarke, Nummer, Pille (links eckig, rechts rund)
-        - obj: {x: 680, y: 98, width: 10, height: 40, bg_color: "${c_orange}", styles: lcars_block, clickable: false}
-        - label: {x: 694, y: 104, width: 30, text: "07", text_font: lcars_22, text_color: "${c_orange}", text_align: RIGHT}
+        # TNG-Stil gespiegelt: ( PHASER | 07 |   | 09 | SCHILDE )
+        - obj: {x: 832, y: 98, width: 10, height: 40, bg_color: "${c_orange}", styles: lcars_block, clickable: false}
+        - label: {x: 798, y: 104, width: 30, text: "07", text_font: lcars_22, text_color: "${c_orange}", text_align: LEFT}
         - button:
             id: tk_phaser_taste
-            x: 728
+            x: 680
             y: 98
             width: 114
             height: 40
@@ -2835,8 +2835,8 @@ lvgl:
             pad_all: 0
             state_trickle: true
             widgets:
-              - obj: {x: 0, y: 0, width: 20, height: 40, bg_color: "${c_orange}", pressed: {bg_color: "${c_peach}"}, styles: lcars_block, clickable: false}
-              - label: {text: "PHASER", align: RIGHT_MID, x: -16, text_font: lcars_22, text_color: 0x000000}
+              - obj: {x: 94, y: 0, width: 20, height: 40, bg_color: "${c_orange}", pressed: {bg_color: "${c_peach}"}, styles: lcars_block, clickable: false}
+              - label: {text: "PHASER", align: LEFT_MID, x: 16, text_font: lcars_22, text_color: 0x000000}
             on_click:
               - script.execute: phaser
         - obj: {x: 850, y: 98, width: 10, height: 40, bg_color: "${c_lila_hell}", styles: lcars_block, clickable: false}
