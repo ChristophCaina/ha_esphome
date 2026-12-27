@@ -122,6 +122,9 @@ light:
     name: "Display-Beleuchtung"
     output: backlight_output
     restore_mode: ALWAYS_ON
+    # linear: sonst rechnet ESPHome 20 % mit Gamma 2,8 auf ~1 % Tastgrad um – das Display wirkt aus,
+    # obwohl HA „20 %“ zeigt
+    gamma_correct: 1.0
     default_transition_length: 250ms
     entity_category: config
 
