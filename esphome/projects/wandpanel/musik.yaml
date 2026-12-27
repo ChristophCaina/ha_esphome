@@ -88,7 +88,7 @@ font:
     id: mu_schrift
     size: 16
     bpp: 4
-    glyphs: " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[]_abcdefghijklmnopqrstuvwxyzÄÖÜäöüßéèêáàâíóòúñçø–—’‘“”„…·"
+    glyphs: " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[]_abcdefghijklmnopqrstuvwxyzÄÖÜäöüßéèêáàâíóòúñçø–—’‘“”„‚«»…·"
 
 http_request:
   verify_ssl: false
