@@ -310,7 +310,7 @@ ist entfernt (20.12.2026).
    `input_failed` (vollständig in `sounds.yaml` und in den Köpfen der anderen Pakete).
 3. Haupt-Theme auf die SD-Karte: `/audio/main_theme.mp3` (Kartenleser oder Dateiseite `http://<gerät>/sd`).
    Videos nach `/video/` (Format siehe FAQ).
-   Grafiken nach `/img/` (PNG, andere Größen werden umgerechnet): `tng_logo.png` 700 × 400, `standby_wappen.png` 418 × 305,
+   Grafiken nach `/img/` (PNG, andere Größen werden umgerechnet): `tng_logo.png` 695 × 258, `standby_wappen.png` 418 × 305,
    `ent_blueprint_quer.png` und `ent_blueprint_quer_r.png` je 420 × 300. Fehlt eine, bleibt die Stelle leer
    und das Log nennt die Datei (`sd_bilder.yaml`).
 4. In ESPHome `enterprise-control-panel.yaml` bauen und flashen. Zurzeit mit **ESPHome dev**, weil die

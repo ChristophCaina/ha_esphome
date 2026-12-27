@@ -182,7 +182,7 @@ image:
     format: PNG
     type: RGB565
     transparency: alpha_channel
-    resize: 700x400
+    resize: 695x258
   - platform: online_image
     id: img_wappen
     url: http://127.0.0.1/sd/img/standby_wappen.png
