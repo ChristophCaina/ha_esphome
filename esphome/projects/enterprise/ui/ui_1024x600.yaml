@@ -183,12 +183,15 @@ image:
     type: RGB565
     transparency: alpha_channel
     resize: 695x258
+    # nur das Föderationswappen (418 × 305, ca. 250 KB) für die gezeichnete Standby-Seite
   - platform: online_image
     id: img_wappen
     url: http://127.0.0.1/sd/img/standby_wappen.png
     format: PNG
     type: RGB565
     resize: 418x305
+    # Engineering-Grafik: Draufsicht aus ent_blueprint.png, gedreht (Untertasse links), 420 × 300,
+    # Graustufen + Transparenz -> LVGL färbt sie in LCARS-Gold ein
   - platform: online_image
     id: img_blueprint
     url: http://127.0.0.1/sd/img/ent_blueprint_quer.png
@@ -206,9 +209,9 @@ image:
     resize: 420x300
   # Alarmgrafik aus Daniels Enterprise-D-lighting-effects (MIT-Lizenz, © 2026 Daniel), ohne Text,
   # in Graustufen mit Transparenz: LVGL färbt sie ein (image_recolor) und lässt sie pulsieren
-  - platform: file
+  - platform: online_image
     id: img_alarm
-    file: projects/enterprise/img/alarm_rahmen.png
+    url: http://127.0.0.1/sd/img/alarm_rahmen.png
     type: GRAYSCALE
     transparency: alpha_channel
 
