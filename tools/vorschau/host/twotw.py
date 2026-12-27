@@ -152,7 +152,8 @@ def main() -> None:
         "font": ui["font"],
         "image": bilder,
         "lvgl": lvgl,
-        "script": ui["script"],
+        # hg_berechnen braucht das Sendspin-Cover, das es in der Vorschau nicht gibt
+        "script": [sk for sk in ui["script"] if sk.get("id") != "hg_berechnen"],
         "time": [{"platform": "host", "id": "ha_time", "timezone": "Europe/Berlin"}],
         "media_player": [{"platform": "vorschau_player", "id": "twotw_audio"},
                          {"platform": "vorschau_player", "id": "sendspin_group"}],
@@ -161,12 +162,13 @@ def main() -> None:
         "sensor": [{"platform": "template", "id": "ss_position"},
                    {"platform": "template", "id": "ss_dauer"}],
         "switch": [{"platform": "template", "id": "mikro_stumm", "optimistic": True},
-                   # Vorschau zeigt den Player mit Coverfarbe als Hintergrund (Schalter in ui.yaml)
-                   {"platform": "template", "id": "hintergrund_farbe", "optimistic": True,
-                    "restore_mode": "ALWAYS_ON"}],
+                   ],
+        # Auswahl „Hintergrund bei Musik“ (ui.yaml); ohne Cover gibt es kein gerechnetes Bild
+        "select": [{"platform": "template", "id": "hintergrund_musik", "optimistic": True,
+                    "options": ["Schwarz", "Coverfarbe", "Cover weich"], "initial_option": "Schwarz"}],
         "globals": [{"id": "va_phase", "type": "int", "initial_value": "0"},
                     {"id": "ansicht_neu", "type": "bool", "initial_value": "false"},
-                    {"id": "cover_farbe", "type": "uint32_t", "initial_value": "0x3A4A6A"}],
+                    {"id": "hg_bereit", "type": "bool", "initial_value": "false"}],
     }
     text = yaml.dump(konfig, Dumper=Schreiber, allow_unicode=True, sort_keys=False, width=120)
     # Lambdas in Skripten bleiben Tag-Objekte; die Szene oben nutzt einfache Strings → als Lambda markieren

@@ -7,8 +7,8 @@
 #  - Musik: Cover füllt den Kreis (über Sendspin von Music Assistant), unten dunkler Verlauf
 #    mit Titel, Interpret, Fortschritt und Tasten Zurück / Play-Pause / Vor.
 #    Hinter dem Player ist es schwarz: bei Musik wird kein Hintergrundbild gezeigt.
-#    TEST: Schalter „Hintergrund in Coverfarbe“ färbt die Fläche stattdessen in der Farbe des Covers
-#    (eine gedeckte Fläche ohne Verlauf; Farbe einmal je Cover aus dessen Pixeln gemittelt).
+#    TEST: Auswahl „Hintergrund bei Musik“ zeigt stattdessen ein einmal je Cover gerechnetes Bild
+#    (Coverfarbe als Verlauf oder das Cover weich vergrößert), mit Dithering gegen Streifen.
 #  - Ring am Rand: bei Musik Lautstärke, mit dem Finger ziehbar; sonst nur dunkler Zierring.
 #    Grün, solange das Mikro zuhört
 #  - Sprache: Statuszeile zeigt Zuhören/Verarbeiten/Antwort
@@ -130,26 +130,7 @@ image:
       - lvgl.image.update:
           id: cover
           src: cover_bild
-      # Hauptfarbe des Covers: Mittel über ein 16 × 16-Raster, auf gleiche Helligkeit gebracht
-      - lambda: |-
-          const lv_image_dsc_t *d = id(cover_bild)->get_lv_image_dsc();
-          if (d == nullptr || d->data == nullptr || d->header.w == 0 || d->header.h == 0) return;
-          if (d->header.cf != LV_COLOR_FORMAT_RGB565 && d->header.cf != LV_COLOR_FORMAT_RGB565A8) return;
-          uint32_t r = 0, g = 0, b = 0, n = 0;
-          const uint32_t w = d->header.w, h = d->header.h, stride = d->header.stride ? d->header.stride : w * 2;
-          for (uint32_t y = h / 32; y < h; y += h / 16 ? h / 16 : 1)
-            for (uint32_t x = w / 32; x < w; x += w / 16 ? w / 16 : 1) {
-              uint16_t p;
-              memcpy(&p, d->data + y * stride + x * 2, 2);
-              r += (p >> 11) << 3; g += ((p >> 5) & 0x3F) << 2; b += (p & 0x1F) << 3; n++;
-            }
-          if (n == 0) return;
-          r /= n; g /= n; b /= n;
-          const uint32_t m = std::max({r, g, b});
-          // gedeckt: hellster Kanal auf 110 (Schrift bleibt lesbar, weiße Cover werden mittelgrau statt weiß)
-          if (m >= 24) { r = r * 110 / m; g = g * 110 / m; b = b * 110 / m; }
-          id(cover_farbe) = (r << 16) | (g << 8) | b;
-          id(ansicht_neu) = true;
+      - script.execute: hg_berechnen   # Hintergrund aus dem Cover (Test)
       - lvgl.widget.show: cover_rund
       - if:
           condition:
@@ -204,6 +185,12 @@ lvgl:
             id: hintergrund
             align: CENTER
             src: img_hintergrund
+        # Test „Hintergrund bei Musik“: aus dem Cover gerechnetes Bild (Skript hg_berechnen)
+        - image:
+            id: hg_musik
+            align: CENTER
+            src: img_hintergrund
+            hidden: true
         # Player: Cover rund, darüber Verlauf, Texte, Fortschritt und Tasten
         - obj:
             id: box_player
@@ -410,19 +397,111 @@ switch:
     entity_category: config
     optimistic: true
     restore_mode: RESTORE_DEFAULT_OFF
-  # TEST: bei Musik die Fläche in der Farbe des Covers statt schwarz (kostet kaum Rechenzeit:
-  # die Farbe wird einmal je Cover berechnet, der Verlauf ist ein einfacher LVGL-Hintergrund)
+
+select:
+  # TEST: Hintergrund bei Musik. Wird einmal je Cover als Bild gerechnet (mit Dithering: das Display bekommt
+  # 16 Bit, die Rundung ist als feines Punktmuster verteilt – keine Streifen) und dann nur noch angezeigt.
   - platform: template
-    id: hintergrund_farbe
-    name: "Hintergrund in Coverfarbe"
+    id: hintergrund_musik
+    name: "Hintergrund bei Musik"
     icon: mdi:palette
     entity_category: config
     optimistic: true
-    restore_mode: RESTORE_DEFAULT_ON
-    on_state:
-      - script.execute: player_ansicht_neu
+    restore_value: true
+    options: ["Schwarz", "Coverfarbe", "Cover weich"]
+    initial_option: "Cover weich"
+    on_value:
+      - script.execute: hg_berechnen
 
 script:
+  # Hintergrund aus dem aktuellen Cover rechnen (Coverfarbe: Verlauf; Cover weich: verkleinert, weich
+  # vergrößert, abgedunkelt), 4×4-Bayer-Dithering auf RGB565. Puffer einmal im PSRAM angelegt.
+  - id: hg_berechnen
+    then:
+      - lambda: |-
+          id(ansicht_neu) = true;
+          const std::string &modus = id(hintergrund_musik).current_option();
+          id(hg_bereit) = false;
+          if (modus == "Schwarz") return;
+          const lv_image_dsc_t *d = id(cover_bild)->get_lv_image_dsc();
+          if (d == nullptr || d->data == nullptr || d->header.w < 8 || d->header.h < 8) return;
+          if (d->header.cf != LV_COLOR_FORMAT_RGB565 && d->header.cf != LV_COLOR_FORMAT_RGB565A8) return;
+          static constexpr int N = ${ui_bild};       // Bildschirm
+          static constexpr int K = 24;               // kleines Raster: von sich aus „weich“
+          static uint8_t *puffer = nullptr;
+          if (puffer == nullptr) {
+            RAMAllocator<uint8_t> alloc(RAMAllocator<uint8_t>::ALLOC_EXTERNAL);
+            puffer = alloc.allocate(N * N * 2);
+            if (puffer == nullptr) {
+              ESP_LOGW("hintergrund", "Kein Speicher für den Hintergrund");
+              return;
+            }
+          }
+          // Cover auf K × K mitteln (float, 0…255)
+          static float kr[K][K], kg[K][K], kb[K][K];
+          const int w = d->header.w, h = d->header.h, stride = d->header.stride ? d->header.stride : w * 2;
+          float sr = 0, sg = 0, sb = 0;
+          for (int ky = 0; ky < K; ky++)
+            for (int kx = 0; kx < K; kx++) {
+              float r = 0, g = 0, b = 0;
+              int n = 0;
+              for (int y = ky * h / K; y < (ky + 1) * h / K; y += 2)
+                for (int x = kx * w / K; x < (kx + 1) * w / K; x += 2) {
+                  uint16_t p;
+                  memcpy(&p, d->data + y * stride + x * 2, 2);
+                  r += (p >> 11) * (255.0f / 31); g += ((p >> 5) & 0x3F) * (255.0f / 63); b += (p & 0x1F) * (255.0f / 31);
+                  n++;
+                }
+              if (n == 0) n = 1;
+              kr[ky][kx] = r / n; kg[ky][kx] = g / n; kb[ky][kx] = b / n;
+              sr += kr[ky][kx]; sg += kg[ky][kx]; sb += kb[ky][kx];
+            }
+          const bool weich = modus == "Cover weich";
+          // Coverfarbe: Mittelwert, gedeckt (hellster Kanal 110)
+          sr /= K * K; sg /= K * K; sb /= K * K;
+          const float m = std::max({sr, sg, sb, 1.0f}), f = m >= 24 ? 110.0f / m : 1.0f;
+          sr *= f; sg *= f; sb *= f;
+          static constexpr uint8_t BAYER[4][4] = {{0, 8, 2, 10}, {12, 4, 14, 6}, {3, 11, 1, 9}, {15, 7, 13, 5}};
+          uint16_t *out = reinterpret_cast<uint16_t *>(puffer);
+          for (int y = 0; y < N; y++) {
+            // weich: bilinear aus dem K × K-Raster; Coverfarbe: Verlauf oben 100 % → unten 45 %
+            const float fy = (y + 0.5f) * K / N - 0.5f;
+            const int y0 = std::clamp((int) floorf(fy), 0, K - 1), y1 = std::min(y0 + 1, K - 1);
+            const float ty = std::clamp(fy - y0, 0.0f, 1.0f);
+            const float verlauf = 1.0f - 0.55f * y / (N - 1);
+            for (int x = 0; x < N; x++) {
+              float r, g, b;
+              if (weich) {
+                const float fx = (x + 0.5f) * K / N - 0.5f;
+                const int x0 = std::clamp((int) floorf(fx), 0, K - 1), x1 = std::min(x0 + 1, K - 1);
+                const float tx = std::clamp(fx - x0, 0.0f, 1.0f);
+                auto mix = [&](float a[K][K]) {
+                  const float o = a[y0][x0] + (a[y0][x1] - a[y0][x0]) * tx;
+                  const float u = a[y1][x0] + (a[y1][x1] - a[y1][x0]) * tx;
+                  return (o + (u - o) * ty) * 0.55f;      // abgedunkelt, damit die Schrift lesbar bleibt
+                };
+                r = mix(kr); g = mix(kg); b = mix(kb);
+              } else {
+                r = sr * verlauf; g = sg * verlauf; b = sb * verlauf;
+              }
+              const float dz = (BAYER[y & 3][x & 3] + 0.5f) / 16.0f;   // 0…1
+              const int r5 = std::min(31, (int) (r * 31 / 255 + dz));
+              const int g6 = std::min(63, (int) (g * 63 / 255 + dz));
+              const int b5 = std::min(31, (int) (b * 31 / 255 + dz));
+              out[y * N + x] = (r5 << 11) | (g6 << 5) | b5;
+            }
+          }
+          lv_image_dsc_t &dsc = id(hg_dsc);
+          dsc.header.magic = LV_IMAGE_HEADER_MAGIC;
+          dsc.header.cf = LV_COLOR_FORMAT_RGB565;
+          dsc.header.w = N;
+          dsc.header.h = N;
+          dsc.header.stride = N * 2;
+          dsc.data_size = N * N * 2;
+          dsc.data = puffer;
+          lv_image_cache_drop(&dsc);
+          lv_image_set_src(id(hg_musik), &dsc);
+          id(hg_bereit) = true;
   # Ansicht (Uhr/Player, Hintergrund) beim nächsten Aufruf neu setzen
   - id: player_ansicht_neu
     then:
@@ -486,19 +565,11 @@ script:
           if (ansicht != (int) musik || id(ansicht_neu)) {
             ansicht = musik;
             id(ansicht_neu) = false;
-            // Bei Musik: Fläche schwarz (Std.) oder – Test „Hintergrund in Coverfarbe“ – ein Verlauf in der
-            // Farbe des Covers; dann ohne dunklen Verlauf und ohne schwarzen Grund hinter Titel/Interpret
-            const bool farbe = musik && id(hintergrund_farbe).state;
-            lv_obj_t *flaeche = id(box_player);
-            if (farbe) {
-              const lv_color_t c = lv_color_hex(id(cover_farbe));
-              // eine Fläche ohne Verlauf: ein Verlauf zeigt in 16-Bit-Farbe Streifen
-              lv_obj_set_style_bg_color(flaeche, c, LV_PART_MAIN);
-              lv_obj_set_style_bg_grad_dir(flaeche, LV_GRAD_DIR_NONE, LV_PART_MAIN);
-              lv_obj_set_style_bg_opa(flaeche, LV_OPA_COVER, LV_PART_MAIN);
-            } else {
-              lv_obj_set_style_bg_opa(flaeche, LV_OPA_TRANSP, LV_PART_MAIN);
-            }
+            // Bei Musik: schwarz (Std.) oder – Test „Hintergrund bei Musik“ – das aus dem Cover gerechnete Bild;
+            // dann ohne dunklen Verlauf und ohne schwarzen Grund hinter Titel/Interpret
+            const bool farbe = musik && id(hg_bereit) && id(hintergrund_musik).current_option() != "Schwarz";
+            if (farbe) lv_obj_remove_flag(id(hg_musik), LV_OBJ_FLAG_HIDDEN);
+            else lv_obj_add_flag(id(hg_musik), LV_OBJ_FLAG_HIDDEN);
             if (farbe) lv_obj_add_flag(id(verlauf), LV_OBJ_FLAG_HIDDEN);
             else lv_obj_remove_flag(id(verlauf), LV_OBJ_FLAG_HIDDEN);
             for (lv_obj_t *l : {id(lbl_titel), id(lbl_interpret)})
@@ -579,12 +650,15 @@ interval:
           lv_image_set_src(id(hintergrund), bilder[id(hintergrund_nr)]->get_lv_image_dsc());
 
 globals:
-  - id: ansicht_neu   # Schalter „Hintergrund in Coverfarbe“ oder Cover geändert: Ansicht neu setzen
+  - id: ansicht_neu   # Auswahl „Hintergrund bei Musik“ oder Cover geändert: Ansicht neu setzen
     type: bool
     initial_value: "false"
-  - id: cover_farbe   # Hauptfarbe des aktuellen Covers (0xRRGGBB)
-    type: uint32_t
-    initial_value: "0x3A4A6A"
+  - id: hg_dsc        # Bildbeschreibung des gerechneten Hintergrunds (Puffer im PSRAM)
+    type: lv_image_dsc_t
+    initial_value: "{}"
+  - id: hg_bereit     # gerechneter Hintergrund passt zum aktuellen Cover
+    type: bool
+    initial_value: "false"
   - id: hintergrund_nr        # 0 Mars, 1 Sternwarte, 2 Zylinder, 3 Flucht, 4 Herbst, 5 Schiff, 6 Kirche, 7 Straße, 8 Brücke, 9 Artillerist, 10 London
     type: uint8_t
 
