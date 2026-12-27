@@ -40,6 +40,9 @@ globals:
   - id: ring_pegel          # 0 … 1 (aus -50 … 0 dBFS)
     type: float
     initial_value: "0"
+  - id: ring_pegel_zeit     # millis() des letzten gemessenen Pegels (0 = noch keiner)
+    type: uint32_t
+    initial_value: "0"
   - id: ring_vorher_an      # war der Ring vor der Musik an?
     type: bool
     initial_value: "false"
@@ -53,7 +56,14 @@ sensor:
       id: musik_pegel_rms
       internal: true
       on_value:
-        - lambda: 'id(ring_pegel) = std::isnan(x) ? 0.0f : std::clamp((x + 50.0f) / 50.0f, 0.0f, 1.0f);'
+        - lambda: |-
+            // NAN = es kommt kein Ton mehr an (Wiedergabe zu Ende)
+            if (std::isnan(x)) {
+              id(ring_pegel) = 0.0f;
+            } else {
+              id(ring_pegel) = std::clamp((x + 50.0f) / 50.0f, 0.0f, 1.0f);
+              id(ring_pegel_zeit) = millis();
+            }
 
 select:
   - platform: template
@@ -102,7 +112,10 @@ interval:
     then:
       - lambda: |-
           const std::string &wahl = id(ring_musik_effekt).current_option();
-          const bool soll = id(external_media_player).state == media_player::MEDIA_PLAYER_STATE_PLAYING &&
+          // Musik läuft: Player spielt UND in den letzten 3 s kam Ton beim Pegelmesser an
+          // (zusätzlich zum Player-Zustand, falls der nach dem Ende einer Wiedergabe auf „spielt“ stehen bleibt)
+          const bool ton = id(ring_pegel_zeit) != 0 && millis() - id(ring_pegel_zeit) < 3000;
+          const bool soll = id(external_media_player).state == media_player::MEDIA_PLAYER_STATE_PLAYING && ton &&
                             wahl != "Aus" && !id(dnd_switch).state;
           const std::string ziel = soll ? "Musik: " + wahl : "";
           std::string &an = id(ring_musik_effekt_an);
@@ -110,6 +123,9 @@ interval:
             return;
           if (an.empty())
             id(ring_vorher_an) = id(led_ring).remote_values.is_on();
+          ESP_LOGI("ring", "%s", ziel.empty() ? (id(ring_vorher_an) ? "Musik vorbei – Ring wieder wie vorher (an)"
+                                                                     : "Musik vorbei – Ring aus")
+                                              : ziel.c_str());
           if (!ziel.empty()) {
             auto call = id(led_ring).turn_on();
             call.set_effect(ziel);
