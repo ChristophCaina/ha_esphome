@@ -35,7 +35,7 @@ font:
     id: lcars_uhr
     size: 60
     bpp: 4
-    glyphs: " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[]_abcdefghijklmnopqrstuvwxyzÄÖÜäöüßéèêáàâíóòúñçø–—’‘“”„‚«»…·"
+    glyphs: "0123456789:-"   # nur die Uhr (Ziffern, Doppelpunkt, "--:--" beim Start); spart Flash
 
 lvgl:
   displays: [panel]
