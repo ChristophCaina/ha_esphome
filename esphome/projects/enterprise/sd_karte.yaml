@@ -18,7 +18,7 @@
 external_components:
   - source: github://ChristophCaina/esphome_sd_card@ha_esphome
     components: [sd_mmc_card, sd_file_server, sd_audio]
-    refresh: 1h   # Änderungen am Fork kommen so spätestens nach einer Stunde an
+    refresh: 1d
 
 esp32:
   framework:
