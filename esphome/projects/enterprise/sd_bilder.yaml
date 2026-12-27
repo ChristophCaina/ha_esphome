@@ -13,9 +13,10 @@
 #    standby_wappen.png       418 × 305   Standby, Föderationswappen
 #    ent_blueprint_quer.png   420 × 300   LICHT, Draufsicht (Untertasse links), wird gold eingefärbt
 #    ent_blueprint_quer_r.png 420 × 300   TAKTIK, dieselbe Draufsicht gespiegelt
+#    alarm_rahmen.png         600 × 373   ALARM, Alarmgrafik (Graustufen + Transparenz, wird eingefärbt)
 #
 #  Braucht: sd_karte (sd_karte.yaml, mit sd_file_server unter /sd), img_logo, img_wappen,
-#           img_blueprint, img_schiff_r (UI)
+#           img_blueprint, img_schiff_r, img_alarm (UI)
 # ============================================================================
 http_request:
   verify_ssl: false
@@ -50,6 +51,13 @@ image:
       - logger.log: {format: "Bild geladen: /img/ent_blueprint_quer_r.png", level: INFO}
     on_error:
       - logger.log: {format: "Bild fehlt auf der SD-Karte: /img/ent_blueprint_quer_r.png", level: WARN}
+  - id: !extend img_alarm
+    request_headers:
+      Authorization: !lambda 'auto *h = id(sd_dateien)->get_auth_header(); return std::string(h != nullptr ? h : "");'
+    on_download_finished:
+      - logger.log: {format: "Bild geladen: /img/alarm_rahmen.png", level: INFO}
+    on_error:
+      - logger.log: {format: "Bild fehlt auf der SD-Karte: /img/alarm_rahmen.png", level: WARN}
 
 esphome:
   on_boot:
@@ -61,7 +69,7 @@ esphome:
             condition:
               lambda: return id(sd_karte).is_failed();
             then:
-              - logger.log: {format: "Keine SD-Karte – Logo, Wappen und Bauplan bleiben leer", level: WARN}
+              - logger.log: {format: "Keine SD-Karte – Logo, Wappen, Bauplan und Alarmgrafik bleiben leer", level: WARN}
             else:
               - wait_until:
                   condition: wifi.connected
@@ -73,3 +81,5 @@ esphome:
               - component.update: img_blueprint
               - delay: 1s
               - component.update: img_schiff_r
+              - delay: 1s
+              - component.update: img_alarm

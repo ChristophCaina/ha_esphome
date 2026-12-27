@@ -212,6 +212,8 @@ image:
   - platform: online_image
     id: img_alarm
     url: http://127.0.0.1/sd/img/alarm_rahmen.png
+    format: PNG
+    resize: 600x373
     type: GRAYSCALE
     transparency: alpha_channel
 
