@@ -77,12 +77,18 @@ font:
     id: f_text
     size: ${ui_schrift_text}
     glyphsets: [GF_Latin_Core]
+    # deutsche und typografische Anführungszeichen, Striche, Auslassung (fehlen in GF_Latin_Core)
+    glyphs: "„“”‚‘’–—…«»"
+    ignore_missing_glyphs: true
   - file:
       type: gfonts
       family: IM Fell English SC
     id: f_klein
     size: ${ui_schrift_klein}
     glyphsets: [GF_Latin_Core]
+    # deutsche und typografische Anführungszeichen, Striche, Auslassung (fehlen in GF_Latin_Core)
+    glyphs: "„“”‚‘’–—…«»"
+    ignore_missing_glyphs: true
   - file:
       type: gfonts
       family: IM Fell English SC
