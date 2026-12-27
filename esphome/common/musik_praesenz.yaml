@@ -6,8 +6,10 @@
 #   2. Rückfrage: Countdown „Rückfrage-Dauer“ (Std. 30 s) auf dem Display, dazu ein leiser Ton
 #   3. Bestätigt (Antippen, Präsenz, Sprache) → Musik läuft weiter, die Wartezeit beginnt neu
 #      Keine Bestätigung → je nach Schalter „Musik-Pause für die ganze Gruppe“:
-#        aus (Std.): nur dieses Gerät hört auf (verlässt die Sendspin-Gruppe), andere Player spielen
-#                    weiter; kommt jemand zurück, tritt es wieder einer laufenden Gruppe bei
+#        aus (Std.): nur dieses Gerät hört auf, andere Player spielen weiter. Kann der Player Ein/Aus
+#                    (ESPHome-PR #16489, z. B. „Sound“ der Konsole), schaltet er sich aus („Sound aus“,
+#                    verlässt dabei die Sendspin-Gruppe); sonst verlässt er nur die Gruppe. Kommt jemand
+#                    zurück, schaltet er sich wieder ein und tritt einer laufenden Gruppe bei
 #                    (sendspin.switch – laufen mehrere Gruppen, die nächste, nicht unbedingt die alte)
 #        an:         die ganze Gruppe pausiert (Pause an Music Assistant – hielt im Test auch Player
 #                    mit eigener Wiedergabe an); kommt jemand zurück, läuft sie von selbst weiter
@@ -160,9 +162,15 @@ script:
                   - lambda: id(musik_auto_pausiert) = true;
                 else:
                   # Nur dieses Gerät anhalten: Gruppe verlassen, andere Player spielen weiter
-                  - logger.log: {tag: musik, format: "Keine Bestätigung – Gerät verlässt die Wiedergabe"}
                   - lambda: |-
-                      id(sendspin_hub).leave_group();
+                      auto *player = id(${musik_ansage_player});
+                      if (player->get_traits().get_supports_turn_off_on()) {
+                        ESP_LOGI("musik", "Keine Bestätigung – Sound aus (verlässt die Gruppe)");
+                        player->make_call().set_command(media_player::MEDIA_PLAYER_COMMAND_TURN_OFF).perform();
+                      } else {
+                        ESP_LOGI("musik", "Keine Bestätigung – Gerät verlässt die Wiedergabe");
+                        id(sendspin_hub).leave_group();
+                      }
                       id(musik_gruppe_verlassen) = true;
           else:
             - lambda: id(musik_rest) = 0;
@@ -203,6 +211,10 @@ script:
           then:
             - lambda: id(musik_gruppe_verlassen) = false;
             - logger.log: {tag: musik, format: "Präsenz – tritt wieder der laufenden Gruppe bei"}
+            - lambda: |-
+                auto *player = id(${musik_ansage_player});
+                if (player->state == media_player::MEDIA_PLAYER_STATE_OFF)
+                  player->make_call().set_command(media_player::MEDIA_PLAYER_COMMAND_TURN_ON).perform();
             - sendspin.switch: sendspin_hub
 
 # Startet die Musik, während schon niemand erkannt wird, beginnt die Wartezeit sofort
