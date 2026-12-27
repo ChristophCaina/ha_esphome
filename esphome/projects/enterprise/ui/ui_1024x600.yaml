@@ -174,7 +174,7 @@ font:
 
 image:
   # TNG-Logo, Wappen und Bauplan liegen auf der SD-Karte (/img/) und kommen über den eigenen
-  # SD-Webserver (sd_file_server, /sd/…); geladen werden sie beim Start (bilder_sd.yaml).
+  # SD-Webserver (sd_file_server, /sd/…); geladen werden sie beim Start (sd_bilder.yaml).
   # Bauplan in Graustufen mit Transparenz -> LVGL färbt ihn in LCARS-Gold ein
   - platform: online_image
     id: img_logo

@@ -287,7 +287,7 @@ esphome/
     ├── sd_karte.yaml                  microSD-Karte und Dateiseite /sd
     ├── sd_audio.yaml                  Haupt-Theme von der SD-Karte
     ├── video.yaml                     Videos von der SD-Karte
-    ├── bilder_sd.yaml                 TNG-Logo, Wappen und Bauplan von der SD-Karte (/img/)
+    ├── sd_bilder.yaml                 TNG-Logo, Wappen und Bauplan von der SD-Karte (/img/)
     ├── einstellungen.yaml             Einstellungen der Konsole
     ├── audio_usb_media.yaml           Musikausgang: USB-Dongle (z. B. Jabra Link → Headset)
     ├── audio_line_out.yaml            Musikausgang: Line-Out über PCM5102A an J7
@@ -312,7 +312,7 @@ ist entfernt (20.12.2026).
    Videos nach `/video/` (Format siehe FAQ).
    Grafiken nach `/img/` (PNG, andere Größen werden umgerechnet): `tng_logo.png` 700 × 400, `standby_wappen.png` 418 × 305,
    `ent_blueprint_quer.png` und `ent_blueprint_quer_r.png` je 420 × 300. Fehlt eine, bleibt die Stelle leer
-   und das Log nennt die Datei (`bilder_sd.yaml`).
+   und das Log nennt die Datei (`sd_bilder.yaml`).
 4. In ESPHome `enterprise-control-panel.yaml` bauen und flashen. Zurzeit mit **ESPHome dev**, weil die
    Pegelanzeige auf COMM ESPHome-PR #23803 braucht (siehe [`docs/esphome-prs.md`](../esphome-prs.md)).
 5. In Home Assistant das Gerät hinzufügen. Music Assistant findet den Player über Sendspin von selbst.
