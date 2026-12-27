@@ -8,7 +8,7 @@
 #    mit Titel, Interpret, Fortschritt und Tasten Zurück / Play-Pause / Vor.
 #    Hinter dem Player ist es schwarz: bei Musik wird kein Hintergrundbild gezeigt.
 #    TEST: Schalter „Hintergrund in Coverfarbe“ färbt die Fläche stattdessen in der Farbe des Covers
-#    (Verlauf, hell oben, dunkel unten; Farbe einmal je Cover aus dessen Pixeln gemittelt).
+#    (eine gedeckte Fläche ohne Verlauf; Farbe einmal je Cover aus dessen Pixeln gemittelt).
 #  - Ring am Rand: bei Musik Lautstärke, mit dem Finger ziehbar; sonst nur dunkler Zierring.
 #    Grün, solange das Mikro zuhört
 #  - Sprache: Statuszeile zeigt Zuhören/Verarbeiten/Antwort
@@ -146,7 +146,8 @@ image:
           if (n == 0) return;
           r /= n; g /= n; b /= n;
           const uint32_t m = std::max({r, g, b});
-          if (m >= 24) { r = r * 190 / m; g = g * 190 / m; b = b * 190 / m; }   // gleich hell, Farbton bleibt
+          // gedeckt: hellster Kanal auf 110 (Schrift bleibt lesbar, weiße Cover werden mittelgrau statt weiß)
+          if (m >= 24) { r = r * 110 / m; g = g * 110 / m; b = b * 110 / m; }
           id(cover_farbe) = (r << 16) | (g << 8) | b;
           id(ansicht_neu) = true;
       - lvgl.widget.show: cover_rund
@@ -491,9 +492,9 @@ script:
             lv_obj_t *flaeche = id(box_player);
             if (farbe) {
               const lv_color_t c = lv_color_hex(id(cover_farbe));
+              // eine Fläche ohne Verlauf: ein Verlauf zeigt in 16-Bit-Farbe Streifen
               lv_obj_set_style_bg_color(flaeche, c, LV_PART_MAIN);
-              lv_obj_set_style_bg_grad_color(flaeche, lv_color_mix(c, lv_color_black(), 70), LV_PART_MAIN);
-              lv_obj_set_style_bg_grad_dir(flaeche, LV_GRAD_DIR_VER, LV_PART_MAIN);
+              lv_obj_set_style_bg_grad_dir(flaeche, LV_GRAD_DIR_NONE, LV_PART_MAIN);
               lv_obj_set_style_bg_opa(flaeche, LV_OPA_COVER, LV_PART_MAIN);
             } else {
               lv_obj_set_style_bg_opa(flaeche, LV_OPA_TRANSP, LV_PART_MAIN);
