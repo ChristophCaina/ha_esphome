@@ -4,7 +4,7 @@
 Liest alle Links https://github.com/esphome/esphome/pull/<nr> aus der Liste (bis zum Abschnitt
 „Geprüft, für uns ohne Nutzen“), fragt bei GitHub den Stand ab und schreibt eine Tabelle in das Issue
 mit dem Label „esphome-prs“. Hat sich seit dem letzten Lauf etwas geändert (gemergt, geschlossen,
-neuer Meilenstein = ESPHome-Version), kommt zusätzlich ein Kommentar – nur dann gibt es eine
+neuer Meilenstein = ESPHome-Version; gemergt ohne Meilenstein = „dev“), kommt zusätzlich ein Kommentar – nur dann gibt es eine
 Benachrichtigung. Der letzte Stand steht unsichtbar im Issue (HTML-Kommentar).
 
 Spalte „Bei uns“: wo wir den PR schon nutzen –
@@ -101,6 +101,9 @@ def stand_holen(nr: int) -> dict:
     else:
         zustand = "offen"
     meilenstein = (pr.get("milestone") or {}).get("title") or ""
+    # gemergt, aber noch in keiner Version: steckt schon in ESPHome dev
+    if zustand == "gemergt" and not meilenstein:
+        meilenstein = "dev"
     return {"titel": pr.get("title", ""), "zustand": zustand, "version": meilenstein, "art": "pull"}
 
 
