@@ -4,7 +4,7 @@
 #  Die Grafiken gehören nicht ins Repo und später nicht in ein Installer-Paket: jeder legt seine
 #  eigenen auf die Karte. Die Bilder selbst sind in der UI als online_image eingetragen (Pfad dort);
 #  sie kommen über den eigenen SD-Webserver (http://127.0.0.1/sd/img/…). Dieses Paket stößt das
-#  Laden beim Start an. Fehlt eine Datei oder die Karte, bleibt die Stelle leer und das Log nennt
+#  Laden an, sobald das WLAN verbunden ist (vorher lehnt http_request jede Anfrage ab). Fehlt eine Datei oder die Karte, bleibt die Stelle leer und das Log nennt
 #  das Bild.
 #
 #  Auf der Karte unter /img/ (PNG; andere Größen werden auf diese umgerechnet):
@@ -22,22 +22,31 @@ http_request:
 
 image:
   - id: !extend img_logo
+    on_download_finished:
+      - logger.log: {format: "Bild geladen: /img/tng_logo.png", level: INFO}
     on_error:
       - logger.log: {format: "Bild fehlt auf der SD-Karte: /img/tng_logo.png", level: WARN}
   - id: !extend img_wappen
+    on_download_finished:
+      - logger.log: {format: "Bild geladen: /img/standby_wappen.png", level: INFO}
     on_error:
       - logger.log: {format: "Bild fehlt auf der SD-Karte: /img/standby_wappen.png", level: WARN}
   - id: !extend img_blueprint
+    on_download_finished:
+      - logger.log: {format: "Bild geladen: /img/ent_blueprint_quer.png", level: INFO}
     on_error:
       - logger.log: {format: "Bild fehlt auf der SD-Karte: /img/ent_blueprint_quer.png", level: WARN}
   - id: !extend img_schiff_r
+    on_download_finished:
+      - logger.log: {format: "Bild geladen: /img/ent_blueprint_quer_r.png", level: INFO}
     on_error:
       - logger.log: {format: "Bild fehlt auf der SD-Karte: /img/ent_blueprint_quer_r.png", level: WARN}
 
 esphome:
   on_boot:
-    # nach SD-Karte und Webserver (starten nach dem WLAN), vor der Startsequenz (-100)
-    - priority: -90
+    # nach SD-Karte und Webserver; http_request fragt erst bei verbundenem Netz an (auch an 127.0.0.1),
+    # darum aufs WLAN warten. Die Bilder nacheinander laden, das schont Speicher und SD-Karte.
+    - priority: -100
       then:
         - if:
             condition:
@@ -45,7 +54,13 @@ esphome:
             then:
               - logger.log: {format: "Keine SD-Karte – Logo, Wappen und Bauplan bleiben leer", level: WARN}
             else:
+              - wait_until:
+                  condition: wifi.connected
+                  timeout: 60s
               - component.update: img_logo
+              - delay: 1s
               - component.update: img_wappen
+              - delay: 1s
               - component.update: img_blueprint
+              - delay: 1s
               - component.update: img_schiff_r
