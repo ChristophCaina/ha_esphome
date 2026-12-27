@@ -655,7 +655,7 @@ globals:
     initial_value: "false"
   - id: hg_dsc        # Bildbeschreibung des gerechneten Hintergrunds (Puffer im PSRAM)
     type: lv_image_dsc_t
-    initial_value: "{}"
+    initial_value: "lv_image_dsc_t{}"
   - id: hg_bereit     # gerechneter Hintergrund passt zum aktuellen Cover
     type: bool
     initial_value: "false"
