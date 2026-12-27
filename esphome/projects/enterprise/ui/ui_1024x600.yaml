@@ -173,13 +173,37 @@ font:
     glyphs: "ALERT"
 
 image:
-  # TNG-Logo, Wappen und Bauplan kommen zur Laufzeit von der SD-Karte (/img/, siehe bilder_sd.yaml);
-  # bis dahin zeigen die Bilder diesen leeren Platzhalter (1 × 1, durchsichtig)
-  - platform: file
-    id: img_leer
-    file: projects/enterprise/img/leer.png
+  # TNG-Logo, Wappen und Bauplan liegen auf der SD-Karte (/img/) und kommen über den eigenen
+  # SD-Webserver (sd_file_server, /sd/…); geladen werden sie beim Start (bilder_sd.yaml).
+  # Bauplan in Graustufen mit Transparenz -> LVGL färbt ihn in LCARS-Gold ein
+  - platform: online_image
+    id: img_logo
+    url: http://127.0.0.1/sd/img/tng_logo.png
+    format: PNG
     type: RGB565
     transparency: alpha_channel
+    resize: 700x400
+  - platform: online_image
+    id: img_wappen
+    url: http://127.0.0.1/sd/img/standby_wappen.png
+    format: PNG
+    type: RGB565
+    resize: 418x305
+  - platform: online_image
+    id: img_blueprint
+    url: http://127.0.0.1/sd/img/ent_blueprint_quer.png
+    format: PNG
+    type: GRAYSCALE
+    transparency: alpha_channel
+    resize: 420x300
+  # TAKTIK: dieselbe Draufsicht gespiegelt (Untertasse rechts)
+  - platform: online_image
+    id: img_schiff_r
+    url: http://127.0.0.1/sd/img/ent_blueprint_quer_r.png
+    format: PNG
+    type: GRAYSCALE
+    transparency: alpha_channel
+    resize: 420x300
   # Alarmgrafik aus Daniels Enterprise-D-lighting-effects (MIT-Lizenz, © 2026 Daniel), ohne Text,
   # in Graustufen mit Transparenz: LVGL färbt sie ein (image_recolor) und lässt sie pulsieren
   - platform: file
@@ -1915,7 +1939,7 @@ lvgl:
       widgets:
         - image:
             id: logo_bild
-            src: img_leer
+            src: img_logo
             align: CENTER
             image_opa: 0%
     # ---- Standby (Startseite), von LVGL gezeichnet – nur das Wappen ist ein Bild ----
@@ -1936,7 +1960,7 @@ lvgl:
         - obj: {x: 964, y: 55, width: 26, height: 26, radius: 13, bg_color: "${s_mauve}", border_width: 0}
         - obj: {x: 964, y: 55, width: 13, height: 26, bg_color: "${s_mauve}", styles: lcars_block}
         # Wappen (Bild)
-        - image: {id: standby_wappen, x: 308, y: 112, src: img_leer}
+        - image: {x: 308, y: 112, src: img_wappen}
         # Titel
         - label: {id: standby_titel, x: 274, y: 435, text: "LCARS COMPUTER NETWORK", text_font: lcars_b53, text_letter_space: -2, text_color: "${s_titel}"}
         # unten: Pille, Status, Balken, Pille
@@ -2357,7 +2381,7 @@ lvgl:
         - obj: {x: 12, y: 433, width: 90, height: 153, bg_color: "${c_orange}", styles: lcars_block}
 
         # Mitte: Draufsicht der Enterprise-D (ent_blueprint_quer.png), in LCARS-Gold eingefärbt
-        - image: {id: blueprint_bild, x: 355, y: 160, src: img_leer, image_recolor: "${c_gold}", image_recolor_opa: 100%}
+        - image: {id: blueprint_bild, x: 355, y: 160, src: img_blueprint, image_recolor: "${c_gold}", image_recolor_opa: 100%}
 
         # Verbindungslinien Pille -> Sektion, mit Punkt am Ziel (aus = gedimmt, an = leuchtet)
         - line: {id: ln_position, styles: licht_linie, points: ["280,182", "472,182", "476,181", "479,180", "480,177", "481,174", "481,165"]}
@@ -2834,7 +2858,7 @@ lvgl:
         # Schiff mit zwei Schild-Ellipsen
         - line: {id: tk_schild_a, points: ["620,388", "618,406", "614,424", "606,441", "595,457", "582,473", "565,488", "547,501", "526,513", "503,523", "478,532", "453,539", "426,544", "398,547", "370,548", "342,547", "314,544", "287,539", "262,532", "237,523", "214,513", "193,501", "175,488", "158,473", "145,457", "134,441", "126,424", "122,406", "120,388", "122,370", "126,352", "134,335", "145,319", "158,303", "175,288", "193,275", "214,263", "237,253", "262,244", "287,237", "314,232", "342,229", "370,228", "398,229", "426,232", "453,237", "478,244", "503,253", "526,263", "547,275", "565,288", "582,303", "595,319", "606,335", "614,352", "618,370", "620,388"], line_width: 3, line_color: "0x4A4A6A", line_rounded: true}
         - line: {id: tk_schild_b, points: ["638,385", "636,404", "631,423", "623,441", "612,459", "598,475", "581,491", "561,505", "539,518", "515,529", "490,538", "463,545", "434,551", "405,554", "376,555", "347,554", "318,551", "289,545", "262,538", "237,529", "213,518", "191,505", "171,491", "154,475", "140,459", "129,441", "121,423", "116,404", "114,385", "116,366", "121,347", "129,329", "140,311", "154,295", "171,279", "191,265", "213,252", "237,241", "262,232", "289,225", "318,219", "347,216", "376,215", "405,216", "434,219", "463,225", "490,232", "515,241", "539,252", "561,265", "581,279", "598,295", "612,311", "623,329", "631,347", "636,366", "638,385"], line_width: 3, line_color: "0x4A4A6A", line_rounded: true}
-        - image: {id: taktik_schiff, x: 150, y: 235, src: img_leer, image_recolor: "${c_gold}", image_recolor_opa: 100%}
+        - image: {x: 150, y: 235, src: img_schiff_r, image_recolor: "${c_gold}", image_recolor_opa: 100%}
         # Flugbahn rechts: Raster, Sterne (ziehen nach Fahrstufe vorbei), drei Klammerpaare, Kurs in der Mitte
         - label: {x: 680, y: 200, text: "FLUGBAHN", text_font: lcars_22, text_color: "${c_orange}"}
         - obj: {x: 672, y: 255, width: 326, height: 270, radius: 0, bg_color: 0x161616, border_width: 0, clickable: false}
