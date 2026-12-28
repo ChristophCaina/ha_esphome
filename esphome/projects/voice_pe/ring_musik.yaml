@@ -106,24 +106,24 @@ light:
               it[i] = current_color * (uint8_t) (255 * f);
             }
 
-esphome:
-  on_boot:
-    # Nach einem Neustart kann der Ring mit einem Musik-Effekt wiederhergestellt sein: dann aus
-    - priority: -100
-      then:
-        - lambda: |-
+interval:
+  # Musik an/aus erkennen und den Effekt setzen bzw. den Ring zurückstellen
+  - interval: 500ms
+    then:
+      - lambda: |-
+          // Erster Durchlauf nach dem Start: ein wiederhergestellter Musik-Effekt geht aus.
+          // (Nicht über esphome: on_boot – das würde das on_boot des Nabu-Casa-Pakets ersetzen,
+          // das u. a. den Verstärker des eingebauten Lautsprechers einschaltet.)
+          static bool gestartet = false;
+          if (!gestartet) {
+            gestartet = true;
             if (id(led_ring).get_effect_name().str().rfind("Musik:", 0) == 0) {
               ESP_LOGI("ring", "Musik-Effekt nach Neustart – Ring aus");
               auto call = id(led_ring).turn_off();
               call.set_effect("None");
               call.perform();
             }
-
-interval:
-  # Musik an/aus erkennen und den Effekt setzen bzw. den Ring zurückstellen
-  - interval: 500ms
-    then:
-      - lambda: |-
+          }
           const std::string &wahl = id(ring_musik_effekt).current_option();
           // Musik läuft: Player spielt UND in den letzten 3 s kam Ton beim Pegelmesser an
           // (zusätzlich zum Player-Zustand, falls der nach dem Ende einer Wiedergabe auf „spielt“ stehen bleibt)
