@@ -178,7 +178,13 @@ sensor:
     name: "Akku-Spannung"
     pin: GPIO4
     attenuation: 12db
+    unit_of_measurement: V
+    device_class: voltage
+    accuracy_decimals: 2
+    entity_category: diagnostic
+    update_interval: 10s
     filters:
       - multiply: 3.0
-    update_interval: 60s
-    entity_category: diagnostic
+      # über 2 min mitteln: WLAN-Sendespitzen ziehen die Spannung kurz herunter
+      - sliding_window_moving_average: {window_size: 12, send_every: 6, send_first_at: 1}
+      - delta: 0.02

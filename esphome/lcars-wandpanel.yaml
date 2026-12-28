@@ -29,3 +29,4 @@ packages:
   toene: !include projects/wandpanel/toene.yaml                    # Media-Player und Skript „ton“
   sprache: !include projects/wandpanel/sprache.yaml                # Taste COMPUTER: Mikro des Panels, Antwort auf der Konsole
   musik: !include projects/wandpanel/musik.yaml                    # Musik der Konsole: Cover, Restzeit, Pause/Vor/Zurück
+  akku: !include projects/wandpanel/akku.yaml                      # Akkustand in Prozent, im Fuß des Rahmens

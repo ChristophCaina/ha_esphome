@@ -19,10 +19,12 @@ def main() -> None:
     ui = yaml.load((ESPHOME / "projects/wandpanel/ui.yaml").read_text(), Lader)
     licht = yaml.load((ESPHOME / "projects/wandpanel/konsole_licht.yaml").read_text(), Lader)
     musik = yaml.load((ESPHOME / "projects/wandpanel/musik.yaml").read_text(), Lader)
+    akku = yaml.load((ESPHOME / "projects/wandpanel/akku.yaml").read_text(), Lader)
     # Cover kommt auf dem Gerät aus HA (online_image) – in der Vorschau ohne Bild
     for seite in musik["lvgl"]["pages"]:
         seite["widgets"] = [w for w in seite["widgets"] if "image" not in w]
     lvgl = dict(ui["lvgl"])
+    lvgl["top_layer"] = {"widgets": ui["lvgl"]["top_layer"]["widgets"] + akku["lvgl"]["top_layer"]["widgets"]}
     lvgl["style_definitions"] = ui["lvgl"]["style_definitions"] + licht["lvgl"]["style_definitions"]
     # on_load fragt die Konsole per ESP-NOW an und ruft Skripte – gibt es auf host nicht
     lvgl["pages"] = [{k: v for k, v in p.items() if k != "on_load"} for p in ui["lvgl"]["pages"] + licht["lvgl"]["pages"] + musik["lvgl"]["pages"]]
@@ -35,6 +37,7 @@ def main() -> None:
         {"lvgl.label.update": {"id": "uhr", "text": "16:42"}},
         {"lvgl.label.update": {"id": "datum", "text": "DO 24.12.2026"}},
         {"lvgl.label.update": {"id": "lcars_status", "text": "BEREIT"}},
+        {"lvgl.label.update": {"id": "lcars_akku", "text": "AKKU 87%"}},
         {"delay": "700ms"},
         {"snapshot.take": {"id": "bild", "filename": "wandpanel_start.bmp"}},
         # Seite LICHT mit Beispielstand: Untertasse und Außen an, Stardrive und Gondeln aus
