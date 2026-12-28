@@ -42,6 +42,9 @@ script:
   # Stand an die Konsole melden („va|<text>“, höchstens eine ESP-NOW-Nachricht lang)
   - id: va_melden
     mode: queued
+    # eine Anfrage schickt bis zu 6 Meldungen kurz hintereinander (hoere … ende); mit dem Standard 5
+    # ging bei schneller Antwort die letzte („ende“) verloren und die Konsole blieb auf ANTWORT stehen
+    max_runs: 10
     parameters:
       text: string
     then:
