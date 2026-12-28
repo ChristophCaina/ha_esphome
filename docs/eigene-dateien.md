@@ -58,7 +58,7 @@ Diese Töne werden noch beim Bauen aus `projects/enterprise/audio/` in die Firmw
 | Datei | ID | Wo eingebunden | Hinweis |
 |---|---|---|---|
 | `enterprise_warping_out.mp3` | `snd_enterprise_warping_out` | `enterprise-control-panel.yaml` | Warpsprung (`lights.yaml`); noch nicht auf der Karte |
-| die Effekt-Töne von oben (`bridge_button_1.mp3` usw.) | `snd_…` | `common/toene.yaml`, `ui/ui_1024x600.yaml`, `sprache.yaml`, `timer.yaml`, `taktik.yaml` | Ersatz, solange die Datei auf der Karte fehlt; im Log steht dann „(SD)“ oder nicht |
+| die Effekt-Töne von oben (`bridge_button_1.mp3` usw.) | `snd_…` | `common/toene.yaml`, `ui/ui_1024x600.yaml`, `sprache.yaml`, `timer.yaml`, `taktik.yaml` | Ersatz, solange die Datei auf der Karte fehlt (von der Karte steht im Log „Ton: … (SD)“) |
 
 Fehlt eine dieser Dateien beim Bauen, setzt die CI einen stillen Platzhalter ein.
 
