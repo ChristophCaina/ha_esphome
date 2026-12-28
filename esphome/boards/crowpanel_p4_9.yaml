@@ -36,6 +36,7 @@ packages:
     vars:
       i2s_dout_pin: GPIO23
       keep_alive: "true"           # kein Knacken beim Start (Mikrofon hat seinen eigenen I²S-Bus)
+      speaker_buffer: 500ms        # Theme läuft bei der Überblendung Logo -> Standby ohne Ruckeln (#146)
   hosted: !include                    # WLAN/BT über den ESP32-C6 (SDIO)
     file: ../common/esp32_hosted.yaml
     vars:

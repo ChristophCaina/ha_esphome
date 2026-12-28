@@ -4,12 +4,12 @@
 Liest alle Links https://github.com/esphome/esphome/pull/<nr> aus der Liste (bis zum Abschnitt
 „Geprüft, für uns ohne Nutzen“), fragt bei GitHub den Stand ab und schreibt eine Tabelle in das Issue
 mit dem Label „esphome-prs“. Hat sich seit dem letzten Lauf etwas geändert (gemergt, geschlossen,
-neuer Meilenstein = ESPHome-Version), kommt zusätzlich ein Kommentar – nur dann gibt es eine
+neuer Meilenstein = ESPHome-Version; gemergt ohne Meilenstein = „dev“), kommt zusätzlich ein Kommentar – nur dann gibt es eine
 Benachrichtigung. Der letzte Stand steht unsichtbar im Issue (HTML-Kommentar).
 
 Spalte „Bei uns“: wo wir den PR schon nutzen –
   * im Repo (main): Dateien unter esphome/, die ihn per external_components (`github://pr#<nr>`) einbinden
-  * in offenen PRs dieses Repos, deren Beschreibung ihn unter „relevant PRs“ verlinkt
+  * in offenen PRs dieses Repos, deren Beschreibung ihn verlinkt (voller Link oder Kurzform esphome#<nr>)
   * im Sammel-Branch `esphome-dev` (alles, was ESPHome dev braucht)
 
 Umgebung: GITHUB_TOKEN, GITHUB_REPOSITORY (setzt GitHub Actions).
@@ -101,10 +101,18 @@ def stand_holen(nr: int) -> dict:
     else:
         zustand = "offen"
     meilenstein = (pr.get("milestone") or {}).get("title") or ""
+    # gemergt, aber noch in keiner Version: steckt schon in ESPHome dev
+    if zustand == "gemergt" and not meilenstein:
+        meilenstein = "dev"
     return {"titel": pr.get("title", ""), "zustand": zustand, "version": meilenstein, "art": "pull"}
 
 
 DEV_BRANCH = "esphome-dev"
+# voller Link oder Kurzform „esphome#123“ (so stehen sie unter „Relevante PRs“)
+ESPHOME_VERWEIS = re.compile(r"(?:github\.com/esphome/esphome/(?:pull|issues)/|\besphome#)(\d+)")
+# Ordner unter esphome/ -> Projekt, wie in der Spalte „Projekt“
+PROJEKT_ORDNER = {"projects/enterprise": "Konsole", "projects/twotw": "TWOTW", "projects/wandpanel": "Wand-Panel",
+                  "projects/teelicht": "Teelichter"}
 
 
 def im_repo() -> dict[int, list[str]]:
@@ -119,7 +127,7 @@ def im_repo() -> dict[int, list[str]]:
 
 
 def in_offenen_prs() -> dict[int, list[str]]:
-    """ESPHome-PR-Nummer -> offene PRs dieses Repos, die ihn verlinken („#46 (Entwurf)“)."""
+    """ESPHome-PR-Nummer -> offene PRs dieses Repos, die ihn verlinken („#166 TWOTW (Entwurf)“)."""
     treffer: dict[int, list[str]] = {}
     try:
         prs = anfrage("GET", f"/repos/{REPO}/pulls?state=open&per_page=100")
@@ -128,8 +136,11 @@ def in_offenen_prs() -> dict[int, list[str]]:
         return treffer
     for pr in prs:
         art = " (Entwurf)" if pr.get("draft") else ""
-        for nr in set(re.findall(r"github\.com/esphome/esphome/pull/(\d+)", pr.get("body") or "")):
-            treffer.setdefault(int(nr), []).append(f"#{pr['number']}{art}")
+        for nr in set(ESPHOME_VERWEIS.findall(pr.get("body") or "")):
+            # Projekt aus dem Titel („TWOTW: …“ -> TWOTW)
+            titel = pr.get("title") or ""
+            projekt = f" {titel.split(':', 1)[0].strip()}" if ":" in titel else ""
+            treffer.setdefault(int(nr), []).append(f"#{pr['number']}{projekt}{art}")
     return treffer
 
 
@@ -153,10 +164,18 @@ def im_dev_branch() -> set[int]:
     return nummern
 
 
+def projekt_von(datei: str) -> str:
+    """Projekt zu einer Datei unter esphome/ (sonst der Gerätename aus dem Dateinamen)."""
+    for ordner, projekt in PROJEKT_ORDNER.items():
+        if datei.startswith(ordner + "/"):
+            return projekt
+    return Path(datei).stem
+
+
 def bei_uns(nr: int, repo: dict[int, list[str]], prs: dict[int, list[str]], dev: set[int]) -> str:
     teile = []
     if nr in repo:
-        teile.append("**im Einsatz:** " + ", ".join(f"`{d}`" for d in repo[nr]))
+        teile.append("**im Einsatz:** " + ", ".join(f"{projekt_von(d)} (`{d}`)" for d in repo[nr]))
     if nr in prs:
         teile.append("PR " + ", ".join(prs[nr]))
     if nr in dev and nr not in repo:

@@ -14,7 +14,7 @@ Lokale Prüfung aller Geräte mit der CI-freien, tempbasierten Arbeitskopie:
 `python3 tools/ci/esphome_pruefen.py`
 
 Für ein einzelnes Gerät zusätzlich kompilieren:
-`python3 tools/ci/esphome_pruefen.py enterprise_control_panel.yaml --compile`
+`python3 tools/ci/esphome_pruefen.py enterprise-control-panel.yaml --compile`
 
 Die Prüfung verwendet die ESPHome-Version aus `.github/workflows/esphome.yml` (Standardeinstellung:
 2026.12.2). Alternativ reicht die direkte Prüfung eines Geräts:

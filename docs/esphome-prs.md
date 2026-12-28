@@ -4,22 +4,37 @@ Offene Pull Requests im ESPHome-Projekt, die wir nutzen oder später nutzen woll
 Die Spalte „Projekt“ (bei Aufzählungen „Projekt: …“) sagt, welches Gerät betroffen ist – sie erscheint auch in der Tabelle im Issue #50.
 Bei jedem ESPHome-Update kurz prüfen: gemergt? In welcher Version (Release Notes)?
 
-Stand: 21.12.2026, gebaut wird mit ESPHome 2026.12.2. Neue PRs zu unseren Komponenten sucht der Workflow „ESPHome-PRs“ täglich (`tools/ci/esphome_prs_neu.py`) und schreibt sie als Kandidaten ins Issue „ESPHome-PRs: Stand“; was passt, kommt hierher.
+Stand: 28.12.2026, gebaut wird mit ESPHome 2026.12.2. Neue PRs zu unseren Komponenten sucht der Workflow „ESPHome-PRs“ täglich (`tools/ci/esphome_prs_neu.py`) und schreibt sie als Kandidaten ins Issue „ESPHome-PRs: Stand“; was passt, kommt hierher.
 
 ## Im Einsatz (als externe Komponente)
 
 | PR | Projekt | Komponente | Wo | Wenn gemergt und in einer Version |
 |---|---|---|---|---|
-| [#23803](https://github.com/esphome/esphome/pull/23803) | Konsole | `speaker_level` – Pegelmesser für Lautsprecher | Konsole: `projects/enterprise/audio_pegel.yaml` (Signalbalken auf COMM) | Block `external_components` in `audio_pegel.yaml` löschen, `min_version` im Gerät anheben |
+| [#23803](https://github.com/esphome/esphome/pull/23803) | Konsole, Voice PE | `speaker_level` – Pegelmesser für Lautsprecher | Konsole: `projects/enterprise/audio_pegel.yaml` (Signalbalken auf COMM); Voice PE: `projects/voice_pe/ring_musik.yaml` (LED-Ring zur Musik) | Block `external_components` in beiden Dateien löschen, `min_version` in den Geräten anheben |
 
 Hinweis: Die externe Komponente holt den PR-Stand täglich neu (`refresh: 1d`). Bricht der Build plötzlich
 an `speaker_level`, hat sich der PR geändert – dann hier nachsehen.
+
+## In dev enthalten (gemergt, noch in keiner Version)
+
+Unsere Geräte laufen mit ESPHome dev, diese PRs sind dort also schon aktiv. „Nutzen“ sagt, ob wir dafür etwas einbauen müssen.
+
+| PR | Projekt | Was | Nutzen |
+|---|---|---|---|
+| [#16489](https://github.com/esphome/esphome/pull/16489) | Konsole, Box3, Steampunk-Player | `speaker_source`: Media Player mit Ein/Aus (Aus stoppt alle Pipelines) | **genutzt:** Konsole `projects/enterprise/player.yaml` (`on_turn_off`) |
+| [#23629](https://github.com/esphome/esphome/pull/23629) | Konsole, Wand-Panel | `online_image`: blockiert die Hauptschleife nicht mehr, während auf die Antwort gewartet wird | wirkt von selbst: Grafiken von der SD-Karte (Konsole, #223), Cover auf der Musikseite (Wand-Panel) |
+| [#24697](https://github.com/esphome/esphome/pull/24697) | Konsole, Box3, Steampunk-Player | `voice_assistant`: Home Assistant erfährt vom Stopp, auch wenn er kommt, während das Mikro herunterfährt | wirkt von selbst; passt zu #23798 (Abbrechen) |
+| [#24542](https://github.com/esphome/esphome/pull/24542) | Konsole | `http_request`: Update-Manifest beim Start nur einmal abfragen | wirkt von selbst (ab 2027.1.0) |
+| [#24559](https://github.com/esphome/esphome/pull/24559) | Konsole | `esp32`: Absturzadressen im Masken-ROM auflösen | wirkt von selbst: einfachere Fehlersuche |
+| [#17240](https://github.com/esphome/esphome/pull/17240) | Wand-Panel | `espnow`: Empfang wird nicht mehr gedrosselt, wenn `deep_sleep` eingebunden ist | für den Ruhemodus des Wand-Panels (ESP-NOW + Deep Sleep): nichts einzubauen, nur nicht mehr nötig zu umgehen |
+
+Dazu [#24434](https://github.com/esphome/esphome/pull/24434) und [#23850](https://github.com/esphome/esphome/pull/23850), siehe „Achtung bei Updates“ und „Beobachtete Issues“.
 
 ## Vorgemerkt (noch nicht eingebaut)
 
 | PR | Projekt | Was | Für uns | Wann einbauen |
 |---|---|---|---|---|
-| [#23798](https://github.com/esphome/esphome/pull/23798) | Konsole, Steampunk-Player | `voice_assistant`: „Stopp“ wertet das Gesagte noch aus, neue Aktion `voice_assistant.cancel` | Konsole (`sprache.yaml`): Abbruch-Stellen auf `cancel` umstellen | erst mit einer ESPHome-Version, die ihn enthält – braucht neueren Kern als 2026.12.0 (als externe Komponente nicht baubar, getestet 19.12.) |
+| [#23798](https://github.com/esphome/esphome/pull/23798) | Konsole, Box3, Steampunk-Player | `voice_assistant`: `stop` bricht den ganzen Durchlauf ab (das Gesagte wird nicht mehr ausgewertet); eine eigene `cancel`-Aktion gibt es seit dem Umbau nicht mehr | Konsole (#47), TWOTW (#98): externe Komponente `va_cancel.yaml`, die Geräte bleiben bei `stop`; Voice PE profitiert ohne Änderung | sobald in einer Version: `va_cancel.yaml` löschen, #47/#98 schließen |
 | [#23454](https://github.com/esphome/esphome/pull/23454) | Konsole, Voice PE | `micro_wake_word`: kein Hängen beim OTA-Update während der Erkennung | Konsole, Voice PE | nur falls OTA-Updates hängen/abbrechen |
 | [#24576](https://github.com/esphome/esphome/pull/24576) | Konsole | `usb_audio`: Gerät per VID/PID wählen | Konsole (`audio_usb_media.yaml`) | sobald ein zweites USB-Audiogerät dazukommt |
 | [#24568](https://github.com/esphome/esphome/pull/24568) | Konsole | `usb_host` `dual_port`: beide USB-Anschlüsse des P4 als Host (ersetzt #24368) | Konsole | nur wenn der zweite USB-Anschluss des CrowPanels am P4 hängt (Schaltplan prüfen); ändert den Kern → erst nach dem Merge |
@@ -38,15 +53,23 @@ an `speaker_level`, hat sich der PR geändert – dann hier nachsehen.
 | [#22924](https://github.com/esphome/esphome/pull/22924) (mit #22921–#22923) | Konsole | `audio_analyzer`: Klanganalyse mit 12 Frequenzbändern + Pegel, als Zwischen-Lautsprecher oder am Mikro | Konsole: echtes Spektrum (Bass … Höhen) statt nur Pegel auf COMM; Modell-Lichter im Takt | als Alternative zu #23803 ausprobieren |
 | [#22782](https://github.com/esphome/esphome/pull/22782) | Konsole, Steampunk-Player | `voice_assistant`: `on_idle` kommt nach einer einzelnen Anfrage zuverlässig | Konsole (`sprache.yaml`): evtl. weniger „hört zu“-Hänger; die Notbremse dort bleibt trotzdem | kommt mit dem Update; als externe Komponente mit 2026.12.0 nicht baubar (getestet 19.12.) |
 | [#21074](https://github.com/esphome/esphome/pull/21074) | Wand-Panel | Aufwachen per GPIO aus dem Light-Sleep (`enable_gpio_wakeup`) | Wand-Panel mit Akku: Touch-Interrupt weckt den S3 | wenn das Wand-Panel gebaut wird |
-| [#16489](https://github.com/esphome/esphome/pull/16489) | Konsole, Box3, Steampunk-Player | `speaker_source`: Media Player mit Ein/Aus (Ein/Aus-Taste in HA, Aus stoppt alle Pipelines) | Konsole/Box3: „Sound aus“ z. B. im Standby oder Akkubetrieb | nach dem Merge |
 | [#24566](https://github.com/esphome/esphome/pull/24566) | Konsole | `usb_uvc` (Entwurf): USB-Webcams als Kamera am USB-Host | Konsole: Alternative zur eingebauten MIPI-Kamera für Kamera/Videotelefonie (#53, #54) – der USB-Anschluss ist aber schon vom Jabra-Dongle belegt | nur beobachten |
 | [#21107](https://github.com/esphome/esphome/pull/21107) | Box3, Steampunk-Player | `i2s_audio` `keep_tx_active`: Sender bleibt bei Vollduplex-Bussen aktiv, bessere Echounterdrückung | Box3 und Waveshare teilen Lautsprecher und Mikro auf einem I²S-Bus – weniger Fehlauslöser während der Wiedergabe (ergänzt #24359) | auf der Box3 mit dev testen |
 | [#24650](https://github.com/esphome/esphome/pull/24650) | Konsole, Siedle, Schreibtischlampe | `esp32_ble` (Entwurf): hält in der Warteschlange Plätze für Verbindungs-Ereignisse frei, wenn viele Benachrichtigungen auf einmal kommen | Bluetooth-Proxy auf allen drei; Konsole zusätzlich mit BRU-Verbindung (`ble_client`) – dort können sonst Verbindungsereignisse verloren gehen | nach dem Merge nichts einzubauen, nur Version notieren |
-| [#24542](https://github.com/esphome/esphome/pull/24542) | Konsole | `http_request`: Update-Manifest beim Start nur einmal abfragen | Konsole: `esp32_hosted`-Update holt das Manifest beim Start (≈0,5 s „took a long time“) | kommt mit dem Update |
-| [#24559](https://github.com/esphome/esphome/pull/24559) | Konsole | `esp32`: Absturzadressen im Masken-ROM auflösen | Konsole: einfachere Fehlersuche bei Abstürzen (bisher addr2line von Hand) | kommt mit dem Update |
 | [#24668](https://github.com/esphome/esphome/pull/24668) | Schreibtischlampe | `light`: Helligkeit bleibt beim Wechsel zwischen kalt- und warmweiß gleich (vorher Helligkeitseinbruch in der Mitte des Übergangs, auch mit `constant_brightness`) | Schreibtischlampe nutzt genau `cwww` mit `constant_brightness: true` – Farbtemperatur-Wechsel ohne Dunkel-Delle | kommt mit dem Update |
 | [#24661](https://github.com/esphome/esphome/pull/24661) | Teelichter | `nrf52`: Bootloader-Option `adafruit_nrf52_no_sd` (ohne SoftDevice, zwei Speicher-Slots) für u. a. `xiao_ble` – Vorbereitung für OTA auf dem nRF52 (OTA selbst folgt in einem eigenen PR) | Teelichter (XIAO nRF52840): später Updates über Thread statt per USB, bei 12 Stück ein großer Gewinn; braucht Umstellung von `adafruit_nrf52_sd140_v7` und einmaliges Flashen per UF2 | beobachten, mit dem OTA-PR zusammen |
 | [#24658](https://github.com/esphome/esphome/pull/24658) | Teelichter | `openthread` (Zephyr): Absturz-Schleife mit Zephyr 4.4 / NCS 3.4 behoben | Teelichter laufen mit OpenThread auf dem nRF52 – wichtig, sobald ESPHome auf NCS 3.4 wechselt (oder für #24661 nötig ist) | kommt mit dem Update |
+| [#24723](https://github.com/esphome/esphome/pull/24723) | Box3, Steampunk-Player | `voice_assistant`: Mikro bleibt an, wenn der Assistent gestoppt wird, während das Mikro noch startet | Box3 und Waveshare teilen Mikro und Lautsprecher auf einem I²S-Bus – ein hängendes Mikro blockiert dann die Wiedergabe („Parent bus is busy“) | kommt mit dem Update; bei Hängern nach kurzem Antippen/Stummschalten vorziehen |
+| [#24708](https://github.com/esphome/esphome/pull/24708) | Konsole | `wifi`: WLAN-Verbindung nach Neustart des ESP32-P4 mit `esp32_hosted` (Co-Prozessor läuft weiter) | Konsole (CrowPanel, C6 per SDIO) | nur falls die Konsole nach OTA/Neustart kein WLAN bekommt; sonst kommt es mit dem Update |
+| [#24715](https://github.com/esphome/esphome/pull/24715) | Konsole, Box3, Steampunk-Player | `mixer`: seltener Absturz, wenn eine Durchsage einen gestoppten Mixer-Eingang startet | alle drei nutzen den Mixer; beim Player laufen die Eingänge seit #141 durch (geringeres Risiko) | kommt mit dem Update |
+| [#24733](https://github.com/esphome/esphome/pull/24733) | Konsole, Box3, Steampunk-Player | `resampler` (Entwurf, baut auf #24717 auf): seltener Absturz, wenn der Resampler startet, während Audio geschrieben wird | alle drei nutzen den Resampler | kommt mit dem Update |
+| [#24720](https://github.com/esphome/esphome/pull/24720) | Wand-Panel, Box3 | `audio_dac`/`speaker`/`i2s_audio`: der Lautsprecher gibt beim Start die Abtastrate des Streams an den Audio-DAC weiter | beide mit ES8311 (Wand-Panel 48 kHz, Box3); falsche DAC-Rate klingt zu schnell/langsam oder verzerrt | kommt mit dem Update; vorziehen, falls Töne am Wand-Panel falsch klingen |
+| [#24731](https://github.com/esphome/esphome/pull/24731) | Wand-Panel, Konsole, Box3 | `i2s_audio` (Entwurf): Media Player hängt in „Durchsage“, wenn Audio genau dann kommt, wenn der Lautsprecher abschaltet | Wand-Panel-Töne: das Skript `ton` wartet auf das Ende der Durchsage; Konsole spielt Effekte als Durchsage | kommt mit dem Update; bei hängenden Tönen vorziehen |
+| [#24725](https://github.com/esphome/esphome/pull/24725) | Konsole, Box3, Steampunk-Player | `i2s_audio` (Entwurf): Watchdog-Neustart, wenn Audio stoppt, während der Mixer noch schreibt | alle drei mit Mixer vor I²S | kommt mit dem Update |
+| [#24742](https://github.com/esphome/esphome/pull/24742) | Konsole, Box3, Steampunk-Player | `mixer` (Entwurf): versucht die Wiedergabe erneut, wenn der Ausgabepuffer nicht angelegt werden konnte | Box3/Steampunk mit wenig internem RAM; vorher blieb es still | kommt mit dem Update |
+| [#24714](https://github.com/esphome/esphome/pull/24714) / [#24741](https://github.com/esphome/esphome/pull/24741) | Box3, Steampunk-Player | `i2s_audio`: Mikrofonstart vor `setup()` geht nicht verloren; ein wartender Neuversuch wird abgebrochen, wenn niemand das Mikro braucht | beide teilen Mikro und Lautsprecher auf einem Bus (vgl. #24723) | kommt mit dem Update |
+| [#24775](https://github.com/esphome/esphome/pull/24775) | Teelichter | `nrf52`: schreibt bei Zephyr-Builds eine `firmware.bin` | Teelichter (XIAO nRF52840): einfacheres Flashen, Grundlage für Updates | kommt mit dem Update; zusammen mit #24661 |
+| [#24762](https://github.com/esphome/esphome/pull/24762) | Konsole | `camera_encoder`: Hardware-JPEG-Encoder des ESP32-P4 | Konsole, nur zusammen mit einer Kamera (#24566) | nur beobachten |
 
 ## Beobachtete Issues (Fehlerberichte)
 
@@ -60,25 +83,34 @@ ist einer erledigt, prüfen, ob der Fix in unserer ESPHome-Version steckt.
 | [#23946](https://github.com/esphome/esphome/issues/23946) | Box3, Steampunk-Player | `sendspin` auf ESP32-S3: Aussetzer („Lost sync“) bei Live-Radio, andere Quellen sauber | Box3, Steampunk-Player (S3); Konsole (P4) bisher unauffällig | prüfen, ob die Aussetzer bei Live-Streams verschwinden |
 | [#23808](https://github.com/esphome/esphome/issues/23808) | – | `sendspin`: Absturz beim Start, wenn eine Sendspin-*Quelle* eingerichtet ist (klassischer ESP32) | nur falls wir eine Sendspin-Quelle (z. B. Line-In) bauen | – |
 | [#23235](https://github.com/esphome/esphome/issues/23235) | Voice PE, Konsole, Box3 | `voice_assistant`: `max_active_wake_words` fest auf 1, obwohl mehrere Aufwachwörter aktiv sein können (HA setzt die Auswahl dann zurück) | Voice PE, Konsole/Box3 mit zwei Aufwachwörtern | danach zweites Aufwachwort wieder zulassen |
-| [#22730](https://github.com/esphome/esphome/issues/22730) | Box3 | `speaker`-Media-Player: kein Speicher für die Tasks → Ansage hängt für immer in „Wiedergabe“, nur Neustart hilft | Box3 (alter `speaker`-Player, wenig internes RAM); Konsole nutzt `speaker_source` | Fix-Version notieren |
+| [#22730](https://github.com/esphome/esphome/issues/22730) | Box3 | `speaker`-Media-Player: kein Speicher für die Tasks → Ansage hängt für immer in „Wiedergabe“, nur Neustart hilft | Box3 (alter `speaker`-Player, wenig internes RAM); Konsole nutzt `speaker_source` | behoben durch [#23850](https://github.com/esphome/esphome/pull/23850) (gemergt, in dev): kommt mit dem nächsten Box3-Build auf dev |
 | [backlog#167](https://github.com/esphome/backlog/issues/167) | Konsole | Lautstärke auf eine dB-Skala umbauen, mit Modus ohne Abschwächung (Line-Out gibt das Original aus); offen: `GainStage` je `audio_dac`, `VolumeController`, alter Lautstärkeweg wird abgelöst | Konsole: Line-Out an der Anlage in voller Stärke, die Anlage regelt die Lautstärke (Multiroom über Sendspin) | Line-Out-Ausgang auf „ohne Abschwächung“ stellen; der Workflow verfolgt Backlog-Issues nicht automatisch, Stand von Hand prüfen |
 
 ## Achtung bei Updates (ändern Verhalten)
 
+- [#24702](https://github.com/esphome/esphome/pull/24702) *(Projekt: Konsole, Box3, Steampunk-Player)* `media_player`: `on_play`, `on_idle`, `on_pause`, `on_announcement`, `on_turn_on/off`
+  laufen nur noch beim Eintritt in den Zustand, nicht mehr bei jeder Meldung (Lautstärke, Titel) → `musik_praesenz.yaml` nutzt dafür seit #144 `on_state`
+  mit eigener Prüfung; nach dem Update die übrigen `on_*` (Konsole `on_idle`, `on_announcement`) kurz prüfen
 - [#24434](https://github.com/esphome/esphome/pull/24434) *(Projekt: Konsole, Box3)* `sendspin`: Zugriff ohne Kopplung ist künftig standardmäßig aus, wenn eine
-  Quelle eingerichtet ist → nach dem Update prüfen, ob Music Assistant die Konsole/Box3 noch findet; sonst koppeln bzw. Option setzen
+  Quelle eingerichtet ist (gemergt, schon in dev) → jetzt prüfen, ob Music Assistant die Konsole/Box3 noch findet; sonst koppeln bzw. Option setzen
 - [#22784](https://github.com/esphome/esphome/pull/22784) *(Projekt: Konsole, Box3, Steampunk-Player)* `sendspin`: statt `sample_rate`/`bits_per_sample` eine Liste `formats` (bis 192 kHz)
   → `player.yaml` (Konsole, Box3, Steampunk) bei `media_source: sendspin` anpassen; Hi-Res bringt uns nichts (Ausgabe mono, feste Rate)
 - [#23791](https://github.com/esphome/esphome/pull/23791) OTA-Passwort wird abgekündigt → betrifft uns nicht, `common/base.yaml` nutzt schon Verschlüsselung
 
 ## Geprüft, für konkrete Projekte erst einmal ohne Nutzen, dennoch ggf. relevant für andere Projekte
 
+- #24774 (`nrf52`: Board SenseCAP T1000-E) – nicht unser Board
+- #24772 (`zephyr`: gespeicherte Werte springen nach Neustart zurück, gemergt) – tritt nur mit `zephyr_ble_server` (Kopplung) oder `zigbee` auf, die Teelichter nutzen keines davon; falls ein Teelicht trotzdem nach Neustarts in den Safe Mode geht, hier nachsehen
+- #24760 (`usb_host`: Low-Speed-Geräte hinter einem Hub mit `full_speed_only`, gemergt) – die Konsole nutzt `full_speed_only` nicht, der Jabra-Dongle ist kein Low-Speed-Gerät
+- #24784 (`mipi_dsi`: osptek-AMOLED 460×460) – nicht unser Display; #24770 (`api`: interner Umbau, 8 Byte RAM) – nichts zu tun
 - #15579 (Bluetooth Classic neben `esp32_ble`) – der C6 der Konsole kann kein Bluetooth Classic, die BT-Brücke läuft ohne ESPHome
 - #22117 (`voice_assistant`: freier Platz im Mikrofon-Puffer, für Wiedergabe von Audio vor dem Aufwachwort) – nur C++, kein Anwendungsfall bei uns
 - #22819 (WLAN über den Co-Prozessor bei Chips mit eigenem Funk), #22920 (WPA2-Enterprise über den C6) – nur bei Enterprise-WLAN
 - Kamera (`esp32_camera` #24411–#24429), Ethernet, Modem, STM32, BK72xx/RTL87xx, Bluetooth Classic (nur Controller, kein A2DP)
 - #24574 (PDM-Mikro, nur klassischer ESP32), #24565 (USB-Steuerpakete für Webcams),
   #24389 (Thread mit externem Funkchip), #24305 / #24452 (interne Umbauten)
+- #24709 (WLAN-Roaming), #24724 (Ethernet am P4), #24735 (Konsolen-UART), #24736 (`usb_host` JTAG-Pins), #24740 (`esp32_ble` IRAM),
+  #24744 (`api` große Pakete), #24647, #24663, #24665, #24678, #24679, #24688 – kein Bezug zu unseren Problemen
 - #24628 (`serial_proxy`: USB-Gerät hinter UART-Ports melden) und #24623 (`uart`: Pfade wie `/dev/serial/by-id/…`) – nur Host-Plattform (Linux-PC), nicht ESP32
 - #24620 (`mipi_dsi`/`mipi_rgb`: Timing-Werte 0, wenn das Modell keine hat) – unser CrowPanel-Modell gibt alle Timings vor, keine Änderung für uns
 - #24647 (`api`: Ethernet-MAC in der Geräteinfo) – kein Gerät im Repo nutzt Ethernet

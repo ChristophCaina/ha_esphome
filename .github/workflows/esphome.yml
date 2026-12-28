@@ -27,7 +27,7 @@ on:
     inputs:
       geraet:
         description: "Gerät zum Kompilieren (Datei in esphome/)"
-        default: enterprise_control_panel.yaml
+        default: enterprise-control-panel.yaml
       kompilieren:
         description: "Auch kompilieren"
         type: boolean
@@ -100,7 +100,7 @@ jobs:
       (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'build'))
     timeout-minutes: 60
     env:
-      GERAET: ${{ inputs.geraet || 'enterprise_control_panel.yaml' }}
+      GERAET: ${{ inputs.geraet || 'enterprise-control-panel.yaml' }}
       ARBEIT: /home/runner/esphome-arbeit
     steps:
       - uses: actions/checkout@v4

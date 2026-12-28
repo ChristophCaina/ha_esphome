@@ -35,33 +35,18 @@ binary_sensor:
     on_release:
       - script.execute: presence_cleared
 
-# Empfindlichkeit – beide Werte werden zusammen ins Radar geschrieben
-#  Schwelle  0…1023 (Default 823): KLEINER = empfindlicher / größere Reichweite
-#  Verstärkung 0…12 (Default 3):    KLEINER = mehr Verstärkung / größere Reichweite
-number:
+# Reichweite – eine Auswahl statt roher Werte. Jede Stufe setzt zwei Werte im Radar:
+#  Schwelle  0…1023: KLEINER = empfindlicher / größere Reichweite
+#  Verstärkung 0…12: KLEINER = mehr Verstärkung / größere Reichweite
+#  „Normal“ entspricht den Werkswerten (823 / 3). Zu weit: reagiert durch Wände oder auf den Nebenraum.
+select:
   - platform: template
-    id: radar_threshold
-    name: "Radar Schwelle"
+    id: radar_reichweite
+    name: "Radar Reichweite"
     icon: mdi:radar
     entity_category: config
-    min_value: 0
-    max_value: 1023
-    step: 1
-    initial_value: 823
-    optimistic: true
-    restore_value: true
-    on_value:
-      - script.execute: radar_apply
-  - platform: template
-    id: radar_gain
-    name: "Radar Verstärkung"
-    icon: mdi:signal-variant
-    entity_category: config
-    mode: box
-    min_value: 0
-    max_value: 12
-    step: 1
-    initial_value: 3
+    options: ["Nah", "Normal", "Weit", "Sehr weit"]
+    initial_option: "Normal"
     optimistic: true
     restore_value: true
     on_value:
@@ -71,11 +56,16 @@ script:
   - id: radar_apply
     mode: restart
     then:
-      - delay: 500ms   # Slider-Gezappel abwarten
+      - delay: 500ms   # schnelles Durchklicken abwarten
       - at581x.settings:
           id: presence_radar
-          sensing_distance: !lambda "return (int) id(radar_threshold).state;"
-          stage_gain: !lambda "return (int) id(radar_gain).state;"
+          # Stufe → {Schwelle, Verstärkung}
+          sensing_distance: !lambda |-
+            static constexpr int SCHWELLE[] = {950, 823, 600, 400};
+            return SCHWELLE[id(radar_reichweite).active_index().value_or(1)];
+          stage_gain: !lambda |-
+            static constexpr int VERSTAERKUNG[] = {5, 3, 2, 1};
+            return VERSTAERKUNG[id(radar_reichweite).active_index().value_or(1)];
 
 # gespeicherte Werte nach dem Start ins Radar schreiben
 esphome:

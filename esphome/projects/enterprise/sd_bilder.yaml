@@ -1,0 +1,85 @@
+# ============================================================================
+#  Konsole: Grafiken von der SD-Karte (/img/) statt aus der Firmware
+#
+#  Die Grafiken gehören nicht ins Repo und später nicht in ein Installer-Paket: jeder legt seine
+#  eigenen auf die Karte. Die Bilder selbst sind in der UI als online_image eingetragen (Pfad dort);
+#  sie kommen über den eigenen SD-Webserver (http://127.0.0.1/sd/img/…). Dieses Paket stößt das
+#  Laden an, sobald das WLAN verbunden ist (vorher lehnt http_request jede Anfrage ab), und
+#  schickt dabei die Anmeldung des SD-Webservers mit (sonst antwortet er mit 401). Fehlt eine Datei oder die Karte, bleibt die Stelle leer und das Log nennt
+#  das Bild.
+#
+#  Auf der Karte unter /img/ (PNG; andere Größen werden auf diese umgerechnet):
+#    tng_logo.png             695 × 258   Startlogo (mit Transparenz)
+#    standby_wappen.png       418 × 305   Standby, Föderationswappen
+#    ent_blueprint_quer.png   420 × 300   LICHT, Draufsicht (Untertasse links), wird gold eingefärbt
+#    ent_blueprint_quer_r.png 420 × 300   TAKTIK, dieselbe Draufsicht gespiegelt
+#    alarm_rahmen.png         600 × 373   ALARM, Alarmgrafik (Graustufen + Transparenz, wird eingefärbt)
+#
+#  Braucht: sd_karte (sd_karte.yaml, mit sd_file_server unter /sd), img_logo, img_wappen,
+#           img_blueprint, img_schiff_r, img_alarm (UI)
+# ============================================================================
+http_request:
+  verify_ssl: false
+  timeout: 10s
+
+image:
+  - id: !extend img_logo
+    request_headers:
+      Authorization: !lambda 'auto *h = id(sd_dateien)->get_auth_header(); return std::string(h != nullptr ? h : "");'
+    on_download_finished:
+      - logger.log: {format: "Bild geladen: /img/tng_logo.png", level: INFO}
+    on_error:
+      - logger.log: {format: "Bild fehlt auf der SD-Karte: /img/tng_logo.png", level: WARN}
+  - id: !extend img_wappen
+    request_headers:
+      Authorization: !lambda 'auto *h = id(sd_dateien)->get_auth_header(); return std::string(h != nullptr ? h : "");'
+    on_download_finished:
+      - logger.log: {format: "Bild geladen: /img/standby_wappen.png", level: INFO}
+    on_error:
+      - logger.log: {format: "Bild fehlt auf der SD-Karte: /img/standby_wappen.png", level: WARN}
+  - id: !extend img_blueprint
+    request_headers:
+      Authorization: !lambda 'auto *h = id(sd_dateien)->get_auth_header(); return std::string(h != nullptr ? h : "");'
+    on_download_finished:
+      - logger.log: {format: "Bild geladen: /img/ent_blueprint_quer.png", level: INFO}
+    on_error:
+      - logger.log: {format: "Bild fehlt auf der SD-Karte: /img/ent_blueprint_quer.png", level: WARN}
+  - id: !extend img_schiff_r
+    request_headers:
+      Authorization: !lambda 'auto *h = id(sd_dateien)->get_auth_header(); return std::string(h != nullptr ? h : "");'
+    on_download_finished:
+      - logger.log: {format: "Bild geladen: /img/ent_blueprint_quer_r.png", level: INFO}
+    on_error:
+      - logger.log: {format: "Bild fehlt auf der SD-Karte: /img/ent_blueprint_quer_r.png", level: WARN}
+  - id: !extend img_alarm
+    request_headers:
+      Authorization: !lambda 'auto *h = id(sd_dateien)->get_auth_header(); return std::string(h != nullptr ? h : "");'
+    on_download_finished:
+      - logger.log: {format: "Bild geladen: /img/alarm_rahmen.png", level: INFO}
+    on_error:
+      - logger.log: {format: "Bild fehlt auf der SD-Karte: /img/alarm_rahmen.png", level: WARN}
+
+esphome:
+  on_boot:
+    # nach SD-Karte und Webserver; http_request fragt erst bei verbundenem Netz an (auch an 127.0.0.1),
+    # darum aufs WLAN warten. Die Bilder nacheinander laden, das schont Speicher und SD-Karte.
+    - priority: -100
+      then:
+        - if:
+            condition:
+              lambda: return id(sd_karte).is_failed();
+            then:
+              - logger.log: {format: "Keine SD-Karte – Logo, Wappen, Bauplan und Alarmgrafik bleiben leer", level: WARN}
+            else:
+              - wait_until:
+                  condition: wifi.connected
+                  timeout: 60s
+              - component.update: img_logo
+              - delay: 1s
+              - component.update: img_wappen
+              - delay: 1s
+              - component.update: img_blueprint
+              - delay: 1s
+              - component.update: img_schiff_r
+              - delay: 1s
+              - component.update: img_alarm
