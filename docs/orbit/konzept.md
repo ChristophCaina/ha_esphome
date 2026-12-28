@@ -22,8 +22,8 @@ Teilespender, sein Gehäuse wird nicht weiterverwendet.
 |---|---|---|
 | **Display** | rund, mit Drehrad für die Lautstärke (Board mit Display im Drehknopf) | Kandidaten suchen, Layouts sammeln |
 | **Chip** | ESP32-S3 mit PSRAM (meist schon auf dem Display-Board) | – |
-| **Mikrofon** | reSpeaker XVF3800 (Echounterdrückung), Musik getrennt in 48 kHz – siehe unten | Ansteuerung prüfen |
-| **Audio** | Stereo-Verstärker über I²S, z. B. 2× MAX98357A | – |
+| **Mikrofon** | reSpeaker XVF3800 (Echounterdrückung), Musik in 48 kHz durch das Board – siehe unten | geklärt, Test offen |
+| **Audio** | Klinke des XVF3800 → kleiner Stereo-Verstärker (z. B. PAM8403) | – |
 | **Gehäuse** | 3D-Druck (PETG), später evtl. Holz | – |
 | **Strom** | USB-C, 5 V | – |
 
@@ -36,27 +36,24 @@ Zu klären je Kandidat:
 - Sind genug Pins frei für I²S (Stereo-Verstärker) und das Mikrofon-Board?
 - Größe und Auflösung passend zu den gesammelten Layouts?
 
-### Mikrofon mit Echounterdrückung: XVF3800 + getrennter Musikweg
+### Mikrofon mit Echounterdrückung: XVF3800
 
-Gewählt: reSpeaker XVF3800 (XMOS, 4 Mikrofone im Kreis, Echounterdrückung) per **I²S** am ESP.
+Gewählt: reSpeaker XVF3800 (XMOS, 4 Mikrofone im Kreis, Echounterdrückung) – Details in
+[Sprachteil XVF3800](../audio/xvf3800.md).
 
-- Das XVF3800 arbeitet mit **höchstens 16 kHz**. Musik über seine Ausgänge (Klinke, JST-Lautsprecher) klänge dumpf
-  (Töne nur bis ca. 8 kHz) – deshalb läuft die Musik **nicht** über das XVF3800.
-- **Musik:** 48 kHz Stereo über einen eigenen DAC/Verstärker (I²S-Bus 1).
-- **Sprache:** XVF3800 an I²S-Bus 2 mit 16 kHz – Mikrofon-Daten zum ESP, und als Referenz für die Echounterdrückung
-  eine auf 16 kHz heruntergerechnete Kopie der Musik zum XVF3800.
-- Der ESP32-S3 hat zwei I²S-Einheiten; Bedarf etwa 7 Pins plus I²C. In ESPHome: zweiter Lautsprecher-Ausgang mit
-  Resampler für die Referenz.
-- Größe: Standard-Platine ca. 99 mm rund, Flex-Variante (44 mm Mikrofonabstand) ca. 73 mm rund. Platz: oben auf dem
-  Gehäuse, Mikrofone nach oben; der LED-Ring dient als Statusanzeige.
-- Offen: Kann das XVF3800 die Referenz als eigenen I²S-Eingang annehmen, während die Mikrofon-Daten zurückkommen
-  (Firmware-Modus, Kanäle)? Erst prüfen, dann Display-Board nach freien Pins auswählen.
+- XVF3800 mit **I²S-Master-Firmware 48 kHz**, ESP als `secondary`.
+- Musik und Sprache über **einen** Bus: ESP → XVF3800 → Klinke → Stereo-Verstärker → die zwei Lautsprecher.
+  Die Echounterdrückung kennt so immer das Wiedergabesignal.
+- Bedarf am ESP: 4 Pins plus I²C → das Display-Board muss 4 freie Pins haben (beim Elecrow 2,1" Rotary nicht der Fall).
+- Platz: oben auf dem Gehäuse (rund, ca. 99 mm oder 73 mm), Mikrofone nach oben; der LED-Ring dient als Statusanzeige.
+- Rückfall, falls der Klang über den Board-Codec nicht reicht: Musik getrennt über eigenen DAC, XVF3800 bekommt eine
+  16-kHz-Kopie als Referenz (zwei I²S-Busse).
 
 ## Audio und Lautsprecher
 
-- Je Kanal etwa 1 W: Ein MAX98357A liefert an 8 Ω bis ca. 1,4 W → Verstärkung klein wählen (GAIN-Pin an VDD, 6 dB)
-  und die maximale Lautstärke in ESPHome begrenzen.
-- 48 kHz Stereo (eigener I²S-Bus für die Lautsprecher, nicht mit dem Mikrofon geteilt).
+- Je Kanal etwa 1 W: Verstärker so wählen bzw. einstellen, dass er an 8 Ω nicht mehr als ca. 1 W liefert, und die
+  maximale Lautstärke in ESPHome begrenzen.
+- 48 kHz Stereo über das XVF3800.
 
 ## Gehäuse
 
@@ -76,7 +73,7 @@ Ansteuerung und Belegung sind unbekannt. Erst angehen, wenn der Player läuft.
 
 - [ ] Layouts für ein rundes Display sammeln
 - [ ] Display-Board mit Drehrad auswählen (ESPHome-Unterstützung, freie Pins)
-- [x] Mikrofon-Variante: XVF3800 mit getrenntem Musikweg (Weg 1)
-- [ ] XVF3800: Referenz-Eingang und I²S-Modus prüfen
+- [x] Mikrofon-Variante: XVF3800, 48-kHz-Master-Firmware, Musik durch das Board
+- [ ] Display-Board mit 4 freien Pins (I²S) plus I²C finden
 - [ ] Lautsprecher an der Konsole probehören (im Radiogehäuse als Schallwand)
 - [ ] Gehäuse mit zwei Kammern entwerfen
