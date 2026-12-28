@@ -42,7 +42,7 @@ speaker:
 # TEST: Sendspin aus dem ESPHome-Fork mit der Option num_channels (Branch test/twotw-sendspin-mono).
 # Sobald die Option in ESPHome dev steckt: Block löschen.
 external_components:
-  - source: github://ChristophCaina/esphome@test/twotw-sendspin-mono
+  - source: github://pr#24870
     components: [sendspin]
     refresh: 1h
 
