@@ -3,7 +3,7 @@
 Dritter Musik-Player neben Konsole und TWOTW: Stereo-Lautsprecher in einem eigenen, auf sie abgestimmten Gehäuse,
 rundes Display mit Drehrad, Sprachassistent (Voice-Satellit) und Sendspin für Music Assistant.
 
-Stand: 28.12.2026 – Konzept, noch nichts bestellt.
+Stand: 28.12.2026 – Konzept, erstes Gehäuse-Muster entworfen.
 
 ## Herkunft
 
@@ -20,7 +20,7 @@ Teilespender, sein Gehäuse wird nicht weiterverwendet.
 
 | Baustein | Richtung | Stand |
 |---|---|---|
-| **Display** | rund, mit Drehrad für die Lautstärke (Board mit Display im Drehknopf) | Kandidaten suchen, Layouts sammeln |
+| **Display** | rund, mit Drehrad (Board mit Display im Drehknopf), Favorit: Elecrow CrowPanel 2,1" Rotary | Pins offen |
 | **Chip** | ESP32-S3 mit PSRAM (meist schon auf dem Display-Board) | – |
 | **Mikrofon** | reSpeaker XVF3800 (Echounterdrückung), Musik in 48 kHz durch das Board – siehe unten | geklärt, Test offen |
 | **Audio** | Klinke des XVF3800 → kleiner Stereo-Verstärker (z. B. PAM8403) | – |
@@ -58,12 +58,50 @@ Gewählt: reSpeaker XVF3800 (XMOS, 4 Mikrofone im Kreis, Echounterdrückung) –
 
 ## Gehäuse
 
-Im Radio saßen die Lautsprecher offen im gemeinsamen Gehäuse. Für Orbit bekommt jeder Lautsprecher eine eigene Kammer:
+Entwurf als 3D-Modell: [Orbit Gehäuse](https://claude.ai/artifact/Etw47B4mVo4hETw7WGBAn3) (STL-Export dort).
 
-- geschlossen, je ca. 100–200 ml, möglichst dicht, innen etwas Dämmwolle
-- Kammern von der Elektronik getrennt
-- Abstand der Lautsprecher so groß wie das Gehäuse zulässt (Stereo-Bild)
-- später als Holzgehäuse nachbaubar: einfache Formen, Kammern als Einsätze
+- 250 × 110 × 110 mm, PETG. Rahmen aus 4 Eckpfosten mit Nuten; Front, Rückwand und Seiten sind flache Platten,
+  die von oben eingeschoben werden. Boden und Deckel sind mit 8 × M3 × 12 auf die Pfosten geschraubt.
+- Lautsprecher (gemessen: Ø 55–56 mm mit Schaumring, 23 mm tief) werden wie im Radio von oben zwischen zwei Schienen
+  mit Lippe eingeschoben. Unter jedem Lautsprecher ein Bassrohr Ø 12 mm (Abstimmung nur geschätzt, ca. 120 Hz).
+- Je Lautsprecher eine geschlossene Kammer (ca. 0,65 l), Trennwände stecken in Leisten an Boden und Deckel.
+- Stoffabdeckungen (Rahmen 60 × 98 mm mit Lautsprecherstoff) werden mit 4 Stiften auf die Front gesteckt.
+- Display: Halter wird mit 3 × M2,5 an die Abstandshalter auf der Rückseite des CrowPanel geschraubt und mit
+  2 × M3 auf zwei Dome der Front. Zum Ausprobieren gibt es einen Display-Einsatz als Muster.
+- Mikrofon-Ring unter dem Deckel, 4 Löcher im Deckel (Lage noch zu prüfen).
+
+## Bedienung
+
+Möglichst alles über das Drehrad, Sprache als Alternative.
+
+| Aktion | Wirkung |
+|---|---|
+| Drehen auf der Startseite | Lautstärke (Bogen am Rand) |
+| Drehen im Menü | auswählen oder Wert ändern |
+| Kurz drücken | Startseite: Menü öffnen; im Menü: öffnen oder bestätigen |
+| Lang drücken | eine Ebene zurück |
+| Doppelt drücken | Play/Pause, von überall |
+| Display antippen | aufwecken, Wecker aus |
+| 15 s nichts tun | zurück zur Startseite |
+
+Menü als Ring: die Punkte liegen am Rand, Name und Symbol des gewählten Punkts in der Mitte.
+
+- **Licht:** die zwei dimmbaren Lampen im Schlafzimmer. Lampe wählen, Drehen dimmt, Drücken schaltet an oder aus.
+- **Musik:** Play/Pause, Weiter, Quelle
+- **Radio:** Lieblingssender aus Music Assistant
+- **Wecker:** Ein/Aus, Stunde, Minute, Tage, Weckton
+- **Timer:** Minuten mit dem Rad, Drücken startet
+- **Einstellungen:** Displayhelligkeit, Nicht stören, Info
+
+## Wecker
+
+Läuft auf dem Gerät, damit er auch klingelt, wenn Home Assistant gerade nicht erreichbar ist. Gemeinsames Paket
+`common/wecker.yaml` für Orbit, Konsole und TWOTW:
+
+- Weckzeit als `datetime` (Typ `time`) mit `on_time`, Ein/Aus-Schalter und Auswahl der Tage
+- Weckton: Radio über Music Assistant mit steigender Lautstärke, lokaler Ton als Ersatz
+- Schlummern 9 Minuten (Drehrad drücken), Aus per Display
+- Per Sprache: eigener Satz in Home Assistant setzt die Weckzeit am Gerät (`datetime.set_value`)
 
 ## Projektor (optional)
 
@@ -77,4 +115,7 @@ Ansteuerung und Belegung sind unbekannt. Erst angehen, wenn der Player läuft.
 - [x] Mikrofon-Variante: XVF3800, 48-kHz-Master-Firmware, Musik durch das Board
 - [ ] Display-Board mit 4 freien Pins (I²S) plus I²C finden
 - [ ] Lautsprecher an der Konsole probehören (im Radiogehäuse als Schallwand)
-- [ ] Gehäuse mit zwei Kammern entwerfen
+- [x] Gehäuse mit zwei Kammern entwerfen
+- [ ] Display-Einsatz drucken und Optik prüfen
+- [ ] Abstand der Display-Abstandshalter nachmessen
+- [ ] Paket `common/wecker.yaml`
