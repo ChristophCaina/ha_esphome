@@ -39,7 +39,7 @@ speaker:
     sample_rate: ${audio_rate}
     bits_per_sample: 16
 
-# TEST: Sendspin aus dem ESPHome-Fork mit der Option num_channels (Branch test/twotw-sendspin-mono).
+# Sendspin mit der Option num_channels aus esphome/esphome#24870.
 # Sobald die Option in ESPHome dev steckt: Block löschen.
 external_components:
   - source: github://pr#24870
