@@ -43,7 +43,7 @@ auf der Box3 (320 × 240) erscheint sie verkleinert im Kreis.
 | **Fernbedienung** | IR-Empfänger: jede Fernbedienung kann den Player steuern, die Codes werden einmal angelernt | `bedienung.yaml` |
 | **Augen** (nur Zielgerät) | WS2812-LEDs in den Figuren: Effekte „Dead London“ und „charging“, dazu der Sprachzustand (grün hört zu, gelb verarbeitet, rot Fehler, schwach rot stumm) | `augen.yaml` |
 | **Aufziehschlüssel** (optional, nur Zielgerät) | Ein kleiner Motor dreht den Schlüssel wie bei einer Spieluhr, solange Musik läuft | `schluessel.yaml` |
-| **Box3-Fuß** (nur Prototyp) | Radar als Präsenzsensor, Temperatur und Luftfeuchte, Akku (18650) mit geglätteter Anzeige | `common/presence/at581x_box3.yaml`, `common/box3/sensor_dock.yaml` |
+| **Box3-Fuß** (nur Prototyp) | Radar als Präsenzsensor (Temperatur, Luftfeuchte und Akku sind zur Entlastung aus) | `common/presence/at581x_box3.yaml` |
 
 ---
 

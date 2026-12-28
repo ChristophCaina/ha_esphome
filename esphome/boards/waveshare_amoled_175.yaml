@@ -70,6 +70,9 @@ display:
     id: amoled
     spi_id: display_qspi
     model: WAVESHARE-ESP32-S3-TOUCH-AMOLED-1.75   # setzt CS (IO12) und Reset (IO39)
+    # Das Modell gibt keinen Takt vor, ESPHome nimmt dann 10 MHz – zu langsam: das Bild baut sich
+    # sichtbar zeilenweise auf. Der CO5300 schafft mehr; bei Bildfehlern auf 40MHz zurück.
+    data_rate: 80MHz
     update_interval: never
     auto_clear_enabled: false
 
@@ -77,8 +80,20 @@ touchscreen:
   - platform: cst9220          # Treiber kennt auch den CST9217
     id: amoled_touch
     i2c_id: bus_a
+    display: amoled
     interrupt_pin: GPIO11
     reset_pin: GPIO40
+    # Der Touch liefert gespiegelte Koordinaten (laut devices.esphome.io für dieses Board);
+    # ohne das landet ein Tippen unten auf den Tasten oben im Bild – die Tasten reagieren scheinbar nicht
+    transform:
+      mirror_x: true
+      mirror_y: true
+    on_touch:
+      - logger.log:
+          level: DEBUG
+          tag: touch
+          format: "x=%d y=%d (roh %d/%d)"
+          args: [touch.x, touch.y, touch.x_raw, touch.y_raw]
 
 # ---- Audio: Verstärker-Freigabe + Mikrofone --------------------------------
 switch:
