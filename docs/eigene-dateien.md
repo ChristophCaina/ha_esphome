@@ -1,79 +1,75 @@
 # Enterprise-Konsole: Dateien, die du selbst brauchst
 
-Sounds, Grafiken und Videos mit Star-Trek-Inhalten liegen **nicht** im Repo. Du legst sie selbst an,
-entweder neben die YAML-Dateien (sie werden in die Firmware gebaut) oder auf die SD-Karte
-(sie werden zur Laufzeit gelesen). Fehlt eine Datei, setzt die CI beim Prüfen einen Platzhalter ein;
-auf dem Gerät fehlt dann der Ton oder das Bild.
+Sounds, Grafiken und Videos mit Star-Trek-Inhalten liegen **nicht** im Repo. Du legst sie selbst auf die
+**SD-Karte** der Konsole. Die Konsole liest sie beim Start (Bilder, Töne) bzw. beim Abspielen (Videos).
+Fehlt eine Datei, steht das im Log; das Bild bleibt leer bzw. der Ton still.
 
-Pfade im Repo sind relativ zu `esphome/`. `${snd}` ist `projects/enterprise/audio`.
+Hochladen geht über die Dateiseite der Konsole: `http://<gerät>/sd/` (Anmeldung wie in `secrets.yaml`).
 
-## In die Firmware gebaut
+## Auf die SD-Karte
 
-### Sounds (`projects/enterprise/audio/`, MP3)
+### Grafiken (`/img/`, PNG)
 
-In der Konsole eingebunden:
+Geladen von `projects/enterprise/sd_bilder.yaml`, sobald das WLAN verbunden ist.
 
-| Datei | ID | Wo eingebunden | Hinweis |
-|---|---|---|---|
-| `bridge_button_1.mp3` … `bridge_button_4.mp3` | `snd_bridge_button_1` … `_4` | `ui/ui_1024x600.yaml` | Tasten |
-| `computer_beep_1.mp3` | `snd_computer_beep_1` | `ui/ui_1024x600.yaml` | |
-| `viewscreen_on.mp3`, `viewscreen_off.mp3` | `snd_viewscreen_on`, `_off` | `ui/ui_1024x600.yaml` | Display an/aus |
-| `red_alert.mp3` | `snd_red_alert` | `ui/ui_1024x600.yaml` | |
-| `scrsearch.mp3` | `snd_scrsearch` | `sprache.yaml` | Computer arbeitet (nach dem Sprechen, bis zur Antwort) |
-| `input_ok_3_clean.mp3` | `snd_input_ok_3` | `sprache.yaml` | Befehl ausgeführt / Timer bestätigt |
-| `input_failed_clean.mp3` | `snd_input_failed` | `sprache.yaml` | Fehler / nicht verstanden |
-| `timer_alarm.mp3` | `snd_timer_alarm` | `timer.yaml` | Timer abgelaufen |
-| `enterprise_warping_out.mp3` | `snd_enterprise_warping_out` | `enterprise_control_panel.yaml` | Warpsprung (`lights.yaml`) |
-| `photon_torpedo.mp3` | `snd_photon_torpedo` | `taktik.yaml` | Torpedo |
+| Datei | ID | Größe (wird darauf skaliert) | Format im Code | Wofür |
+|---|---|---|---|---|
+| `/img/tng_logo.png` | `img_logo` | 695 × 258 | RGB565 mit Transparenz | Startbild |
+| `/img/standby_wappen.png` | `img_wappen` | 418 × 305 | RGB565 | Standby-Bild |
+| `/img/ent_blueprint_quer.png` | `img_blueprint` | 420 × 300 | Graustufen mit Transparenz | Schiff auf LICHT |
+| `/img/ent_blueprint_quer_r.png` | `img_schiff_r` | 420 × 300 | Graustufen mit Transparenz | Schiff auf TAKTIK |
+| `/img/alarm_rahmen.png` | `img_alarm` | 600 × 373 | Graustufen | Alarm-Rahmen (eigene Zeichnung, liegt auch im Repo unter `projects/enterprise/img/`) |
 
-Nur in `sounds.yaml`, die die Konsole derzeit **nicht** einbindet (siehe „Unstimmigkeiten“):
-`communicator_beep`, `computer_beep_2`, `computer_beep_3`, `computer_sounds`, `enterprise_button_scan_noise`,
-`enterprise_cabin_doorbell`, `enterprise_comm_hail`, `enterprise_door`, `gavel_bell_from_judge_q`, `probe_beep`,
-`transporter_ambience` (jeweils `.mp3`, ID mit `snd_` davor). Die Konsole spielt keinen davon ab; nur die Tasten
-in `sounds.yaml` selbst nutzen sie.
+Graustufen speichern nur die Helligkeit bzw. Deckkraft; die Farbe kommt aus dem Code.
 
-Kurze Töne, Mono reicht. Jede Datei kostet Flash.
+### Töne (`/audio/`, MP3)
 
-### Grafiken (`projects/enterprise/img/`)
+Geladen von `projects/enterprise/sd_audio.yaml`: alle Dateien werden nach dem Start einmal in den PSRAM gelesen,
+beim Abspielen wird die Karte nicht mehr gelesen.
 
-| Datei | ID | Format im Code | Größe | Wofür | Im Repo |
-|---|---|---|---|---|---|
-| `tng_logo.svg` | `img_logo` | RGB565 mit Alpha | wird auf 700 × 400 skaliert | Startbild | nein |
-| `standby_wappen.png` | `img_wappen` | RGB565 | wie gespeichert | Standby-Bild | nein |
-| `ent_blueprint_quer.png` | `img_blueprint` | Graustufen mit Alpha | wie gespeichert | Schiff auf LICHT | nein |
-| `ent_blueprint_quer_r.png` | `img_schiff_r` | Graustufen mit Alpha | wie gespeichert | Schiff auf TAKTIK | nein |
-| `alarm_rahmen.png` | `img_alarm` | Graustufen mit Alpha | wie gespeichert | Alarm-Rahmen | ja (eigene Zeichnung) |
+| Datei | Wofür |
+|---|---|
+| `/audio/main_theme.mp3` | Main Theme beim Start (ca. 1,6 MB) |
+| `/audio/efx/bridge_button_1.mp3` … `bridge_button_4.mp3` | Tasten |
+| `/audio/efx/computer_beep_1.mp3` | Tasten |
+| `/audio/efx/viewscreen_on.mp3`, `viewscreen_off.mp3` | Display an/aus |
+| `/audio/efx/red_alert.mp3` | Roter Alarm |
+| `/audio/efx/photon_torpedo.mp3` | Torpedo |
+| `/audio/efx/timer_alarm.mp3` | Timer abgelaufen |
+| `/audio/efx/scrsearch.mp3` | Computer arbeitet (nach dem Sprechen, bis zur Antwort) |
+| `/audio/efx/input_ok_3_clean.mp3` | Befehl ausgeführt / Timer bestätigt |
+| `/audio/efx/input_failed_clean.mp3` | Fehler / nicht verstanden |
 
-Graustufen mit Alpha speichert nur die Deckkraft (1 Byte pro Pixel); die Farbe kommt aus dem Code.
+Kurze Töne, Mono reicht. Höchstens 16 Dateien je Quelle.
 
-### Schriften
+### Videos (`/video/`, MJPEG)
 
-Keine eigenen Dateien nötig: Antonio kommt von Google Fonts (`gfonts://`), die Pfeile aus
-Material Design Icons (Download beim Bauen).
-
-## Auf der SD-Karte
-
-| Pfad auf der Karte | Wo eingebunden | Wofür | Format |
-|---|---|---|---|
-| `/audio/main_theme.mp3` | `sd_audio.yaml` | Main Theme beim Start | MP3, ca. 1,6 MB |
-| `/video/*.mjpeg` | `video.yaml` | HAUPTSCHIRM | MJPEG, höchstens 704 × 396, 24 fps |
-
-Videos umwandeln:
+Abgespielt von `projects/enterprise/video.yaml` auf der Seite HAUPTSCHIRM.
+Höchstens 704 × 396, 24 fps; `/video/test.mjpeg` spielt die Taste „Video-Test abspielen“.
 
 ```
 ffmpeg -i film.mp4 -vf "scale=704:396:force_original_aspect_ratio=decrease,pad=704:396:(ow-iw)/2:(oh-ih)/2,fps=24" -q:v 5 -an -f mjpeg film.mjpeg
 ```
 
-Hochladen geht über die Dateiseite der Konsole (`http://<gerät>/sd/`).
+## Noch in der Firmware (neben den YAML-Dateien)
 
-## Unstimmigkeiten (Stand 22.12., offen in #81)
+Diese Töne werden noch beim Bauen aus `projects/enterprise/audio/` in die Firmware gelegt:
 
-1. **`sounds.yaml` ist nicht eingebunden.** Die Töne, die die Konsole wirklich abspielt, stehen verstreut in der
-   Oberfläche, `sprache.yaml`, `timer.yaml`, `taktik.yaml` und der Gerätedatei. Die 11 Töne, die nur in `sounds.yaml`
-   stehen, nutzt die Konsole nicht (`sounds.yaml` stammt aus der Box3-Testkonsole).
-2. **ID und Dateiname passen nicht zusammen:** `snd_input_ok_3` → `input_ok_3_clean.mp3`,
-   `snd_input_failed` → `input_failed_clean.mp3`. Sonst gilt überall „ID = `snd_` + Dateiname“.
-3. **`snd_power_failure`** steht nur in einem Kommentar (`display_power.yaml`); eine Datei dazu gibt es nicht.
-4. **`projects/enterprise/fonts/`** ist leer (nur `placeholder.txt`); alle Schriften kommen aus dem Netz.
-5. Die Töne sind auf sechs Dateien verteilt (`ui/ui_1024x600.yaml`, `sprache.yaml`, `timer.yaml`, `taktik.yaml`,
-   `enterprise_control_panel.yaml`, dazu das ungenutzte `sounds.yaml`).
+| Datei | ID | Wo eingebunden | Hinweis |
+|---|---|---|---|
+| `enterprise_warping_out.mp3` | `snd_enterprise_warping_out` | `enterprise-control-panel.yaml` | Warpsprung (`lights.yaml`); noch nicht auf der Karte |
+| die Effekt-Töne von oben (`bridge_button_1.mp3` usw.) | `snd_…` | `common/toene.yaml`, `ui/ui_1024x600.yaml`, `sprache.yaml`, `timer.yaml`, `taktik.yaml` | Ersatz, solange die Datei auf der Karte fehlt; im Log steht dann „(SD)“ oder nicht |
+
+Fehlt eine dieser Dateien beim Bauen, setzt die CI einen stillen Platzhalter ein.
+
+Schriften brauchen keine eigenen Dateien: Antonio kommt von Google Fonts (`gfonts://`), die Symbole aus
+Material Design Icons (Download beim Bauen).
+
+## Offen
+
+1. **Warpsprung** (`enterprise_warping_out.mp3`) liegt nur in der Firmware, nicht auf der Karte.
+2. **Effekt-Töne doppelt**: sie stehen auf der Karte und als Ersatz in der Firmware. Sobald die Karte bei allen
+   sicher läuft, kann der Ersatz raus (spart Flash).
+3. **`sounds.yaml`** ist nicht eingebunden (stammt aus der Box3-Testkonsole); 11 Töne darin nutzt die Konsole nicht.
+4. **`snd_power_down`, `snd_hit`** (`display_power.yaml`) haben noch keinen Ton.
+5. **`projects/enterprise/fonts/`** ist leer (nur `placeholder.txt`).
