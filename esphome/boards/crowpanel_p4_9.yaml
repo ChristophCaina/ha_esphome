@@ -132,9 +132,23 @@ light:
     id: backlight
     name: "Display-Beleuchtung"
     output: backlight_output
-    restore_mode: ALWAYS_ON
+    # Erst aus: bis das erste Bild kommt, zeigt das Panel sonst seine türkise Leerfarbe
+    restore_mode: ALWAYS_OFF
     default_transition_length: 250ms
     entity_category: config
+
+# Beleuchtung erst an, wenn LVGL das erste Bild gezeichnet hat
+esphome:
+  on_boot:
+    - priority: -100
+      then:
+        - delay: 200ms
+        - light.turn_on: backlight
+  # Vor Neustart/OTA sofort dunkel: Der Pin behält beim Neustart sonst seinen Pegel, und das Panel
+  # zeigt ohne Bildsignal türkis, bis ESPHome die Beleuchtung wieder übernimmt
+  on_shutdown:
+    - then:
+        - lambda: id(backlight_output).set_level(0.0f);
 
 # ---- Audio: Verstärker-Freigabe (LOW = an) + PDM-Mikrofon ------------------
 # Die Verstärker haben keinen Codec, der stummschaltet: Hält ESPHome den I²S-Bus an

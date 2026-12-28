@@ -8,7 +8,8 @@
 #    8    Akkustand (%)            9    Ladezustand (0 –, 1 lädt, 2 voll, 3 lädt nicht, 4 Fehler)
 #    10   LED-Zustand
 #  Ohne Akku liefert der STC8H trotzdem Werte (dann meist 0 % bzw. „lädt nicht“).
-#  Den Akkustand rechnen wir selbst aus der Spannung (Ruhespannungs-Kurve einer LiPo-Zelle):
+#  Den Akkustand rechnen wir selbst aus der Spannung (Ruhespannungs-Kurve einer LiPo-Zelle, dieselbe wie in
+#  common/battery/lipo_prozent.yaml – hier im Lambda, weil der Sprungausgleich dazwischen sitzt):
 #  der STC8H setzt 100 % erst bei 4,2 V an – nach dem Laden sinkt die Zelle aber von selbst auf ~4,15 V,
 #  die Anzeige fiel dann auf ~94 %, obwohl der Akku voll war. Meldet der Lader „voll“, gilt 100 %.
 #  Die Spannung springt beim Wechsel: ohne USB bricht sie unter Last ein (das Board zieht viel Strom aus

@@ -65,6 +65,7 @@ packages:
   audio_pegel: !include projects/enterprise/audio_pegel.yaml
   timer: !include projects/enterprise/timer.yaml
   ui: !include projects/enterprise/ui/ui_1024x600.yaml
+  licht_seite: !include projects/enterprise/ui/licht_seite.yaml   # Seite LICHT schaltet die echten Lichter (#197)
   toene: !include projects/enterprise/common/toene.yaml   # Tastentöne (gemeinsam mit dem LCARS-Wandpanel)
   cover: !include projects/enterprise/ui/cover_1024x600.yaml   # Albumcover von Music Assistant (Sendspin) auf COMM
   ui_audio_ausgang: !include projects/enterprise/ui/ui_audio_ausgang.yaml   # EINSTELLUNGEN → AUDIO: Musikausgang
@@ -77,6 +78,7 @@ packages:
   taktik: !include projects/enterprise/taktik.yaml
   einstellungen: !include projects/enterprise/einstellungen.yaml
   sd_karte: !include projects/enterprise/sd_karte.yaml   # microSD-Karte (Steckplatz 0, neben dem C6) – Issue #41
+  sd_bilder: !include projects/enterprise/sd_bilder.yaml   # TNG-Logo, Wappen und Bauplan von der SD-Karte (/img/)
   video_seite: !include projects/enterprise/ui/video_1024x600.yaml   # Seite HAUPTSCHIRM
   video: !include projects/enterprise/video.yaml   # Videos von der SD-Karte auf dem Hauptschirm – Issue #44
   sd_audio: !include projects/enterprise/sd_audio.yaml   # Haupt-Theme von der SD-Karte – Issue #43
