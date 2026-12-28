@@ -25,10 +25,11 @@ substitutions:
   # Uhr: Messing (0xC8A24A) wirkt auf der Box3 cremefarben, auf dem AMOLED aber gelb –
   # hier darum ein heller, nur leicht warmer Cremeton
   c_uhr: "0xF2E3C4"
-  # Kleiner Lautsprecher: unter 40 % kaum hörbar, ab etwa 72 % übersteuert er.
-  # Der Regler 0–100 % (HA, Music Assistant) wird auf 40–70 % abgebildet.
+  # Kleiner Lautsprecher: unter 40 % kaum hörbar, ab etwa 72 % übersteuert er,
+  # ab etwa 75–80 % schaltet das Board ab (Spannungseinbruch). Der Regler 0–100 %
+  # (HA, Music Assistant) wird darum auf 40–65 % abgebildet, mit Abstand zur Abschaltung.
   volume_min: "0.40"
-  volume_max: "0.70"
+  volume_max: "0.65"
 
 packages:
   base: !include common/base.yaml
