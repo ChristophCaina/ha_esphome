@@ -1,0 +1,121 @@
+# Orbit – Konzept
+
+Dritter Musik-Player neben Konsole und TWOTW: Stereo-Lautsprecher in einem eigenen, auf sie abgestimmten Gehäuse,
+rundes Display mit Drehrad, Sprachassistent (Voice-Satellit) und Sendspin für Music Assistant.
+
+Stand: 28.12.2026 – Konzept, erstes Gehäuse-Muster entworfen.
+
+## Herkunft
+
+Die Lautsprecher stammen aus einem ungenutzten Medion-Projektions-Uhrenradio (MD 43562). Das Radio dient nur als
+Teilespender, sein Gehäuse wird nicht weiterverwendet.
+
+| Teil aus dem Radio | Verwendung |
+|---|---|
+| 2 Lautsprecher, je 8 Ω / 1 W, ca. 5 cm | **Orbit** (Stereo) |
+| Projektor (kleines LCD + LED + Linse, per Flachbandkabel an der Hauptplatine) | vielleicht später – Ansteuerung unbekannt |
+| Rest (Platinen, Netzteil 6 V Wechselspannung, LCD) | nicht verwendet |
+
+## Bausteine
+
+| Baustein | Richtung | Stand |
+|---|---|---|
+| **Display** | rund, mit Drehrad (Board mit Display im Drehknopf), Favorit: Elecrow CrowPanel 2,1" Rotary | Pins offen |
+| **Chip** | ESP32-S3 mit PSRAM (meist schon auf dem Display-Board) | – |
+| **Mikrofon** | reSpeaker XVF3800 (Echounterdrückung), Musik in 48 kHz durch das Board – siehe unten | geklärt, Test offen |
+| **Audio** | Klinke des XVF3800 → kleiner Stereo-Verstärker (z. B. PAM8403) | – |
+| **Gehäuse** | 3D-Druck (PETG), später evtl. Holz | – |
+| **Strom** | USB-C, 5 V | – |
+
+### Display-Kandidaten (zu prüfen)
+
+Boards mit rundem Display und Drehrad gibt es fertig, z. B. von Waveshare („Knob“) oder M5Stack („Dial“).
+Zu klären je Kandidat:
+
+- Unterstützt ESPHome das Display und den Drehgeber?
+- Sind genug Pins frei für I²S (Stereo-Verstärker) und das Mikrofon-Board?
+- Größe und Auflösung passend zu den gesammelten Layouts?
+
+### Mikrofon mit Echounterdrückung: XVF3800
+
+Gewählt: reSpeaker XVF3800 (XMOS, 4 Mikrofone im Kreis, Echounterdrückung) – Details in
+[Sprachteil XVF3800](../audio/xvf3800.md).
+
+- XVF3800 mit **I²S-Master-Firmware 48 kHz**, ESP als `secondary`.
+- Musik und Sprache über **einen** Bus: ESP → XVF3800 → Klinke → Stereo-Verstärker → die zwei Lautsprecher.
+  Die Echounterdrückung kennt so immer das Wiedergabesignal.
+- Bedarf am ESP: 4 Pins plus I²C → das Display-Board muss 4 freie Pins haben (beim Elecrow 2,1" Rotary nicht der Fall).
+- Variante: **Flex Zirkular** – der Mikrofon-Ring (ca. 73 mm) liegt hinter der Front um das Display, die Kernplatine
+  sitzt per Flachbandkabel im Gehäuse. Innendurchmesser des Rings noch prüfen. Firmware: `respeaker_flex_i2s_c48k2ch`.
+- Rückfall, falls der Klang über den Board-Codec nicht reicht: Musik getrennt über eigenen DAC, XVF3800 bekommt eine
+  16-kHz-Kopie als Referenz (zwei I²S-Busse).
+
+## Audio und Lautsprecher
+
+- Je Kanal etwa 1 W: Verstärker so wählen bzw. einstellen, dass er an 8 Ω nicht mehr als ca. 1 W liefert, und die
+  maximale Lautstärke in ESPHome begrenzen.
+- 48 kHz Stereo über das XVF3800.
+
+## Gehäuse
+
+Entwurf als 3D-Modell: [Orbit Gehäuse](https://claude.ai/artifact/Etw47B4mVo4hETw7WGBAn3) (STL-Export dort).
+
+- 250 × 110 × 110 mm, PETG. Rahmen aus 4 Eckpfosten mit Nuten; Front, Rückwand und Seiten sind flache Platten,
+  die von oben eingeschoben werden. Boden und Deckel sind mit 8 × M3 × 12 auf die Pfosten geschraubt.
+- Lautsprecher (gemessen: Ø 55–56 mm mit Schaumring, 23 mm tief) werden wie im Radio von oben zwischen zwei Schienen
+  mit Lippe eingeschoben. Unter jedem Lautsprecher ein Bassrohr Ø 12 mm (Abstimmung nur geschätzt, ca. 120 Hz).
+- Je Lautsprecher eine geschlossene Kammer (ca. 0,65 l), Trennwände stecken in Leisten an Boden und Deckel.
+- Stoffabdeckungen (Rahmen 60 × 98 mm mit Lautsprecherstoff) werden mit 4 Stiften auf die Front gesteckt.
+- Display: Halter wird mit 3 × M2,5 an die Abstandshalter auf der Rückseite des CrowPanel geschraubt und mit
+  2 × M3 auf zwei Dome der Front. Zum Ausprobieren gibt es einen Display-Einsatz als Muster.
+- Mikrofon-Ring unter dem Deckel, 4 Löcher im Deckel (Lage noch zu prüfen).
+
+## Bedienung
+
+Möglichst alles über das Drehrad, Sprache als Alternative.
+
+| Aktion | Wirkung |
+|---|---|
+| Drehen auf der Startseite | Lautstärke (Bogen am Rand) |
+| Drehen im Menü | auswählen oder Wert ändern |
+| Kurz drücken | Startseite: Menü öffnen; im Menü: öffnen oder bestätigen |
+| Lang drücken | eine Ebene zurück |
+| Doppelt drücken | Play/Pause, von überall |
+| Display antippen | aufwecken, Wecker aus |
+| 15 s nichts tun | zurück zur Startseite |
+
+Menü als Ring: die Punkte liegen am Rand, Name und Symbol des gewählten Punkts in der Mitte.
+
+- **Licht:** die zwei dimmbaren Lampen im Schlafzimmer. Lampe wählen, Drehen dimmt, Drücken schaltet an oder aus.
+- **Musik:** Play/Pause, Weiter, Quelle
+- **Radio:** Lieblingssender aus Music Assistant
+- **Wecker:** Ein/Aus, Stunde, Minute, Tage, Weckton
+- **Timer:** Minuten mit dem Rad, Drücken startet
+- **Einstellungen:** Displayhelligkeit, Nicht stören, Info
+
+## Wecker
+
+Läuft auf dem Gerät, damit er auch klingelt, wenn Home Assistant gerade nicht erreichbar ist. Gemeinsames Paket
+`common/wecker.yaml` für Orbit, Konsole und TWOTW:
+
+- Weckzeit als `datetime` (Typ `time`) mit `on_time`, Ein/Aus-Schalter und Auswahl der Tage
+- Weckton: Radio über Music Assistant mit steigender Lautstärke, lokaler Ton als Ersatz
+- Schlummern 9 Minuten (Drehrad drücken), Aus per Display
+- Per Sprache: eigener Satz in Home Assistant setzt die Weckzeit am Gerät (`datetime.set_value`)
+
+## Projektor (optional)
+
+Ob sich der Projektor des Radios weiter nutzen lässt, ist offen: Er hängt per Flachbandkabel an der Original-Hauptplatine,
+Ansteuerung und Belegung sind unbekannt. Erst angehen, wenn der Player läuft.
+
+## Offene Punkte
+
+- [ ] Layouts für ein rundes Display sammeln
+- [ ] Display-Board mit Drehrad auswählen (ESPHome-Unterstützung, freie Pins)
+- [x] Mikrofon-Variante: XVF3800, 48-kHz-Master-Firmware, Musik durch das Board
+- [ ] Display-Board mit 4 freien Pins (I²S) plus I²C finden
+- [ ] Lautsprecher an der Konsole probehören (im Radiogehäuse als Schallwand)
+- [x] Gehäuse mit zwei Kammern entwerfen
+- [ ] Display-Einsatz drucken und Optik prüfen
+- [ ] Abstand der Display-Abstandshalter nachmessen
+- [ ] Paket `common/wecker.yaml`
