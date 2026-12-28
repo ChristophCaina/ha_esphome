@@ -4,7 +4,7 @@ Offene Pull Requests im ESPHome-Projekt, die wir nutzen oder später nutzen woll
 Die Spalte „Projekt“ (bei Aufzählungen „Projekt: …“) sagt, welches Gerät betroffen ist – sie erscheint auch in der Tabelle im Issue #50.
 Bei jedem ESPHome-Update kurz prüfen: gemergt? In welcher Version (Release Notes)?
 
-Stand: 27.12.2026, gebaut wird mit ESPHome 2026.12.2. Neue PRs zu unseren Komponenten sucht der Workflow „ESPHome-PRs“ täglich (`tools/ci/esphome_prs_neu.py`) und schreibt sie als Kandidaten ins Issue „ESPHome-PRs: Stand“; was passt, kommt hierher.
+Stand: 28.12.2026, gebaut wird mit ESPHome 2026.12.2. Neue PRs zu unseren Komponenten sucht der Workflow „ESPHome-PRs“ täglich (`tools/ci/esphome_prs_neu.py`) und schreibt sie als Kandidaten ins Issue „ESPHome-PRs: Stand“; was passt, kommt hierher.
 
 ## Im Einsatz (als externe Komponente)
 
@@ -100,6 +100,9 @@ ist einer erledigt, prüfen, ob der Fix in unserer ESPHome-Version steckt.
 ## Geprüft, für konkrete Projekte erst einmal ohne Nutzen, dennoch ggf. relevant für andere Projekte
 
 - #24774 (`nrf52`: Board SenseCAP T1000-E) – nicht unser Board
+- #24772 (`zephyr`: gespeicherte Werte springen nach Neustart zurück, gemergt) – tritt nur mit `zephyr_ble_server` (Kopplung) oder `zigbee` auf, die Teelichter nutzen keines davon; falls ein Teelicht trotzdem nach Neustarts in den Safe Mode geht, hier nachsehen
+- #24760 (`usb_host`: Low-Speed-Geräte hinter einem Hub mit `full_speed_only`, gemergt) – die Konsole nutzt `full_speed_only` nicht, der Jabra-Dongle ist kein Low-Speed-Gerät
+- #24784 (`mipi_dsi`: osptek-AMOLED 460×460) – nicht unser Display; #24770 (`api`: interner Umbau, 8 Byte RAM) – nichts zu tun
 - #15579 (Bluetooth Classic neben `esp32_ble`) – der C6 der Konsole kann kein Bluetooth Classic, die BT-Brücke läuft ohne ESPHome
 - #22117 (`voice_assistant`: freier Platz im Mikrofon-Puffer, für Wiedergabe von Audio vor dem Aufwachwort) – nur C++, kein Anwendungsfall bei uns
 - #22819 (WLAN über den Co-Prozessor bei Chips mit eigenem Funk), #22920 (WPA2-Enterprise über den C6) – nur bei Enterprise-WLAN
