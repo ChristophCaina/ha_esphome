@@ -39,6 +39,13 @@ speaker:
     sample_rate: ${audio_rate}
     bits_per_sample: 16
 
+# TEST: Sendspin aus dem ESPHome-Fork mit der Option num_channels (Branch test/twotw-sendspin-mono).
+# Sobald die Option in ESPHome dev steckt: Block löschen.
+external_components:
+  - source: github://ChristophCaina/esphome@test/twotw-sendspin-mono
+    components: [sendspin]
+    refresh: 1h
+
 sendspin:
   id: sendspin_hub
   # Sendspin im internen RAM: der Zeitabgleich mit Music Assistant ist zeitkritisch – aus dem PSRAM
@@ -59,6 +66,9 @@ media_source:
     id: sendspin_media_source
     codecs: [FLAC, PCM]
     sample_rate: ${audio_rate}
+    # TEST (ESPHome-PR folgt, esphome#24686): nur Mono anbieten – Music Assistant mischt dann beide Kanäle
+    # für dieses Gerät; ohne die Option kommt Stereo und der Mixer behält nur den linken Kanal
+    num_channels: 1
 
 text_sensor:
   - platform: sendspin
