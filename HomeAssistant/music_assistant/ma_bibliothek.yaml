@@ -1,0 +1,69 @@
+# Skript „MA Bibliothek“ – kurze Liste aus der Music-Assistant-Bibliothek für ESPHome-Geräte
+# Einfügen: Einstellungen → Automationen & Szenen → Skripte → Neues Skript → YAML bearbeiten
+# Die Skript-ID muss „ma_bibliothek“ sein (Entität script.ma_bibliothek), die Geräte rufen sie so auf.
+#
+# Antwort (klein gehalten, damit der ESP sie verarbeiten kann):
+#   start: 0, mehr: true/false,
+#   items: [{n: Name, a: Künstler, u: URI}, …]
+alias: MA Bibliothek
+description: >-
+  Liefert Einträge aus der Music-Assistant-Bibliothek (Name, Künstler, URI) für die
+  Bibliothek-Menüs der ESPHome-Player.
+fields:
+  typ:
+    description: album, playlist, artist, radio oder track
+    example: album
+    selector:
+      select:
+        options: [album, playlist, artist, radio, track]
+  nur_favoriten:
+    description: Nur Favoriten
+    example: false
+    selector:
+      boolean: {}
+  suche:
+    description: Optionaler Suchtext
+    example: ""
+    selector:
+      text: {}
+  start:
+    description: Ab welchem Eintrag (zum Weiterblättern)
+    example: 0
+    selector:
+      number: {min: 0, max: 10000, mode: box}
+  anzahl:
+    description: Wie viele Einträge
+    example: 20
+    selector:
+      number: {min: 1, max: 50, mode: box}
+sequence:
+  - variables:
+      n_start: "{{ start | default(0) | int }}"
+      n_anzahl: "{{ anzahl | default(20) | int }}"
+      daten: >-
+        {% set d = {
+          'config_entry_id': config_entry_id(integration_entities('music_assistant') | first),
+          'media_type': typ | default('album'),
+          'favorite': nur_favoriten | default(false) | bool,
+          'limit': n_anzahl,
+          'offset': n_start } %}
+        {% if suche is defined and suche %}{% set d = dict(d, search=suche) %}{% endif %}
+        {{ d }}
+  - action: music_assistant.get_library
+    data: "{{ daten }}"
+    response_variable: bib
+  - variables:
+      antwort:
+        start: "{{ n_start }}"
+        mehr: "{{ (bib['items'] | count) >= n_anzahl }}"
+        items: >-
+          {% set ns = namespace(l=[]) %}
+          {% for i in bib['items'] %}
+            {% set k = (i.artists | map(attribute='name') | first) if i.artists is defined and i.artists else '' %}
+            {% set ns.l = ns.l + [{'n': i.name[:40], 'a': k[:30], 'u': i.uri}] %}
+          {% endfor %}
+          {{ ns.l }}
+  - stop: ""
+    response_variable: antwort
+mode: parallel
+icon: mdi:music-box-multiple
