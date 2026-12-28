@@ -13,7 +13,7 @@
 #    Grün, solange das Mikro zuhört
 #  - Sprache: Statuszeile zeigt Zuhören/Verarbeiten/Antwort
 #  - Hintergrund: Mars vor Sternenhimmel rund im Ring (${ui_hintergrund}), im Wechsel mit
-#    Sternwarte, Zylinder, Flucht, Herbst („Forever Autumn“), Schiff, Kirche, Straße, Brücke, Artillerist und London
+#    Sternwarte, Zylinder, Fenster, Flucht, Herbst („Forever Autumn“), Schiff, Kirche, Straße, Brücke, Artillerist und London
 #    (projects/twotw/bilder/twotw_<name>_${ui_bild}.png) –
 #    alle „Hintergrund wechseln“ Minuten das nächste Bild (0 = nur Mars), nur in der Ruhe-Ansicht
 #
@@ -112,6 +112,7 @@ image:
   - {platform: file, file: "projects/twotw/bilder/twotw_artillerist_${ui_bild}.png", id: img_hg_artillerist, type: RGB565}
   - {platform: file, file: "projects/twotw/bilder/twotw_bruecke_${ui_bild}.png", id: img_hg_bruecke, type: RGB565}
   - {platform: file, file: "projects/twotw/bilder/twotw_sternwarte_${ui_bild}.png", id: img_hg_sternwarte, type: RGB565}
+  - {platform: file, file: "projects/twotw/bilder/twotw_fenster_${ui_bild}.png", id: img_hg_fenster, type: RGB565}  # Erzähler und Artillerist am Fenster
   - {platform: file, file: "projects/twotw/bilder/twotw_flucht_${ui_bild}.png", id: img_hg_flucht, type: RGB565}
   - {platform: file, file: "projects/twotw/bilder/twotw_herbst_${ui_bild}.png", id: img_hg_herbst, type: RGB565}  # Forever Autumn
   # Cover von Music Assistant (Sendspin, Rolle „artwork“) – direkt in Kreisgröße angefordert
@@ -642,7 +643,8 @@ interval:
           if (++minuten < alle)
             return;
           minuten = 0;
-          image::Image *bilder[] = {id(img_hintergrund), id(img_hg_sternwarte), id(img_hg_zylinder), id(img_hg_flucht),
+          image::Image *bilder[] = {id(img_hintergrund), id(img_hg_sternwarte), id(img_hg_zylinder), id(img_hg_fenster),
+                                    id(img_hg_flucht),
                                     id(img_hg_herbst), id(img_hg_schiff),
                                     id(img_hg_kirche), id(img_hg_strasse), id(img_hg_bruecke), id(img_hg_artillerist),
                                     id(img_hg_london)};
@@ -659,7 +661,7 @@ globals:
   - id: hg_bereit     # gerechneter Hintergrund passt zum aktuellen Cover
     type: bool
     initial_value: "false"
-  - id: hintergrund_nr        # 0 Mars, 1 Sternwarte, 2 Zylinder, 3 Flucht, 4 Herbst, 5 Schiff, 6 Kirche, 7 Straße, 8 Brücke, 9 Artillerist, 10 London
+  - id: hintergrund_nr        # 0 Mars, 1 Sternwarte, 2 Zylinder, 3 Fenster, 4 Flucht, 5 Herbst, 6 Schiff, 7 Kirche, 8 Straße, 9 Brücke, 10 Artillerist, 11 London
     type: uint8_t
 
 number:

@@ -116,6 +116,7 @@ def main() -> None:
         # Wechselbilder des Hintergrunds, danach wieder Mars
         + szene("hg_sternwarte", [hintergrund("img_hg_sternwarte")])
         + szene("hg_zylinder", [hintergrund("img_hg_zylinder")])
+        + szene("hg_fenster", [hintergrund("img_hg_fenster")])
         + szene("hg_flucht", [hintergrund("img_hg_flucht")])
         + szene("hg_herbst", [hintergrund("img_hg_herbst")])
         + szene("hg_schiff", [hintergrund("img_hg_schiff")])
