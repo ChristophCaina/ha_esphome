@@ -45,7 +45,8 @@ Gewählt: reSpeaker XVF3800 (XMOS, 4 Mikrofone im Kreis, Echounterdrückung) –
 - Musik und Sprache über **einen** Bus: ESP → XVF3800 → Klinke → Stereo-Verstärker → die zwei Lautsprecher.
   Die Echounterdrückung kennt so immer das Wiedergabesignal.
 - Bedarf am ESP: 4 Pins plus I²C → das Display-Board muss 4 freie Pins haben (beim Elecrow 2,1" Rotary nicht der Fall).
-- Platz: oben auf dem Gehäuse (rund, ca. 99 mm oder 73 mm), Mikrofone nach oben; der LED-Ring dient als Statusanzeige.
+- Variante: **Flex Zirkular** – der Mikrofon-Ring (ca. 73 mm) liegt hinter der Front um das Display, die Kernplatine
+  sitzt per Flachbandkabel im Gehäuse. Innendurchmesser des Rings noch prüfen. Firmware: `respeaker_flex_i2s_c48k2ch`.
 - Rückfall, falls der Klang über den Board-Codec nicht reicht: Musik getrennt über eigenen DAC, XVF3800 bekommt eine
   16-kHz-Kopie als Referenz (zwei I²S-Busse).
 
