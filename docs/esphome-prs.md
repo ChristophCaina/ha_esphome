@@ -10,7 +10,7 @@ Stand: 28.12.2026, gebaut wird mit ESPHome 2026.12.2. Neue PRs zu unseren Kompon
 
 | PR | Projekt | Komponente | Wo | Wenn gemergt und in einer Version |
 |---|---|---|---|---|
-| [#24870](https://github.com/esphome/esphome/pull/24870) (Entwurf, unser PR; Doku: Branch `sendspin-num-channels` im esphome.io-Fork) | TWOTW-Player | `sendspin` `num_channels: 1` – meldet nur Mono, der Server mischt beide Kanäle (behebt [#24686](https://github.com/esphome/esphome/issues/24686)) | `projects/twotw/player.yaml` (über #249, Branch `test/twotw-sendspin-mono` in unserem ESPHome-Fork) | Block `external_components` in `player.yaml` löschen, `num_channels: 1` bleibt; `min_version` anheben |
+| [#24870](https://github.com/esphome/esphome/pull/24870) (Entwurf, unser PR; Doku: [esphome.io#8616](https://github.com/esphome/esphome.io/pull/8616)) | TWOTW-Player | `sendspin` `num_channels: 1` – meldet nur Mono, der Server mischt beide Kanäle (behebt [#24686](https://github.com/esphome/esphome/issues/24686)) | `projects/twotw/player.yaml` (über #249, Branch `test/twotw-sendspin-mono` in unserem ESPHome-Fork) | Block `external_components` in `player.yaml` löschen, `num_channels: 1` bleibt; `min_version` anheben |
 | [#23803](https://github.com/esphome/esphome/pull/23803) | Konsole, Voice PE | `speaker_level` – Pegelmesser für Lautsprecher | Konsole: `projects/enterprise/audio_pegel.yaml` (Signalbalken auf COMM); Voice PE: `projects/voice_pe/ring_musik.yaml` (LED-Ring zur Musik) | Block `external_components` in beiden Dateien löschen, `min_version` in den Geräten anheben |
 
 Hinweis: Die externe Komponente holt den PR-Stand täglich neu (`refresh: 1d`). Bricht der Build plötzlich
