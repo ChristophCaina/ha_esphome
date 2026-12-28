@@ -144,6 +144,11 @@ esphome:
       then:
         - delay: 200ms
         - light.turn_on: backlight
+  # Vor Neustart/OTA sofort dunkel: Der Pin behält beim Neustart sonst seinen Pegel, und das Panel
+  # zeigt ohne Bildsignal türkis, bis ESPHome die Beleuchtung wieder übernimmt
+  on_shutdown:
+    - then:
+        - lambda: id(backlight_output).set_level(0.0f);
 
 # ---- Audio: Verstärker-Freigabe (LOW = an) + PDM-Mikrofon ------------------
 # Die Verstärker haben keinen Codec, der stummschaltet: Hält ESPHome den I²S-Bus an
