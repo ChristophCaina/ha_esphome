@@ -6,13 +6,16 @@
 #    Gegen Einbrennen wandert die Uhr jede Minute ein paar Pixel.
 #  - Musik: Cover füllt den Kreis (über Sendspin von Music Assistant), unten dunkler Verlauf
 #    mit Titel, Interpret, Fortschritt und Tasten Zurück / Play-Pause / Vor.
-#    Ohne Cover bleibt der Mars dahinter.
+#    Hinter dem Player ist es schwarz: bei Musik wird kein Hintergrundbild gezeigt.
+#    TEST: Auswahl „Hintergrund bei Musik“ zeigt stattdessen ein einmal je Cover gerechnetes Bild
+#    (Coverfarbe als Verlauf oder das Cover weich vergrößert), mit Dithering gegen Streifen.
 #  - Ring am Rand: bei Musik Lautstärke, mit dem Finger ziehbar; sonst nur dunkler Zierring.
 #    Grün, solange das Mikro zuhört
 #  - Sprache: Statuszeile zeigt Zuhören/Verarbeiten/Antwort
 #  - Hintergrund: Mars vor Sternenhimmel rund im Ring (${ui_hintergrund}), im Wechsel mit
-#    Straße, Zylinder und London (projects/twotw/bilder/twotw_<name>_${ui_bild}.png) –
-#    alle „Hintergrund wechseln“ Minuten das nächste Bild (0 = nur Mars)
+#    Sternwarte, Zylinder, Fenster, Flucht, Herbst („Forever Autumn“), Schiff, Kirche, Straße, Brücke, Artillerist und London
+#    (projects/twotw/bilder/twotw_<name>_${ui_bild}.png) –
+#    alle „Hintergrund wechseln“ Minuten das nächste Bild (0 = nur Mars), nur in der Ruhe-Ansicht
 #
 #  Braucht: ${ui_display}, ${ui_touch} (Board), twotw_audio, sendspin_group, sendspin_hub,
 #           ss_title, ss_artist, ss_position, ss_dauer (player.yaml),
@@ -34,6 +37,7 @@ substitutions:
   ui_touch: amoled_touch
   ui_ring: "456"
   ui_ring_breite: "6"
+  ui_ring_tasten: "28"    # zusätzliche Tastfläche des Rings nach innen (px)
   ui_uhr_b: "380"
   ui_uhr_h: "200"
   ui_uhr_y: "-90"        # Uhr oben im Sternenhimmel
@@ -42,7 +46,7 @@ substitutions:
   # Player (Abstände von der Mitte nach unten)
   ui_cover: "216"         # Cover-Größe in Pixeln (Quadrat oben)
   ui_cover_y: "-90"       # Mitte des Covers über der Bildmitte
-  ui_verlauf_h: "330"     # Höhe des dunklen Verlaufs unten
+  ui_verlauf_h: "214"     # Höhe des dunklen Verlaufs unten: beginnt unter dem Cover (Mitte -90 + 108), nicht darüber
   ui_titel_b: "330"
   ui_titel_y: "57"
   ui_interpret_b: "300"
@@ -75,12 +79,18 @@ font:
     id: f_text
     size: ${ui_schrift_text}
     glyphsets: [GF_Latin_Core]
+    # deutsche und typografische Anführungszeichen, Striche, Auslassung (fehlen in GF_Latin_Core)
+    glyphs: "„“”‚‘’–—…«»"
+    ignore_missing_glyphs: true
   - file:
       type: gfonts
       family: IM Fell English SC
     id: f_klein
     size: ${ui_schrift_klein}
     glyphsets: [GF_Latin_Core]
+    # deutsche und typografische Anführungszeichen, Striche, Auslassung (fehlen in GF_Latin_Core)
+    glyphs: "„“”‚‘’–—…«»"
+    ignore_missing_glyphs: true
   - file:
       type: gfonts
       family: IM Fell English SC
@@ -97,6 +107,14 @@ image:
   - {platform: file, file: "projects/twotw/bilder/twotw_strasse_${ui_bild}.png", id: img_hg_strasse, type: RGB565}
   - {platform: file, file: "projects/twotw/bilder/twotw_zylinder_${ui_bild}.png", id: img_hg_zylinder, type: RGB565}
   - {platform: file, file: "projects/twotw/bilder/twotw_london_${ui_bild}.png", id: img_hg_london, type: RGB565}
+  - {platform: file, file: "projects/twotw/bilder/twotw_schiff_${ui_bild}.png", id: img_hg_schiff, type: RGB565}
+  - {platform: file, file: "projects/twotw/bilder/twotw_kirche_${ui_bild}.png", id: img_hg_kirche, type: RGB565}  # Pfarrer in der Kirche
+  - {platform: file, file: "projects/twotw/bilder/twotw_artillerist_${ui_bild}.png", id: img_hg_artillerist, type: RGB565}
+  - {platform: file, file: "projects/twotw/bilder/twotw_bruecke_${ui_bild}.png", id: img_hg_bruecke, type: RGB565}
+  - {platform: file, file: "projects/twotw/bilder/twotw_sternwarte_${ui_bild}.png", id: img_hg_sternwarte, type: RGB565}
+  - {platform: file, file: "projects/twotw/bilder/twotw_fenster_${ui_bild}.png", id: img_hg_fenster, type: RGB565}  # Erzähler und Artillerist am Fenster
+  - {platform: file, file: "projects/twotw/bilder/twotw_flucht_${ui_bild}.png", id: img_hg_flucht, type: RGB565}
+  - {platform: file, file: "projects/twotw/bilder/twotw_herbst_${ui_bild}.png", id: img_hg_herbst, type: RGB565}  # Forever Autumn
   # Cover von Music Assistant (Sendspin, Rolle „artwork“) – direkt in Kreisgröße angefordert
   - platform: sendspin
     id: cover_platz
@@ -113,6 +131,7 @@ image:
       - lvgl.image.update:
           id: cover
           src: cover_bild
+      - script.execute: hg_berechnen   # Hintergrund aus dem Cover (Test)
       - lvgl.widget.show: cover_rund
       - if:
           condition:
@@ -167,6 +186,12 @@ lvgl:
             id: hintergrund
             align: CENTER
             src: img_hintergrund
+        # Test „Hintergrund bei Musik“: aus dem Cover gerechnetes Bild (Skript hg_berechnen)
+        - image:
+            id: hg_musik
+            align: CENTER
+            src: img_hintergrund
+            hidden: true
         # Player: Cover rund, darüber Verlauf, Texte, Fortschritt und Tasten
         - obj:
             id: box_player
@@ -179,7 +204,7 @@ lvgl:
             scrollable: false
             hidden: true
             widgets:
-              # Cover als Quadrat im oberen Teil, ohne Rahmen; dahinter bleibt der Hintergrund sichtbar
+              # Cover als Quadrat im oberen Teil, ohne Rahmen; dahinter ist es schwarz (kein Hintergrundbild bei Musik)
               - obj:
                   id: cover_rund
                   align: CENTER
@@ -198,6 +223,7 @@ lvgl:
                     - image: {id: cover, align: CENTER, src: img_hintergrund}
                     - image: {id: cover_alt, align: CENTER, src: img_hintergrund}
               - obj:
+                  id: verlauf
                   align: BOTTOM_MID
                   width: 100%
                   height: ${ui_verlauf_h}
@@ -209,7 +235,9 @@ lvgl:
                   bg_grad_dir: VER
                   bg_main_opa: 0%
                   bg_grad_opa: COVER
-                  bg_grad_stop: 90               # nach gut einem Drittel voll dunkel: ab dem Titel dunkel hinterlegt
+                  # kurzer Übergang direkt unter dem Cover, danach voll dunkel. Der halbdurchsichtige Teil liegt nicht
+                  # mehr über dem Cover: dort gab er auf dem AMOLED Streifen (16-Bit-Farbe, Issue #196)
+                  bg_grad_stop: 40
               - label:
                   id: lbl_titel
                   align: CENTER
@@ -315,6 +343,9 @@ lvgl:
             # nur der Ring selbst nimmt Berührungen an; ohne das fängt das ganze Quadrat
             # die Finger ab und die Medien-Tasten darunter reagieren nicht
             adv_hittest: true
+            # Tastfläche über den schmalen Strich hinaus nach innen: am Rand des runden Displays trifft man
+            # den 6-px-Ring sonst kaum
+            ext_click_area: ${ui_ring_tasten}
             arc_width: ${ui_ring_breite}
             arc_color: ${c_dunkel}
             indicator:
@@ -368,7 +399,114 @@ switch:
     optimistic: true
     restore_mode: RESTORE_DEFAULT_OFF
 
+select:
+  # TEST: Hintergrund bei Musik. Wird einmal je Cover als Bild gerechnet (mit Dithering: das Display bekommt
+  # 16 Bit, die Rundung ist als feines Punktmuster verteilt – keine Streifen) und dann nur noch angezeigt.
+  - platform: template
+    id: hintergrund_musik
+    name: "Hintergrund bei Musik"
+    icon: mdi:palette
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    options: ["Schwarz", "Coverfarbe", "Cover weich"]
+    initial_option: "Cover weich"
+    on_value:
+      - script.execute: hg_berechnen
+
 script:
+  # Hintergrund aus dem aktuellen Cover rechnen (Coverfarbe: Verlauf; Cover weich: verkleinert, weich
+  # vergrößert, abgedunkelt), 4×4-Bayer-Dithering auf RGB565. Puffer einmal im PSRAM angelegt.
+  - id: hg_berechnen
+    then:
+      - lambda: |-
+          id(ansicht_neu) = true;
+          const std::string &modus = id(hintergrund_musik).current_option();
+          id(hg_bereit) = false;
+          if (modus == "Schwarz") return;
+          const lv_image_dsc_t *d = id(cover_bild)->get_lv_image_dsc();
+          if (d == nullptr || d->data == nullptr || d->header.w < 8 || d->header.h < 8) return;
+          if (d->header.cf != LV_COLOR_FORMAT_RGB565 && d->header.cf != LV_COLOR_FORMAT_RGB565A8) return;
+          static constexpr int N = ${ui_bild};       // Bildschirm
+          static constexpr int K = 24;               // kleines Raster: von sich aus „weich“
+          static uint8_t *puffer = nullptr;
+          if (puffer == nullptr) {
+            RAMAllocator<uint8_t> alloc(RAMAllocator<uint8_t>::ALLOC_EXTERNAL);
+            puffer = alloc.allocate(N * N * 2);
+            if (puffer == nullptr) {
+              ESP_LOGW("hintergrund", "Kein Speicher für den Hintergrund");
+              return;
+            }
+          }
+          // Cover auf K × K mitteln (float, 0…255)
+          static float kr[K][K], kg[K][K], kb[K][K];
+          const int w = d->header.w, h = d->header.h, stride = d->header.stride ? d->header.stride : w * 2;
+          float sr = 0, sg = 0, sb = 0;
+          for (int ky = 0; ky < K; ky++)
+            for (int kx = 0; kx < K; kx++) {
+              float r = 0, g = 0, b = 0;
+              int n = 0;
+              for (int y = ky * h / K; y < (ky + 1) * h / K; y += 2)
+                for (int x = kx * w / K; x < (kx + 1) * w / K; x += 2) {
+                  uint16_t p;
+                  memcpy(&p, d->data + y * stride + x * 2, 2);
+                  r += (p >> 11) * (255.0f / 31); g += ((p >> 5) & 0x3F) * (255.0f / 63); b += (p & 0x1F) * (255.0f / 31);
+                  n++;
+                }
+              if (n == 0) n = 1;
+              kr[ky][kx] = r / n; kg[ky][kx] = g / n; kb[ky][kx] = b / n;
+              sr += kr[ky][kx]; sg += kg[ky][kx]; sb += kb[ky][kx];
+            }
+          const bool weich = modus == "Cover weich";
+          // Coverfarbe: Mittelwert, gedeckt (hellster Kanal 110)
+          sr /= K * K; sg /= K * K; sb /= K * K;
+          const float m = std::max({sr, sg, sb, 1.0f}), f = m >= 24 ? 110.0f / m : 1.0f;
+          sr *= f; sg *= f; sb *= f;
+          static constexpr uint8_t BAYER[4][4] = {{0, 8, 2, 10}, {12, 4, 14, 6}, {3, 11, 1, 9}, {15, 7, 13, 5}};
+          uint16_t *out = reinterpret_cast<uint16_t *>(puffer);
+          for (int y = 0; y < N; y++) {
+            // weich: bilinear aus dem K × K-Raster; Coverfarbe: Verlauf oben 100 % → unten 45 %
+            const float fy = (y + 0.5f) * K / N - 0.5f;
+            const int y0 = std::clamp((int) floorf(fy), 0, K - 1), y1 = std::min(y0 + 1, K - 1);
+            const float ty = std::clamp(fy - y0, 0.0f, 1.0f);
+            const float verlauf = 1.0f - 0.55f * y / (N - 1);
+            for (int x = 0; x < N; x++) {
+              float r, g, b;
+              if (weich) {
+                const float fx = (x + 0.5f) * K / N - 0.5f;
+                const int x0 = std::clamp((int) floorf(fx), 0, K - 1), x1 = std::min(x0 + 1, K - 1);
+                const float tx = std::clamp(fx - x0, 0.0f, 1.0f);
+                auto mix = [&](float a[K][K]) {
+                  const float o = a[y0][x0] + (a[y0][x1] - a[y0][x0]) * tx;
+                  const float u = a[y1][x0] + (a[y1][x1] - a[y1][x0]) * tx;
+                  return (o + (u - o) * ty) * 0.55f;      // abgedunkelt, damit die Schrift lesbar bleibt
+                };
+                r = mix(kr); g = mix(kg); b = mix(kb);
+              } else {
+                r = sr * verlauf; g = sg * verlauf; b = sb * verlauf;
+              }
+              const float dz = (BAYER[y & 3][x & 3] + 0.5f) / 16.0f;   // 0…1
+              const int r5 = std::min(31, (int) (r * 31 / 255 + dz));
+              const int g6 = std::min(63, (int) (g * 63 / 255 + dz));
+              const int b5 = std::min(31, (int) (b * 31 / 255 + dz));
+              out[y * N + x] = (r5 << 11) | (g6 << 5) | b5;
+            }
+          }
+          lv_image_dsc_t &dsc = id(hg_dsc);
+          dsc.header.magic = LV_IMAGE_HEADER_MAGIC;
+          dsc.header.cf = LV_COLOR_FORMAT_RGB565;
+          dsc.header.w = N;
+          dsc.header.h = N;
+          dsc.header.stride = N * 2;
+          dsc.data_size = N * N * 2;
+          dsc.data = puffer;
+          lv_image_cache_drop(&dsc);
+          lv_image_set_src(id(hg_musik), &dsc);
+          id(hg_bereit) = true;
+  # Ansicht (Uhr/Player, Hintergrund) beim nächsten Aufruf neu setzen
+  - id: player_ansicht_neu
+    then:
+      - lambda: id(ansicht_neu) = true;
   - id: uhr_stellen
     then:
       - lambda: |-
@@ -398,8 +536,6 @@ script:
                        eigen == media_player::MEDIA_PLAYER_STATE_PAUSED;
           // Musik: Player statt Uhr
           if (musik) {
-            lv_obj_add_flag(id(box_uhr), LV_OBJ_FLAG_HIDDEN);
-            lv_obj_remove_flag(id(box_player), LV_OBJ_FLAG_HIDDEN);
             const std::string &t = id(ss_title).state;
             const std::string &a = id(ss_artist).state;
             if (t != lv_label_get_text(id(lbl_titel))) lv_label_set_text(id(lbl_titel), t.c_str());
@@ -424,11 +560,32 @@ script:
               setzen(id(lbl_position), "");
               setzen(id(lbl_dauer), "");
             }
-            lv_obj_align(id(lbl_status), LV_ALIGN_TOP_MID, 0, ${ui_status_oben});
-          } else {
-            lv_obj_remove_flag(id(box_uhr), LV_OBJ_FLAG_HIDDEN);
-            lv_obj_add_flag(id(box_player), LV_OBJ_FLAG_HIDDEN);
-            lv_obj_align(id(lbl_status), LV_ALIGN_BOTTOM_MID, 0, ${ui_status_y});
+          }
+          // Ansicht wechseln nur bei Änderung (Ausblenden/Ausrichten zeichnet den Bereich sonst jedes Mal neu)
+          static int ansicht = -1;
+          if (ansicht != (int) musik || id(ansicht_neu)) {
+            ansicht = musik;
+            id(ansicht_neu) = false;
+            // Bei Musik: schwarz (Std.) oder – Test „Hintergrund bei Musik“ – das aus dem Cover gerechnete Bild;
+            // dann ohne dunklen Verlauf und ohne schwarzen Grund hinter Titel/Interpret
+            const bool farbe = musik && id(hg_bereit) && id(hintergrund_musik).current_option() != "Schwarz";
+            if (farbe) lv_obj_remove_flag(id(hg_musik), LV_OBJ_FLAG_HIDDEN);
+            else lv_obj_add_flag(id(hg_musik), LV_OBJ_FLAG_HIDDEN);
+            if (farbe) lv_obj_add_flag(id(verlauf), LV_OBJ_FLAG_HIDDEN);
+            else lv_obj_remove_flag(id(verlauf), LV_OBJ_FLAG_HIDDEN);
+            for (lv_obj_t *l : {id(lbl_titel), id(lbl_interpret)})
+              lv_obj_set_style_bg_opa(l, farbe ? LV_OPA_TRANSP : LV_OPA_COVER, LV_PART_MAIN);
+            if (musik) {
+              lv_obj_add_flag(id(hintergrund), LV_OBJ_FLAG_HIDDEN);
+              lv_obj_add_flag(id(box_uhr), LV_OBJ_FLAG_HIDDEN);
+              lv_obj_remove_flag(id(box_player), LV_OBJ_FLAG_HIDDEN);
+              lv_obj_align(id(lbl_status), LV_ALIGN_TOP_MID, 0, ${ui_status_oben});
+            } else {
+              lv_obj_remove_flag(id(hintergrund), LV_OBJ_FLAG_HIDDEN);
+              lv_obj_remove_flag(id(box_uhr), LV_OBJ_FLAG_HIDDEN);
+              lv_obj_add_flag(id(box_player), LV_OBJ_FLAG_HIDDEN);
+              lv_obj_align(id(lbl_status), LV_ALIGN_BOTTOM_MID, 0, ${ui_status_y});
+            }
           }
           // Statuszeile
           const char *status = "";
@@ -455,11 +612,15 @@ script:
             int vol = (int) lroundf(id(twotw_audio).volume * 100.0f);
             if (vol != lv_arc_get_value(id(ring))) lv_arc_set_value(id(ring), vol);
           }
-          lv_obj_set_style_arc_color(id(ring), lv_color_hex(id(va_phase) == 1 ? ${c_gruen} : ${c_messing}),
-                                     LV_PART_INDICATOR);
-          // Zuhören auch ohne Musik sichtbar: dann leuchtet der ganze Ring grün
-          lv_obj_set_style_arc_color(id(ring), lv_color_hex(id(va_phase) == 1 ? ${c_gruen} : ${c_dunkel}),
-                                     LV_PART_MAIN);
+          // Ringfarbe nur bei Änderung setzen: jedes Setzen zeichnet den ganzen Ring über dem Hintergrund neu
+          // (fast der ganze Bildschirm) – alle 500 ms ließ das Laufschrift und Lautstärkeregler ruckeln (#196)
+          static int ring_gruen = -1;
+          if (ring_gruen != (int) (id(va_phase) == 1)) {
+            ring_gruen = id(va_phase) == 1;
+            lv_obj_set_style_arc_color(id(ring), lv_color_hex(ring_gruen ? ${c_gruen} : ${c_messing}), LV_PART_INDICATOR);
+            // Zuhören auch ohne Musik sichtbar: dann leuchtet der ganze Ring grün
+            lv_obj_set_style_arc_color(id(ring), lv_color_hex(ring_gruen ? ${c_gruen} : ${c_dunkel}), LV_PART_MAIN);
+          }
 
 interval:
   - interval: 500ms
@@ -482,12 +643,25 @@ interval:
           if (++minuten < alle)
             return;
           minuten = 0;
-          image::Image *bilder[] = {id(img_hintergrund), id(img_hg_strasse), id(img_hg_zylinder), id(img_hg_london)};
-          id(hintergrund_nr) = (id(hintergrund_nr) + 1) % 4;
+          image::Image *bilder[] = {id(img_hintergrund), id(img_hg_sternwarte), id(img_hg_zylinder), id(img_hg_fenster),
+                                    id(img_hg_flucht),
+                                    id(img_hg_herbst), id(img_hg_schiff),
+                                    id(img_hg_kirche), id(img_hg_strasse), id(img_hg_bruecke), id(img_hg_artillerist),
+                                    id(img_hg_london)};
+          id(hintergrund_nr) = (id(hintergrund_nr) + 1) % (sizeof(bilder) / sizeof(bilder[0]));
           lv_image_set_src(id(hintergrund), bilder[id(hintergrund_nr)]->get_lv_image_dsc());
 
 globals:
-  - id: hintergrund_nr        # 0 Mars, 1 Straße, 2 Zylinder, 3 London
+  - id: ansicht_neu   # Auswahl „Hintergrund bei Musik“ oder Cover geändert: Ansicht neu setzen
+    type: bool
+    initial_value: "false"
+  - id: hg_dsc        # Bildbeschreibung des gerechneten Hintergrunds (Puffer im PSRAM)
+    type: lv_image_dsc_t
+    initial_value: "lv_image_dsc_t{}"
+  - id: hg_bereit     # gerechneter Hintergrund passt zum aktuellen Cover
+    type: bool
+    initial_value: "false"
+  - id: hintergrund_nr        # 0 Mars, 1 Sternwarte, 2 Zylinder, 3 Fenster, 4 Flucht, 5 Herbst, 6 Schiff, 7 Kirche, 8 Straße, 9 Brücke, 10 Artillerist, 11 London
     type: uint8_t
 
 number:

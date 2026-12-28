@@ -1,0 +1,69 @@
+# ============================================================================
+#  Konsole: Seite LICHT mit den echten Lichtern verbinden (Issue #197)
+#
+#  Bisher waren die Pillen der Seite LICHT nur Schalter ohne Wirkung. Jetzt:
+#    - Antippen schaltet das Licht (bzw. beide Lichter eines Paars) ein oder aus.
+#    - Der Zustand der Pille folgt dem Licht, auch wenn HA, das Wandpanel oder die Startsequenz schaltet
+#      (Abgleich alle 250 ms). Eine Pille ist an, sobald eines ihrer Lichter an ist.
+#  Pille -> Licht:
+#    0 POSITION -> l_nav · 1 NAVIGATION -> l_navl · 2 BEACONS -> l_beacon · 3 FENSTER U. -> l_win_s ·
+#    4 WARP -> l_warp_l + l_warp_r · 5 BUSSARD -> l_bussard_l + l_bussard_r · 6 IMPULS -> l_impulse ·
+#    7 DEFLEKTOR -> l_deflector · 8 FENSTER S. -> l_win_d
+#  (Die Brücke hat auf der Seite keine eigene Pille.)
+#
+#  Braucht: ui_1024x600.yaml (Pillen l_position … l_fenster_s), lights.yaml
+# ============================================================================
+globals:
+  - id: ls_lichter            # Lichter je Pille, zweiter Platz nur bei Paaren
+    type: std::array<std::array<light::LightState *, 2>, 9>
+  - id: ls_abgleich           # true, während die Anzeige dem Licht folgt (dann nicht zurückschalten)
+    type: bool
+
+script:
+  - id: ls_tabelle_fuellen
+    then:
+      - lambda: |-
+          id(ls_lichter) = {{{id(l_nav), nullptr}, {id(l_navl), nullptr}, {id(l_beacon), nullptr},
+                             {id(l_win_s), nullptr}, {id(l_warp_l), id(l_warp_r)},
+                             {id(l_bussard_l), id(l_bussard_r)}, {id(l_impulse), nullptr},
+                             {id(l_deflector), nullptr}, {id(l_win_d), nullptr}}};
+  # Pille wurde angetippt: Licht(er) schalten
+  - id: licht_pille_setzen
+    parameters:
+      nr: int
+      an: bool
+    then:
+      - lambda: |-
+          if (id(ls_abgleich) || nr < 0 || nr >= (int) id(ls_lichter).size())
+            return;
+          if (id(ls_lichter)[0][0] == nullptr)
+            id(ls_tabelle_fuellen).execute();
+          for (auto *l : id(ls_lichter)[nr])
+            if (l != nullptr && l->remote_values.is_on() != an)
+              l->make_call().set_state(an).perform();
+
+interval:
+  # Anzeige folgt den Lichtern
+  - interval: 250ms
+    then:
+      - lambda: |-
+          if (id(ls_lichter)[0][0] == nullptr)
+            id(ls_tabelle_fuellen).execute();
+          lv_obj_t *pillen[] = {id(l_position), id(l_navigation), id(l_beacons),
+                                id(l_fenster_u), id(l_warp), id(l_bussard),
+                                id(l_impuls), id(l_deflektor), id(l_fenster_s)};
+          for (size_t i = 0; i < id(ls_lichter).size(); i++) {
+            bool an = false;
+            for (auto *l : id(ls_lichter)[i])
+              if (l != nullptr && l->remote_values.is_on())
+                an = true;
+            if (lv_obj_has_state(pillen[i], LV_STATE_CHECKED) == an)
+              continue;
+            id(ls_abgleich) = true;
+            if (an)
+              lv_obj_add_state(pillen[i], LV_STATE_CHECKED);
+            else
+              lv_obj_remove_state(pillen[i], LV_STATE_CHECKED);
+            lv_obj_send_event(pillen[i], LV_EVENT_VALUE_CHANGED, nullptr);   // Linien/Punkte umfärben (on_value)
+            id(ls_abgleich) = false;
+          }

@@ -6,13 +6,16 @@
 #  Pflicht:  i2s_dout_pin, audio_rate (Substitution im Board)
 #  Optional: i2s_id (Std. i2s_bus), speaker_channel (Std. stereo = beide Lautsprecher),
 #            keep_alive (Std. false – true hält den I²S-Takt zwischen den Tönen am Laufen,
-#            gegen das Knacken beim Start; der Lautsprecher braucht dann den Bus für sich allein)
+#            gegen das Knacken beim Start; der Lautsprecher braucht dann den Bus für sich allein),
+#            speaker_buffer (Std. 100ms – Puffer vor dem I²S; länger überbrückt kurze Last-Spitzen,
+#            z. B. große Display-Überblendungen, ohne dass ein neuer Ton später beginnt)
 #  Liefert:  i2s_speaker, resampling_speaker
 # ============================================================================
 substitutions:
   i2s_id: i2s_bus
   speaker_channel: stereo
   keep_alive: "false"
+  speaker_buffer: 100ms
 
 speaker:
   - platform: i2s_audio
@@ -23,7 +26,7 @@ speaker:
     bits_per_sample: 16bit
     sample_rate: ${audio_rate}
     channel: ${speaker_channel}
-    buffer_duration: 100ms
+    buffer_duration: ${speaker_buffer}
     keep_alive: ${keep_alive}
   - platform: resampler
     id: resampling_speaker

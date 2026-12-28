@@ -108,6 +108,12 @@ media_player:
       sources:
         - http_media_source
         - sendspin_media_source
+    # Ein/Aus (ESPHome-PR #16489, ab 2027.1): Die Trigger schalten die Funktion frei, HA zeigt dann eine Ein/Aus-Taste.
+    # Aus stoppt Musik und Durchsagen; ein neuer Titel oder eine Durchsage schaltet den Player wieder ein.
+    on_turn_off:
+      - logger.log: {tag: player, format: "Sound aus"}
+    on_turn_on:
+      - logger.log: {tag: player, format: "Sound an"}
     on_announcement:
       - mixer_speaker.apply_ducking:
           id: media_mixer_input

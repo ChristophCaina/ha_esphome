@@ -33,6 +33,7 @@ substitutions:
   ui_cover_rund: "true"
   ui_ring: "230"
   ui_ring_breite: "4"
+  ui_ring_tasten: "16"
   ui_uhr_b: "220"
   ui_uhr_h: "120"
   ui_uhr_y: "-30"
@@ -40,7 +41,7 @@ substitutions:
   ui_status_oben: "22"
   ui_cover: "100"
   ui_cover_y: "-52"
-  ui_verlauf_h: "170"
+  ui_verlauf_h: "122"     # unter dem Cover (Mitte -52 + 50)
   ui_titel_b: "170"
   ui_titel_y: "22"
   ui_interpret_b: "160"
