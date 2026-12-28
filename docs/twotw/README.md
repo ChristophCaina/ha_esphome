@@ -98,6 +98,9 @@ Das Gerät erscheint als ESPHome-Gerät (Box3: `twotw-box3`).
   (Kippschalter oder Tastenleiste)
 - Board-Paket: [`esphome/boards/waveshare_amoled_175.yaml`](../../esphome/boards/waveshare_amoled_175.yaml)
 
+**Ausblick Ton und Sprache:** 48 kHz und Echounterdrückung mit einem XMOS-Board, siehe
+[Sprachteil XVF3800](../audio/xvf3800.md).
+
 ---
 
 ## Aufbau der Dateien
