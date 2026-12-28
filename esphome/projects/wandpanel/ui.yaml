@@ -3,7 +3,8 @@
 #  Das Display ist 176 breit (Board-Paket); die rechten 4 px bleiben schwarz, sonst schneidet der Glasrand die Rundungen ab, erster Stand
 #
 #  Rahmen (top_layer, auf allen Seiten): Ellbogen mit Titel (Startseite „LCARS 47“, sonst Uhrzeit) · linke Spalte
-#  mit wechselnden Zahlen · schmalerer Fuß mit Status der Konsole (BEREIT = erreichbar, OFFLINE = nicht erreichbar)
+#  mit wechselnden Zahlen · schmalerer Fuß mit Akkustand links (akku.yaml) und Status der Konsole rechts
+#  (BEREIT = erreichbar, OFFLINE = nicht erreichbar)
 #  Seiten im Feld rechts (x 52–168, y 108–528):
 #    seite_start: große Uhr + Datum · vier Felder und COMPUTER; LICHT öffnet seite_licht (projects/wandpanel/konsole_licht.yaml),
 #                MUSIK seite_musik (projects/wandpanel/musik.yaml, nur bei Wiedergabe auf der Konsole)
@@ -31,7 +32,7 @@ font:
     id: lcars_16
     size: 16
     bpp: 4
-    glyphs: " -.:0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+    glyphs: " %-.:0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"
   - file: gfonts://Antonio@400
     id: lcars_uhr
     size: 60

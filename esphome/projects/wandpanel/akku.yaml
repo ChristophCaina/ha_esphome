@@ -1,0 +1,28 @@
+# ============================================================================
+#  LCARS-Wandpanel – Akkustand
+#
+#  Akkustand in Prozent (common/battery/lipo_prozent.yaml, aus akku_spannung des Board-Pakets) und Anzeige
+#  links im Fuß des Rahmens („AKKU 87%“). Unter 20 % wird die Zahl dunkelrot.
+#
+#  Braucht: akku_spannung (Board-Paket), rahmen im top_layer (ui.yaml)
+# ============================================================================
+packages:
+  prozent: !include
+    file: ../../common/battery/lipo_prozent.yaml
+    vars: {akku_quelle: akku_spannung}
+
+sensor:
+  - id: !extend akku_stand
+    on_value:
+      - lambda: |-
+          char t[12] = "";
+          if (!std::isnan(x))
+            snprintf(t, sizeof(t), "AKKU %d%%", (int) x);
+          lv_label_set_text(id(lcars_akku), t);
+          lv_obj_set_style_text_color(id(lcars_akku), lv_color_hex(x < 20 ? 0x8B0000 : 0x000000), LV_PART_MAIN);
+
+lvgl:
+  top_layer:
+    widgets:
+      # links im Fuß, auf dem lila Balken
+      - label: {id: lcars_akku, x: 8, y: -5, align: BOTTOM_LEFT, text: "", text_font: lcars_16, text_color: 0x000000}
