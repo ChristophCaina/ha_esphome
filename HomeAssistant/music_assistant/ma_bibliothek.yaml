@@ -75,18 +75,21 @@ sequence:
               media_content_id: "{{ uri }}"
               media_content_type: "{{ u_typ }}"
             response_variable: baum
+          # Alles in einem Template: eine Zwischenvariable mit den Einträgen würde zu Text
+          # (die Einträge enthalten Werte wie MediaClass, die HA nicht zurück in eine Liste wandeln kann)
           - variables:
-              alle: "{{ (baum[player].children if baum[player] is defined else []) | default([], true) }}"
-              teil: "{{ alle[n_start:n_start + n_anzahl] }}"
               antwort:
                 start: "{{ n_start }}"
-                mehr: "{{ (alle | count) > n_start + n_anzahl }}"
+                mehr: >-
+                  {{ ((baum[player].children if baum[player] is defined else []) | count) > n_start + n_anzahl }}
                 # Künstler-Ebene: der Künstler steht über jedem Album
                 items: >-
-                  {%- set k = baum[player].title if u_typ == 'artist' and baum[player] is defined else '' -%}
+                  {%- set knoten = baum[player] if baum[player] is defined else {} -%}
+                  {%- set k = knoten.title if u_typ == 'artist' and knoten.title is defined else '' -%}
                   {%- set ns = namespace(l=[]) -%}
-                  {%- for i in teil -%}
-                    {%- set ns.l = ns.l + [{'n': i.title[:40], 'a': k[:30], 'u': i.media_content_id,
+                  {%- for i in (knoten.children if knoten.children is defined else [])[n_start:n_start + n_anzahl] -%}
+                    {%- set ns.l = ns.l + [{'n': (i.title | string)[:40], 'a': (k | string)[:30],
+                                            'u': i.media_content_id | string,
                                             'o': 1 if i.can_expand | default(false) else 0}] -%}
                   {%- endfor -%}
                   {{ ns.l }}
