@@ -1,7 +1,7 @@
 # ============================================================================
 #  Konsole (1024 × 600): Music-Assistant-Bibliothek auf der COMM-Seite
 #
-#  Taste „BIBLIOTHEK“ links in der unteren Leiste öffnet eine Liste über dem Medienbereich:
+#  Taste „BIBLIOTHEK“ in der unteren Leiste (neben dem Musikausgang) öffnet eine Liste über dem Medienbereich:
 #  - oben die Art: ALBEN, KÜNSTLER, TITEL, PLAYLISTS, RADIO
 #  - darunter 6 Einträge; „›“ = lässt sich öffnen (Künstler → Alben → Titel)
 #    antippen: öffnen bzw. abspielen, lang drücken: sofort abspielen
@@ -32,10 +32,10 @@ lvgl:
   pages:
     - id: !extend page_comm
       widgets:
-        # Taste links in der unteren Leiste
+        # Taste in der unteren Leiste, rechts neben dem Feld für den Musikausgang (x 118–318, ui_audio_ausgang.yaml)
         - obj:
             id: bib_taste
-            x: 118
+            x: 324
             y: 541
             width: 200
             height: 45
