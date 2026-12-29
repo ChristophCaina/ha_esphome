@@ -678,6 +678,14 @@ number:
     optimistic: true
     restore_value: true
 
+# Gleich nach dem Start stellen: mit Uhr-Chip ist die Zeit dann schon da (sonst erst zur nächsten vollen Minute).
+# Nicht am Lesen des Uhr-Chips selbst: das passiert, bevor LVGL bereit ist.
+esphome:
+  on_boot:
+    priority: -100
+    then:
+      - script.execute: uhr_stellen
+
 # Uhr: zur vollen Minute und sofort nach dem Zeitabgleich, leicht versetzt gegen Einbrennen
 time:
   - id: !extend ha_time
