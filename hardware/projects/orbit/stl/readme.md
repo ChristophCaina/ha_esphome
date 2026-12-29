@@ -21,10 +21,10 @@ Alles mit Funktion sitzt in gedruckten Modulen dahinter.
 | `orbit_seitenwand_2x.stl` | 2 | |
 | `orbit_eckpfosten_4x.stl` | 4 | |
 | `orbit_boden.stl` | 1 | |
-| `orbit_deckel.stl` | 1 | |
+| `orbit_deckel.stl` | 1 | Oberseite nach unten drucken; innen 3 Dome für den Mikrofon-Ring (M3 × 6 von unten durch das Board) und Dichtringe um die 4 Mikrofonlöcher |
 
-Schrauben: 8 × M3 × 12 Senkkopf (Blechschraube) für Boden und Deckel, 4 × M3 × 10 Senkkopf für die Lautsprecher-Halter (unten), 4 × M3 × 12 Senkkopf für die Riegel (oben).
+Schrauben: 8 × M3 × 12 Senkkopf (Blechschraube) für Boden und Deckel, 4 × M3 × 10 Senkkopf für die Lautsprecher-Halter (unten), 4 × M3 × 12 Senkkopf für die Riegel (oben), 3 × M3 × 6 für den Mikrofon-Ring.
 
 Reihenfolge je Lautsprecher: Halter unten an die Front schrauben → Lautsprecher von oben einschieben → Riegel oben hinter den Halter legen und von vorne festschrauben.
 
-Offen: Abstand der Display-Abstandshalter, Lage der Mikrofonlöcher, Befestigung des Mikrofon-Rings.
+Offen (vor dem Druck am echten Board nachmessen): Abstand der Display-Abstandshalter, Lochkreis und Drehung der 3 M3-Löcher am Mikrofon-Ring (geschätzt Ø 66 mm), Lage der Mikrofone.
