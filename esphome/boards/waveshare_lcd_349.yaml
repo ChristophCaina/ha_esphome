@@ -73,6 +73,25 @@ microphone:
     sample_rate: ${audio_rate}
     bits_per_sample: 16bit
 
+# Rauschen nach dem Start (Issue #275): Der ES8311 wird in setup() eingeschaltet, bekommt aber erst mit dem
+# ersten Ton einen Takt (MCLK läuft nur, solange I²S läuft; der Bus ist mit dem Mikro geteilt, daher stoppt
+# ESPHome ihn nach jedem Ton). Ohne Takt rauscht er bei manchen Starts, bis zum ersten Ton.
+# Abhilfe: einmal kurz Stille ausgeben (Takt läuft, der Chip kommt in einen sauberen Zustand),
+# erst danach den Verstärker einschalten – so ist auch das „Pop“ beim ersten Takt nicht zu hören.
+esphome:
+  on_boot:
+    priority: -100
+    then:
+      - speaker.play:
+          id: i2s_speaker
+          data: !lambda "return std::vector<uint8_t>(3200, 0);"   # 100 ms Stille (16 kHz, 16 Bit)
+      - wait_until:
+          condition:
+            speaker.is_stopped: i2s_speaker
+          timeout: 2s
+      - delay: 200ms
+      - switch.turn_on: verstaerker
+
 esp32:
   variant: esp32s3
   flash_size: 16MB
@@ -103,10 +122,11 @@ switch:
     restore_mode: ALWAYS_ON
     internal: true
   # Verstärker NS4150B (NS_MODE an EXIO7, High = an)
+  # Startet aus und geht erst an, wenn der ES8311 einmal einen Takt bekommen hat (on_boot unten, Issue #275)
   - platform: gpio
     id: verstaerker
     pin: {pca9554: exio, number: 7, mode: {output: true}}
-    restore_mode: ALWAYS_ON
+    restore_mode: ALWAYS_OFF
     internal: true
   # Freigabe des Hintergrundlichts
   - platform: gpio
