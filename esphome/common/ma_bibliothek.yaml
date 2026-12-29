@@ -11,7 +11,7 @@
 #    Zahl     „Bibliothek Eintrag“  – welcher Eintrag der Liste
 #    Text     „Bibliothek Auswahl“  – Name des gewählten Eintrags
 #    Taste    „Bibliothek abspielen“
-#    Schalter „Bibliothek zuletzt gespielt“ – Liste nach „zuletzt gespielt“ sortiert (gilt für jede Art)
+#    Auswahl  „Bibliothek Sortierung“ – Standard, Zuletzt gespielt, Neu hinzugefügt (gilt für jede Art)
 #    Taste    „Bibliothek öffnen“ / „Bibliothek zurück“ – Künstler → Alben → Titel und wieder hoch
 #
 #  Für die Anzeige hängt das Gerät eigene Schritte an:
@@ -197,6 +197,23 @@ script:
           }
 
 select:
+  # Reihenfolge der Liste (order_by von Music Assistant); gilt für jede Art
+  - platform: template
+    id: ma_bib_sortierung_wahl
+    name: "Bibliothek Sortierung"
+    icon: mdi:sort
+    optimistic: true
+    options: [Standard, Zuletzt gespielt, Neu hinzugefügt]
+    initial_option: Standard
+    on_value:
+      - lambda: |-
+          static const char *const ORDER[] = {"", "last_played_desc", "timestamp_added_desc"};
+          id(ma_bib_sortierung) = ORDER[i];
+      - script.execute:
+          id: ma_bibliothek_laden
+          typ: !lambda "return id(ma_bib_typ);"
+          start: 0
+          uri: !lambda "return id(ma_bib_uri);"
   - platform: template
     id: ma_bib_typ_wahl
     name: "Bibliothek Typ"
@@ -257,28 +274,6 @@ button:
       - script.execute:
           id: ma_bibliothek_abspielen
           index: !lambda "return (int) id(ma_bib_index).state;"
-
-switch:
-  - platform: template
-    id: ma_bib_zuletzt
-    name: "Bibliothek zuletzt gespielt"
-    icon: mdi:history
-    optimistic: true
-    restore_mode: ALWAYS_OFF
-    on_turn_on:
-      - lambda: 'id(ma_bib_sortierung) = "last_played_desc";'
-      - script.execute:
-          id: ma_bibliothek_laden
-          typ: !lambda "return id(ma_bib_typ);"
-          start: 0
-          uri: !lambda "return id(ma_bib_uri);"
-    on_turn_off:
-      - lambda: "id(ma_bib_sortierung).clear();"
-      - script.execute:
-          id: ma_bibliothek_laden
-          typ: !lambda "return id(ma_bib_typ);"
-          start: 0
-          uri: !lambda "return id(ma_bib_uri);"
 
 number:
   - platform: template
