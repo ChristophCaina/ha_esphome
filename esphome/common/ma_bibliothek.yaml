@@ -50,7 +50,7 @@ globals:
   # Reihenfolge (order_by von Music Assistant), leer = Standard; z. B. last_played_desc
   - id: ma_bib_sortierung
     type: std::string
-  # 1 = Eintrag lässt sich öffnen (Künstler, Album)
+  # 1 = Eintrag lässt sich öffnen (Künstler, Album), 2 = nur öffnen, nicht abspielen („ALLE TITEL“)
   - id: ma_bib_offen
     type: std::vector<uint8_t>
   # geöffneter Eintrag (leer = Bibliothek nach Typ) und der Weg dorthin
@@ -88,7 +88,7 @@ script:
                   id(ma_bib_namen).push_back(e["n"] | "");
                   id(ma_bib_kuenstler).push_back(e["a"] | "");
                   id(ma_bib_uris).push_back(e["u"] | "");
-                  id(ma_bib_offen).push_back((e["o"] | 0) ? 1 : 0);
+                  id(ma_bib_offen).push_back(std::min<int>(e["o"] | 0, 2));
                 }
                 id(ma_bib_typ) = typ;
                 id(ma_bib_uri) = uri;
@@ -120,7 +120,9 @@ script:
     then:
       - if:
           condition:
-            lambda: "return index >= 0 && index < (int) id(ma_bib_uris).size();"
+            lambda: |-
+              return index >= 0 && index < (int) id(ma_bib_uris).size() &&
+                     (index >= (int) id(ma_bib_offen).size() || id(ma_bib_offen)[index] != 2);
           then:
             - homeassistant.action:
                 action: music_assistant.play_media
