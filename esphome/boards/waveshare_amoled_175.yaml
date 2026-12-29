@@ -44,6 +44,10 @@ packages:
     file: ../common/rtc_pcf85063.yaml
     vars:
       i2c_id: bus_a
+  es8311_anlauf: !include
+    file: ../common/audio/es8311_anlauf.yaml
+    vars:
+      verstaerker_id: speaker_enable
 
 esp32:
   variant: esp32s3
@@ -100,11 +104,12 @@ touchscreen:
           args: [touch.x, touch.y, touch.x_raw, touch.y_raw]
 
 # ---- Audio: Verstärker-Freigabe + Mikrofone --------------------------------
+# Verstärker startet aus und geht erst an, wenn der ES8311 einmal einen Takt bekommen hat (es8311_anlauf.yaml)
 switch:
   - platform: gpio
     id: speaker_enable
     pin: GPIO46
-    restore_mode: ALWAYS_ON
+    restore_mode: ALWAYS_OFF
     internal: true
 
 audio_adc:

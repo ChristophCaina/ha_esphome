@@ -1,0 +1,27 @@
+# ============================================================================
+#  ES8311: sauberer Start ohne Rauschen (Issue #275)
+#
+#  Der ES8311 wird in setup() eingeschaltet, bekommt aber erst mit dem ersten Ton einen Takt (MCLK läuft nur,
+#  solange I²S läuft; teilen sich Lautsprecher und Mikro den Bus, stoppt ESPHome ihn nach jedem Ton). Ohne
+#  Takt rauscht er bei manchen Starts. Abhilfe: beim Start einmal kurz Stille ausgeben, erst danach den
+#  Verstärker einschalten – so ist auch das „Pop“ beim ersten Takt nicht zu hören.
+#
+#  Pflicht:  verstaerker_id – Schalter des Verstärkers; dort restore_mode: ALWAYS_OFF setzen
+#  Optional: es8311_speaker_id (Std. i2s_speaker, aus common/audio/es8311.yaml)
+# ============================================================================
+substitutions:
+  es8311_speaker_id: i2s_speaker
+
+esphome:
+  on_boot:
+    priority: -100
+    then:
+      - speaker.play:
+          id: ${es8311_speaker_id}
+          data: !lambda "return std::vector<uint8_t>(3200, 0);"   # 100 ms Stille (16 kHz, 16 Bit)
+      - wait_until:
+          condition:
+            speaker.is_stopped: ${es8311_speaker_id}
+          timeout: 2s
+      - delay: 200ms
+      - switch.turn_on: ${verstaerker_id}
