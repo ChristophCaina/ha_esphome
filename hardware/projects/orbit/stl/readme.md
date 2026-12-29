@@ -12,7 +12,8 @@ Alles mit Funktion sitzt in gedruckten Modulen dahinter.
 |---|---|---|
 | `orbit_front.stl` | 1 | flache Platte, Sichtseite nach unten (oder aus Holz) |
 | `orbit_mittelmodul.stl` | 1 | Trennwände + Display-Aufnahme in einem Teil, steht in den Leisten von Boden und Deckel |
-| `orbit_lautsprecher_halter_2x.stl` | 2 | Schienen + Bassrohr, je 4 × M3 × 10 Senkkopf von vorne (unter der Stoffabdeckung) |
+| `orbit_lautsprecher_halter_2x.stl` | 2 | Schienen + Bassrohr, unten je 2 × M3 × 10 Senkkopf von vorne (unter der Stoffabdeckung); oben frei zum Einschieben |
+| `orbit_lautsprecher_riegel_2x.stl` | 2 | nach dem Einschieben oben hinter den Halter, je 2 × M3 × 12 Senkkopf von vorne durch Front und Halter |
 | `orbit_display_einsatz.stl` | 1 | Muster: Display-Dummy, auf die Dome des Mittelmoduls stecken |
 | `orbit_display_halter.stl` | 1 | für das echte CrowPanel (3 × M2,5, 2 × M3 × 8); Lochabstand noch geschätzt |
 | `orbit_stoffabdeckung_2x.stl` | 2 | Lautsprecherstoff darüber spannen, hinten verkleben |
@@ -22,6 +23,8 @@ Alles mit Funktion sitzt in gedruckten Modulen dahinter.
 | `orbit_boden.stl` | 1 | |
 | `orbit_deckel.stl` | 1 | |
 
-Schrauben: 8 × M3 × 12 Senkkopf (Blechschraube) für Boden und Deckel, 8 × M3 × 10 Senkkopf für die Lautsprecher-Halter.
+Schrauben: 8 × M3 × 12 Senkkopf (Blechschraube) für Boden und Deckel, 4 × M3 × 10 Senkkopf für die Lautsprecher-Halter (unten), 4 × M3 × 12 Senkkopf für die Riegel (oben).
+
+Reihenfolge je Lautsprecher: Halter unten an die Front schrauben → Lautsprecher von oben einschieben → Riegel oben hinter den Halter legen und von vorne festschrauben.
 
 Offen: Abstand der Display-Abstandshalter, Lage der Mikrofonlöcher, Befestigung des Mikrofon-Rings.
