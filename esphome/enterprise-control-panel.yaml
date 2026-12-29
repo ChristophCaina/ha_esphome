@@ -36,6 +36,8 @@ substitutions:
   # Modell-Lichter: nach dem Neustart aus, die Startsequenz schaltet sie ein
   licht_restore: ALWAYS_OFF
   fenster_gruppen_intern: "false"     # Fenstergruppen zum Testen in HA zeigen
+  # Music-Assistant-Player der Konsole in HA (für „Bibliothek abspielen“)
+  ma_player: media_player.enterprise_d_konsole
   startseq_intern: "false"            # Einstellungen/Tasten der Startsequenz in HA zeigen
   presence_tx: GPIO34                 # LD2410B an UART3-IN (XH2.54): Sensor-RX
   presence_rx: GPIO33                 # Sensor-TX
@@ -51,6 +53,8 @@ packages:
   espnow: !include common/espnow.yaml
   ui_stationen: !include projects/enterprise/ui/ui_stationen.yaml   # ESP-NOW-Stationen auf der Diagnose-Seite
   player: !include projects/enterprise/player.yaml
+  # Music-Assistant-Bibliothek: Liste laden und abspielen (braucht script.ma_bibliothek in HA)
+  ma_bibliothek: !include common/ma_bibliothek.yaml
   # Musik über einen USB-Dongle an der USB-2.0-Buchse (z. B. Jabra Link), automatische Erkennung;
   # ohne Dongle spielt die Musik über den eingebauten Lautsprecher. Zum Abschalten auskommentieren.
   usb_media: !include projects/enterprise/audio_usb_media.yaml
