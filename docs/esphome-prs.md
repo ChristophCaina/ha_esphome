@@ -4,7 +4,7 @@ Offene Pull Requests im ESPHome-Projekt, die wir nutzen oder später nutzen woll
 Die Spalte „Projekt“ (bei Aufzählungen „Projekt: …“) sagt, welches Gerät betroffen ist – sie erscheint auch in der Tabelle im Issue #50.
 Bei jedem ESPHome-Update kurz prüfen: gemergt? In welcher Version (Release Notes)?
 
-Stand: 28.12.2026, gebaut wird mit ESPHome 2026.12.2. Neue PRs zu unseren Komponenten sucht der Workflow „ESPHome-PRs“ täglich (`tools/ci/esphome_prs_neu.py`) und schreibt sie als Kandidaten ins Issue „ESPHome-PRs: Stand“; was passt, kommt hierher.
+Stand: 29.12.2026, gebaut wird mit ESPHome 2026.12.2. Neue PRs zu unseren Komponenten sucht der Workflow „ESPHome-PRs“ täglich (`tools/ci/esphome_prs_neu.py`) und schreibt sie als Kandidaten ins Issue „ESPHome-PRs: Stand“; was passt, kommt hierher.
 
 ## Im Einsatz (als externe Komponente)
 
@@ -28,6 +28,8 @@ Unsere Geräte laufen mit ESPHome dev, diese PRs sind dort also schon aktiv. „
 | [#24542](https://github.com/esphome/esphome/pull/24542) | Konsole | `http_request`: Update-Manifest beim Start nur einmal abfragen | wirkt von selbst (ab 2027.1.0) |
 | [#24559](https://github.com/esphome/esphome/pull/24559) | Konsole | `esp32`: Absturzadressen im Masken-ROM auflösen | wirkt von selbst: einfachere Fehlersuche |
 | [#17240](https://github.com/esphome/esphome/pull/17240) | Wand-Panel | `espnow`: Empfang wird nicht mehr gedrosselt, wenn `deep_sleep` eingebunden ist | für den Ruhemodus des Wand-Panels (ESP-NOW + Deep Sleep): nichts einzubauen, nur nicht mehr nötig zu umgehen |
+| [#24742](https://github.com/esphome/esphome/pull/24742) | Konsole, Box3, Steampunk-Player | `mixer`/`speaker_source`: Wiedergabe startet nach fehlendem Ausgabepuffer erneut; ein Stopp verwirft Audio, das noch nicht gespielt wurde | wirkt von selbst; im Log dann `Not enough memory for mixer output buffer` statt dauerhafter Stille. Für #214 nur, wenn dort vorher `Not enough memory` steht – sonst #24731 |
+| [#23351](https://github.com/esphome/esphome/pull/23351) | Schreibtischlampe, Stehlampe | `light`: Aktionen `light.move`/`light.stop` – Helligkeit gleichmäßig hoch/runter, z. B. Taste halten zum Dimmen | **vorgesehen** für Lampen am Gerät selbst (Schreibtischlampe); nicht für Lampen in HA (Orbit dimmt per Drehrad) |
 | [#24762](https://github.com/esphome/esphome/pull/24762) | Konsole | `camera_encoder`: Hardware-JPEG-Encoder des ESP32-P4 | nur zusammen mit einer Kamera (MIPI-CSI oder #24566) |
 
 Dazu [#24434](https://github.com/esphome/esphome/pull/24434) und [#23850](https://github.com/esphome/esphome/pull/23850), siehe „Achtung bei Updates“ und „Beobachtete Issues“.
@@ -71,9 +73,8 @@ Dazu [#24434](https://github.com/esphome/esphome/pull/24434) und [#23850](https:
 | [#24715](https://github.com/esphome/esphome/pull/24715) | Konsole, Box3, Steampunk-Player | `mixer`: seltener Absturz, wenn eine Durchsage einen gestoppten Mixer-Eingang startet | alle drei nutzen den Mixer; beim Player laufen die Eingänge seit #141 durch (geringeres Risiko) | kommt mit dem Update |
 | [#24733](https://github.com/esphome/esphome/pull/24733) | Konsole, Box3, Steampunk-Player | `resampler` (Entwurf, baut auf #24717 auf): seltener Absturz, wenn der Resampler startet, während Audio geschrieben wird | alle drei nutzen den Resampler | kommt mit dem Update |
 | [#24720](https://github.com/esphome/esphome/pull/24720) | Wand-Panel, Box3 | `audio_dac`/`speaker`/`i2s_audio`: der Lautsprecher gibt beim Start die Abtastrate des Streams an den Audio-DAC weiter | beide mit ES8311 (Wand-Panel 48 kHz, Box3); falsche DAC-Rate klingt zu schnell/langsam oder verzerrt | kommt mit dem Update; vorziehen, falls Töne am Wand-Panel falsch klingen |
-| [#24731](https://github.com/esphome/esphome/pull/24731) | Wand-Panel, Konsole, Box3 | `i2s_audio` (Entwurf): Media Player hängt in „Durchsage“, wenn Audio genau dann kommt, wenn der Lautsprecher abschaltet | Wand-Panel-Töne: das Skript `ton` wartet auf das Ende der Durchsage; Konsole spielt Effekte als Durchsage | kommt mit dem Update; bei hängenden Tönen vorziehen |
+| [#24731](https://github.com/esphome/esphome/pull/24731) | Wand-Panel, Konsole, Box3 | `i2s_audio` (Entwurf): Media Player hängt in „Durchsage“, wenn Audio genau dann kommt, wenn der Lautsprecher abschaltet | Wand-Panel-Töne: das Skript `ton` wartet auf das Ende der Durchsage; Konsole spielt Effekte als Durchsage – passt zu [#214](https://github.com/ChristophCaina/ha_esphome/issues/214) („Queue full“ nach schneller Tonfolge) | nach dem Merge (noch Entwurf), dann #214 nachtesten; nur bei hängenden Tönen als externe Komponente vorziehen |
 | [#24725](https://github.com/esphome/esphome/pull/24725) | Konsole, Box3, Steampunk-Player | `i2s_audio` (Entwurf): Watchdog-Neustart, wenn Audio stoppt, während der Mixer noch schreibt | alle drei mit Mixer vor I²S | kommt mit dem Update |
-| [#24742](https://github.com/esphome/esphome/pull/24742) | Konsole, Box3, Steampunk-Player | `mixer` (Entwurf): versucht die Wiedergabe erneut, wenn der Ausgabepuffer nicht angelegt werden konnte | Box3/Steampunk mit wenig internem RAM; vorher blieb es still | kommt mit dem Update |
 | [#24714](https://github.com/esphome/esphome/pull/24714) / [#24741](https://github.com/esphome/esphome/pull/24741) | Box3, Steampunk-Player | `i2s_audio`: Mikrofonstart vor `setup()` geht nicht verloren; ein wartender Neuversuch wird abgebrochen, wenn niemand das Mikro braucht | beide teilen Mikro und Lautsprecher auf einem Bus (vgl. #24723) | kommt mit dem Update |
 | [#24775](https://github.com/esphome/esphome/pull/24775) | Teelichter | `nrf52`: schreibt bei Zephyr-Builds eine `firmware.bin` | Teelichter (XIAO nRF52840): einfacheres Flashen, Grundlage für Updates | kommt mit dem Update; zusammen mit #24661 |
 
