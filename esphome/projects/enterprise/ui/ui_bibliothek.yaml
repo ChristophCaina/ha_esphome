@@ -2,7 +2,7 @@
 #  Konsole (1024 × 600): Music-Assistant-Bibliothek auf der COMM-Seite
 #
 #  Taste „BIBLIOTHEK“ unten links in der Leiste (vor dem Musikausgang) öffnet eine Liste über dem Medienbereich:
-#  - oben die Art: ALBEN, KÜNSTLER, TITEL, PLAYLISTS, RADIO; ZULETZT sortiert nach „zuletzt gespielt“
+#  - oben die Art: ALBEN, KÜNSTLER, TITEL, PLAYLISTS, RADIO; daneben die Sortierung (A–Z / ZULETZT / NEU)
 #  - darunter 6 Einträge; „›“ = lässt sich öffnen (Künstler → Alben → Titel)
 #    antippen: öffnen bzw. abspielen; gelbe Taste rechts (nur bei „›“): ganzen Künstler/ganzes Album abspielen
 #    (lang drücken spielt ebenfalls ab)
@@ -111,7 +111,7 @@ lvgl:
                   on_click:
                     - script.execute: {id: bib_art_waehlen, option: "Radio"}
 
-              # Schalter: nach „zuletzt gespielt“ sortieren
+              # Sortierung weiterschalten: A–Z → ZULETZT (gespielt) → NEU (hinzugefügt)
               - button:
                   id: bib_zuletzt
                   x: 742
@@ -122,13 +122,13 @@ lvgl:
                   bg_color: ${c_lila}
                   styles: medien_taste
                   click_focusable: false
-                  widgets: [{label: {text: "ZULETZT", styles: lcars_text, align: CENTER}}]
+                  widgets: [{label: {id: bib_sort_txt, text: "A–Z", styles: lcars_text, text_font: lcars_30, align: CENTER}}]
                   on_click:
                     - script.execute: ton_taste
                     - lambda: |-
                         id(bib_off) = 0;
                         lv_label_set_text(id(bib_stand), "LÄDT …");
-                    - switch.toggle: ma_bib_zuletzt
+                    - select.next: ma_bib_sortierung_wahl
 
               # Kopfzeile: Art bzw. geöffneter Künstler/Album
               - label:
@@ -540,13 +540,18 @@ script:
             lv_obj_set_style_bg_color(arten[a], lv_color_hex(aktiv ? ${k_mauve} : ${c_lila}), LV_PART_MAIN);
           }
 
-          const bool zuletzt = !id(ma_bib_sortierung).empty();
-          lv_obj_set_style_bg_color(id(bib_zuletzt), lv_color_hex(zuletzt ? ${c_gold} : ${c_lila}), LV_PART_MAIN);
+          // Sortierung: Taste zeigt die aktuelle, Kopfzeile ergänzt sie
+          const std::string &sort = id(ma_bib_sortierung);
+          const bool zuletzt = sort == "last_played_desc", neu = sort == "timestamp_added_desc";
+          lv_label_set_text(id(bib_sort_txt), zuletzt ? "ZULETZT" : neu ? "NEU" : "A–Z");
+          lv_obj_set_style_bg_color(id(bib_zuletzt), lv_color_hex(sort.empty() ? ${c_lila} : ${c_gold}), LV_PART_MAIN);
 
           // Kopfzeile: Art › Künstler › Album
           std::string kopf = art_name;
           if (zuletzt)
             kopf += " – ZULETZT GESPIELT";
+          else if (neu)
+            kopf += " – NEU HINZUGEFÜGT";
           for (const auto &p : id(bib_titel_pfad))
             kopf += "  ›  " + p;
           lv_label_set_text(id(bib_kopf), kopf.c_str());
