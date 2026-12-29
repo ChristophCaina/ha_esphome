@@ -1,0 +1,124 @@
+# ============================================================================
+#  Orbit – Oberfläche (rund, 480 × 480), erster Stand: Startseite
+#
+#  Startseite wie im Entwurf „Orbit UI-Entwürfe“ (Main): Uhrzeit, Datum, Bogen am Rand = Lautstärke.
+#  Drehen ändert die Lautstärke (bis der Player da ist: nur die Anzeige, Zahl „Orbit Lautstärke“).
+#  Drücken: Menü folgt in einem eigenen PR.
+#
+#  Farben: Hintergrund #0e0d0c, Text #f2ede4, Sand #d8c3a5, Bernstein #e8b974. Schrift Manrope.
+#  Braucht: boards/crowpanel_rotary_21.yaml (panel, panel_touch, knob, knob_button), time ha_time (base.yaml)
+# ============================================================================
+
+substitutions:
+  o_bg: "0x0E0D0C"
+  o_text: "0xF2EDE4"
+  o_sand: "0xD8C3A5"
+  o_amber: "0xE8B974"
+  o_dim: "0x3A352F"
+
+font:
+  - file: gfonts://Manrope@300
+    id: o_uhr
+    size: 120
+    glyphs: " 0123456789:"
+  - file: gfonts://Manrope@500
+    id: o_text_24
+    size: 24
+    glyphs: " %-.,:0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÜabcdefghijklmnopqrstuvwxyzäöüß"
+
+number:
+  - platform: template
+    id: o_lautstaerke
+    name: "Orbit Lautstärke"
+    icon: mdi:volume-high
+    optimistic: true
+    min_value: 0
+    max_value: 100
+    step: 1
+    initial_value: 30
+    restore_value: true
+    on_value:
+      - lvgl.arc.update:
+          id: o_vol_bogen
+          value: !lambda return (int) x;
+
+sensor:
+  - id: !extend knob
+    on_clockwise:
+      - number.increment: {id: o_lautstaerke, cycle: false}
+    on_anticlockwise:
+      - number.decrement: {id: o_lautstaerke, cycle: false}
+
+binary_sensor:
+  - id: !extend knob_button
+    on_click:
+      - logger.log: {tag: orbit, format: "Drehrad gedrückt – Menü folgt"}
+
+lvgl:
+  displays: [panel]
+  touchscreens: [panel_touch]
+  buffer_size: 25%
+  bg_color: ${o_bg}
+  pages:
+    - id: o_start
+      bg_color: ${o_bg}
+      widgets:
+        # Lautstärke als Bogen am Rand (unten offen)
+        - arc:
+            id: o_vol_bogen
+            align: CENTER
+            width: 456
+            height: 456
+            start_angle: 135
+            end_angle: 45
+            min_value: 0
+            max_value: 100
+            value: 30
+            adjustable: false
+            arc_color: ${o_dim}
+            arc_width: 8
+            arc_rounded: true
+            indicator:
+              arc_color: ${o_sand}
+              arc_width: 8
+              arc_rounded: true
+            knob:
+              bg_opa: TRANSP
+        - label:
+            id: o_uhr_txt
+            align: CENTER
+            y: -20
+            text: "--:--"
+            text_font: o_uhr
+            text_color: ${o_text}
+        - label:
+            id: o_datum_txt
+            align: CENTER
+            y: 70
+            text: ""
+            text_font: o_text_24
+            text_color: ${o_sand}
+
+time:
+  - id: !extend ha_time
+    on_time:
+      - seconds: /15   # auch kurz nach dem Start schon die Zeit zeigen
+        then:
+          - lvgl.label.update:
+              id: o_uhr_txt
+              text: !lambda |-
+                static char b[8];
+                auto t = id(ha_time).now();
+                if (!t.is_valid()) return std::string("--:--");
+                snprintf(b, sizeof(b), "%02d:%02d", t.hour, t.minute);
+                return std::string(b);
+          - lvgl.label.update:
+              id: o_datum_txt
+              text: !lambda |-
+                static const char *const TAGE[] = {"So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"};
+                static const char *const MON[] = {"Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"};
+                auto t = id(ha_time).now();
+                if (!t.is_valid()) return std::string();
+                char b[24];
+                snprintf(b, sizeof(b), "%s, %d. %s", TAGE[t.day_of_week - 1], t.day_of_month, MON[t.month - 1]);
+                return std::string(b);

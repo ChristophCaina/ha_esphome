@@ -1,0 +1,184 @@
+# ============================================================================
+#  Board-Paket: Elecrow CrowPanel 2.1inch-HMI ESP32 Rotary Display (Orbit)
+#  ESP32-S3R8 (16 MB Flash, 8 MB PSRAM), rundes IPS 480 × 480 (ST7701, RGB), Touch CST816 (I²C),
+#  Drehgeber mit Taste, PCF8574 als Port-Erweiterung (Adresse 0x21).
+#
+#  Pins laut Elecrow (ESPHome-Kurs Lesson05 und Board21.h im Elecrow-Repo):
+#    I²C SDA GPIO38, SCL GPIO39 (auch auf dem 4-Pin-Stecker hinten)
+#    Hintergrundlicht GPIO6 (PWM)
+#    Drehgeber A GPIO42, B GPIO4; Taste am PCF8574 P5 (gedrückt = Low)
+#    PCF8574: P0 Touch-Reset, P2 Touch-Interrupt, P3 Display-Strom, P4 Display-Reset
+#    Display: SPI (Init) CLK GPIO2, MOSI GPIO1, CS GPIO16; RGB DE 40, HSYNC 15, VSYNC 7, PCLK 41
+#  Nicht drin: Board-LED an GPIO43 (zugleich UART-TX am Stecker).
+#
+#  IDs für Projekte: bus_a, pcf, panel, panel_touch, backlight, knob, knob_button
+# ============================================================================
+
+packages:
+  i2c: !include
+    file: ../common/i2c.yaml
+    vars:
+      i2c_id: bus_a
+      i2c_sda_pin: GPIO38
+      i2c_scl_pin: GPIO39
+      i2c_frequency: 400kHz
+
+esphome:
+  on_boot:
+    priority: 800
+    then:
+      # Display einschalten und zurücksetzen, bevor LVGL zeichnet
+      - output.turn_on: touch_int_release
+      - output.turn_on: lcd_power
+      - output.turn_on: display_reset
+      - delay: 100ms
+      - output.turn_off: display_reset
+      - delay: 100ms
+
+esp32:
+  variant: esp32s3
+  flash_size: 16MB
+  cpu_frequency: 240MHz
+  framework:
+    type: esp-idf
+    sdkconfig_options:
+      CONFIG_ESP32S3_DATA_CACHE_64KB: "y"
+      CONFIG_SPIRAM_FETCH_INSTRUCTIONS: "y"
+      CONFIG_SPIRAM_RODATA: "y"
+
+psram:
+  mode: octal
+  speed: 80MHz
+
+pcf8574:
+  - id: pcf
+    i2c_id: bus_a
+    address: 0x21
+
+output:
+  - platform: ledc
+    id: backlight_pwm
+    pin: GPIO6
+    frequency: 19531Hz
+  - platform: gpio
+    id: touch_int_release
+    pin: {pcf8574: pcf, number: 2, mode: {output: true}}
+  - platform: gpio
+    id: lcd_power
+    pin: {pcf8574: pcf, number: 3, mode: {output: true}}
+  - platform: gpio
+    id: display_reset
+    pin: {pcf8574: pcf, number: 4, mode: {output: true}, inverted: true}
+
+light:
+  - platform: monochromatic
+    id: backlight
+    name: "Displayhelligkeit"
+    icon: mdi:brightness-6
+    output: backlight_pwm
+    default_transition_length: 250ms
+    restore_mode: RESTORE_DEFAULT_ON
+
+spi:
+  - id: panel_spi
+    clk_pin: GPIO2
+    mosi_pin: GPIO1
+
+display:
+  - platform: st7701s
+    id: panel
+    spi_id: panel_spi
+    auto_clear_enabled: false
+    update_interval: never
+    spi_mode: MODE3
+    color_order: RGB
+    invert_colors: false
+    dimensions:
+      width: 480
+      height: 480
+    cs_pin: GPIO16
+    de_pin: GPIO40
+    hsync_pin: GPIO15
+    vsync_pin: GPIO7
+    pclk_pin: GPIO41
+    data_pins:
+      red: [46, 3, 8, 18, 17]
+      green: [14, 13, 12, 11, 10, 9]
+      blue: [5, 45, 48, 47, 21]
+    hsync_front_porch: 20
+    hsync_pulse_width: 10
+    hsync_back_porch: 10
+    vsync_front_porch: 8
+    vsync_pulse_width: 10
+    vsync_back_porch: 10
+    pclk_frequency: 18MHz
+    pclk_inverted: true
+    # Init-Folge unverändert aus dem Elecrow-Beispiel (Lesson05)
+    init_sequence:
+      - [0x01]
+      - delay 120ms
+      - [0xFF, 0x77, 0x01, 0x00, 0x00, 0x10]
+      - [0xC0, 0x3B, 0x00]
+      - [0xC1, 0x0B, 0x02]
+      - [0xC2, 0x00, 0x02]
+      - [0xCC, 0x10]
+      - [0xCD, 0x08]
+      - [0xB0, 0x02, 0x13, 0x1B, 0x0D, 0x10, 0x05, 0x08, 0x07, 0x07, 0x24, 0x04, 0x11, 0x0E, 0x2C, 0x33, 0x1D]
+      - [0xB1, 0x05, 0x13, 0x1B, 0x0D, 0x11, 0x05, 0x08, 0x07, 0x07, 0x24, 0x04, 0x11, 0x0E, 0x2C, 0x33, 0x1D]
+      - [0xFF, 0x77, 0x01, 0x00, 0x00, 0x11]
+      - [0xB0, 0x5D]
+      - [0xB1, 0x43]
+      - [0xB2, 0x81]
+      - [0xB3, 0x80]
+      - [0xB5, 0x43]
+      - [0xB7, 0x85]
+      - [0xB8, 0x20]
+      - [0xC1, 0x78]
+      - [0xC2, 0x78]
+      - [0xD0, 0x88]
+      - [0xE0, 0x00, 0x00, 0x02]
+      - [0xE1, 0x03, 0xA0, 0x00, 0x00, 0x04, 0xA0, 0x00, 0x00, 0x00, 0x20, 0x20]
+      - [0xE2, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]
+      - [0xE3, 0x00, 0x00, 0x11, 0x00]
+      - [0xE4, 0x22, 0x00]
+      - [0xE5, 0x05, 0xEC, 0xA0, 0xA0, 0x07, 0xEE, 0xA0, 0xA0, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]
+      - [0xE6, 0x00, 0x00, 0x11, 0x00]
+      - [0xE7, 0x22, 0x00]
+      - [0xE8, 0x06, 0xED, 0xA0, 0xA0, 0x08, 0xEF, 0xA0, 0xA0, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]
+      - [0xEB, 0x00, 0x00, 0x40, 0x40, 0x00, 0x00, 0x00]
+      - [0xED, 0xFF, 0xFF, 0xFF, 0xBA, 0x0A, 0xBF, 0x45, 0xFF, 0xFF, 0x54, 0xFB, 0xA0, 0xAB, 0xFF, 0xFF, 0xFF]
+      - [0xEF, 0x10, 0x0D, 0x04, 0x08, 0x3F, 0x1F]
+      - [0xFF, 0x77, 0x01, 0x00, 0x00, 0x13]
+      - [0xEF, 0x08]
+      - [0xFF, 0x77, 0x01, 0x00, 0x00, 0x00]
+      - [0x36, 0x08]
+      - [0x3A, 0x60]
+      - [0x11]
+      - delay 100ms
+      - [0x29]
+      - delay 50ms
+
+touchscreen:
+  - platform: cst816
+    id: panel_touch
+    i2c_id: bus_a
+    display: panel
+    reset_pin: {pcf8574: pcf, number: 0, mode: {output: true}}
+    update_interval: 50ms
+
+sensor:
+  - platform: rotary_encoder
+    id: knob
+    internal: true
+    pin_a: {number: GPIO42, mode: {input: true, pullup: true}}
+    pin_b: {number: GPIO4, mode: {input: true, pullup: true}}
+    resolution: 1
+
+binary_sensor:
+  - platform: gpio
+    id: knob_button
+    name: "Drehrad Taste"
+    internal: true
+    pin: {pcf8574: pcf, number: 5, mode: {input: true}, inverted: true}
+    filters:
+      - delayed_on_off: 20ms
