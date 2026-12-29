@@ -4,7 +4,8 @@
 #  Taste „BIBLIOTHEK“ unten links in der Leiste (vor dem Musikausgang) öffnet eine Liste über dem Medienbereich:
 #  - oben die Art: ALBEN, KÜNSTLER, TITEL, PLAYLISTS, RADIO
 #  - darunter 6 Einträge; „›“ = lässt sich öffnen (Künstler → Alben → Titel)
-#    antippen: öffnen bzw. abspielen, lang drücken: sofort abspielen
+#    antippen: öffnen bzw. abspielen; gelbe Taste rechts (nur bei „›“): ganzen Künstler/ganzes Album abspielen
+#    (lang drücken spielt ebenfalls ab)
 #  - unten: EBENE ZURÜCK, SEITE – / SEITE +, Stand der Liste
 #  Abspielen schließt die Liste wieder.
 #
@@ -77,6 +78,7 @@ lvgl:
                   radius: 22
                   bg_color: ${c_lila}
                   styles: medien_taste
+                  click_focusable: false
                   widgets: [{label: {text: "ALBEN", styles: lcars_text, align: CENTER}}]
                   on_click:
                     - script.execute: {id: bib_art_waehlen, option: "Alben"}
@@ -120,8 +122,9 @@ lvgl:
                   text_color: ${c_gold}
                   text: "ALBEN"
 
-              # 6 Einträge
-              - button: &bib_zeile
+              # 6 Einträge. Antippen = öffnen (›) bzw. abspielen; die gelbe Taste rechts spielt
+              # Künstler/Album direkt ab. click_focusable aus: sonst bleibt ein angetippter Eintrag markiert.
+              - button:
                   id: bib_z0
                   x: 12
                   y: 104
@@ -131,62 +134,190 @@ lvgl:
                   bg_color: ${k_blau}
                   styles: medien_taste
                   pressed: {bg_color: "${k_hell}"}
+                  click_focusable: false
                   hidden: true
                   widgets:
-                    - label:
-                        id: bib_t0
-                        align: LEFT_MID
-                        x: 22
-                        width: 826
-                        long_mode: DOT
-                        text_font: lcars_30
-                        text_color: 0x000000
-                        text: ""
+                    - label: {id: bib_t0, align: LEFT_MID, x: 22, width: 760, long_mode: DOT, text_font: lcars_30, text_color: 0x000000, text: ""}
+                    - button:
+                        id: bib_p0
+                        align: RIGHT_MID
+                        x: -4
+                        width: 70
+                        height: 38
+                        radius: 19
+                        bg_color: ${c_gold}
+                        styles: medien_taste
+                        pressed: {bg_color: "${c_peach}"}
+                        click_focusable: false
+                        hidden: true
+                        widgets: [{label: {text: "\U000F040A", styles: medien_icon}}]
+                        on_click:
+                          - script.execute: {id: bib_spielen, zeile: 0}
                   on_short_click:
                     - script.execute: {id: bib_tippen, zeile: 0}
                   on_long_press:
                     - script.execute: {id: bib_spielen, zeile: 0}
               - button:
-                  <<: *bib_zeile
                   id: bib_z1
+                  x: 12
                   y: 156
-                  widgets: [{label: {id: bib_t1, align: LEFT_MID, x: 22, width: 826, long_mode: DOT, text_font: lcars_30, text_color: 0x000000, text: ""}}]
+                  width: 870
+                  height: 46
+                  radius: 23
+                  bg_color: ${k_blau}
+                  styles: medien_taste
+                  pressed: {bg_color: "${k_hell}"}
+                  click_focusable: false
+                  hidden: true
+                  widgets:
+                    - label: {id: bib_t1, align: LEFT_MID, x: 22, width: 760, long_mode: DOT, text_font: lcars_30, text_color: 0x000000, text: ""}
+                    - button:
+                        id: bib_p1
+                        align: RIGHT_MID
+                        x: -4
+                        width: 70
+                        height: 38
+                        radius: 19
+                        bg_color: ${c_gold}
+                        styles: medien_taste
+                        pressed: {bg_color: "${c_peach}"}
+                        click_focusable: false
+                        hidden: true
+                        widgets: [{label: {text: "\U000F040A", styles: medien_icon}}]
+                        on_click:
+                          - script.execute: {id: bib_spielen, zeile: 1}
                   on_short_click:
                     - script.execute: {id: bib_tippen, zeile: 1}
                   on_long_press:
                     - script.execute: {id: bib_spielen, zeile: 1}
               - button:
-                  <<: *bib_zeile
                   id: bib_z2
+                  x: 12
                   y: 208
-                  widgets: [{label: {id: bib_t2, align: LEFT_MID, x: 22, width: 826, long_mode: DOT, text_font: lcars_30, text_color: 0x000000, text: ""}}]
+                  width: 870
+                  height: 46
+                  radius: 23
+                  bg_color: ${k_blau}
+                  styles: medien_taste
+                  pressed: {bg_color: "${k_hell}"}
+                  click_focusable: false
+                  hidden: true
+                  widgets:
+                    - label: {id: bib_t2, align: LEFT_MID, x: 22, width: 760, long_mode: DOT, text_font: lcars_30, text_color: 0x000000, text: ""}
+                    - button:
+                        id: bib_p2
+                        align: RIGHT_MID
+                        x: -4
+                        width: 70
+                        height: 38
+                        radius: 19
+                        bg_color: ${c_gold}
+                        styles: medien_taste
+                        pressed: {bg_color: "${c_peach}"}
+                        click_focusable: false
+                        hidden: true
+                        widgets: [{label: {text: "\U000F040A", styles: medien_icon}}]
+                        on_click:
+                          - script.execute: {id: bib_spielen, zeile: 2}
                   on_short_click:
                     - script.execute: {id: bib_tippen, zeile: 2}
                   on_long_press:
                     - script.execute: {id: bib_spielen, zeile: 2}
               - button:
-                  <<: *bib_zeile
                   id: bib_z3
+                  x: 12
                   y: 260
-                  widgets: [{label: {id: bib_t3, align: LEFT_MID, x: 22, width: 826, long_mode: DOT, text_font: lcars_30, text_color: 0x000000, text: ""}}]
+                  width: 870
+                  height: 46
+                  radius: 23
+                  bg_color: ${k_blau}
+                  styles: medien_taste
+                  pressed: {bg_color: "${k_hell}"}
+                  click_focusable: false
+                  hidden: true
+                  widgets:
+                    - label: {id: bib_t3, align: LEFT_MID, x: 22, width: 760, long_mode: DOT, text_font: lcars_30, text_color: 0x000000, text: ""}
+                    - button:
+                        id: bib_p3
+                        align: RIGHT_MID
+                        x: -4
+                        width: 70
+                        height: 38
+                        radius: 19
+                        bg_color: ${c_gold}
+                        styles: medien_taste
+                        pressed: {bg_color: "${c_peach}"}
+                        click_focusable: false
+                        hidden: true
+                        widgets: [{label: {text: "\U000F040A", styles: medien_icon}}]
+                        on_click:
+                          - script.execute: {id: bib_spielen, zeile: 3}
                   on_short_click:
                     - script.execute: {id: bib_tippen, zeile: 3}
                   on_long_press:
                     - script.execute: {id: bib_spielen, zeile: 3}
               - button:
-                  <<: *bib_zeile
                   id: bib_z4
+                  x: 12
                   y: 312
-                  widgets: [{label: {id: bib_t4, align: LEFT_MID, x: 22, width: 826, long_mode: DOT, text_font: lcars_30, text_color: 0x000000, text: ""}}]
+                  width: 870
+                  height: 46
+                  radius: 23
+                  bg_color: ${k_blau}
+                  styles: medien_taste
+                  pressed: {bg_color: "${k_hell}"}
+                  click_focusable: false
+                  hidden: true
+                  widgets:
+                    - label: {id: bib_t4, align: LEFT_MID, x: 22, width: 760, long_mode: DOT, text_font: lcars_30, text_color: 0x000000, text: ""}
+                    - button:
+                        id: bib_p4
+                        align: RIGHT_MID
+                        x: -4
+                        width: 70
+                        height: 38
+                        radius: 19
+                        bg_color: ${c_gold}
+                        styles: medien_taste
+                        pressed: {bg_color: "${c_peach}"}
+                        click_focusable: false
+                        hidden: true
+                        widgets: [{label: {text: "\U000F040A", styles: medien_icon}}]
+                        on_click:
+                          - script.execute: {id: bib_spielen, zeile: 4}
                   on_short_click:
                     - script.execute: {id: bib_tippen, zeile: 4}
                   on_long_press:
                     - script.execute: {id: bib_spielen, zeile: 4}
               - button:
-                  <<: *bib_zeile
                   id: bib_z5
+                  x: 12
                   y: 364
-                  widgets: [{label: {id: bib_t5, align: LEFT_MID, x: 22, width: 826, long_mode: DOT, text_font: lcars_30, text_color: 0x000000, text: ""}}]
+                  width: 870
+                  height: 46
+                  radius: 23
+                  bg_color: ${k_blau}
+                  styles: medien_taste
+                  pressed: {bg_color: "${k_hell}"}
+                  click_focusable: false
+                  hidden: true
+                  widgets:
+                    - label: {id: bib_t5, align: LEFT_MID, x: 22, width: 760, long_mode: DOT, text_font: lcars_30, text_color: 0x000000, text: ""}
+                    - button:
+                        id: bib_p5
+                        align: RIGHT_MID
+                        x: -4
+                        width: 70
+                        height: 38
+                        radius: 19
+                        bg_color: ${c_gold}
+                        styles: medien_taste
+                        pressed: {bg_color: "${c_peach}"}
+                        click_focusable: false
+                        hidden: true
+                        widgets: [{label: {text: "\U000F040A", styles: medien_icon}}]
+                        on_click:
+                          - script.execute: {id: bib_spielen, zeile: 5}
                   on_short_click:
                     - script.execute: {id: bib_tippen, zeile: 5}
                   on_long_press:
@@ -195,6 +326,7 @@ lvgl:
               # Fuß: Ebene zurück, blättern, Stand
               - button:
                   id: bib_hoch
+                  click_focusable: false
                   x: 12
                   y: 424
                   width: 210
@@ -213,6 +345,7 @@ lvgl:
                     - script.execute: ma_bibliothek_zurueck
               - button:
                   id: bib_vor
+                  click_focusable: false
                   x: 232
                   y: 424
                   width: 150
@@ -227,6 +360,7 @@ lvgl:
                     - script.execute: {id: bib_blaettern, richtung: -1}
               - button:
                   id: bib_nach
+                  click_focusable: false
                   x: 392
                   y: 424
                   width: 150
@@ -352,6 +486,7 @@ script:
       - lambda: |-
           lv_obj_t *zeilen[] = {id(bib_z0), id(bib_z1), id(bib_z2), id(bib_z3), id(bib_z4), id(bib_z5)};
           lv_obj_t *texte[] = {id(bib_t0), id(bib_t1), id(bib_t2), id(bib_t3), id(bib_t4), id(bib_t5)};
+          lv_obj_t *spielen[] = {id(bib_p0), id(bib_p1), id(bib_p2), id(bib_p3), id(bib_p4), id(bib_p5)};
           const auto &namen = id(ma_bib_namen);
           const int n = (int) namen.size();
           for (int k = 0; k < ${bib_zeilen}; k++) {
@@ -363,9 +498,14 @@ script:
             std::string t = namen[i];
             if (i < (int) id(ma_bib_kuenstler).size() && !id(ma_bib_kuenstler)[i].empty())
               t += "  –  " + id(ma_bib_kuenstler)[i];
-            if (i < (int) id(ma_bib_offen).size() && id(ma_bib_offen)[i])
+            const bool offen = i < (int) id(ma_bib_offen).size() && id(ma_bib_offen)[i];
+            if (offen)
               t += "  ›";
             lv_label_set_text(texte[k], t.c_str());
+            if (offen)
+              lv_obj_remove_flag(spielen[k], LV_OBJ_FLAG_HIDDEN);
+            else
+              lv_obj_add_flag(spielen[k], LV_OBJ_FLAG_HIDDEN);
             lv_obj_remove_flag(zeilen[k], LV_OBJ_FLAG_HIDDEN);
           }
 
