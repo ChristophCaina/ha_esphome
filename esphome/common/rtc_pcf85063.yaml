@@ -1,0 +1,30 @@
+# ============================================================================
+#  Uhr-Chip PCF85063 (RTC) – Uhrzeit ohne Home Assistant
+#  Beim Start liest das Gerät die Zeit aus dem Chip; jedes Mal, wenn Home Assistant die Zeit
+#  liefert (ha_time aus common/base.yaml), wird sie in den Chip geschrieben.
+#  Alle Uhren am Gerät (auch id(ha_time).now()) laufen dann sofort nach dem Start,
+#  auch wenn Home Assistant oder das WLAN fehlt.
+#  Optional: i2c_id (Std. i2c_bus), rtc_adresse (Std. 0x51)
+#  Hinweis: Der Chip läuft nur weiter, solange er Strom hat (Akku oder Pufferbatterie/-kondensator).
+# ============================================================================
+substitutions:
+  i2c_id: i2c_bus
+  rtc_adresse: "0x51"
+
+time:
+  - platform: pcf85063
+    id: rtc_zeit
+    i2c_id: ${i2c_id}
+    address: ${rtc_adresse}
+    # nicht regelmäßig zurücklesen: läuft die Zeit über Home Assistant, ist sie genauer
+    update_interval: never
+  - id: !extend ha_time
+    on_time_sync:
+      - pcf85063.write_time: {id: rtc_zeit}
+
+esphome:
+  on_boot:
+    # früh, damit die Uhr gleich nach dem Start stimmt (I²C ist dann schon bereit)
+    priority: 500
+    then:
+      - pcf85063.read_time: rtc_zeit

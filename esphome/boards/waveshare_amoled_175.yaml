@@ -11,8 +11,8 @@
 #  3V3, GND, VBUS. IO16–IO18 sind ADC2-Pins (analog nur eingeschränkt, solange WLAN läuft).
 #  Weitere: I²C-Pads (SDA/SCL = bus_a).
 #
-#  Noch nicht drin (erst am echten Board prüfen): Akku-/Ladechip AXP2101, RTC PCF85063,
-#  IMU, TF-Karte.
+#  RTC PCF85063 an bus_a (common/rtc_pcf85063.yaml): Uhrzeit auch ohne Home Assistant.
+#  Noch nicht drin (erst am echten Board prüfen): Akku-/Ladechip AXP2101, IMU, TF-Karte.
 # ============================================================================
 substitutions:
   mic_id: board_mic
@@ -40,6 +40,10 @@ packages:
       i2s_mclk_pin: GPIO42
       i2s_dout_pin: GPIO8
       full_duplex: "true"
+  rtc: !include
+    file: ../common/rtc_pcf85063.yaml
+    vars:
+      i2c_id: bus_a
 
 esp32:
   variant: esp32s3

@@ -18,7 +18,8 @@
 #    Verstärker NS4150B über EXIO7 (High = an).
 #  TF-Karte (später): SDMMC 1-Bit, CLK GPIO41, CMD GPIO39, D0 GPIO40 (Beispiel 04_SD_Card).
 #  Mikrofone: ES7210 an bus_b, Mikro „panel_mic“; Mikro und Lautsprecher teilen den I²S-Bus, daher beide 16 kHz.
-#  Noch nicht drin: IMU, RTC, TF-Karte, Akku-/PWR-Taste.
+#  RTC PCF85063 an bus_b (common/rtc_pcf85063.yaml): Uhrzeit auch ohne Home Assistant.
+#  Noch nicht drin: IMU, TF-Karte, Akku-/PWR-Taste.
 # ============================================================================
 
 packages:
@@ -48,6 +49,10 @@ packages:
       i2s_mclk_pin: GPIO7
       i2s_dout_pin: GPIO45
       full_duplex: "true"
+  rtc: !include
+    file: ../common/rtc_pcf85063.yaml
+    vars:
+      i2c_id: bus_b
 
 substitutions:
   audio_rate: "16000"
