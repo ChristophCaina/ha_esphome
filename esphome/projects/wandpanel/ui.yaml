@@ -113,7 +113,11 @@ lvgl:
   pages:
     - id: seite_start
       on_load:
+        - lambda: id(auf_startseite) = true;
+        - script.execute: uhr_zeigen   # gleich beim Laden, nicht erst beim nächsten 2-s-Takt
         - script.execute: rahmen_text
+      on_unload:
+        - lambda: id(auf_startseite) = false;
       widgets:
         # ---- Uhr und Datum ----
         - label:
@@ -223,16 +227,8 @@ interval:
           condition:
             not: lvgl.is_paused
           then:
+            - script.execute: uhr_zeigen
             - lambda: |-
-                auto now = id(ha_time).now();
-                if (now.is_valid()) {
-                  lv_label_set_text(id(uhr), now.strftime("%H:%M").c_str());
-                  static const char *TAGE[] = {"SO", "MO", "DI", "MI", "DO", "FR", "SA"};
-                  char d[24];
-                  snprintf(d, sizeof(d), "%s %02d.%02d.%04d", TAGE[now.day_of_week - 1], now.day_of_month, now.month,
-                           now.year);
-                  if (strcmp(d, lv_label_get_text(id(datum))) != 0) lv_label_set_text(id(datum), d);
-                }
                 lv_obj_t *z[] = {id(z0), id(z1), id(z2), id(z3)};
                 for (auto *o : z) {
                   char b[8];
@@ -241,7 +237,28 @@ interval:
                 }
             - script.execute: rahmen_text
 
+globals:
+  # Startseite sichtbar (über on_load/on_unload der Seite, nicht lv_scr_act(): das ist beim Start
+  # noch nicht die Startseite, dann stand kurz die Uhrzeit oben statt „LCARS 47“)
+  - id: auf_startseite
+    type: bool
+    initial_value: "true"
+
 script:
+  # Uhr und Datum auf der Startseite
+  - id: uhr_zeigen
+    then:
+      - lambda: |-
+          auto now = id(ha_time).now();
+          if (!now.is_valid())
+            return;
+          lv_label_set_text(id(uhr), now.strftime("%H:%M").c_str());
+          static const char *TAGE[] = {"SO", "MO", "DI", "MI", "DO", "FR", "SA"};
+          char d[24];
+          snprintf(d, sizeof(d), "%s %02d.%02d.%04d", TAGE[now.day_of_week - 1], now.day_of_month, now.month, now.year);
+          if (strcmp(d, lv_label_get_text(id(datum))) != 0)
+            lv_label_set_text(id(datum), d);
+
   # Titel oben und Status unten im Rahmen
   - id: rahmen_text
     then:
@@ -249,7 +266,7 @@ script:
           const char *titel = "LCARS 47";
           char uhr[8];
           auto now = id(ha_time).now();
-          if (lv_scr_act() != id(seite_start)->obj && now.is_valid()) {
+          if (!id(auf_startseite) && now.is_valid()) {
             snprintf(uhr, sizeof(uhr), "%02d:%02d", now.hour, now.minute);
             titel = uhr;
           }

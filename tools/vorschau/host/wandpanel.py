@@ -26,8 +26,8 @@ def main() -> None:
     lvgl = dict(ui["lvgl"])
     lvgl["top_layer"] = {"widgets": ui["lvgl"]["top_layer"]["widgets"] + akku["lvgl"]["top_layer"]["widgets"]}
     lvgl["style_definitions"] = ui["lvgl"]["style_definitions"] + licht["lvgl"]["style_definitions"]
-    # on_load fragt die Konsole per ESP-NOW an und ruft Skripte – gibt es auf host nicht
-    lvgl["pages"] = [{k: v for k, v in p.items() if k != "on_load"} for p in ui["lvgl"]["pages"] + licht["lvgl"]["pages"] + musik["lvgl"]["pages"]]
+    # on_load/on_unload fragen die Konsole per ESP-NOW an und rufen Skripte/Globals – gibt es auf host nicht
+    lvgl["pages"] = [{k: v for k, v in p.items() if k not in ("on_load", "on_unload")} for p in ui["lvgl"]["pages"] + licht["lvgl"]["pages"] + musik["lvgl"]["pages"]]
     lvgl = ohne_aktionen(lvgl)
     lvgl["displays"] = ["bild"]
     lvgl.pop("touchscreens", None)
