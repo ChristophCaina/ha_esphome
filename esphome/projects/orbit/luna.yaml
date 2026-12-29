@@ -157,6 +157,7 @@ script:
       - lambda: |-
           const int z = id(luna_zustand);
           const int t = id(luna_takt)++;
+          // Linien sind eigene Typen, ihr LVGL-Objekt ist ->obj
           auto zeige = [](lv_obj_t *o, bool an) {
             if (an) lv_obj_remove_flag(o, LV_OBJ_FLAG_HIDDEN); else lv_obj_add_flag(o, LV_OBJ_FLAG_HIDDEN);
           };
@@ -191,23 +192,23 @@ script:
           }
           zeige(id(l_froh_l), froh);
           zeige(id(l_froh_r), froh);
-          zeige(id(l_lid_l), a == 5 && !boop);
-          zeige(id(l_lid_r), a == 5 && !boop);
+          zeige(id(l_lid_l)->obj, a == 5 && !boop);
+          zeige(id(l_lid_r)->obj, a == 5 && !boop);
 
           // Mund
           static const int OFFEN[] = {4, 16, 8, 18, 6, 12};
           const bool spricht = a == 3 && !boop;
           zeige(id(l_mund_offen), spricht);
           if (spricht) setze(id(l_mund_offen), 0, 88, 40, OFFEN[t % 6] * 2);
-          zeige(id(l_mund_traurig), a == 5 && !boop);
-          zeige(id(l_mund), !spricht && !(a == 5 && !boop));
+          zeige(id(l_mund_traurig)->obj, a == 5 && !boop);
+          zeige(id(l_mund)->obj, !spricht && !(a == 5 && !boop));
 
           // Schnurrhaare: aufgestellt beim Zuhören, gesenkt beim Fehler, wackeln beim Boop
           int dy = 0;
           if (a == 1) dy = -8;
           if (a == 5) dy = 10;
           if (boop) dy = (t % 2) ? -5 : 5;
-          for (lv_obj_t *b : {id(l_bart_1), id(l_bart_2), id(l_bart_3), id(l_bart_4), id(l_bart_5), id(l_bart_6)})
+          for (lv_obj_t *b : {id(l_bart_1)->obj, id(l_bart_2)->obj, id(l_bart_3)->obj, id(l_bart_4)->obj, id(l_bart_5)->obj, id(l_bart_6)->obj})
             lv_obj_set_y(b, dy);
 
           zeige(id(l_durchsage), z == 6);
