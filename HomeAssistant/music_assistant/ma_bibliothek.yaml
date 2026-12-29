@@ -111,18 +111,22 @@ sequence:
           - variables:
               antwort:
                 start: "{{ n_start }}"
+                # Künstler: „ALLE TITEL“ zählt als erster Eintrag mit, die Alben rücken eins nach
                 mehr: >-
-                  {{ ((baum[player].children if baum[player] is defined else []) | count) > n_start + n_anzahl }}
+                  {%- set plus = 1 if u_typ == 'artist' else 0 -%}
+                  {{ ((baum[player].children if baum[player] is defined else []) | count) + plus > n_start + n_anzahl }}
                 # Künstler-Ebene: der Künstler steht über jedem Album
                 # Künstler-Ebene: auf der ersten Seite zuerst „ALLE TITEL“ (o: 2, nur öffnen)
                 items: >-
                   {%- set knoten = baum[player] if baum[player] is defined else {} -%}
                   {%- set k = knoten.title if u_typ == 'artist' and knoten.title is defined else '' -%}
                   {%- set ns = namespace(l=[]) -%}
+                  {%- set plus = 1 if k else 0 -%}
                   {%- if k and n_start == 0 -%}
                     {%- set ns.l = [{'n': 'ALLE TITEL', 'a': (k | string)[:30], 'u': 'titel://' ~ k, 'o': 2}] -%}
                   {%- endif -%}
-                  {%- for i in (knoten.children if knoten.children is defined else [])[n_start:n_start + n_anzahl] -%}
+                  {%- set von = [n_start - plus, 0] | max -%}
+                  {%- for i in (knoten.children if knoten.children is defined else [])[von:n_start + n_anzahl - plus] -%}
                     {%- set ns.l = ns.l + [{'n': (i.title | string)[:40], 'a': (k | string)[:30],
                                             'u': i.media_content_id | string,
                                             'o': 1 if i.can_expand | default(false) else 0}] -%}
