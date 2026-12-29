@@ -33,9 +33,13 @@ substitutions:
   # Lautstärkeregler 0–100 % direkt (die Box3-Werte 0.5–0.8 gelten für deren Codec)
   volume_min: "0.0"
   volume_max: "1.0"
+  # Bibliothek: Einträge pro Abruf als Vielfaches der 6 Zeilen pro Seite (sonst Seite mit 2 Einträgen)
+  ma_bibliothek_anzahl: "24"
   # Modell-Lichter: nach dem Neustart aus, die Startsequenz schaltet sie ein
   licht_restore: ALWAYS_OFF
   fenster_gruppen_intern: "false"     # Fenstergruppen zum Testen in HA zeigen
+  # Music-Assistant-Player der Konsole in HA (für „Bibliothek abspielen“)
+  ma_player: media_player.enterprise_d_konsole
   startseq_intern: "false"            # Einstellungen/Tasten der Startsequenz in HA zeigen
   presence_tx: GPIO34                 # LD2410B an UART3-IN (XH2.54): Sensor-RX
   presence_rx: GPIO33                 # Sensor-TX
@@ -51,6 +55,8 @@ packages:
   espnow: !include common/espnow.yaml
   ui_stationen: !include projects/enterprise/ui/ui_stationen.yaml   # ESP-NOW-Stationen auf der Diagnose-Seite
   player: !include projects/enterprise/player.yaml
+  # Music-Assistant-Bibliothek: Liste laden und abspielen (braucht script.ma_bibliothek in HA)
+  ma_bibliothek: !include common/ma_bibliothek.yaml
   # Musik über einen USB-Dongle an der USB-2.0-Buchse (z. B. Jabra Link), automatische Erkennung;
   # ohne Dongle spielt die Musik über den eingebauten Lautsprecher. Zum Abschalten auskommentieren.
   usb_media: !include projects/enterprise/audio_usb_media.yaml
@@ -65,6 +71,7 @@ packages:
   licht_seite: !include projects/enterprise/ui/licht_seite.yaml   # Seite LICHT schaltet die echten Lichter (#197)
   toene: !include projects/enterprise/common/toene.yaml   # Tastentöne (gemeinsam mit dem LCARS-Wandpanel)
   cover: !include projects/enterprise/ui/cover_1024x600.yaml   # Albumcover von Music Assistant (Sendspin) auf COMM
+  bibliothek_ui: !include projects/enterprise/ui/ui_bibliothek.yaml   # Bibliothek auf COMM (Liste über dem Cover)
   ui_audio_ausgang: !include projects/enterprise/ui/ui_audio_ausgang.yaml   # EINSTELLUNGEN → AUDIO: Musikausgang
   ui_akku: !include projects/enterprise/ui/ui_akku.yaml   # Akku-Anzeige oben links (braucht akku + ui)
   akku_sparen: !include projects/enterprise/akku_sparen.yaml   # im Akkubetrieb Display dimmen

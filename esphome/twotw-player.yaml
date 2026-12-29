@@ -25,6 +25,8 @@ substitutions:
   # Uhr: Messing (0xC8A24A) wirkt auf der Box3 cremefarben, auf dem AMOLED aber gelb –
   # hier darum ein heller, nur leicht warmer Cremeton
   c_uhr: "0xF2E3C4"
+  # Music-Assistant-Player dieses Geräts in HA (für „Bibliothek abspielen“) – ANPASSEN, falls anders
+  ma_player: media_player.twotw_player
   # Kleiner Lautsprecher: unter 40 % kaum hörbar, ab etwa 72 % übersteuert er,
   # ab etwa 75–80 % schaltet das Board ab (Spannungseinbruch). Der Regler 0–100 %
   # (HA, Music Assistant) wird darum auf 40–65 % abgebildet, mit Abstand zur Abschaltung.
@@ -41,6 +43,8 @@ packages:
   augen: !include projects/twotw/augen.yaml
   bedienung: !include projects/twotw/bedienung.yaml
   ui: !include projects/twotw/ui.yaml
+  # Music-Assistant-Bibliothek: Liste laden und abspielen (braucht script.ma_bibliothek in HA)
+  ma_bibliothek: !include common/ma_bibliothek.yaml
   # Display aus nach „Ruhe nach“ Minuten ohne Berührung, Antippen holt den letzten Inhalt zurück
   ruhe: !include projects/twotw/ruhe.yaml
   display_ruhe: !include

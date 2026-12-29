@@ -1,0 +1,298 @@
+# ============================================================================
+#  Music-Assistant-Bibliothek am Gerät – Liste laden, blättern, abspielen
+#
+#  Holt über das HA-Skript script.ma_bibliothek (HomeAssistant/music_assistant/)
+#  eine kurze Liste (Name, Künstler, URI) und spielt einen Eintrag auf diesem Player.
+#  Das Skript in HA kürzt die Antwort, darum bleibt sie für den ESP klein.
+#
+#  Entitäten in HA (zum Testen, bis das Gerät ein eigenes Menü hat):
+#    Auswahl  „Bibliothek Typ“      – Alben, Playlists, Künstler, Radio, Titel (lädt neu)
+#    Taste    „Bibliothek laden“ / „Bibliothek weiter“
+#    Zahl     „Bibliothek Eintrag“  – welcher Eintrag der Liste
+#    Text     „Bibliothek Auswahl“  – Name des gewählten Eintrags
+#    Taste    „Bibliothek abspielen“
+#    Auswahl  „Bibliothek Sortierung“ – Standard, Zuletzt gespielt, Neu hinzugefügt (gilt für jede Art)
+#    Taste    „Bibliothek öffnen“ / „Bibliothek zurück“ – Künstler → Alben → Titel und wieder hoch
+#
+#  Für die Anzeige hängt das Gerät eigene Schritte an:
+#    script:
+#      - id: !extend ma_bibliothek_geladen   # Liste neu: id(ma_bib_namen) usw.
+#        then: [...]
+#
+#  Voraussetzung: in HA darf das Gerät Aktionen ausführen (ESPHome-Integration → Gerät → Optionen).
+#
+#  Einbinden (nach base.yaml):
+#    substitutions:
+#      ma_player: media_player.mein_player   # Music-Assistant-Player dieses Geräts in HA
+#    packages:
+#      ma_bibliothek: !include common/ma_bibliothek.yaml
+# ============================================================================
+
+substitutions:
+  # Einträge pro Abruf; am besten ein Vielfaches der Zeilen, die das Gerät pro Seite zeigt
+  ma_bibliothek_anzahl: "20"
+
+globals:
+  - id: ma_bib_namen
+    type: std::vector<std::string>
+  - id: ma_bib_kuenstler
+    type: std::vector<std::string>
+  - id: ma_bib_uris
+    type: std::vector<std::string>
+  - id: ma_bib_typ
+    type: std::string
+    initial_value: '"album"'
+  - id: ma_bib_start
+    type: int
+    initial_value: "0"
+  - id: ma_bib_mehr
+    type: bool
+    initial_value: "false"
+  # Reihenfolge (order_by von Music Assistant), leer = Standard; z. B. last_played_desc
+  - id: ma_bib_sortierung
+    type: std::string
+  # 1 = Eintrag lässt sich öffnen (Künstler, Album), 2 = nur öffnen, nicht abspielen („ALLE TITEL“)
+  - id: ma_bib_offen
+    type: std::vector<uint8_t>
+  # geöffneter Eintrag (leer = Bibliothek nach Typ) und der Weg dorthin
+  - id: ma_bib_uri
+    type: std::string
+  - id: ma_bib_pfad
+    type: std::vector<std::string>
+
+script:
+  - id: ma_bibliothek_laden
+    mode: restart
+    parameters:
+      typ: std::string
+      start: int
+      uri: std::string
+    then:
+      - homeassistant.action:
+          action: script.ma_bibliothek
+          data:
+            typ: !lambda "return typ;"
+            start: !lambda "return to_string(start);"
+            uri: !lambda "return uri;"
+            player: "${ma_player}"
+            sortierung: !lambda "return id(ma_bib_sortierung);"
+            anzahl: "${ma_bibliothek_anzahl}"
+          capture_response: true
+          on_success:
+            - lambda: |-
+                JsonObjectConst r = response["response"];
+                id(ma_bib_namen).clear();
+                id(ma_bib_kuenstler).clear();
+                id(ma_bib_uris).clear();
+                id(ma_bib_offen).clear();
+                for (JsonObjectConst e : r["items"].as<JsonArrayConst>()) {
+                  id(ma_bib_namen).push_back(e["n"] | "");
+                  id(ma_bib_kuenstler).push_back(e["a"] | "");
+                  id(ma_bib_uris).push_back(e["u"] | "");
+                  id(ma_bib_offen).push_back(std::min<int>(e["o"] | 0, 2));
+                }
+                id(ma_bib_typ) = typ;
+                id(ma_bib_uri) = uri;
+                id(ma_bib_start) = r["start"] | 0;
+                id(ma_bib_mehr) = r["mehr"] | false;
+                ESP_LOGI("ma_bib", "%u Einträge (%s ab %d)", (unsigned) id(ma_bib_namen).size(), typ.c_str(), id(ma_bib_start));
+                if (id(ma_bib_namen).empty()) {
+                  // Antwort zeigen, damit man sieht, was aus HA kommt (gekürzt)
+                  std::string roh;
+                  serializeJson(response, roh);
+                  if (roh.size() > 300) roh.resize(300);
+                  ESP_LOGW("ma_bib", "Keine Einträge in der Antwort: %s", roh.c_str());
+                }
+            - number.set:
+                id: ma_bib_index
+                value: 0
+            - script.execute: ma_bib_auswahl_zeigen
+            - script.execute: ma_bibliothek_geladen
+          on_error:
+            - logger.log:
+                level: WARN
+                tag: ma_bib
+                format: "Bibliothek nicht geladen: %s"
+                args: [error.c_str()]
+
+  - id: ma_bibliothek_abspielen
+    parameters:
+      index: int
+    then:
+      - if:
+          condition:
+            lambda: |-
+              return index >= 0 && index < (int) id(ma_bib_uris).size() &&
+                     (index >= (int) id(ma_bib_offen).size() || id(ma_bib_offen)[index] != 2);
+          then:
+            - homeassistant.action:
+                action: music_assistant.play_media
+                data:
+                  entity_id: "${ma_player}"
+                  media_id: !lambda "return id(ma_bib_uris)[index];"
+                  media_type: !lambda "return id(ma_bib_typ);"
+          else:
+            - logger.log:
+                level: WARN
+                tag: ma_bib
+                format: "Kein Eintrag %d in der Liste"
+                args: [index]
+
+  # Gerät hängt hier seine Anzeige an (Liste neu geladen)
+  - id: ma_bibliothek_geladen
+    then:
+      - logger.log:
+          level: DEBUG
+          tag: ma_bib
+          format: "Liste bereit"
+
+  # Eine Ebene tiefer: Künstler → Alben, Album → Titel
+  - id: ma_bibliothek_oeffnen
+    parameters:
+      index: int
+    then:
+      - if:
+          condition:
+            lambda: "return index >= 0 && index < (int) id(ma_bib_offen).size() && id(ma_bib_offen)[index];"
+          then:
+            - lambda: "id(ma_bib_pfad).push_back(id(ma_bib_uri));"
+            - script.execute:
+                id: ma_bibliothek_laden
+                typ: !lambda "return id(ma_bib_typ);"
+                start: 0
+                uri: !lambda "return id(ma_bib_uris)[index];"
+          else:
+            - logger.log:
+                level: WARN
+                tag: ma_bib
+                format: "Eintrag %d lässt sich nicht öffnen"
+                args: [index]
+
+  # Eine Ebene hoch
+  - id: ma_bibliothek_zurueck
+    then:
+      - if:
+          condition:
+            lambda: "return !id(ma_bib_pfad).empty();"
+          then:
+            - script.execute:
+                id: ma_bibliothek_laden
+                typ: !lambda "return id(ma_bib_typ);"
+                start: 0
+                uri: !lambda |-
+                  std::string oben = id(ma_bib_pfad).back();
+                  id(ma_bib_pfad).pop_back();
+                  return oben;
+
+  - id: ma_bib_auswahl_zeigen
+    then:
+      - lambda: |-
+          int i = (int) id(ma_bib_index).state;
+          if (i >= 0 && i < (int) id(ma_bib_namen).size()) {
+            std::string t = id(ma_bib_namen)[i];
+            if (!id(ma_bib_kuenstler)[i].empty())
+              t += " – " + id(ma_bib_kuenstler)[i];
+            if (i < (int) id(ma_bib_offen).size() && id(ma_bib_offen)[i])
+              t += " ›";
+            id(ma_bib_auswahl).publish_state(t);
+          } else {
+            id(ma_bib_auswahl).publish_state("");
+          }
+
+select:
+  # Reihenfolge der Liste (order_by von Music Assistant); gilt für jede Art
+  - platform: template
+    id: ma_bib_sortierung_wahl
+    name: "Bibliothek Sortierung"
+    icon: mdi:sort
+    optimistic: true
+    options: [Standard, Zuletzt gespielt, Neu hinzugefügt]
+    initial_option: Standard
+    on_value:
+      - lambda: |-
+          static const char *const ORDER[] = {"", "last_played_desc", "timestamp_added_desc"};
+          id(ma_bib_sortierung) = ORDER[i];
+      - script.execute:
+          id: ma_bibliothek_laden
+          typ: !lambda "return id(ma_bib_typ);"
+          start: 0
+          uri: !lambda "return id(ma_bib_uri);"
+  - platform: template
+    id: ma_bib_typ_wahl
+    name: "Bibliothek Typ"
+    icon: mdi:music-box-multiple
+    optimistic: true
+    options: [Alben, Playlists, Künstler, Radio, Titel]
+    initial_option: Alben
+    on_value:
+      - script.execute:
+          id: ma_bibliothek_laden
+          typ: !lambda |-
+            static const char *const TYPEN[] = {"album", "playlist", "artist", "radio", "track"};
+            return std::string(TYPEN[i]);
+          start: 0
+          uri: !lambda |-
+            id(ma_bib_pfad).clear();
+            return std::string();
+
+button:
+  - platform: template
+    name: "Bibliothek laden"
+    icon: mdi:refresh
+    on_press:
+      - script.execute:
+          id: ma_bibliothek_laden
+          typ: !lambda "return id(ma_bib_typ);"
+          start: 0
+          uri: !lambda "return id(ma_bib_uri);"
+  - platform: template
+    name: "Bibliothek weiter"
+    icon: mdi:skip-next
+    on_press:
+      - if:
+          condition:
+            lambda: "return id(ma_bib_mehr);"
+          then:
+            - script.execute:
+                id: ma_bibliothek_laden
+                typ: !lambda "return id(ma_bib_typ);"
+                start: !lambda "return id(ma_bib_start) + ${ma_bibliothek_anzahl};"
+                uri: !lambda "return id(ma_bib_uri);"
+  - platform: template
+    name: "Bibliothek öffnen"
+    icon: mdi:folder-open
+    on_press:
+      - script.execute:
+          id: ma_bibliothek_oeffnen
+          index: !lambda "return (int) id(ma_bib_index).state;"
+  - platform: template
+    name: "Bibliothek zurück"
+    icon: mdi:arrow-up-left
+    on_press:
+      - script.execute: ma_bibliothek_zurueck
+  - platform: template
+    name: "Bibliothek abspielen"
+    icon: mdi:play
+    on_press:
+      - script.execute:
+          id: ma_bibliothek_abspielen
+          index: !lambda "return (int) id(ma_bib_index).state;"
+
+number:
+  - platform: template
+    id: ma_bib_index
+    name: "Bibliothek Eintrag"
+    icon: mdi:format-list-numbered
+    optimistic: true
+    min_value: 0
+    max_value: ${ma_bibliothek_anzahl}
+    step: 1
+    initial_value: 0
+    on_value:
+      - script.execute: ma_bib_auswahl_zeigen
+
+text_sensor:
+  - platform: template
+    id: ma_bib_auswahl
+    name: "Bibliothek Auswahl"
+    icon: mdi:album
