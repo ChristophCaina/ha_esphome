@@ -521,7 +521,8 @@ script:
             if (offen)
               t += "  ›";
             lv_label_set_text(texte[k], t.c_str());
-            if (offen)
+            // ▶ nur bei Einträgen, die sich abspielen lassen (nicht bei „ALLE TITEL“)
+            if (offen && id(ma_bib_offen)[i] == 1)
               lv_obj_remove_flag(spielen[k], LV_OBJ_FLAG_HIDDEN);
             else
               lv_obj_add_flag(spielen[k], LV_OBJ_FLAG_HIDDEN);
