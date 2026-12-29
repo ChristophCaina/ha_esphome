@@ -27,4 +27,4 @@ Schrauben: 8 × M3 × 12 Senkkopf (Blechschraube) für Boden und Deckel, 4 × M3
 
 Reihenfolge je Lautsprecher: Halter unten an die Front schrauben → Lautsprecher von oben einschieben → Riegel oben hinter den Halter legen und von vorne festschrauben.
 
-Offen (vor dem Druck am echten Board nachmessen): Abstand der Display-Abstandshalter, Lochkreis und Drehung der 3 M3-Löcher am Mikrofon-Ring (geschätzt Ø 66 mm), Lage der Mikrofone.
+Offen (vor dem Druck am echten Board nachmessen): Abstand der Display-Abstandshalter, Lochbild des Mikrofon-Rings (aus dem Produktfoto: 3 × M3 auf Ø 62,2 mm bei 60°/180°/300°, FPC-Stecker zeigt nach rechts).
