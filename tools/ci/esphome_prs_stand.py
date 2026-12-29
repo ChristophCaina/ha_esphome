@@ -11,6 +11,7 @@ Spalte „Bei uns“: wo wir den PR schon nutzen –
   * im Repo (main): Dateien unter esphome/, die ihn per external_components (`github://pr#<nr>`) einbinden
   * in offenen PRs dieses Repos, deren Beschreibung ihn verlinkt (voller Link oder Kurzform esphome#<nr>)
   * im Sammel-Branch `esphome-dev` (alles, was ESPHome dev braucht)
+  * sonst: Anfang der Spalte „Nutzen“ aus der Liste (z. B. „genutzt: Konsole …“, „wirkt von selbst“)
 
 Umgebung: GITHUB_TOKEN, GITHUB_REPOSITORY (setzt GitHub Actions).
 """
@@ -80,6 +81,45 @@ def projekte_aus_liste() -> dict[int, str]:
             for nr in re.findall(r"github\.com/esphome/esphome/(?:pull|issues)/(\d+)", zeile):
                 zuordnung.setdefault(int(nr), m.group(1).strip())
     return {nr: ("" if p in ("–", "-") else p) for nr, p in zuordnung.items()}
+
+
+NUTZEN_LAENGE = 60
+
+
+def nutzen_kurz(text: str) -> str:
+    """Spalte „Nutzen“ gekürzt: ohne Markdown, bis zum ersten Doppelpunkt oder Semikolon nach dem Stichwort."""
+    text = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", text)  # Links -> Text
+    text = text.replace("**", "").replace("`", "").strip()
+    if text in ("", "–", "-"):
+        return ""
+    stichwort = re.match(r"(genutzt|vorgesehen|wirkt von selbst)\b[:]?\s*", text, re.IGNORECASE)
+    if stichwort:
+        rest = re.split(r"[;(]", text[stichwort.end():], maxsplit=1)[0].strip(" ,.:")
+        kurz = stichwort.group(1) + (f": {rest}" if rest else "")
+    else:
+        kurz = re.split(r"[;:]", text, maxsplit=1)[0].strip(" ,.")
+    return kurz if len(kurz) <= NUTZEN_LAENGE else kurz[: NUTZEN_LAENGE - 1].rstrip() + "…"
+
+
+def nutzen_aus_liste() -> dict[int, str]:
+    """Nummer -> gekürzte Spalte „Nutzen“ der Tabellen, die eine haben."""
+    text = LISTE.read_text(encoding="utf-8").split("## Geprüft")[0]
+    zuordnung: dict[int, str] = {}
+    spalte: int | None = None
+    for zeile in text.splitlines():
+        if not zeile.startswith("|"):
+            spalte = None
+            continue
+        teile = [t.strip() for t in zeile.strip().strip("|").split("|")]
+        if "Nutzen" in teile:  # Kopfzeile einer Tabelle
+            spalte = teile.index("Nutzen")
+            continue
+        if spalte is None or spalte >= len(teile):
+            continue
+        for nr in re.findall(r"github\.com/esphome/esphome/(?:pull|issues)/(\d+)", teile[0]):
+            if kurz := nutzen_kurz(teile[spalte]):
+                zuordnung.setdefault(int(nr), kurz)
+    return zuordnung
 
 
 def stand_holen(nr: int) -> dict:
@@ -172,7 +212,8 @@ def projekt_von(datei: str) -> str:
     return Path(datei).stem
 
 
-def bei_uns(nr: int, repo: dict[int, list[str]], prs: dict[int, list[str]], dev: set[int]) -> str:
+def bei_uns(nr: int, repo: dict[int, list[str]], prs: dict[int, list[str]], dev: set[int],
+            nutzen: dict[int, str] | None = None) -> str:
     teile = []
     if nr in repo:
         teile.append("**im Einsatz:** " + ", ".join(f"{projekt_von(d)} (`{d}`)" for d in repo[nr]))
@@ -180,6 +221,8 @@ def bei_uns(nr: int, repo: dict[int, list[str]], prs: dict[int, list[str]], dev:
         teile.append("PR " + ", ".join(prs[nr]))
     if nr in dev and nr not in repo:
         teile.append(f"`{DEV_BRANCH}`")
+    if not teile and nutzen and nr in nutzen:
+        teile.append(nutzen[nr])
     return " · ".join(teile) or "–"
 
 
@@ -215,8 +258,9 @@ def main() -> int:
     print(f"{len(stand)} PRs abgefragt")
     repo, prs, dev = im_repo(), in_offenen_prs(), im_dev_branch()
     projekte = projekte_aus_liste()
+    nutzen = nutzen_aus_liste()
     for nr, s in stand.items():
-        s["bei_uns"] = bei_uns(int(nr), repo, prs, dev)
+        s["bei_uns"] = bei_uns(int(nr), repo, prs, dev, nutzen)
         s["projekt"] = projekte.get(int(nr), "")
 
     issue = issue_finden()
