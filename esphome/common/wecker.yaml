@@ -1,0 +1,144 @@
+# ============================================================================
+#  Wecker – zwei Wecker mit Zeit, Wochentagen, Schlummern, ansteigender Lautstärke
+#
+#  Aufbau nach calispac/esp32-alarm-clock (MIT): https://github.com/calispac/esp32-alarm-clock
+#
+#  Einbinden:   wecker: !include common/wecker.yaml
+#  Braucht:     time ha_time (common/base.yaml). Die Zeitquelle ist egal (Home Assistant, SNTP, Uhr-Chip):
+#               ohne gültige Uhrzeit klingelt nichts.
+#
+#  Der Ton kommt vom Gerät. Es hängt seine Aktionen per !extend an diese Skripte:
+#    wecker_ton_an    – Ton starten (Radio, Playlist, Piepen …)
+#    wecker_ton_aus   – Ton beenden
+#    wecker_pegel     – Lautstärke setzen, Parameter pegel 0.0–1.0 (steigt beim Klingeln an)
+#  Zustand für die Anzeige: script.is_running: wecker_klingelt, script.is_running: wecker_schlummern
+#
+#  Optional (substitutions): wecker_schlummer (9min), wecker_anstieg_s (60), wecker_ende_min (60)
+#
+#  In Home Assistant je Wecker: Zeit, Ein/Aus, Tage (Schnellauswahl) und ein Schalter pro Wochentag;
+#  dazu Wecker-Lautstärke, „Wecker klingelt“, Schlummern und Wecker aus.
+# ============================================================================
+
+substitutions:
+  wecker_schlummer: 9min
+  wecker_anstieg_s: "60"
+  wecker_ende_min: "60"
+
+# Startwerte; geändert wird am Gerät oder in Home Assistant (bleibt gespeichert).
+# Tage: ein Bit pro Tag, Bit 0 = Sonntag … Bit 6 = Samstag
+packages:
+  wecker_1: !include {file: wecker/wecker.yaml, vars: {n: 1, zeit: "07:00:00", tage: "0b0111110"}}  # Mo–Fr
+  wecker_2: !include {file: wecker/wecker.yaml, vars: {n: 2, zeit: "09:00:00", tage: "0b1000001"}}  # Sa + So
+
+# Eine geänderte Weckzeit schnell speichern (sonst bis zu 1 min), falls der Strom ausfällt
+preferences:
+  flash_write_interval: 10s
+
+globals:
+  - id: wecker_beginn       # millis() beim Start des Klingelns
+    type: uint32_t
+  - id: wecker_aktuell      # welcher Wecker klingelt (1/2), 0 = keiner
+    type: uint8_t
+
+number:
+  - platform: template
+    id: wecker_lautstaerke
+    name: "Wecker Lautstärke"
+    icon: mdi:volume-high
+    unit_of_measurement: "%"
+    min_value: 10   # nie stumm
+    max_value: 100
+    step: 5
+    initial_value: 50
+    optimistic: true
+    restore_value: true
+    entity_category: config
+
+binary_sensor:
+  - platform: template
+    id: wecker_aktiv
+    name: "Wecker klingelt"
+    icon: mdi:alarm-bell
+    condition:
+      or:
+        - script.is_running: wecker_klingelt
+        - script.is_running: wecker_schlummern
+
+button:
+  - platform: template
+    name: "Wecker schlummern"
+    icon: mdi:alarm-snooze
+    on_press:
+      - script.execute: wecker_schlummern
+  - platform: template
+    name: "Wecker aus"
+    icon: mdi:alarm-off
+    on_press:
+      - script.execute: wecker_aus
+
+script:
+  # ---- Haken für das Gerät (per !extend erweitern) ----
+  - id: wecker_ton_an
+    then:
+      - logger.log: {tag: wecker, format: "Ton an"}
+  - id: wecker_ton_aus
+    then:
+      - logger.log: {tag: wecker, format: "Ton aus"}
+  - id: wecker_pegel
+    parameters:
+      pegel: float
+    then:
+      - logger.log: {level: VERBOSE, tag: wecker, format: "Pegel %.2f", args: [pegel]}
+
+  # ---- Ablauf ----
+  # Klingeln: Ton an, Lautstärke steigt über wecker_anstieg_s auf die Wecker-Lautstärke, Ende nach wecker_ende_min
+  - id: wecker_klingelt
+    then:
+      - script.stop: wecker_schlummern
+      - lambda: |-
+          id(wecker_beginn) = millis();
+          ESP_LOGI("wecker", "Wecker %u klingelt", id(wecker_aktuell));
+      - script.execute: {id: wecker_pegel, pegel: 0.0}
+      - script.execute: wecker_ton_an
+      - while:
+          condition:
+            lambda: return millis() - id(wecker_beginn) < ${wecker_ende_min} * 60000UL;
+          then:
+            - script.execute:
+                id: wecker_pegel
+                pegel: !lambda |-
+                  const float ziel = id(wecker_lautstaerke).state / 100.0f;
+                  const float anteil = (millis() - id(wecker_beginn)) / (${wecker_anstieg_s} * 1000.0f);
+                  return ziel * std::min(anteil, 1.0f);
+            - delay: 1s
+      - logger.log: {tag: wecker, format: "Nach ${wecker_ende_min} Minuten von selbst aus"}
+      - script.execute: wecker_aus
+
+  # Schlummern: Ton aus, nach wecker_schlummer wieder klingeln (Lautstärke steigt von vorn)
+  - id: wecker_schlummern
+    then:
+      - if:
+          condition:
+            script.is_running: wecker_klingelt
+          then:
+            - script.stop: wecker_klingelt
+            - script.execute: wecker_ton_aus
+            - logger.log: {tag: wecker, format: "Schlummern ${wecker_schlummer}"}
+            - delay: ${wecker_schlummer}
+            - script.execute: wecker_klingelt
+
+  # Aus: beendet Klingeln und Schlummern
+  - id: wecker_aus
+    then:
+      - if:
+          condition:
+            or:
+              - script.is_running: wecker_klingelt
+              - script.is_running: wecker_schlummern
+          then:
+            - script.stop: wecker_schlummern
+            - script.stop: wecker_klingelt
+            - script.execute: wecker_ton_aus
+            - lambda: |-
+                ESP_LOGI("wecker", "Wecker %u aus", id(wecker_aktuell));
+                id(wecker_aktuell) = 0;
