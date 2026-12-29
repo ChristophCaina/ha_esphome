@@ -44,9 +44,10 @@ sequence:
         {% set d = {
           'config_entry_id': config_entry_id(integration_entities('music_assistant') | first),
           'media_type': typ | default('album'),
-          'favorite': nur_favoriten | default(false) | bool,
           'limit': n_anzahl,
           'offset': n_start } %}
+        {# favorite nur mitschicken, wenn gewünscht: favorite false filtert auf Nicht-Favoriten #}
+        {% if nur_favoriten | default(false) | bool %}{% set d = dict(d, favorite=true) %}{% endif %}
         {% if suche is defined and suche %}{% set d = dict(d, search=suche) %}{% endif %}
         {{ d }}
   - action: music_assistant.get_library
