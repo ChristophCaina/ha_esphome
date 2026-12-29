@@ -31,10 +31,6 @@ packages:
       i2s_mclk_pin: GPIO2
       i2s_dout_pin: GPIO15
       full_duplex: "true"
-  es8311_anlauf: !include
-    file: ../common/audio/es8311_anlauf.yaml
-    vars:
-      verstaerker_id: speaker_enable
 
 esp32:
   board: esp32s3box
@@ -103,7 +99,7 @@ light:
     entity_category: config
 
 # ---- Audio: Verstärker-Freigabe + Mikrofone --------------------------------
-# Verstärker startet aus und geht erst an, wenn der ES8311 einmal einen Takt bekommen hat (es8311_anlauf.yaml)
+# Verstärker startet aus und geht erst an, wenn der ES8311 einmal einen Takt bekommen hat (common/audio/es8311.yaml)
 switch:
   - platform: gpio
     id: speaker_enable
@@ -126,3 +122,9 @@ microphone:
     adc_type: external
     sample_rate: 16000
     bits_per_sample: 16bit
+
+# Verstärker einschalten, sobald der ES8311 sauber läuft (Haken aus common/audio/es8311.yaml)
+script:
+  - id: !extend es8311_verstaerker_an
+    then:
+      - switch.turn_on: speaker_enable
