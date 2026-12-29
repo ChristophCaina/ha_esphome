@@ -17,6 +17,8 @@ on:
       - "esphome/lcars-wandpanel.yaml"
       - "esphome/projects/enterprise/**"
       - "esphome/enterprise-control-panel.yaml"
+      - "esphome/projects/orbit/**"
+      - "esphome/orbit.yaml"
       - "esphome/common/**"
       - "tools/vorschau/host/**"
       - ".github/workflows/vorschau.yml"
@@ -25,7 +27,7 @@ on:
       vorschau:
         description: "Welche Vorschau"
         type: choice
-        options: [twotw-amoled, twotw-box3, konsole, wandpanel]
+        options: [twotw-amoled, twotw-box3, konsole, wandpanel, orbit]
         default: twotw-amoled
       ziel:
         description: "Ordner im Branch vorschau (z. B. pr93)"
@@ -45,7 +47,7 @@ jobs:
       fail-fast: false
       matrix:
         # von Hand: die gewählte Vorschau; beim Push: beide TWOTW-Varianten
-        vorschau: ${{ fromJSON(inputs.vorschau && format('["{0}"]', inputs.vorschau) || '["twotw-amoled","twotw-box3","konsole","wandpanel"]') }}
+        vorschau: ${{ fromJSON(inputs.vorschau && format('["{0}"]', inputs.vorschau) || '["twotw-amoled","twotw-box3","konsole","wandpanel","orbit"]') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -69,6 +71,8 @@ jobs:
             konsole) k=$(python3 tools/vorschau/host/konsole.py "$RUNNER_TEMP/vorschau-konsole") ;;
             wandpanel) k=esphome/vorschau_wandpanel.yaml
                        python3 tools/vorschau/host/wandpanel.py > "$k" ;;
+            orbit) k=esphome/vorschau_orbit.yaml
+                   python3 tools/vorschau/host/orbit.py > "$k" ;;
           esac
           echo "datei=$k" >> "$GITHUB_OUTPUT"
       - name: Bauen
@@ -175,6 +179,16 @@ jobs:
             echo "**LCARS-Wandpanel**"
             echo
             echo "![]($basis/wandpanel_start.png?v=$v) ![]($basis/wandpanel_licht.png?v=$v) ![]($basis/wandpanel_musik.png?v=$v)"
+            echo
+            echo "**Orbit** (Startseite und Luna)"
+            echo
+            echo "| Uhr | Zuhören | Denken | Sprechen |"
+            echo "|---|---|---|---|"
+            echo "| ![]($basis/orbit_start.png?v=$v) | ![]($basis/orbit_luna_zuhoeren.png?v=$v) | ![]($basis/orbit_luna_denken.png?v=$v) | ![]($basis/orbit_luna_sprechen.png?v=$v) |"
+            echo
+            echo "| Bereit | Fehler | Durchsage | Boop |"
+            echo "|---|---|---|---|"
+            echo "| ![]($basis/orbit_luna_bereit.png?v=$v) | ![]($basis/orbit_luna_fehler.png?v=$v) | ![]($basis/orbit_luna_durchsage.png?v=$v) | ![]($basis/orbit_luna_boop.png?v=$v) |"
           } > kommentar.md
           id=$(gh api "repos/$REPO/issues/$PR/comments" --paginate -q '.[] | select(.body | startswith("<!-- vorschau-lvgl -->")) | .id' | head -1)
           if [ -n "$id" ]; then

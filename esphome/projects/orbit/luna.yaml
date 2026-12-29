@@ -1,0 +1,222 @@
+# ============================================================================
+#  Orbit – Luna, das Gesicht der Sprachassistenz
+#
+#  Normal zeigt der Orbit die Uhr. Luna erscheint nur, solange die Sprachassistenz arbeitet oder eine Durchsage
+#  läuft, und kehrt danach von selbst zur Uhr zurück. Entwurf: Katzenaugen mit Schlitzpupillen, Nase, ω-Mund,
+#  Schnurrhaare (Projekt-Dokument „Orbit – Luna“).
+#
+#  Zustände (Skript luna_zeigen, Parameter zustand):
+#    0 Uhr · 1 Zuhören · 2 Denken · 3 Sprechen · 4 Bereit (danach 5 s zurück zur Uhr) · 5 Fehler (ebenso)
+#    6 Durchsage (erst Aufhorchen, dann Sprechen, oben „DURCHSAGE“)
+#  Die Sprachassistenz (folgt mit dem ReSpeaker) ruft luna_zeigen aus ihren Ereignissen auf. Bis dahin lässt sich
+#  jeder Zustand mit der Auswahl „Luna“ in Home Assistant zeigen.
+#  Boop: Wer Luna auf die Nase tippt, bekommt zufriedene Augen und wackelnde Schnurrhaare.
+#
+#  Braucht: projects/orbit/ui.yaml (o_start, o_text_24, Farben)
+# ============================================================================
+
+substitutions:
+  l_auge: "0xE8B974"
+  l_auge_hell: "0xF2EDE4"
+  l_auge_matt: "0xB8925E"
+  l_bart: "0x6B6258"
+
+globals:
+  - id: luna_zustand
+    type: int
+    initial_value: "0"
+  - id: luna_takt
+    type: int
+    initial_value: "0"
+  - id: luna_boop_takte
+    type: int
+    initial_value: "0"
+
+select:
+  - platform: template
+    id: luna_ansicht
+    name: "Luna"
+    icon: mdi:cat
+    optimistic: true
+    options: [Aus, Zuhören, Denken, Sprechen, Bereit, Fehler, Durchsage]
+    initial_option: Aus
+    set_action:
+      - script.execute:
+          id: luna_zeigen
+          zustand: !lambda |-
+            static const char *const NAMEN[] = {"Aus", "Zuhören", "Denken", "Sprechen", "Bereit", "Fehler", "Durchsage"};
+            for (int i = 0; i < 7; i++)
+              if (x == NAMEN[i]) return i;
+            return 0;
+
+lvgl:
+  pages:
+    - id: o_luna
+      bg_color: ${o_bg}
+      pad_all: 0
+      scrollable: false
+      widgets:
+        # Augen und Pupillen (Größe und Lage setzt luna_zeichnen je nach Zustand)
+        - obj: {id: l_auge_l, align: CENTER, x: -76, y: -32, width: 96, height: 112, radius: 48, bg_color: "${l_auge}", border_width: 0, pad_all: 0, scrollable: false, clickable: false}
+        - obj: {id: l_auge_r, align: CENTER, x: 76, y: -32, width: 96, height: 112, radius: 48, bg_color: "${l_auge}", border_width: 0, pad_all: 0, scrollable: false, clickable: false}
+        - obj: {id: l_pupille_l, align: CENTER, x: -76, y: -32, width: 20, height: 88, radius: 10, bg_color: "${o_bg}", border_width: 0, pad_all: 0, scrollable: false, clickable: false}
+        - obj: {id: l_pupille_r, align: CENTER, x: 76, y: -32, width: 20, height: 88, radius: 10, bg_color: "${o_bg}", border_width: 0, pad_all: 0, scrollable: false, clickable: false}
+        # Lider für den betrübten Blick, nach außen abfallend
+        - line: {id: l_lid_l, points: ["104, 204", "224, 170"], line_width: 44, line_color: "${o_bg}", hidden: true}
+        - line: {id: l_lid_r, points: ["256, 170", "376, 204"], line_width: 44, line_color: "${o_bg}", hidden: true}
+        # zufriedene Halbmond-Augen (Bereit, Boop)
+        - arc: &froh
+            id: l_froh_l
+            align: CENTER
+            x: -76
+            y: -10
+            width: 96
+            height: 96
+            start_angle: 200
+            end_angle: 340
+            value: 0
+            adjustable: false
+            clickable: false
+            hidden: true
+            arc_color: "${l_auge}"
+            arc_width: 16
+            arc_rounded: true
+            indicator: {arc_opa: TRANSP}
+            knob: {bg_opa: TRANSP}
+        - arc:
+            <<: *froh
+            id: l_froh_r
+            x: 76
+        # Nase, ω-Mund, betrübter Mund, offener Mund beim Sprechen
+        - line: {id: l_nase, points: ["222, 284", "258, 284", "240, 302", "222, 284"], line_width: 8, line_rounded: true, line_color: "${o_sand}"}
+        - line: {id: l_mund, points: ["208, 316", "216, 324", "224, 326", "232, 324", "240, 316", "248, 324", "256, 326", "264, 324", "272, 316"], line_width: 8, line_rounded: true, line_color: "${o_sand}"}
+        - line: {id: l_mund_traurig, points: ["216, 332", "228, 326", "240, 324", "252, 326", "264, 332"], line_width: 8, line_rounded: true, line_color: "${o_sand}", hidden: true}
+        - obj: {id: l_mund_offen, align: CENTER, x: 0, y: 88, width: 40, height: 4, radius: 20, bg_color: "${o_sand}", border_width: 0, pad_all: 0, scrollable: false, clickable: false, hidden: true}
+        # Schnurrhaare
+        - line: {id: l_bart_1, points: ["200, 292", "96, 272"], line_width: 6, line_rounded: true, line_color: "${l_bart}"}
+        - line: {id: l_bart_2, points: ["200, 304", "92, 304"], line_width: 6, line_rounded: true, line_color: "${l_bart}"}
+        - line: {id: l_bart_3, points: ["200, 316", "100, 336"], line_width: 6, line_rounded: true, line_color: "${l_bart}"}
+        - line: {id: l_bart_4, points: ["280, 292", "384, 272"], line_width: 6, line_rounded: true, line_color: "${l_bart}"}
+        - line: {id: l_bart_5, points: ["280, 304", "388, 304"], line_width: 6, line_rounded: true, line_color: "${l_bart}"}
+        - line: {id: l_bart_6, points: ["280, 316", "380, 336"], line_width: 6, line_rounded: true, line_color: "${l_bart}"}
+        - label: {id: l_durchsage, align: CENTER, y: -170, text: "DURCHSAGE", text_font: o_text_24, text_color: "${o_sand}", hidden: true}
+        # unsichtbares Feld über der Nase für den Boop
+        - obj:
+            id: l_nase_feld
+            align: CENTER
+            x: 0
+            y: 56
+            width: 140
+            height: 100
+            bg_opa: TRANSP
+            border_width: 0
+            on_press:
+              - script.execute: luna_boop
+
+script:
+  - id: luna_zeigen
+    parameters:
+      zustand: int
+    then:
+      - lambda: |-
+          id(luna_zustand) = zustand;
+          id(luna_takt) = 0;
+      - if:
+          condition:
+            lambda: return zustand == 0;
+          then:
+            - script.stop: luna_zurueck
+            - lvgl.page.show: o_start
+          else:
+            - script.execute: luna_zeichnen
+            - lvgl.page.show: o_luna
+            - if:
+                condition:
+                  lambda: return zustand == 4 || zustand == 5;
+                then:
+                  - script.execute: luna_zurueck
+                else:
+                  - script.stop: luna_zurueck
+
+  # nach Bereit oder Fehler wieder zur Uhr
+  - id: luna_zurueck
+    mode: restart
+    then:
+      - delay: 5s
+      - select.set:
+          id: luna_ansicht
+          option: Aus
+
+  - id: luna_boop
+    then:
+      - lambda: id(luna_boop_takte) = 15;
+
+  # zeichnet den aktuellen Zustand; läuft alle 100 ms, solange Luna zu sehen ist
+  - id: luna_zeichnen
+    then:
+      - lambda: |-
+          const int z = id(luna_zustand);
+          const int t = id(luna_takt)++;
+          auto zeige = [](lv_obj_t *o, bool an) {
+            if (an) lv_obj_remove_flag(o, LV_OBJ_FLAG_HIDDEN); else lv_obj_add_flag(o, LV_OBJ_FLAG_HIDDEN);
+          };
+          auto setze = [](lv_obj_t *o, int x, int y, int w, int h) {
+            lv_obj_set_size(o, w, h);
+            lv_obj_set_style_radius(o, std::min(w, h) / 2, LV_PART_MAIN);
+            lv_obj_align(o, LV_ALIGN_CENTER, x, y);
+          };
+          const bool boop = id(luna_boop_takte) > 0;
+          if (boop) id(luna_boop_takte)--;
+          // Durchsage: erst 1,2 s Aufhorchen, dann Sprechen
+          const int a = (z == 6) ? (t < 12 ? 1 : 3) : z;
+          const bool froh = boop || a == 4;
+
+          // Augen: Mitte y, Größe, Pupille, Farbe je Zustand
+          int cy = -32, w = 96, h = 112, pw = 20, ph = 88, px = 0, py = 0;
+          uint32_t farbe = ${l_auge};
+          if (a == 1) { cy = -36; h = 120; pw = 52; ph = 64; farbe = ${l_auge_hell}; }
+          if (a == 2) { cy = -24; h = 48; pw = 16; ph = 40; px = ((t / 6) % 2) ? 16 : -16; }
+          if (a == 5) { cy = -12; h = 96; pw = 28; ph = 48; py = 20; farbe = ${l_auge_matt}; }
+          // Blinzeln etwa alle 3,6 s
+          const bool zu = (a == 1 || a == 3) && (t % 36) < 2;
+          if (zu) h = 8;
+          for (int s = -1; s <= 1; s += 2) {
+            lv_obj_t *auge = s < 0 ? id(l_auge_l) : id(l_auge_r);
+            lv_obj_t *pupille = s < 0 ? id(l_pupille_l) : id(l_pupille_r);
+            setze(auge, s * 76, cy, w, h);
+            lv_obj_set_style_bg_color(auge, lv_color_hex(farbe), LV_PART_MAIN);
+            setze(pupille, s * 76 + px, cy + py, pw, ph);
+            zeige(auge, !froh);
+            zeige(pupille, !froh && !zu);
+          }
+          zeige(id(l_froh_l), froh);
+          zeige(id(l_froh_r), froh);
+          zeige(id(l_lid_l), a == 5 && !boop);
+          zeige(id(l_lid_r), a == 5 && !boop);
+
+          // Mund
+          static const int OFFEN[] = {4, 16, 8, 18, 6, 12};
+          const bool spricht = a == 3 && !boop;
+          zeige(id(l_mund_offen), spricht);
+          if (spricht) setze(id(l_mund_offen), 0, 88, 40, OFFEN[t % 6] * 2);
+          zeige(id(l_mund_traurig), a == 5 && !boop);
+          zeige(id(l_mund), !spricht && !(a == 5 && !boop));
+
+          // Schnurrhaare: aufgestellt beim Zuhören, gesenkt beim Fehler, wackeln beim Boop
+          int dy = 0;
+          if (a == 1) dy = -8;
+          if (a == 5) dy = 10;
+          if (boop) dy = (t % 2) ? -5 : 5;
+          for (lv_obj_t *b : {id(l_bart_1), id(l_bart_2), id(l_bart_3), id(l_bart_4), id(l_bart_5), id(l_bart_6)})
+            lv_obj_set_y(b, dy);
+
+          zeige(id(l_durchsage), z == 6);
+
+interval:
+  - interval: 100ms
+    then:
+      - if:
+          condition:
+            lambda: return id(luna_zustand) != 0;
+          then:
+            - script.execute: luna_zeichnen

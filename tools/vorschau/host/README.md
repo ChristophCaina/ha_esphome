@@ -8,6 +8,7 @@ Verläufe und Symbole genau mit dem Gerät überein.
 |---|---|
 | `twotw.py` | erzeugt aus `esphome/projects/twotw/ui.yaml` die Vorschau-Konfiguration (`amoled` 466 × 466 oder `box3` 320 × 240) |
 | `components/vorschau_player/` | Media Player ohne Ton als Platzhalter für `twotw_audio` / `sendspin_group` |
+| `orbit.py` | erzeugt aus `esphome/projects/orbit/` die Vorschau des Orbit (480 × 480): Startseite und alle Zustände von Luna |
 | `beispiel_cover.png` | Beispiel-Cover statt des Sendspin-Covers |
 
 Was es auf `host` nicht gibt, wird ersetzt: Display/Touch, Cover von Music Assistant, Media Player, Sensoren,
