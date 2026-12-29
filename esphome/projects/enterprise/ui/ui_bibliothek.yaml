@@ -2,7 +2,7 @@
 #  Konsole (1024 × 600): Music-Assistant-Bibliothek auf der COMM-Seite
 #
 #  Taste „BIBLIOTHEK“ unten links in der Leiste (vor dem Musikausgang) öffnet eine Liste über dem Medienbereich:
-#  - oben die Art: ALBEN, KÜNSTLER, TITEL, PLAYLISTS, RADIO
+#  - oben die Art: ALBEN, KÜNSTLER, TITEL, PLAYLISTS, RADIO; ZULETZT sortiert nach „zuletzt gespielt“
 #  - darunter 6 Einträge; „›“ = lässt sich öffnen (Künstler → Alben → Titel)
 #    antippen: öffnen bzw. abspielen; gelbe Taste rechts (nur bei „›“): ganzen Künstler/ganzes Album abspielen
 #    (lang drücken spielt ebenfalls ab)
@@ -73,7 +73,7 @@ lvgl:
                   id: bib_art_0
                   x: 12
                   y: 8
-                  width: 170
+                  width: 140
                   height: 44
                   radius: 22
                   bg_color: ${c_lila}
@@ -85,31 +85,50 @@ lvgl:
               - button:
                   <<: *bib_art
                   id: bib_art_1
-                  x: 188
+                  x: 158
                   widgets: [{label: {text: "KÜNSTLER", styles: lcars_text, align: CENTER}}]
                   on_click:
                     - script.execute: {id: bib_art_waehlen, option: "Künstler"}
               - button:
                   <<: *bib_art
                   id: bib_art_2
-                  x: 364
+                  x: 304
                   widgets: [{label: {text: "TITEL", styles: lcars_text, align: CENTER}}]
                   on_click:
                     - script.execute: {id: bib_art_waehlen, option: "Titel"}
               - button:
                   <<: *bib_art
                   id: bib_art_3
-                  x: 540
+                  x: 450
                   widgets: [{label: {text: "PLAYLISTS", styles: lcars_text, align: CENTER}}]
                   on_click:
                     - script.execute: {id: bib_art_waehlen, option: "Playlists"}
               - button:
                   <<: *bib_art
                   id: bib_art_4
-                  x: 716
+                  x: 596
                   widgets: [{label: {text: "RADIO", styles: lcars_text, align: CENTER}}]
                   on_click:
                     - script.execute: {id: bib_art_waehlen, option: "Radio"}
+
+              # Schalter: nach „zuletzt gespielt“ sortieren
+              - button:
+                  id: bib_zuletzt
+                  x: 742
+                  y: 8
+                  width: 140
+                  height: 44
+                  radius: 22
+                  bg_color: ${c_lila}
+                  styles: medien_taste
+                  click_focusable: false
+                  widgets: [{label: {text: "ZULETZT", styles: lcars_text, align: CENTER}}]
+                  on_click:
+                    - script.execute: ton_taste
+                    - lambda: |-
+                        id(bib_off) = 0;
+                        lv_label_set_text(id(bib_stand), "LÄDT …");
+                    - switch.toggle: ma_bib_zuletzt
 
               # Kopfzeile: Art bzw. geöffneter Künstler/Album
               - label:
@@ -520,8 +539,13 @@ script:
             lv_obj_set_style_bg_color(arten[a], lv_color_hex(aktiv ? ${k_mauve} : ${c_lila}), LV_PART_MAIN);
           }
 
+          const bool zuletzt = !id(ma_bib_sortierung).empty();
+          lv_obj_set_style_bg_color(id(bib_zuletzt), lv_color_hex(zuletzt ? ${c_gold} : ${c_lila}), LV_PART_MAIN);
+
           // Kopfzeile: Art › Künstler › Album
           std::string kopf = art_name;
+          if (zuletzt)
+            kopf += " – ZULETZT GESPIELT";
           for (const auto &p : id(bib_titel_pfad))
             kopf += "  ›  " + p;
           lv_label_set_text(id(bib_kopf), kopf.c_str());

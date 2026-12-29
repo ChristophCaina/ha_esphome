@@ -39,6 +39,13 @@ fields:
     selector:
       entity:
         domain: media_player
+  sortierung:
+    description: >-
+      Optional: Reihenfolge, z. B. last_played_desc (zuletzt gespielt zuerst), play_count_desc, name.
+      Leer = Standard von Music Assistant.
+    example: last_played_desc
+    selector:
+      text: {}
   start:
     description: Ab welchem Eintrag (zum Weiterblättern)
     example: 0
@@ -98,6 +105,7 @@ sequence:
             {# favorite nur mitschicken, wenn gewünscht: favorite false filtert auf Nicht-Favoriten #}
             {% if nur_favoriten | default(false) | bool %}{% set d = dict(d, favorite=true) %}{% endif %}
             {% if suche is defined and suche %}{% set d = dict(d, search=suche) %}{% endif %}
+            {% if sortierung is defined and sortierung %}{% set d = dict(d, order_by=sortierung) %}{% endif %}
             {{ d }}
       - action: music_assistant.get_library
         data: "{{ daten }}"
