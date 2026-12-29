@@ -75,6 +75,13 @@ script:
                 id(ma_bib_start) = r["start"] | 0;
                 id(ma_bib_mehr) = r["mehr"] | false;
                 ESP_LOGI("ma_bib", "%u Einträge (%s ab %d)", (unsigned) id(ma_bib_namen).size(), typ.c_str(), id(ma_bib_start));
+                if (id(ma_bib_namen).empty()) {
+                  // Antwort zeigen, damit man sieht, was aus HA kommt (gekürzt)
+                  std::string roh;
+                  serializeJson(response, roh);
+                  if (roh.size() > 300) roh.resize(300);
+                  ESP_LOGW("ma_bib", "Keine Einträge in der Antwort: %s", roh.c_str());
+                }
             - number.set:
                 id: ma_bib_index
                 value: 0

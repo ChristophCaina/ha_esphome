@@ -56,12 +56,13 @@ sequence:
       antwort:
         start: "{{ n_start }}"
         mehr: "{{ (bib['items'] | count) >= n_anzahl }}"
+        # {%- … -%} ohne Leerzeichen davor: sonst bleibt die Liste ein Text und der ESP findet keine Einträge
         items: >-
-          {% set ns = namespace(l=[]) %}
-          {% for i in bib['items'] %}
-            {% set k = (i.artists | map(attribute='name') | first) if i.artists is defined and i.artists else '' %}
-            {% set ns.l = ns.l + [{'n': i.name[:40], 'a': k[:30], 'u': i.uri}] %}
-          {% endfor %}
+          {%- set ns = namespace(l=[]) -%}
+          {%- for i in bib['items'] -%}
+            {%- set k = (i.artists | map(attribute='name') | first) if i.artists is defined and i.artists else '' -%}
+            {%- set ns.l = ns.l + [{'n': i.name[:40], 'a': k[:30], 'u': i.uri}] -%}
+          {%- endfor -%}
           {{ ns.l }}
   - stop: ""
     response_variable: antwort
