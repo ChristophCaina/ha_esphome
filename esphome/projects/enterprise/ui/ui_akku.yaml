@@ -4,8 +4,7 @@
 #  Sichtbar, solange der Akku lädt („LÄDT 85 %“, gold) oder das Gerät ohne USB/5 V läuft
 #  („AKKU 85 %“, unter 20 % rot). Bei vollem Akku am Netz und ohne Akku bleibt sie aus.
 #  - Seiten mit linker Spalte (CONN, COMM, LICHT, COMPUTER, TIMER, TAKTIK, EINSTELLUNGEN):
-#    eigenes Feld in der Spalte, direkt unter dem MIKRO-Feld bzw. an dessen Platz,
-#    wenn das Mikro als Kappe oben rechts sitzt; auf EINSTELLUNGEN unter dem letzten Reiter
+#    Feld oben in der Spalte (x 12, y 66), auf allen diesen Seiten an derselben Stelle
 #  - Standby/Alarm (ohne Spalte): Pille oben links, neben dem Timer-Feld
 #  - EINSTELLUNGEN → DIAGNOSE: Zeile AKKU mit Stand, Spannung und Ladezustand
 #
@@ -36,9 +35,9 @@ lvgl:
       - obj:
           id: akku_block
           x: 12
-          y: 433
+          y: 66
           width: 90
-          height: 60
+          height: 62
           bg_color: ${c_peach}
           styles: lcars_block
           # schwarze Fuge oben/unten wie zwischen den Blöcken der Spalte (sonst verschwimmt Gold auf Gold)
@@ -74,13 +73,9 @@ script:
           else snprintf(t, sizeof(t), "%s  %d %%", wort, prozent);
           uint32_t farbe = laedt ? ${c_gold} : (prozent >= 0 && prozent < 20 ? ${k_rot} : ${c_peach});
           int pos;
-          if (modus == 1 && cur == ${s_einst}) {
-            // EINSTELLUNGEN: die Reiter reichen bis RUHE (y 469) – Feld unten in den Ellbogen
-            pos = 474;
-          } else if (modus == 1) {
-            int basis = (cur == ${s_taktik} || cur == ${s_computer}) ? 407 : 376;   // wie mikro_anzeige
-            // direkt an MIKRO/STUMM anschließen – die schwarze Fuge oben trennt die beiden
-            pos = lv_obj_has_flag(id(mikro_feld), LV_OBJ_FLAG_HIDDEN) ? basis - 4 : basis + 52;
+          if (modus == 1) {
+            // auf allen Seiten mit Spalte derselbe Platz: oberer Block der Spalte (unter dem Ellbogen)
+            pos = 66;
           } else {
             pos = lv_obj_has_flag(id(timer_feld), LV_OBJ_FLAG_HIDDEN) ? 20 : 332;
           }
