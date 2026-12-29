@@ -37,7 +37,7 @@ font:
     id: lcars_uhr
     size: 60
     bpp: 4
-    glyphs: "0123456789:"
+    glyphs: "-0123456789:"
 
 lvgl:
   displays: [panel]
