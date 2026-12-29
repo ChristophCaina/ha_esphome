@@ -33,6 +33,8 @@ substitutions:
   # Lautstärkeregler 0–100 % direkt (die Box3-Werte 0.5–0.8 gelten für deren Codec)
   volume_min: "0.0"
   volume_max: "1.0"
+  # Bibliothek: Einträge pro Abruf als Vielfaches der 6 Zeilen pro Seite (sonst Seite mit 2 Einträgen)
+  ma_bibliothek_anzahl: "24"
   # Modell-Lichter: nach dem Neustart aus, die Startsequenz schaltet sie ein
   licht_restore: ALWAYS_OFF
   fenster_gruppen_intern: "false"     # Fenstergruppen zum Testen in HA zeigen

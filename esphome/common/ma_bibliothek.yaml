@@ -29,6 +29,7 @@
 # ============================================================================
 
 substitutions:
+  # Einträge pro Abruf; am besten ein Vielfaches der Zeilen, die das Gerät pro Seite zeigt
   ma_bibliothek_anzahl: "20"
 
 globals:
