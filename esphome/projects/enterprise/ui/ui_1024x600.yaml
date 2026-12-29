@@ -144,7 +144,7 @@ font:
     size: 30
     bpp: 4
     # Titel/Interpret können beliebige Zeichen enthalten -> Latin-1 komplett
-    glyphs: " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~ÄÖÜäöüßÀÁÂÃÅÇÈÉÊËÌÍÎÏÑÒÓÔÕØÙÚÛÝàáâãåçèéêëìíîïñòóôõøùúûýÿ…–—’‘“”„‚«»"
+    glyphs: " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~ÄÖÜäöüßÀÁÂÃÅÇÈÉÊËÌÍÎÏÑÒÓÔÕØÙÚÛÝàáâãåçèéêëìíîïñòóôõøùúûýÿ…–—’‘“”„‚«»‹›"
   - file: gfonts://Antonio@400
     id: lcars_41
     size: 41
@@ -604,7 +604,8 @@ script:
             }
             felder.push_back({${s_timer}, t, ${c_orange}});
           }
-          if (musik && cur != ${s_comm}) felder.push_back({${s_comm}, "COMM", ${k_blau}});
+          // COMM immer erreichbar (Bibliothek); ohne Musik nur, wenn noch ein Platz frei ist
+          if (cur != ${s_comm} && (musik || felder.size() < 2)) felder.push_back({${s_comm}, "COMM", ${k_blau}});
           // Unterster Platz immer EINSTELLUNGEN; sind COMPUTER, TIMER und COMM zugleich aktiv
           // (nur kurz während einer Sprachanfrage), entfällt TIMER so lange
           if (felder.size() > 2) felder.erase(felder.begin() + 1);

@@ -11,6 +11,7 @@
 #    Zahl     „Bibliothek Eintrag“  – welcher Eintrag der Liste
 #    Text     „Bibliothek Auswahl“  – Name des gewählten Eintrags
 #    Taste    „Bibliothek abspielen“
+#    Auswahl  „Bibliothek Sortierung“ – Standard, Zuletzt gespielt, Neu hinzugefügt (gilt für jede Art)
 #    Taste    „Bibliothek öffnen“ / „Bibliothek zurück“ – Künstler → Alben → Titel und wieder hoch
 #
 #  Für die Anzeige hängt das Gerät eigene Schritte an:
@@ -46,7 +47,10 @@ globals:
   - id: ma_bib_mehr
     type: bool
     initial_value: "false"
-  # 1 = Eintrag lässt sich öffnen (Künstler, Album)
+  # Reihenfolge (order_by von Music Assistant), leer = Standard; z. B. last_played_desc
+  - id: ma_bib_sortierung
+    type: std::string
+  # 1 = Eintrag lässt sich öffnen (Künstler, Album), 2 = nur öffnen, nicht abspielen („ALLE TITEL“)
   - id: ma_bib_offen
     type: std::vector<uint8_t>
   # geöffneter Eintrag (leer = Bibliothek nach Typ) und der Weg dorthin
@@ -70,6 +74,7 @@ script:
             start: !lambda "return to_string(start);"
             uri: !lambda "return uri;"
             player: "${ma_player}"
+            sortierung: !lambda "return id(ma_bib_sortierung);"
             anzahl: "${ma_bibliothek_anzahl}"
           capture_response: true
           on_success:
@@ -83,7 +88,7 @@ script:
                   id(ma_bib_namen).push_back(e["n"] | "");
                   id(ma_bib_kuenstler).push_back(e["a"] | "");
                   id(ma_bib_uris).push_back(e["u"] | "");
-                  id(ma_bib_offen).push_back((e["o"] | 0) ? 1 : 0);
+                  id(ma_bib_offen).push_back(std::min<int>(e["o"] | 0, 2));
                 }
                 id(ma_bib_typ) = typ;
                 id(ma_bib_uri) = uri;
@@ -115,7 +120,9 @@ script:
     then:
       - if:
           condition:
-            lambda: "return index >= 0 && index < (int) id(ma_bib_uris).size();"
+            lambda: |-
+              return index >= 0 && index < (int) id(ma_bib_uris).size() &&
+                     (index >= (int) id(ma_bib_offen).size() || id(ma_bib_offen)[index] != 2);
           then:
             - homeassistant.action:
                 action: music_assistant.play_media
@@ -192,6 +199,23 @@ script:
           }
 
 select:
+  # Reihenfolge der Liste (order_by von Music Assistant); gilt für jede Art
+  - platform: template
+    id: ma_bib_sortierung_wahl
+    name: "Bibliothek Sortierung"
+    icon: mdi:sort
+    optimistic: true
+    options: [Standard, Zuletzt gespielt, Neu hinzugefügt]
+    initial_option: Standard
+    on_value:
+      - lambda: |-
+          static const char *const ORDER[] = {"", "last_played_desc", "timestamp_added_desc"};
+          id(ma_bib_sortierung) = ORDER[i];
+      - script.execute:
+          id: ma_bibliothek_laden
+          typ: !lambda "return id(ma_bib_typ);"
+          start: 0
+          uri: !lambda "return id(ma_bib_uri);"
   - platform: template
     id: ma_bib_typ_wahl
     name: "Bibliothek Typ"
