@@ -1,0 +1,12 @@
+# Schalter für einen Wochentag eines Weckers (in Home Assistant). Eingebunden von wecker/wecker.yaml.
+switch:
+  - platform: template
+    name: "Wecker ${n} ${tag}"
+    icon: mdi:calendar-today
+    entity_category: config
+    restore_mode: DISABLED   # gespeichert wird in wecker_${n}_tage
+    lambda: return (id(wecker_${n}_tage) >> ${bit}) & 1;
+    turn_on_action:
+      - lambda: id(wecker_${n}_tage) |= 1 << ${bit};
+    turn_off_action:
+      - lambda: id(wecker_${n}_tage) &= ~(1 << ${bit});

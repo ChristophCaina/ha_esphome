@@ -20,7 +20,7 @@ font:
   - file: gfonts://Manrope@300
     id: o_uhr
     size: 120
-    glyphs: " 0123456789:"
+    glyphs: " -0123456789:"
   - file: gfonts://Manrope@500
     id: o_text_24
     size: 24
@@ -52,7 +52,9 @@ sensor:
 binary_sensor:
   - id: !extend knob_button
     on_click:
-      - logger.log: {tag: orbit, format: "Drehrad gedrückt – Menü folgt"}
+      # als Liste von Auslösern (mit then), damit andere Pakete weitere Klicks anhängen können
+      - then:
+          - logger.log: {tag: orbit, format: "Drehrad gedrückt – Menü folgt"}
 
 lvgl:
   displays: [panel]
