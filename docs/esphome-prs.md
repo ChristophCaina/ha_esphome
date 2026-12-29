@@ -27,12 +27,19 @@ Unsere Geräte laufen mit ESPHome dev, diese PRs sind dort also schon aktiv. „
 | [#24697](https://github.com/esphome/esphome/pull/24697) | Konsole, Box3, Steampunk-Player | `voice_assistant`: Home Assistant erfährt vom Stopp, auch wenn er kommt, während das Mikro herunterfährt | wirkt von selbst; passt zu #23798 (Abbrechen) |
 | [#24542](https://github.com/esphome/esphome/pull/24542) | Konsole | `http_request`: Update-Manifest beim Start nur einmal abfragen | wirkt von selbst (ab 2027.1.0) |
 | [#24559](https://github.com/esphome/esphome/pull/24559) | Konsole | `esp32`: Absturzadressen im Masken-ROM auflösen | wirkt von selbst: einfachere Fehlersuche |
-| [#17240](https://github.com/esphome/esphome/pull/17240) | Wand-Panel | `espnow`: Empfang wird nicht mehr gedrosselt, wenn `deep_sleep` eingebunden ist | für den Ruhemodus des Wand-Panels (ESP-NOW + Deep Sleep): nichts einzubauen, nur nicht mehr nötig zu umgehen |
 | [#24742](https://github.com/esphome/esphome/pull/24742) | Konsole, Box3, Steampunk-Player | `mixer`/`speaker_source`: Wiedergabe startet nach fehlendem Ausgabepuffer erneut; ein Stopp verwirft Audio, das noch nicht gespielt wurde | wirkt von selbst; im Log dann `Not enough memory for mixer output buffer` statt dauerhafter Stille. Für #214 nur, wenn dort vorher `Not enough memory` steht – sonst #24731 |
 | [#23351](https://github.com/esphome/esphome/pull/23351) | Schreibtischlampe, Stehlampe | `light`: Aktionen `light.move`/`light.stop` – Helligkeit gleichmäßig hoch/runter, z. B. Taste halten zum Dimmen | **vorgesehen** für Lampen am Gerät selbst (Schreibtischlampe); nicht für Lampen in HA (Orbit dimmt per Drehrad) |
 | [#24762](https://github.com/esphome/esphome/pull/24762) | Konsole | `camera_encoder`: Hardware-JPEG-Encoder des ESP32-P4 | nur zusammen mit einer Kamera (MIPI-CSI oder #24566) |
 
 Dazu [#24434](https://github.com/esphome/esphome/pull/24434) und [#23850](https://github.com/esphome/esphome/pull/23850), siehe „Achtung bei Updates“ und „Beobachtete Issues“.
+
+## In einer Version enthalten
+
+Schon in einer stabilen ESPHome-Version; bleiben hier, solange sie für ein Projekt eine Rolle spielen.
+
+| PR | Projekt | Was | Version | Nutzen |
+|---|---|---|---|---|
+| [#17240](https://github.com/esphome/esphome/pull/17240) | Wand-Panel | `espnow`: Empfang wird nicht mehr gedrosselt, wenn `deep_sleep` eingebunden ist | 2026.6.3 | für den Ruhemodus des Wand-Panels (ESP-NOW + Deep Sleep): nichts einzubauen, nur nicht mehr nötig zu umgehen |
 
 ## Vorgemerkt (noch nicht eingebaut)
 
