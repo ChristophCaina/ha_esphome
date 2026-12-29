@@ -13,4 +13,7 @@
 
 Probe ohne Gerät: Entwicklerwerkzeuge → Aktionen → „MA Bibliothek“ → Typ `album` → „Aktion ausführen“ zeigt die Antwort.
 
+Eine Ebene tiefer (Künstler → Alben, Album → Titel): zusätzlich `uri` (aus einer Antwort, z. B. `library://artist/1`)
+und `player` (Music-Assistant-Player) angeben. Das Skript nutzt dann `media_player.browse_media`.
+
 Auf dem Gerät: Paket `esphome/common/ma_bibliothek.yaml`.

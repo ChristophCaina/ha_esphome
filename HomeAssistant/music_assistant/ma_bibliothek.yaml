@@ -4,7 +4,7 @@
 #
 # Antwort (klein gehalten, damit der ESP sie verarbeiten kann):
 #   start: 0, mehr: true/false,
-#   items: [{n: Name, a: Künstler, u: URI}, …]
+#   items: [{n: Name, a: Künstler, u: URI, o: 1 = lässt sich öffnen}, …]
 alias: MA Bibliothek
 description: >-
   Liefert Einträge aus der Music-Assistant-Bibliothek (Name, Künstler, URI) für die
@@ -26,6 +26,19 @@ fields:
     example: ""
     selector:
       text: {}
+  uri:
+    description: >-
+      Optional: Künstler oder Album öffnen (URI aus einer früheren Antwort, z. B. library://artist/1).
+      Leer = Bibliothek nach Typ.
+    example: ""
+    selector:
+      text: {}
+  player:
+    description: Music-Assistant-Player zum Durchsuchen (nur mit uri nötig)
+    example: media_player.twotw_player
+    selector:
+      entity:
+        domain: media_player
   start:
     description: Ab welchem Eintrag (zum Weiterblättern)
     example: 0
@@ -40,31 +53,66 @@ sequence:
   - variables:
       n_start: "{{ start | default(0) | int }}"
       n_anzahl: "{{ anzahl | default(20) | int }}"
-      daten: >-
-        {% set d = {
-          'config_entry_id': config_entry_id(integration_entities('music_assistant') | first),
-          'media_type': typ | default('album'),
-          'limit': n_anzahl,
-          'offset': n_start } %}
-        {# favorite nur mitschicken, wenn gewünscht: favorite false filtert auf Nicht-Favoriten #}
-        {% if nur_favoriten | default(false) | bool %}{% set d = dict(d, favorite=true) %}{% endif %}
-        {% if suche is defined and suche %}{% set d = dict(d, search=suche) %}{% endif %}
-        {{ d }}
-  - action: music_assistant.get_library
-    data: "{{ daten }}"
-    response_variable: bib
-  - variables:
-      antwort:
-        start: "{{ n_start }}"
-        mehr: "{{ (bib['items'] | count) >= n_anzahl }}"
-        # {%- … -%} ohne Leerzeichen davor: sonst bleibt die Liste ein Text und der ESP findet keine Einträge
-        items: >-
-          {%- set ns = namespace(l=[]) -%}
-          {%- for i in bib['items'] -%}
-            {%- set k = (i.artists | map(attribute='name') | first) if i.artists is defined and i.artists else '' -%}
-            {%- set ns.l = ns.l + [{'n': i.name[:40], 'a': k[:30], 'u': i.uri}] -%}
-          {%- endfor -%}
-          {{ ns.l }}
+      # Typ des geöffneten Eintrags aus der URI (library://artist/1 → artist)
+      # vorab anlegen: so überschreiben die Zweige unten diese Variable (HA ≥ 2025.4)
+      antwort: {}
+      u_typ: "{{ (uri | default('')).split('://')[-1].split('/')[0] if uri | default('') else '' }}"
+  - choose:
+      # Ebene tiefer: Künstler → Alben, Album → Titel (media_player.browse_media)
+      - conditions: "{{ uri | default('') != '' }}"
+        sequence:
+          - action: media_player.browse_media
+            target:
+              entity_id: "{{ player }}"
+            data:
+              media_content_id: "{{ uri }}"
+              media_content_type: "{{ u_typ }}"
+            response_variable: baum
+          - variables:
+              alle: "{{ (baum[player].children if baum[player] is defined else []) | default([], true) }}"
+              teil: "{{ alle[n_start:n_start + n_anzahl] }}"
+              antwort:
+                start: "{{ n_start }}"
+                mehr: "{{ (alle | count) > n_start + n_anzahl }}"
+                # Künstler-Ebene: der Künstler steht über jedem Album
+                items: >-
+                  {%- set k = baum[player].title if u_typ == 'artist' and baum[player] is defined else '' -%}
+                  {%- set ns = namespace(l=[]) -%}
+                  {%- for i in teil -%}
+                    {%- set ns.l = ns.l + [{'n': i.title[:40], 'a': k[:30], 'u': i.media_content_id,
+                                            'o': 1 if i.can_expand | default(false) else 0}] -%}
+                  {%- endfor -%}
+                  {{ ns.l }}
+      # Bibliothek nach Typ (music_assistant.get_library)
+    default:
+      - variables:
+          daten: >-
+            {% set d = {
+              'config_entry_id': config_entry_id(integration_entities('music_assistant') | first),
+              'media_type': typ | default('album'),
+              'limit': n_anzahl,
+              'offset': n_start } %}
+            {# favorite nur mitschicken, wenn gewünscht: favorite false filtert auf Nicht-Favoriten #}
+            {% if nur_favoriten | default(false) | bool %}{% set d = dict(d, favorite=true) %}{% endif %}
+            {% if suche is defined and suche %}{% set d = dict(d, search=suche) %}{% endif %}
+            {{ d }}
+      - action: music_assistant.get_library
+        data: "{{ daten }}"
+        response_variable: bib
+      - variables:
+          # Künstler und Alben lassen sich öffnen (o: 1)
+          offen: "{{ 1 if typ | default('album') in ['artist', 'album'] else 0 }}"
+          antwort:
+            start: "{{ n_start }}"
+            mehr: "{{ (bib['items'] | count) >= n_anzahl }}"
+            # {%- … -%} ohne Leerzeichen davor: sonst bleibt die Liste ein Text und der ESP findet keine Einträge
+            items: >-
+              {%- set ns = namespace(l=[]) -%}
+              {%- for i in bib['items'] -%}
+                {%- set k = (i.artists | map(attribute='name') | first) if i.artists is defined and i.artists else '' -%}
+                {%- set ns.l = ns.l + [{'n': i.name[:40], 'a': k[:30], 'u': i.uri, 'o': offen}] -%}
+              {%- endfor -%}
+              {{ ns.l }}
   - stop: ""
     response_variable: antwort
 mode: parallel

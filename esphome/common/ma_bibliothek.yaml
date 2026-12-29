@@ -11,6 +11,7 @@
 #    Zahl     „Bibliothek Eintrag“  – welcher Eintrag der Liste
 #    Text     „Bibliothek Auswahl“  – Name des gewählten Eintrags
 #    Taste    „Bibliothek abspielen“
+#    Taste    „Bibliothek öffnen“ / „Bibliothek zurück“ – Künstler → Alben → Titel und wieder hoch
 #
 #  Für die Anzeige hängt das Gerät eigene Schritte an:
 #    script:
@@ -45,6 +46,14 @@ globals:
   - id: ma_bib_mehr
     type: bool
     initial_value: "false"
+  # 1 = Eintrag lässt sich öffnen (Künstler, Album)
+  - id: ma_bib_offen
+    type: std::vector<uint8_t>
+  # geöffneter Eintrag (leer = Bibliothek nach Typ) und der Weg dorthin
+  - id: ma_bib_uri
+    type: std::string
+  - id: ma_bib_pfad
+    type: std::vector<std::string>
 
 script:
   - id: ma_bibliothek_laden
@@ -52,12 +61,15 @@ script:
     parameters:
       typ: std::string
       start: int
+      uri: std::string
     then:
       - homeassistant.action:
           action: script.ma_bibliothek
           data:
             typ: !lambda "return typ;"
             start: !lambda "return to_string(start);"
+            uri: !lambda "return uri;"
+            player: "${ma_player}"
             anzahl: "${ma_bibliothek_anzahl}"
           capture_response: true
           on_success:
@@ -66,12 +78,15 @@ script:
                 id(ma_bib_namen).clear();
                 id(ma_bib_kuenstler).clear();
                 id(ma_bib_uris).clear();
+                id(ma_bib_offen).clear();
                 for (JsonObjectConst e : r["items"].as<JsonArrayConst>()) {
                   id(ma_bib_namen).push_back(e["n"] | "");
                   id(ma_bib_kuenstler).push_back(e["a"] | "");
                   id(ma_bib_uris).push_back(e["u"] | "");
+                  id(ma_bib_offen).push_back((e["o"] | 0) ? 1 : 0);
                 }
                 id(ma_bib_typ) = typ;
+                id(ma_bib_uri) = uri;
                 id(ma_bib_start) = r["start"] | 0;
                 id(ma_bib_mehr) = r["mehr"] | false;
                 ESP_LOGI("ma_bib", "%u Einträge (%s ab %d)", (unsigned) id(ma_bib_namen).size(), typ.c_str(), id(ma_bib_start));
@@ -123,6 +138,44 @@ script:
           tag: ma_bib
           format: "Liste bereit"
 
+  # Eine Ebene tiefer: Künstler → Alben, Album → Titel
+  - id: ma_bibliothek_oeffnen
+    parameters:
+      index: int
+    then:
+      - if:
+          condition:
+            lambda: "return index >= 0 && index < (int) id(ma_bib_offen).size() && id(ma_bib_offen)[index];"
+          then:
+            - lambda: "id(ma_bib_pfad).push_back(id(ma_bib_uri));"
+            - script.execute:
+                id: ma_bibliothek_laden
+                typ: !lambda "return id(ma_bib_typ);"
+                start: 0
+                uri: !lambda "return id(ma_bib_uris)[index];"
+          else:
+            - logger.log:
+                level: WARN
+                tag: ma_bib
+                format: "Eintrag %d lässt sich nicht öffnen"
+                args: [index]
+
+  # Eine Ebene hoch
+  - id: ma_bibliothek_zurueck
+    then:
+      - if:
+          condition:
+            lambda: "return !id(ma_bib_pfad).empty();"
+          then:
+            - script.execute:
+                id: ma_bibliothek_laden
+                typ: !lambda "return id(ma_bib_typ);"
+                start: 0
+                uri: !lambda |-
+                  std::string oben = id(ma_bib_pfad).back();
+                  id(ma_bib_pfad).pop_back();
+                  return oben;
+
   - id: ma_bib_auswahl_zeigen
     then:
       - lambda: |-
@@ -131,6 +184,8 @@ script:
             std::string t = id(ma_bib_namen)[i];
             if (!id(ma_bib_kuenstler)[i].empty())
               t += " – " + id(ma_bib_kuenstler)[i];
+            if (i < (int) id(ma_bib_offen).size() && id(ma_bib_offen)[i])
+              t += " ›";
             id(ma_bib_auswahl).publish_state(t);
           } else {
             id(ma_bib_auswahl).publish_state("");
@@ -151,6 +206,9 @@ select:
             static const char *const TYPEN[] = {"album", "playlist", "artist", "radio", "track"};
             return std::string(TYPEN[i]);
           start: 0
+          uri: !lambda |-
+            id(ma_bib_pfad).clear();
+            return std::string();
 
 button:
   - platform: template
@@ -161,6 +219,7 @@ button:
           id: ma_bibliothek_laden
           typ: !lambda "return id(ma_bib_typ);"
           start: 0
+          uri: !lambda "return id(ma_bib_uri);"
   - platform: template
     name: "Bibliothek weiter"
     icon: mdi:skip-next
@@ -173,6 +232,19 @@ button:
                 id: ma_bibliothek_laden
                 typ: !lambda "return id(ma_bib_typ);"
                 start: !lambda "return id(ma_bib_start) + ${ma_bibliothek_anzahl};"
+                uri: !lambda "return id(ma_bib_uri);"
+  - platform: template
+    name: "Bibliothek öffnen"
+    icon: mdi:folder-open
+    on_press:
+      - script.execute:
+          id: ma_bibliothek_oeffnen
+          index: !lambda "return (int) id(ma_bib_index).state;"
+  - platform: template
+    name: "Bibliothek zurück"
+    icon: mdi:arrow-up-left
+    on_press:
+      - script.execute: ma_bibliothek_zurueck
   - platform: template
     name: "Bibliothek abspielen"
     icon: mdi:play
