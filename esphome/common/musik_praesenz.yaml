@@ -59,6 +59,9 @@ switch:
             lambda: return App.is_setup_complete();
           then:
             - switch.turn_on: ${musik_praesenz_auto}
+            # sofort wirksam: ist schon niemand da und läuft Musik, beginnt die Wartezeit jetzt
+            # (sonst erst beim nächsten „Präsenz weg“ oder Titelstart)
+            - script.execute: musik_bestaetigt
     on_turn_off:
       - script.execute: musik_bestaetigt
   - platform: template
