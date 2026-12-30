@@ -31,8 +31,8 @@ on:
         description: "Ordner im Branch vorschau (z. B. pr93)"
         default: twotw
       esphome:
-        description: "ESPHome-Version"
-        default: "2026.12.2"
+        description: "ESPHome-Version (leer = Standard aus .github/esphome-version)"
+        default: ""
 
 permissions:
   contents: write
@@ -55,13 +55,8 @@ jobs:
         run: |
           pip install pyyaml
           v="${{ inputs.esphome }}"
-          if [ -z "$v" ]; then
-            # Die Konsole läuft auf ESPHome dev (Komponenten aus offenen ESPHome-PRs brauchen den dev-Kern),
-            # der TWOTW-Player nur, wenn er selbst solche Komponenten einbindet.
-            if [ "${{ matrix.vorschau }}" = "konsole" ]; then v=dev
-            elif grep -qs "github://pr#" esphome/projects/twotw/*.yaml esphome/twotw-player*.yaml; then v=dev
-            else v=2026.12.2; fi
-          fi
+          # leer = Standard aus .github/esphome-version
+          [ -z "$v" ] && v=$(grep -v '^[[:space:]]*#' .github/esphome-version | grep -m1 .)
           echo "ESPHome: $v"
           if [ "$v" = "dev" ]; then
             pip install "esphome @ git+https://github.com/esphome/esphome.git@dev" pillow
