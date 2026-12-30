@@ -33,6 +33,18 @@ def main() -> None:
     lvgl["displays"] = ["bild"]
     lvgl.pop("touchscreens", None)
     lvgl.pop("on_idle", None)
+    def rahmen(*toene):
+        """wie wp_rahmen_faerben: farbige Rahmenflächen und QUITTIEREN in Töne der Alarmfarbe"""
+        return ("static const uint32_t T[] = {" + ", ".join(toene) + "};"
+                "lv_obj_set_style_bg_color(id(al_quittieren), lv_color_hex(T[1]), LV_PART_MAIN);"
+                "lv_obj_t *top = lv_layer_top();"
+                "for (uint32_t i = 0; i < lv_obj_get_child_count(top); i++) {"
+                "  lv_obj_t *o = lv_obj_get_child(top, i);"
+                "  if ((lv_color_to_u32(lv_obj_get_style_bg_color(o, LV_PART_MAIN)) & 0xFFFFFF) == 0"
+                "      || lv_obj_get_style_bg_opa(o, LV_PART_MAIN) == LV_OPA_TRANSP) continue;"
+                "  lv_obj_set_style_bg_color(o, lv_color_hex(T[i % 4]), LV_PART_MAIN);"
+                "}")
+
     szene = [
         {"delay": "2s"},
         {"lvgl.label.update": {"id": "uhr", "text": "16:42"}},
@@ -57,6 +69,7 @@ def main() -> None:
         {"snapshot.take": {"id": "bild", "filename": "wandpanel_musik.bmp"}},
         # Alarmseite: Violetter Alarm (Klingel Haustür), dann Roter Alarm
         {"lvgl.page.show": "seite_alarm"},
+        {"lambda": rahmen("${c_violett}", "${c_violett_hell}", "0x7744AA", "0xB888E0")},
         {"delay": "700ms"},
         {"snapshot.take": {"id": "bild", "filename": "wandpanel_klingel.bmp"}},
         {"lambda": "lv_obj_set_style_bg_color(id(al_titel), lv_color_hex(${c_rot}), LV_PART_MAIN);"
@@ -65,16 +78,7 @@ def main() -> None:
                    "lv_label_set_text(id(al_text), \"ROTER\\nALARM\");"
                    "lv_label_set_text(id(al_ort), \"CONDITION\\nRED\");"
                    "lv_obj_add_flag(id(al_oeffnen), LV_OBJ_FLAG_HIDDEN);"
-                   "lv_obj_set_style_bg_color(id(al_quittieren), lv_color_hex(${c_rot_hell}), LV_PART_MAIN);"
-                   # wie wp_rahmen_faerben: farbige Rahmenflächen in Rottöne
-                   "static const uint32_t ROT[] = {${c_rot}, ${c_rot_hell}, 0x992222, 0xDD6655};"
-                   "lv_obj_t *top = lv_layer_top();"
-                   "for (uint32_t i = 0; i < lv_obj_get_child_count(top); i++) {"
-                   "  lv_obj_t *o = lv_obj_get_child(top, i);"
-                   "  if ((lv_color_to_u32(lv_obj_get_style_bg_color(o, LV_PART_MAIN)) & 0xFFFFFF) == 0"
-                   "      || lv_obj_get_style_bg_opa(o, LV_PART_MAIN) == LV_OPA_TRANSP) continue;"
-                   "  lv_obj_set_style_bg_color(o, lv_color_hex(ROT[i % 4]), LV_PART_MAIN);"
-                   "}"},
+                   + rahmen("${c_rot}", "${c_rot_hell}", "0x992222", "0xDD6655")},
         {"delay": "700ms"},
         {"snapshot.take": {"id": "bild", "filename": "wandpanel_alarm_rot.bmp"}},
         {"delay": "300ms"},
