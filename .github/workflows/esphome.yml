@@ -33,7 +33,7 @@ on:
         type: boolean
         default: true
       esphome:
-        description: "ESPHome-Version (leer = Standard unten; „dev“ = aktueller Entwicklungsstand, z. B. für Draft-PRs mit externen PR-Komponenten)"
+        description: "ESPHome-Version (leer = dev wie auf den Geräten; sonst eine Version, z. B. 2026.12.2)"
         default: ""
 
 concurrency:
@@ -46,8 +46,9 @@ permissions:
   contents: read
 
 env:
-  # Standardversion; per „Run workflow“ → „esphome“ überschreibbar (z. B. „dev“)
-  ESPHOME_VERSION: ${{ inputs.esphome || '2026.12.2' }}
+  # Standard ist ESPHome dev, weil die Geräte mit dev laufen (2027.1.0-dev, z. B. loopback aus #24359).
+  # Per „Run workflow“ → „esphome“ überschreibbar (z. B. „2026.12.2“)
+  ESPHOME_VERSION: ${{ inputs.esphome || 'dev' }}
 
 jobs:
   # ---- YAML-Wächter und `esphome config` für alle Geräte in einem Job ------------
