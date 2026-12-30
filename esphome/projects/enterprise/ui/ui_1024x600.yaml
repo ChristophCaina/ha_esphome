@@ -380,16 +380,17 @@ script:
             # nicht stören: Ruhe-Modus (außer Timer-Alarm), und das Haupt-Theme der Startsequenz
             # nicht durch einen kurzen Ton abbrechen (z. B. Mikrofon stumm während des Themes)
             lambda: |-
-              if (name == "timer_alarm") return true;
-              if (id(dnd_switch).state) return false;
-              // Musik läuft: nur Alarm und Torpedo, keine Effekt-Töne (Schalter „Effekt-Töne bei Musik“)
+              const bool timer = name == "timer_alarm";
+              if (!timer && id(dnd_switch).state) return false;
+              // Musik läuft: nur Alarm und Torpedo, keine Effekt-Töne (Schalter „Effekt-Töne bei Musik“).
+              // Der Timer-Alarm zählt dazu: bei Musik meldet ihn nur das Feld oben
               if (!id(toene_bei_musik).state && name != "red_alert" && name != "photon_torpedo") {
                 using namespace media_player;
                 auto st = id(enterprise_audio).state;
                 auto gs = id(sendspin_group).state;
                 if (st == MEDIA_PLAYER_STATE_PLAYING || gs == MEDIA_PLAYER_STATE_PLAYING) return false;
               }
-              return !(id(theme_seit) != 0 && id(enterprise_audio).state == media_player::MEDIA_PLAYER_STATE_ANNOUNCING);
+              return timer || !(id(theme_seit) != 0 && id(enterprise_audio).state == media_player::MEDIA_PLAYER_STATE_ANNOUNCING);
           then:
             - if:
                 condition:

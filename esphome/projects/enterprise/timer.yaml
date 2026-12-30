@@ -57,8 +57,8 @@ button:
 
 script:
   # Timer abgelaufen: gelber Alarm, Alarmton x-mal, dann still weiter pulsieren bis zur Bestätigung.
-  # Läuft Musik, bleibt die Seite stehen: nur das Timer-Feld oben meldet „NAME ABGELAUFEN“, der Ton läuft
-  # als Durchsage über die (abgesenkte) Musik
+  # Läuft Musik, bleibt die Seite stehen: nur das Timer-Feld oben meldet „NAME ABGELAUFEN“. Ein Ton kommt
+  # dann nur mit „Effekt-Töne bei Musik“ (wie bei den Tastentönen)
   - id: timer_klingeln
     mode: restart
     then:
