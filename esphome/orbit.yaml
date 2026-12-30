@@ -1,7 +1,7 @@
 # ============================================================================
 #  Orbit – Stereo-Player mit rundem Display und Drehrad (Elecrow CrowPanel 2,1" Rotary)
 #
-#  Erster Stand: Board, Display, Drehrad, Startseite, Wecker (noch ohne Ton). Audio (XVF3800, Verstärker) folgt,
+#  Erster Stand: Board, Display, Drehrad, Startseite, Wecker (noch ohne Ton), Luna (Gesicht der Sprachassistenz). Audio (XVF3800, Verstärker) folgt,
 #  Konzept: docs/orbit/konzept.md
 # ============================================================================
 
@@ -19,3 +19,4 @@ packages:
   ui: !include projects/orbit/ui.yaml
   wecker: !include common/wecker.yaml
   wecker_ui: !include projects/orbit/wecker.yaml
+  luna: !include projects/orbit/luna.yaml
