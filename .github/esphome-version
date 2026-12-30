@@ -1,0 +1,10 @@
+# ESPHome-Version für die CI (Prüfen, Bauen, Vorschau) – eine Zeile ohne # ist die Version.
+#
+# „dev“ nur, solange Geräte Komponenten nutzen, die es noch in keiner Version gibt.
+# Sonst die aktuelle feste Version eintragen (z. B. 2026.12.2).
+#
+# Gerade dev wegen:
+#   - loopback / micro_wake_word playback_rejection (ESPHome-PR #24359) – #286, #287
+# Sobald das in einer Version steckt (voraussichtlich 2027.1.0): hier die Version eintragen,
+# Liste leeren und in den Geräten min_version anheben.
+dev

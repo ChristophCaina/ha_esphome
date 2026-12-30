@@ -31,7 +31,7 @@ on:
         description: "Ordner im Branch vorschau (z. B. pr93)"
         default: twotw
       esphome:
-        description: "ESPHome-Version (leer = dev)"
+        description: "ESPHome-Version (leer = Standard aus .github/esphome-version)"
         default: ""
 
 permissions:
@@ -55,8 +55,8 @@ jobs:
         run: |
           pip install pyyaml
           v="${{ inputs.esphome }}"
-          # leer = dev wie auf den Geräten
-          [ -z "$v" ] && v=dev
+          # leer = Standard aus .github/esphome-version
+          [ -z "$v" ] && v=$(grep -v '^[[:space:]]*#' .github/esphome-version | grep -m1 .)
           echo "ESPHome: $v"
           if [ "$v" = "dev" ]; then
             pip install "esphome @ git+https://github.com/esphome/esphome.git@dev" pillow
