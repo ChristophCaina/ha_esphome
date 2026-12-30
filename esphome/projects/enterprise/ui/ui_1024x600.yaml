@@ -964,7 +964,7 @@ script:
       phase: float
     then:
       - lambda: |-
-          // gelb und violett laufen ruhig (ein breites Band), rot unruhig (zwei schmale Bänder)
+          // gelb und violett laufen ruhig (ein breites Band), rot unruhig (zwei schmale Bänder); violett nach außen
           const bool violett = id(alarm_stufe) == 3;
           bool gelb = id(alarm_stufe) == 1 || violett;
           uint32_t c = violett ? 0xB070FF : (gelb ? 0xFFCC33 : 0xFF3322);
@@ -976,6 +976,7 @@ script:
           // Lichtband(er) von außen nach innen: Kopf hell, Schweif (außen) dunkler werdend
           //   rot:  zwei schmale Bänder pro Puls, kurzer Schweif (schnell, unruhig)
           //   gelb: ein breites Band pro Puls, langer Schweif (ruhiger)
+          //   violett: wie gelb, aber von innen nach außen (Wellen eines Rufs)
           const int N = 9;
           int baender = gelb ? 1 : 2;
           float kopfbreite = gelb ? 2.0f : 1.0f;
@@ -989,7 +990,7 @@ script:
               float p = phase * baender - b;
               if (p < 0.0f || p >= 1.0f) continue;
               float kopf = p * (N + schweif + kopfbreite) - 0.5f;          // Vorderkante des Bands
-              float d = kopf - i;                                          // >= 0: Band ist da/vorbei
+              float d = kopf - (violett ? N - 1 - i : i);                  // >= 0: Band ist da/vorbei
               float w = 0.0f;
               if (d >= 0.0f && d < kopfbreite) w = 1.0f;                   // Kopf
               else if (d >= kopfbreite && d < kopfbreite + schweif)
