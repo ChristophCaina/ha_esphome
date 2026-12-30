@@ -154,6 +154,9 @@ def bereinigen(knoten, weg_domains: set, weg_ids: set):
                 schluessel = next(iter(v))
                 if "." in schluessel and schluessel.split(".")[0] not in AKTIONEN_OK:
                     v = {"lambda": lam("return false;")}
+            if k == "type" and isinstance(v, str):    # Typ einer globals-Variable (z. B. voice_assistant::Timer)
+                for muster, ersatz in LAMBDA_ERSATZ:
+                    v = re.sub(muster, ersatz, v)
             neu[k] = bereinigen(v, weg_domains, weg_ids)
         return neu
     if isinstance(knoten, Tag) and knoten.tag == "!lambda" and isinstance(knoten.value, str):
