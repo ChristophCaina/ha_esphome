@@ -1,0 +1,170 @@
+# ============================================================================
+#  LCARS-Wandpanel – Türklingel als „Violetter Alarm“ (Andockanfrage)
+#
+#  Die Siedle meldet Klingeln per ESP-NOW (siedle_turklingel.yaml): klingel|haustuer oder klingel|etage.
+#  Das Panel wacht auf, zeigt die Seite seite_klingel mit violett pulsierendem Rahmen
+#    „ANDOCKANFRAGE“ · „SCHLEUSE 1 – HAUSTÜR“ bzw. „SCHLEUSE 2 – ETAGE“
+#  und spielt den Kommunikationsruf. TÜR ÖFFNEN (nur Haustür) drückt den Türöffner der Siedle über
+#  Home Assistant – nicht über ESP-NOW, das ist unverschlüsselt. QUITTIEREN oder 60 s ohne Berührung
+#  beenden die Anzeige.
+#
+#  Braucht: common/espnow.yaml, projects/wandpanel/ui.yaml (Farben, Schriften, seite_start),
+#           projects/wandpanel/toene.yaml (Skript ton), Tondatei ${snd}/enterprise_comm_hail.mp3 (nur lokal)
+#  In HA: beim Panel „Darf Aktionen ausführen“ einschalten (für TÜR ÖFFNEN).
+# ============================================================================
+substitutions:
+  c_violett: "0xA066D8"
+  c_violett_hell: "0xD2A8FF"
+  tueroeffner: button.siedle_turklingel_turoffner   # Entität des Türöffners in HA (bei Bedarf anpassen)
+
+globals:
+  - id: wp_klingel_ort        # 1 = Haustür, 2 = Etage
+    type: uint8_t
+  - id: wp_klingel_zeit       # millis() der letzten angezeigten Klingel, für Wiederholungen
+    type: uint32_t
+
+audio_file:
+  - id: snd_enterprise_comm_hail
+    file: ${snd}/enterprise_comm_hail.mp3
+
+espnow:
+  on_broadcast:
+    - lambda: |-
+        static constexpr char KOPF[] = "klingel|";
+        static constexpr size_t KOPF_LEN = sizeof(KOPF) - 1;
+        if (size <= KOPF_LEN || memcmp(data, KOPF, KOPF_LEN) != 0)
+          return;
+        const std::string ort(reinterpret_cast<const char *>(data) + KOPF_LEN, size - KOPF_LEN);
+        const uint8_t nr = ort == "haustuer" ? 1 : (ort == "etage" ? 2 : 0);
+        if (nr == 0)
+          return;
+        // dieselbe Klingel innerhalb von 5 s (doppelt gesendet, langes Klingeln) nur einmal zeigen
+        const uint32_t jetzt = millis();
+        if (nr == id(wp_klingel_ort) && id(wp_klingel_zeit) != 0 && jetzt - id(wp_klingel_zeit) < 5000)
+          return;
+        id(wp_klingel_ort) = nr;
+        id(wp_klingel_zeit) = jetzt;
+        id(wp_klingel_zeigen).execute();
+
+script:
+  - id: wp_klingel_zeigen
+    mode: restart
+    then:
+      - lvgl.resume:
+      - light.turn_on: {id: backlight, brightness: 100%}
+      - lambda: |-
+          const bool haustuer = id(wp_klingel_ort) == 1;
+          lv_label_set_text(id(kl_ort), haustuer ? "SCHLEUSE 1\nHAUSTÜR" : "SCHLEUSE 2\nETAGE");
+          if (haustuer)
+            lv_obj_remove_flag(id(kl_oeffnen), LV_OBJ_FLAG_HIDDEN);
+          else
+            lv_obj_add_flag(id(kl_oeffnen), LV_OBJ_FLAG_HIDDEN);
+      - lvgl.page.show: seite_klingel
+      - script.execute: {id: ton, name: enterprise_comm_hail}
+      - script.execute: wp_klingel_ende
+
+  # 60 s nach dem Klingeln zurück zur Startseite, wenn niemand das Panel berührt hat
+  - id: wp_klingel_ende
+    mode: restart
+    then:
+      - delay: 60s
+      - if:
+          condition:
+            lvgl.is_idle: {timeout: 55s}
+          then:
+            - script.execute: wp_klingel_aus
+            - light.turn_off: {id: backlight, transition_length: 1s}
+            - delay: 1s
+            - lvgl.pause:
+
+  - id: wp_klingel_aus
+    then:
+      - script.stop: wp_klingel_ende
+      - lambda: id(wp_klingel_ort) = 0;
+      - lvgl.page.show: seite_start
+
+lvgl:
+  pages:
+    - id: seite_klingel
+      widgets:
+        # violett pulsierender Rahmen um das Feld
+        - obj:
+            id: kl_rahmen
+            x: 52
+            y: 108
+            width: 116
+            height: 420
+            radius: 18
+            bg_opa: TRANSP
+            border_width: 6
+            border_color: "${c_violett}"
+            pad_all: 0
+            scrollable: false
+            clickable: false
+        - obj:
+            x: 60
+            y: 116
+            width: 100
+            height: 34
+            radius: 17
+            bg_color: "${c_violett}"
+            border_width: 0
+            pad_all: 0
+            scrollable: false
+            widgets: [{label: {align: CENTER, text: "ALARM", text_font: lcars_22, text_color: 0x000000}}]
+        - label:
+            x: 64
+            y: 166
+            text: "ANDOCK-\nANFRAGE"
+            text_font: lcars_22
+            text_color: "${c_violett_hell}"
+        - label:
+            id: kl_ort
+            x: 64
+            y: 232
+            text: "SCHLEUSE 1\nHAUSTÜR"
+            text_font: lcars_22
+            text_color: "${c_peach}"
+        - obj:
+            id: kl_oeffnen
+            x: 60
+            y: 380
+            width: 100
+            height: 56
+            bg_color: "${c_violett}"
+            styles: lcars_taste
+            pressed: {bg_color: "${c_peach}"}
+            on_click:
+              - script.execute: seite_ton
+              - homeassistant.action:
+                  action: button.press
+                  data:
+                    entity_id: ${tueroeffner}
+              - script.execute: wp_klingel_aus
+            widgets: [{label: {align: RIGHT_MID, x: -10, text: "TÜR ÖFFNEN", text_font: lcars_22, text_color: 0x000000}}]
+        - obj:
+            x: 60
+            y: 444
+            width: 100
+            height: 56
+            bg_color: "${c_lila}"
+            styles: lcars_taste
+            pressed: {bg_color: "${c_peach}"}
+            on_click:
+              - script.execute: seite_ton
+              - script.execute: wp_klingel_aus
+            widgets: [{label: {align: RIGHT_MID, x: -10, text: "QUITTIEREN", text_font: lcars_22, text_color: 0x000000}}]
+
+interval:
+  # Rahmen pulsieren lassen, solange geklingelt wird
+  - interval: 500ms
+    then:
+      - if:
+          condition:
+            lambda: return id(wp_klingel_ort) != 0;
+          then:
+            - lambda: |-
+                static bool hell = false;
+                hell = !hell;
+                lv_obj_set_style_border_color(id(kl_rahmen), lv_color_hex(hell ? ${c_violett_hell} : ${c_violett}),
+                                              LV_PART_MAIN);

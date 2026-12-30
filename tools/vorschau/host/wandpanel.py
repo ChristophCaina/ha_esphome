@@ -20,6 +20,7 @@ def main() -> None:
     licht = yaml.load((ESPHOME / "projects/wandpanel/konsole_licht.yaml").read_text(), Lader)
     musik = yaml.load((ESPHOME / "projects/wandpanel/musik.yaml").read_text(), Lader)
     akku = yaml.load((ESPHOME / "projects/wandpanel/akku.yaml").read_text(), Lader)
+    klingel = yaml.load((ESPHOME / "projects/wandpanel/klingel.yaml").read_text(), Lader)
     # Cover kommt auf dem Gerät aus HA (online_image) – in der Vorschau ohne Bild
     for seite in musik["lvgl"]["pages"]:
         seite["widgets"] = [w for w in seite["widgets"] if "image" not in w]
@@ -27,7 +28,7 @@ def main() -> None:
     lvgl["top_layer"] = {"widgets": ui["lvgl"]["top_layer"]["widgets"] + akku["lvgl"]["top_layer"]["widgets"]}
     lvgl["style_definitions"] = ui["lvgl"]["style_definitions"] + licht["lvgl"]["style_definitions"]
     # on_load/on_unload fragen die Konsole per ESP-NOW an und rufen Skripte/Globals – gibt es auf host nicht
-    lvgl["pages"] = [{k: v for k, v in p.items() if k not in ("on_load", "on_unload")} for p in ui["lvgl"]["pages"] + licht["lvgl"]["pages"] + musik["lvgl"]["pages"]]
+    lvgl["pages"] = [{k: v for k, v in p.items() if k not in ("on_load", "on_unload")} for p in ui["lvgl"]["pages"] + licht["lvgl"]["pages"] + musik["lvgl"]["pages"] + klingel["lvgl"]["pages"]]
     lvgl = ohne_aktionen(lvgl)
     lvgl["displays"] = ["bild"]
     lvgl.pop("touchscreens", None)
@@ -54,11 +55,15 @@ def main() -> None:
         {"lvgl.label.update": {"id": "mu_zustand", "text": "WIEDERGABE"}},
         {"delay": "700ms"},
         {"snapshot.take": {"id": "bild", "filename": "wandpanel_musik.bmp"}},
+        # Seite Klingel (Violetter Alarm, Haustür)
+        {"lvgl.page.show": "seite_klingel"},
+        {"delay": "700ms"},
+        {"snapshot.take": {"id": "bild", "filename": "wandpanel_klingel.bmp"}},
         {"delay": "300ms"},
         {"lambda": "exit(0);"},
     ]
     konfig = {
-        "substitutions": dict(ui["substitutions"]),
+        "substitutions": {**ui["substitutions"], **{k: v for k, v in klingel["substitutions"].items() if k.startswith("c_")}},
         "esphome": {"name": "vorschau-wandpanel", "on_boot": {"priority": -100, "then": szene}},
         "host": {},
         "logger": {"level": "INFO"},
