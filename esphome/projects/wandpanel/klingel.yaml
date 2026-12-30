@@ -141,7 +141,7 @@ lvgl:
                   data:
                     entity_id: ${tueroeffner}
               - script.execute: wp_klingel_aus
-            widgets: [{label: {align: RIGHT_MID, x: -10, text: "TÜR ÖFFNEN", text_font: lcars_22, text_color: 0x000000}}]
+            widgets: [{label: {align: CENTER, text: "TÜR ÖFFNEN", text_font: lcars_22, text_color: 0x000000}}]
         - obj:
             x: 60
             y: 444
@@ -153,7 +153,7 @@ lvgl:
             on_click:
               - script.execute: seite_ton
               - script.execute: wp_klingel_aus
-            widgets: [{label: {align: RIGHT_MID, x: -10, text: "QUITTIEREN", text_font: lcars_22, text_color: 0x000000}}]
+            widgets: [{label: {align: CENTER, text: "QUITTIEREN", text_font: lcars_22, text_color: 0x000000}}]
 
 interval:
   # Rahmen pulsieren lassen, solange geklingelt wird
