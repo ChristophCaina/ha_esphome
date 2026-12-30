@@ -18,7 +18,7 @@ Geladen von `projects/enterprise/sd_bilder.yaml`, sobald das WLAN verbunden ist.
 | `/img/standby_wappen.png` | `img_wappen` | 418 × 305 | RGB565 | Standby-Bild |
 | `/img/ent_blueprint_quer.png` | `img_blueprint` | 420 × 300 | Graustufen mit Transparenz | Schiff auf LICHT |
 | `/img/ent_blueprint_quer_r.png` | `img_schiff_r` | 420 × 300 | Graustufen mit Transparenz | Schiff auf TAKTIK |
-| `/img/alarm_rahmen.png` | `img_alarm` | 600 × 373 | Graustufen | Alarm-Rahmen (eigene Zeichnung, liegt auch im Repo unter `projects/enterprise/img/`) |
+| `/img/alarm_rahmen_breit.png` | `img_alarm` | 700 × 413 | Graustufen | Alarm-Rahmen (eigene Zeichnung, liegt auch im Repo unter `projects/enterprise/img/`) |
 
 Graustufen speichern nur die Helligkeit bzw. Deckkraft; die Farbe kommt aus dem Code.
 
