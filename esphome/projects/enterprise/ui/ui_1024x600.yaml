@@ -586,7 +586,8 @@ script:
           auto gs = id(sendspin_group).state;
           bool musik = st == MEDIA_PLAYER_STATE_PLAYING || st == MEDIA_PLAYER_STATE_PAUSED ||
                        gs == MEDIA_PLAYER_STATE_PLAYING || gs == MEDIA_PLAYER_STATE_PAUSED;
-          const auto &tl = id(va).get_timers();
+          auto tl = id(va).get_timers();   // Sprach-Timer + per HA-Aktion gestellte (timer.yaml)
+          tl.insert(tl.end(), id(lokale_timer).begin(), id(lokale_timer).end());
           struct Feld { int seite; std::string text; uint32_t farbe; };
           std::vector<Feld> felder;
           if (id(va_phase) != 0 || id(info_aktiv) || cur == ${s_computer})
@@ -696,7 +697,8 @@ script:
     then:
       - lambda: |-
           if (id(lvgl_comp)->get_current_page() != ${s_timer}) return;
-          const auto &tl = id(va).get_timers();
+          auto tl = id(va).get_timers();   // Sprach-Timer + per HA-Aktion gestellte (timer.yaml)
+          tl.insert(tl.end(), id(lokale_timer).begin(), id(lokale_timer).end());
           auto zeit = [](uint32_t s, char *b, size_t n) {
             if (s >= 3600) snprintf(b, n, "%u:%02u:%02u", (unsigned) (s / 3600), (unsigned) (s / 60 % 60), (unsigned) (s % 60));
             else snprintf(b, n, "%02u:%02u", (unsigned) (s / 60), (unsigned) (s % 60));
@@ -750,7 +752,8 @@ script:
             lv_obj_remove_flag(id(timer_feld), LV_OBJ_FLAG_HIDDEN);
             return;
           }
-          const auto &tl = id(va).get_timers();
+          auto tl = id(va).get_timers();   // Sprach-Timer + per HA-Aktion gestellte (timer.yaml)
+          tl.insert(tl.end(), id(lokale_timer).begin(), id(lokale_timer).end());
           if (tl.empty()) {
             lv_obj_add_flag(id(timer_feld), LV_OBJ_FLAG_HIDDEN);
             return;

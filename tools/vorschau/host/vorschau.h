@@ -20,4 +20,10 @@ inline std::vector<Timer> &timers() {
   return liste;
 }
 
+// per HA-Aktion gestellte Timer (globals lokale_timer in timer.yaml)
+inline std::vector<Timer> &lokale_timer() {
+  static std::vector<Timer> liste;
+  return liste;
+}
+
 }  // namespace esphome::vorschau
