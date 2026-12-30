@@ -162,11 +162,16 @@ script:
             for (uint32_t i = 0; i < n; i++)
               eigen.push_back(lv_color_to_u32(lv_obj_get_style_bg_color(lv_obj_get_child(top, i), LV_PART_MAIN)) & 0xFFFFFF);
           }
+          // Ton nach der eigenen Farbe wählen, nicht nach der Position: Teile einer Fläche (z. B. die Stücke des
+          // Ellbogens) haben dieselbe Farbe und bekommen so auch denselben Ton
+          std::vector<uint32_t> farben;
           for (uint32_t i = 0; i < n; i++) {
             lv_obj_t *o = lv_obj_get_child(top, i);
             if (eigen[i] == 0 || lv_obj_get_style_bg_opa(o, LV_PART_MAIN) == LV_OPA_TRANSP)
               continue;
-            lv_obj_set_style_bg_color(o, lv_color_hex(s != 0 ? TOENE[s][i % 4] : eigen[i]), LV_PART_MAIN);
+            size_t k = std::find(farben.begin(), farben.end(), eigen[i]) - farben.begin();
+            if (k == farben.size()) farben.push_back(eigen[i]);
+            lv_obj_set_style_bg_color(o, lv_color_hex(s != 0 ? TOENE[s][k % 4] : eigen[i]), LV_PART_MAIN);
           }
 
   # QUITTIEREN: Stufe der Konsole merken, damit ihre Wiederholungen die Anzeige nicht zurückholen
@@ -182,20 +187,6 @@ lvgl:
   pages:
     - id: seite_alarm
       widgets:
-        # pulsierender Rahmen um das Feld
-        - obj:
-            id: al_rahmen
-            x: 52
-            y: 108
-            width: 116
-            height: 420
-            radius: 18
-            bg_opa: TRANSP
-            border_width: 6
-            border_color: "${c_violett}"
-            pad_all: 0
-            scrollable: false
-            clickable: false
         - obj:
             id: al_titel
             x: 60
@@ -257,7 +248,7 @@ lvgl:
             widgets: [{label: {align: CENTER, text: "QUITTIEREN", text_font: lcars_22, text_color: 0x000000}}]
 
 interval:
-  # Rahmen pulsieren lassen: rot schnell, violett mittel, gelb langsam
+  # Titelfeld ALARM pulsieren lassen: rot schnell, violett mittel, gelb langsam
   - interval: 100ms
     then:
       - if:
@@ -272,4 +263,4 @@ interval:
                 static const uint32_t FARBE[] = {0, ${c_gelb}, ${c_rot}, ${c_violett}};
                 static const uint32_t HELL[] = {0, ${c_gelb_hell}, ${c_rot_hell}, ${c_violett_hell}};
                 const bool hell = (takt / HALB[a]) % 2;
-                lv_obj_set_style_border_color(id(al_rahmen), lv_color_hex(hell ? HELL[a] : FARBE[a]), LV_PART_MAIN);
+                lv_obj_set_style_bg_color(id(al_titel), lv_color_hex(hell ? HELL[a] : FARBE[a]), LV_PART_MAIN);

@@ -38,11 +38,14 @@ def main() -> None:
         return ("static const uint32_t T[] = {" + ", ".join(toene) + "};"
                 "lv_obj_set_style_bg_color(id(al_quittieren), lv_color_hex(T[1]), LV_PART_MAIN);"
                 "lv_obj_t *top = lv_layer_top();"
+                "std::vector<uint32_t> farben;"
                 "for (uint32_t i = 0; i < lv_obj_get_child_count(top); i++) {"
                 "  lv_obj_t *o = lv_obj_get_child(top, i);"
-                "  if ((lv_color_to_u32(lv_obj_get_style_bg_color(o, LV_PART_MAIN)) & 0xFFFFFF) == 0"
-                "      || lv_obj_get_style_bg_opa(o, LV_PART_MAIN) == LV_OPA_TRANSP) continue;"
-                "  lv_obj_set_style_bg_color(o, lv_color_hex(T[i % 4]), LV_PART_MAIN);"
+                "  const uint32_t f = lv_color_to_u32(lv_obj_get_style_bg_color(o, LV_PART_MAIN)) & 0xFFFFFF;"
+                "  if (f == 0 || lv_obj_get_style_bg_opa(o, LV_PART_MAIN) == LV_OPA_TRANSP) continue;"
+                "  size_t k = std::find(farben.begin(), farben.end(), f) - farben.begin();"
+                "  if (k == farben.size()) farben.push_back(f);"
+                "  lv_obj_set_style_bg_color(o, lv_color_hex(T[k % 4]), LV_PART_MAIN);"
                 "}")
 
     szene = [
@@ -73,7 +76,6 @@ def main() -> None:
         {"delay": "700ms"},
         {"snapshot.take": {"id": "bild", "filename": "wandpanel_klingel.bmp"}},
         {"lambda": "lv_obj_set_style_bg_color(id(al_titel), lv_color_hex(${c_rot}), LV_PART_MAIN);"
-                   "lv_obj_set_style_border_color(id(al_rahmen), lv_color_hex(${c_rot_hell}), LV_PART_MAIN);"
                    "lv_obj_set_style_text_color(id(al_text), lv_color_hex(${c_rot_hell}), LV_PART_MAIN);"
                    "lv_label_set_text(id(al_text), \"ROTER\\nALARM\");"
                    "lv_label_set_text(id(al_ort), \"CONDITION\\nRED\");"
