@@ -742,14 +742,12 @@ script:
           for (; k < 3; k++) lv_obj_add_flag(feld[k], LV_OBJ_FLAG_HIDDEN);
 
   # ---- Timer (timer.yaml): Feld oben links zeigen/verstecken ----
-  # nächster laufender Timer „NAME  mm:ss“ (+N bei mehreren), angehalten „PAUSE“, klingelnd rot
+  # nächster laufender Timer „NAME  mm:ss“ (+N bei mehreren), angehalten „PAUSE“, beim Klingeln aus
   - id: timer_anzeige
     then:
       - lambda: |-
-          if (id(timer_klingelt)) {
-            lv_label_set_text(id(timer_txt), "TIMER  ABGELAUFEN");
-            lv_obj_set_style_bg_color(id(timer_feld), lv_color_hex(0xFFCC55), LV_PART_MAIN);
-            lv_obj_remove_flag(id(timer_feld), LV_OBJ_FLAG_HIDDEN);
+          if (id(timer_klingelt)) {                     // die Alarmseite zeigt den Timer, das Feld oben bleibt aus
+            lv_obj_add_flag(id(timer_feld), LV_OBJ_FLAG_HIDDEN);
             return;
           }
           auto tl = id(va).get_timers();   // Sprach-Timer + per HA-Aktion gestellte (timer.yaml)
@@ -2527,7 +2525,7 @@ lvgl:
         - obj: {id: ab_u7, x: 419, y: 476, width: 311, height: 8, bg_color: "0x000000", styles: lcars_block, clickable: false}
         - obj: {id: ab_u8, x: 419, y: 464, width: 311, height: 8, bg_color: "0x000000", styles: lcars_block, clickable: false}
         - label: {id: alarm_alert, align: TOP_MID, x: 54, y: 302, text: "ALERT", text_font: lcars_b66, text_letter_space: 10, text_color: "0xFF3322"}
-        - label: {id: alarm_cond, align: TOP_MID, x: 54, y: 389, text: "CONDITION: RED", text_font: lcars_b30, text_letter_space: 2, text_color: "0xFF3322"}
+        - label: {id: alarm_cond, align: TOP_MID, x: 54, y: 389, width: 440, text_align: CENTER, long_mode: DOT, text: "CONDITION: RED", text_font: lcars_b30, text_letter_space: 2, text_color: "0xFF3322"}
         # Tippen beendet den Alarm
         - obj:
             x: 0
