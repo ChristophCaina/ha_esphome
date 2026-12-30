@@ -15,7 +15,7 @@ Alles mit Funktion sitzt in gedruckten Modulen dahinter.
 | `orbit_lautsprecher_halter_2x.stl` | 2 | Schienen + Bassrohr, unten je 2 × M3 × 10 Senkkopf von vorne (unter der Stoffabdeckung); oben frei zum Einschieben |
 | `orbit_lautsprecher_riegel_2x.stl` | 2 | nach dem Einschieben oben hinter den Halter, je 2 × M3 × 12 Senkkopf von vorne durch Front und Halter |
 | `orbit_display_einsatz.stl` | 1 | Muster: Display-Dummy, auf die Dome des Mittelmoduls stecken |
-| `orbit_display_halter.stl` | 1 | für das echte CrowPanel (3 × M2,5, 2 × M3 × 8); Lochabstand noch geschätzt |
+| `orbit_display_halter.stl` | 1 | für das echte CrowPanel (3 × M2,5, 2 × M3 × 8); Lochkreis Ø 11,9 mm aus der Elecrow-STEP, Arm 9 mm breit (geht an den Steckern vorbei) |
 | `orbit_stoffabdeckung_2x.stl` | 2 | Lautsprecherstoff darüber spannen, hinten umschlagen, über die 16 Schmelzstifte in der Nut stechen und die Köpfe mit der Lötspitze breitdrücken (kein Kleber); Ecken diagonal einschneiden |
 | `orbit_rueckwand.stl` | 1 | |
 | `orbit_seitenwand_2x.stl` | 2 | |
@@ -28,4 +28,4 @@ Schrauben: 4 × M3 × 12 Senkkopf (Blechschraube) für den Deckel, 4 × M3 × 16
 
 Reihenfolge je Lautsprecher: Halter unten an die Front schrauben → Lautsprecher von oben einschieben → Riegel oben hinter den Halter legen und von vorne festschrauben.
 
-Offen (vor dem Druck am echten Board nachmessen): Lochabstand des Mainboards (geschätzt 65 × 46 mm), Löcher von USB-C-Platine und MAX98357A, Abstand der Display-Abstandshalter, Lochbild des Mikrofon-Rings (aus dem Produktfoto: 3 × M3 auf Ø 62,2 mm bei 60°/180°/300°, FPC-Stecker zeigt nach rechts).
+Offen (vor dem Druck am echten Board nachmessen): Lochabstand des Mainboards (geschätzt 65 × 46 mm), Löcher von USB-C-Platine und MAX98357A, Lochbild des Mikrofon-Rings (aus dem Produktfoto: 3 × M3 auf Ø 62,2 mm bei 60°/180°/300°, FPC-Stecker zeigt nach rechts).
