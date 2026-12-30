@@ -594,7 +594,8 @@ script:
             felder.push_back({${s_computer}, "COMPUTER", ${c_lila}});
           // COMM und TIMER tragen ihren Namen schon im eigenen Feld links – dort kein zweites Mal
           if (!tl.empty() && cur != ${s_timer}) {
-            std::string t = "TIMER";
+            // ein Timer: „TIMER“, mehrere: „3 TIMER“; darunter die Restzeit des nächsten
+            std::string t = tl.size() > 1 ? std::to_string(tl.size()) + " TIMER" : std::string("TIMER");
             if (!tl.empty()) {                     // Restzeit des nächsten laufenden Timers
               const voice_assistant::Timer *n = &tl[0];
               for (const auto &x : tl) if (x.is_active && (!n->is_active || x.seconds_left < n->seconds_left)) n = &x;

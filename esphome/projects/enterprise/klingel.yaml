@@ -86,7 +86,8 @@ interval:
       - lambda: |-
           static int zuletzt = -1;
           static uint32_t gesendet = 0;
-          const int s = id(alarm_stufe);
+          int s = id(alarm_stufe);
+          if (s == 0 && id(timer_klingelt)) s = 1;          // Timer bei Musik: ohne Alarmseite, Wandpanel trotzdem gelb
           const int stufe = (s == 1 || s == 2) ? s : 0;   // Violett meldet die Siedle selbst
           const uint32_t jetzt = millis();
           if (stufe == zuletzt && (stufe == 0 || jetzt - gesendet < 10000))
