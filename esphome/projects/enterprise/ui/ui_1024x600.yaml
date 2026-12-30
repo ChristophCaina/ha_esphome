@@ -636,9 +636,9 @@ script:
             }
             lv_obj_remove_flag(id(nav_spalte), LV_OBJ_FLAG_HIDDEN);
           }
-          // Timer-Feld oben links nur, wo keine Navigation zu sehen ist (oder wenn er klingelt)
-          if (seite_mit_nav && !id(timer_klingelt)) lv_obj_add_flag(id(timer_feld), LV_OBJ_FLAG_HIDDEN);
-          else if (!tl.empty() || id(timer_klingelt)) lv_obj_remove_flag(id(timer_feld), LV_OBJ_FLAG_HIDDEN);
+          // Timer-Feld oben links nur, wo keine Navigation zu sehen ist; beim Klingeln nie (die Alarmseite zeigt den Timer)
+          if (seite_mit_nav || id(timer_klingelt)) lv_obj_add_flag(id(timer_feld), LV_OBJ_FLAG_HIDDEN);
+          else if (!tl.empty()) lv_obj_remove_flag(id(timer_feld), LV_OBJ_FLAG_HIDDEN);
           // Sprach-Statusfeld oben: auf der COMPUTER-Seite nicht (dort steht der Status im Kopf)
           if (cur == ${s_computer} || id(va_phase) < 1 || id(va_phase) > 4) lv_obj_add_flag(id(sprache_feld), LV_OBJ_FLAG_HIDDEN);
           else lv_obj_remove_flag(id(sprache_feld), LV_OBJ_FLAG_HIDDEN);
