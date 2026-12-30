@@ -211,9 +211,9 @@ image:
   # in Graustufen mit Transparenz: LVGL färbt sie ein (image_recolor) und lässt sie pulsieren
   - platform: online_image
     id: img_alarm
-    url: http://127.0.0.1/sd/img/alarm_rahmen.png
+    url: http://127.0.0.1/sd/img/alarm_rahmen_breit.png
     format: PNG
-    resize: 600x373
+    resize: 700x373
     type: GRAYSCALE
     transparency: alpha_channel
 
@@ -2488,30 +2488,30 @@ lvgl:
         # Alarmgrafik (eingefärbt) + Text
         - image:
             id: alarm_bild
-            x: 266
+            x: 216
             y: 170
             src: img_alarm
             image_recolor: 0xFF2A1A
             image_recolor_opa: 75%
         # Balken in den Fenstern der Grafik (Index 0 = außen, 8 = innen), Farbe setzt alarm_animation
-        - obj: {id: ab_o0, x: 469, y: 179, width: 211, height: 8, bg_color: "0x000000", styles: lcars_block, clickable: false}
-        - obj: {id: ab_o1, x: 469, y: 191, width: 211, height: 8, bg_color: "0x000000", styles: lcars_block, clickable: false}
-        - obj: {id: ab_o2, x: 469, y: 203, width: 211, height: 8, bg_color: "0x000000", styles: lcars_block, clickable: false}
-        - obj: {id: ab_o3, x: 469, y: 215, width: 211, height: 8, bg_color: "0x000000", styles: lcars_block, clickable: false}
-        - obj: {id: ab_o4, x: 469, y: 227, width: 211, height: 8, bg_color: "0x000000", styles: lcars_block, clickable: false}
-        - obj: {id: ab_o5, x: 469, y: 239, width: 211, height: 8, bg_color: "0x000000", styles: lcars_block, clickable: false}
-        - obj: {id: ab_o6, x: 469, y: 251, width: 211, height: 8, bg_color: "0x000000", styles: lcars_block, clickable: false}
-        - obj: {id: ab_o7, x: 469, y: 263, width: 211, height: 8, bg_color: "0x000000", styles: lcars_block, clickable: false}
-        - obj: {id: ab_o8, x: 469, y: 275, width: 211, height: 8, bg_color: "0x000000", styles: lcars_block, clickable: false}
-        - obj: {id: ab_u0, x: 469, y: 520, width: 211, height: 8, bg_color: "0x000000", styles: lcars_block, clickable: false}
-        - obj: {id: ab_u1, x: 469, y: 508, width: 211, height: 8, bg_color: "0x000000", styles: lcars_block, clickable: false}
-        - obj: {id: ab_u2, x: 469, y: 496, width: 211, height: 8, bg_color: "0x000000", styles: lcars_block, clickable: false}
-        - obj: {id: ab_u3, x: 469, y: 484, width: 211, height: 8, bg_color: "0x000000", styles: lcars_block, clickable: false}
-        - obj: {id: ab_u4, x: 469, y: 472, width: 211, height: 8, bg_color: "0x000000", styles: lcars_block, clickable: false}
-        - obj: {id: ab_u5, x: 469, y: 460, width: 211, height: 8, bg_color: "0x000000", styles: lcars_block, clickable: false}
-        - obj: {id: ab_u6, x: 469, y: 448, width: 211, height: 8, bg_color: "0x000000", styles: lcars_block, clickable: false}
-        - obj: {id: ab_u7, x: 469, y: 436, width: 211, height: 8, bg_color: "0x000000", styles: lcars_block, clickable: false}
-        - obj: {id: ab_u8, x: 469, y: 424, width: 211, height: 8, bg_color: "0x000000", styles: lcars_block, clickable: false}
+        - obj: {id: ab_o0, x: 419, y: 179, width: 311, height: 8, bg_color: "0x000000", styles: lcars_block, clickable: false}
+        - obj: {id: ab_o1, x: 419, y: 191, width: 311, height: 8, bg_color: "0x000000", styles: lcars_block, clickable: false}
+        - obj: {id: ab_o2, x: 419, y: 203, width: 311, height: 8, bg_color: "0x000000", styles: lcars_block, clickable: false}
+        - obj: {id: ab_o3, x: 419, y: 215, width: 311, height: 8, bg_color: "0x000000", styles: lcars_block, clickable: false}
+        - obj: {id: ab_o4, x: 419, y: 227, width: 311, height: 8, bg_color: "0x000000", styles: lcars_block, clickable: false}
+        - obj: {id: ab_o5, x: 419, y: 239, width: 311, height: 8, bg_color: "0x000000", styles: lcars_block, clickable: false}
+        - obj: {id: ab_o6, x: 419, y: 251, width: 311, height: 8, bg_color: "0x000000", styles: lcars_block, clickable: false}
+        - obj: {id: ab_o7, x: 419, y: 263, width: 311, height: 8, bg_color: "0x000000", styles: lcars_block, clickable: false}
+        - obj: {id: ab_o8, x: 419, y: 275, width: 311, height: 8, bg_color: "0x000000", styles: lcars_block, clickable: false}
+        - obj: {id: ab_u0, x: 419, y: 520, width: 311, height: 8, bg_color: "0x000000", styles: lcars_block, clickable: false}
+        - obj: {id: ab_u1, x: 419, y: 508, width: 311, height: 8, bg_color: "0x000000", styles: lcars_block, clickable: false}
+        - obj: {id: ab_u2, x: 419, y: 496, width: 311, height: 8, bg_color: "0x000000", styles: lcars_block, clickable: false}
+        - obj: {id: ab_u3, x: 419, y: 484, width: 311, height: 8, bg_color: "0x000000", styles: lcars_block, clickable: false}
+        - obj: {id: ab_u4, x: 419, y: 472, width: 311, height: 8, bg_color: "0x000000", styles: lcars_block, clickable: false}
+        - obj: {id: ab_u5, x: 419, y: 460, width: 311, height: 8, bg_color: "0x000000", styles: lcars_block, clickable: false}
+        - obj: {id: ab_u6, x: 419, y: 448, width: 311, height: 8, bg_color: "0x000000", styles: lcars_block, clickable: false}
+        - obj: {id: ab_u7, x: 419, y: 436, width: 311, height: 8, bg_color: "0x000000", styles: lcars_block, clickable: false}
+        - obj: {id: ab_u8, x: 419, y: 424, width: 311, height: 8, bg_color: "0x000000", styles: lcars_block, clickable: false}
         - label: {id: alarm_alert, align: TOP_MID, x: 54, y: 293, text: "ALERT", text_font: lcars_b66, text_letter_space: 10, text_color: "0xFF3322"}
         - label: {id: alarm_cond, align: TOP_MID, x: 54, y: 362, text: "CONDITION: RED", text_font: lcars_b30, text_letter_space: 2, text_color: "0xFF3322"}
         # Tippen beendet den Alarm
