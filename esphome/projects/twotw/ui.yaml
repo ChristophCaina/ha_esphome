@@ -65,7 +65,7 @@ substitutions:
   ui_schrift_mini: "18"
   ui_hintergrund: projects/twotw/bilder/twotw_hintergrund_466.png
   ui_bild: "466"          # Größe der Wechselbilder (Box3: 230)
-  ui_weich_raster: "40"   # „Cover weich“: Raster, auf das das Cover gemittelt wird (vorher 24)
+  ui_weich_raster: "80"   # „Cover weich“: Raster, auf das das Cover gemittelt wird (vorher 24)
 
 font:
   - file:
