@@ -13,7 +13,7 @@
 #    standby_wappen.png       418 × 305   Standby, Föderationswappen
 #    ent_blueprint_quer.png   420 × 300   LICHT, Draufsicht (Untertasse links), wird gold eingefärbt
 #    ent_blueprint_quer_r.png 420 × 300   TAKTIK, dieselbe Draufsicht gespiegelt
-#    alarm_rahmen_breit.png   700 × 373   ALARM, Alarmgrafik (Graustufen + Transparenz, wird eingefärbt)
+#    alarm_rahmen_breit.png   700 × 413   ALARM, Alarmgrafik (Graustufen + Transparenz, wird eingefärbt)
 #
 #  Braucht: sd_karte (sd_karte.yaml, mit sd_file_server unter /sd), img_logo, img_wappen,
 #           img_blueprint, img_schiff_r, img_alarm (UI)
