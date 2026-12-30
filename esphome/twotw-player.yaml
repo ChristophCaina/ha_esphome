@@ -40,6 +40,8 @@ packages:
   board: !include boards/waveshare_amoled_175.yaml
   player: !include projects/twotw/player.yaml
   sprache: !include projects/twotw/sprache.yaml
+  # Aufwachwort aus der eigenen Wiedergabe ignorieren – braucht ESPHome dev (ESPHome-PR #24359)
+  aufwachwort_echo: !include projects/twotw/aufwachwort_echo.yaml
   augen: !include projects/twotw/augen.yaml
   bedienung: !include projects/twotw/bedienung.yaml
   ui: !include projects/twotw/ui.yaml

@@ -68,6 +68,8 @@ packages:
   board: !include boards/esp32_s3_box3.yaml
   player: !include projects/twotw/player.yaml
   sprache: !include projects/twotw/sprache.yaml
+  # Aufwachwort aus der eigenen Wiedergabe ignorieren – braucht ESPHome dev (ESPHome-PR #24359)
+  aufwachwort_echo: !include projects/twotw/aufwachwort_echo.yaml
   bedienung: !include projects/twotw/bedienung.yaml
   ui: !include projects/twotw/ui.yaml
   sd_karte: !include projects/twotw/sd_karte.yaml
