@@ -11,13 +11,22 @@
 #           Seite still weiter, bis der Timer bestätigt ist
 #  Bestätigen: Alarmseite antippen, Aufwachwort „Computer“ oder Taste „Timer stoppen“ in HA
 #
+#  Timer aus HA (Automation, Skript, Dashboard): Sprach-Timer kann HA nur auf dem Gerät starten, mit dem
+#  gerade gesprochen wird. Deshalb führt die Konsole dafür eigene Timer, die genauso angezeigt werden und klingeln:
+#    esphome.enterprise_crowpanel_timer_starten    minuten: 5   name: "Nudeln"   (name darf leer sein)
+#    esphome.enterprise_crowpanel_timer_abbrechen  name: "Nudeln"               (leer = alle aus HA gestellten)
+#  Diese Timer überstehen keinen Neustart der Konsole.
+#
 #  Braucht: sprache.yaml (voice_assistant va), aus der UI: timer_anzeige, timer_feld,
 #           alarm_zeigen, alarm_beenden, alarm_stufe/_t0/_periode, ton
+#  Die UI zeigt auch lokale_timer (unten) an.
 # ============================================================================
 globals:
   - id: timer_klingelt
     type: bool
     initial_value: "false"
+  - id: lokale_timer           # per HA-Aktion gestellte Timer (id „lokal-N“)
+    type: std::vector<voice_assistant::Timer>
 
 audio_file:
   - id: snd_timer_alarm
@@ -89,6 +98,57 @@ script:
           else:
             - lambda: id(timer_klingelt) = false;
             - script.stop: timer_klingeln
+            - script.execute: timer_anzeige
+
+api:
+  actions:
+    - action: timer_starten
+      variables:
+        minuten: float
+        name: string
+      then:
+        - lambda: |-
+            if (!(minuten > 0)) {
+              ESP_LOGW("timer", "timer_starten: minuten muss größer als 0 sein");
+              return;
+            }
+            static uint32_t nr = 0;
+            const uint32_t s = (uint32_t) lroundf(minuten * 60.0f);
+            id(lokale_timer).push_back({"lokal-" + std::to_string(++nr), name, s, s, true});
+            ESP_LOGI("timer", "Timer aus HA: %s, %u s", name.c_str(), (unsigned) s);
+        - script.execute: timer_anzeige
+    - action: timer_abbrechen
+      variables:
+        name: string
+      then:
+        - lambda: |-
+            auto &tl = id(lokale_timer);
+            tl.erase(std::remove_if(tl.begin(), tl.end(),
+                                    [&](const voice_assistant::Timer &t) { return name.empty() || t.name == name; }),
+                     tl.end());
+        - script.execute: timer_anzeige
+
+interval:
+  # per HA-Aktion gestellte Timer herunterzählen; abgelaufen -> wie ein Sprach-Timer klingeln
+  - interval: 1s
+    then:
+      - if:
+          condition:
+            lambda: return !id(lokale_timer).empty();
+          then:
+            - lambda: |-
+                auto &tl = id(lokale_timer);
+                for (auto it = tl.begin(); it != tl.end();) {
+                  if (it->is_active && it->seconds_left > 0)
+                    it->seconds_left--;
+                  if (it->seconds_left == 0) {
+                    ESP_LOGI("timer", "Timer abgelaufen: %s", it->name.c_str());
+                    it = tl.erase(it);
+                    id(timer_klingeln).execute();
+                  } else {
+                    ++it;
+                  }
+                }
             - script.execute: timer_anzeige
 
 voice_assistant:

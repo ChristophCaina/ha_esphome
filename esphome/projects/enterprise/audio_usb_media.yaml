@@ -135,7 +135,8 @@ script:
           then:
             - logger.log: "Musikausgang → USB"
             # Wechsel intern → USB klappt bei laufender Wiedergabe nicht (USB startet nicht mitten im
-            # Stream). Darum wie von Hand: kurz pausieren, umschalten, weiter.
+            # Stream). Darum kurz anhalten, umschalten, weiter – nur dieses Gerät: bei Music Assistant
+            # die Gruppe kurz verlassen und wieder beitreten (eine Pause hielte alle Räume der Gruppe an).
             - lambda: |-
                 id(usb_switch_resume) =
                     id(sendspin_group).state == media_player::MEDIA_PLAYER_STATE_PLAYING ? 1 :
@@ -144,7 +145,7 @@ script:
                 condition:
                   lambda: 'return id(usb_switch_resume) == 1;'
                 then:
-                  - media_player.pause: sendspin_group
+                  - lambda: id(sendspin_hub).leave_group();
             - if:
                 condition:
                   lambda: 'return id(usb_switch_resume) == 2;'
@@ -167,7 +168,7 @@ script:
                       condition:
                         lambda: 'return id(usb_switch_resume) == 1;'
                       then:
-                        - media_player.play: sendspin_group
+                        - sendspin.switch: sendspin_hub   # wieder der laufenden Gruppe beitreten
                       else:
                         - media_player.play: enterprise_audio
                   - lambda: 'id(usb_switch_resume) = 0;'

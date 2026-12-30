@@ -586,7 +586,8 @@ script:
           auto gs = id(sendspin_group).state;
           bool musik = st == MEDIA_PLAYER_STATE_PLAYING || st == MEDIA_PLAYER_STATE_PAUSED ||
                        gs == MEDIA_PLAYER_STATE_PLAYING || gs == MEDIA_PLAYER_STATE_PAUSED;
-          const auto &tl = id(va).get_timers();
+          auto tl = id(va).get_timers();   // Sprach-Timer + per HA-Aktion gestellte (timer.yaml)
+          tl.insert(tl.end(), id(lokale_timer).begin(), id(lokale_timer).end());
           struct Feld { int seite; std::string text; uint32_t farbe; };
           std::vector<Feld> felder;
           if (id(va_phase) != 0 || id(info_aktiv) || cur == ${s_computer})
@@ -696,7 +697,8 @@ script:
     then:
       - lambda: |-
           if (id(lvgl_comp)->get_current_page() != ${s_timer}) return;
-          const auto &tl = id(va).get_timers();
+          auto tl = id(va).get_timers();   // Sprach-Timer + per HA-Aktion gestellte (timer.yaml)
+          tl.insert(tl.end(), id(lokale_timer).begin(), id(lokale_timer).end());
           auto zeit = [](uint32_t s, char *b, size_t n) {
             if (s >= 3600) snprintf(b, n, "%u:%02u:%02u", (unsigned) (s / 3600), (unsigned) (s / 60 % 60), (unsigned) (s % 60));
             else snprintf(b, n, "%02u:%02u", (unsigned) (s / 60), (unsigned) (s % 60));
@@ -750,7 +752,8 @@ script:
             lv_obj_remove_flag(id(timer_feld), LV_OBJ_FLAG_HIDDEN);
             return;
           }
-          const auto &tl = id(va).get_timers();
+          auto tl = id(va).get_timers();   // Sprach-Timer + per HA-Aktion gestellte (timer.yaml)
+          tl.insert(tl.end(), id(lokale_timer).begin(), id(lokale_timer).end());
           if (tl.empty()) {
             lv_obj_add_flag(id(timer_feld), LV_OBJ_FLAG_HIDDEN);
             return;
@@ -1010,7 +1013,7 @@ script:
       - lambda: |-
           id(alarm_stufe) = stufe;
           static const char *const TITEL[] = {"", "ALARMSTUFE GELB", "ALARMSTUFE ROT", "ALARMSTUFE VIOLETT"};
-          static const char *const COND[] = {"", "CONDITION: YELLOW", "CONDITION: RED", "ANDOCKANFRAGE"};
+          static const char *const COND[] = {"", "CONDITION: YELLOW", "CONDITION: RED", "KOMMUNIKATIONSRUF"};
           lv_label_set_text(id(alarm_titel), TITEL[std::clamp(stufe, 1, 3)]);
           lv_label_set_text(id(alarm_cond), COND[std::clamp(stufe, 1, 3)]);
           int cur = id(lvgl_comp)->get_current_page();
@@ -1019,6 +1022,7 @@ script:
           if (cur != ${s_alarm}) id(alarm_prev_page) = (cur == ${s_logo}) ? ${s_standby} : cur;
           if (stufe == 2) lv_obj_remove_flag(id(alarm_taktik), LV_OBJ_FLAG_HIDDEN);
           else lv_obj_add_flag(id(alarm_taktik), LV_OBJ_FLAG_HIDDEN);
+          lv_obj_add_flag(id(alarm_tuer), LV_OBJ_FLAG_HIDDEN);   // zeigt klingel.yaml bei der Haustür
       - script.execute: alarm_farben
       - script.execute: {id: alarm_animation, phase: 0.0}
       - lvgl.page.show: page_alarm
@@ -2547,6 +2551,20 @@ lvgl:
             widgets: [{label: {text: "TAKTIK", styles: lcars_text}}]
             on_click:
               - script.execute: gefecht_start
+        # nur bei der Haustür-Klingel (klingel.yaml): Türöffner der Siedle über Home Assistant
+        - button:
+            id: alarm_tuer
+            x: 12
+            y: 364
+            width: 90
+            height: 76
+            hidden: true
+            bg_color: 0xC488FF
+            styles: lcars_block
+            pressed: {bg_color: 0xFFFFFF}
+            widgets: [{label: {text: "TÜR\nÖFFNEN", text_align: RIGHT, styles: lcars_text}}]
+            on_click:
+              - script.execute: tuer_oeffnen
 
     # ---- COMPUTER – Sprache und Info (nur automatisch bzw. über die Navigation links) ----
     #  nach dem Vorbild der Personalakte (preview_examples/Screen_research.png): Kopf mit Zahlen,
