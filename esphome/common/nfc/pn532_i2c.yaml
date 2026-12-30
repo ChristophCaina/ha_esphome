@@ -1,0 +1,83 @@
+# ============================================================================
+#  NFC-Leser PN532 per I²C – allgemein (Konsole, Filament-Waage, …)
+#
+#  Liest Tags (z. B. NTAG213/215), meldet sie an Home Assistant als „Tag gescannt“
+#  (HA → Einstellungen → Tags; Aktionen per Automation) und stellt bereit:
+#    - Textsensor „NFC Tag“       UID des aufgelegten Tags (leer = kein Tag)
+#    - Textsensor „NFC Tag-Text“  erster NDEF-Eintrag (z. B. „alarm_rot“), leer wenn keiner
+#    - Globale nfc_tag_uid / nfc_tag_text für eigene Logik
+#    - Skripte nfc_tag_erkannt / nfc_tag_entfernt: leer, jedes Gerät hängt sich mit
+#        script:
+#          - id: !extend nfc_tag_erkannt
+#            then: [...]
+#      an und liest nfc_tag_uid / nfc_tag_text
+#
+#  Braucht einen I²C-Bus (z. B. common/i2c.yaml oder den Bus des Boards). PN532: Schalter auf I²C,
+#  Adresse 0x24. Verkabelung: VCC (3,3–5 V), GND, SDA, SCL.
+#  Optional:  nfc_i2c_id (Std. i2c_bus), nfc_interval (Std. 1s – Abfrage, auch für „Tag entfernt“)
+#  Ursprung: filament_scale/firmware/common/nfc.yaml (dort Spoolman-/FilaMan-Logik, bleibt dort)
+# ============================================================================
+substitutions:
+  nfc_i2c_id: i2c_bus
+  nfc_interval: 1s
+
+globals:
+  - id: nfc_tag_uid
+    type: std::string
+  - id: nfc_tag_text
+    type: std::string
+
+pn532_i2c:
+  id: nfc_leser
+  i2c_id: ${nfc_i2c_id}
+  update_interval: ${nfc_interval}
+  on_tag:
+    then:
+      - lambda: |-
+          id(nfc_tag_uid) = x;
+          id(nfc_tag_text).clear();
+          if (tag.has_ndef_message()) {
+            for (auto &record : tag.get_ndef_message()->get_records()) {
+              std::string text = record->get_payload();
+              if (!text.empty()) {
+                id(nfc_tag_text) = text;
+                break;
+              }
+            }
+          }
+          ESP_LOGI("nfc", "Tag %s, Text „%s“", x.c_str(), id(nfc_tag_text).c_str());
+          id(nfc_tag).publish_state(x);
+          id(nfc_tag_text_sensor).publish_state(id(nfc_tag_text));
+      - homeassistant.tag_scanned: !lambda 'return x;'
+      - script.execute: nfc_tag_erkannt
+  on_tag_removed:
+    then:
+      - lambda: |-
+          ESP_LOGI("nfc", "Tag entfernt: %s", x.c_str());
+          id(nfc_tag).publish_state("");
+          id(nfc_tag_text_sensor).publish_state("");
+      - script.execute: nfc_tag_entfernt
+      - lambda: |-
+          id(nfc_tag_uid).clear();
+          id(nfc_tag_text).clear();
+
+text_sensor:
+  - platform: template
+    id: nfc_tag
+    name: "NFC Tag"
+    icon: mdi:nfc
+  - platform: template
+    id: nfc_tag_text_sensor
+    name: "NFC Tag-Text"
+    icon: mdi:nfc-variant
+    entity_category: diagnostic
+
+script:
+  - id: nfc_tag_erkannt
+    mode: queued
+    then:
+      - logger.log: {level: VERBOSE, tag: nfc, format: "Tag erkannt"}
+  - id: nfc_tag_entfernt
+    mode: queued
+    then:
+      - logger.log: {level: VERBOSE, tag: nfc, format: "Tag entfernt"}
