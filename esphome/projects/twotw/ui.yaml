@@ -65,7 +65,7 @@ substitutions:
   ui_schrift_mini: "18"
   ui_hintergrund: projects/twotw/bilder/twotw_hintergrund_466.png
   ui_bild: "466"          # Größe der Wechselbilder (Box3: 230)
-  ui_weich_raster: "80"   # „Cover weich“: Raster, auf das das Cover gemittelt wird (vorher 24)
+  ui_weich_raster: "80"   # „Cover weich“: Raster, auf das das Cover gemittelt wird (größer = mehr Details, höchstens 108)
 
 font:
   - file:
@@ -440,7 +440,18 @@ script:
             }
           }
           // Cover auf K × K mitteln (float, 0…255)
-          static float kr[K][K], kg[K][K], kb[K][K];
+          // im PSRAM: bei Raster 80 wären es sonst 77 KB internes RAM
+          using Raster = float[K][K];
+          static Raster *raster = nullptr;
+          if (raster == nullptr) {
+            RAMAllocator<uint8_t> alloc(RAMAllocator<uint8_t>::ALLOC_EXTERNAL);
+            raster = reinterpret_cast<Raster *>(alloc.allocate(3 * sizeof(Raster)));
+            if (raster == nullptr) {
+              ESP_LOGW("hintergrund", "Kein Speicher für das Raster");
+              return;
+            }
+          }
+          Raster &kr = raster[0], &kg = raster[1], &kb = raster[2];
           const int w = d->header.w, h = d->header.h, stride = d->header.stride ? d->header.stride : w * 2;
           float sr = 0, sg = 0, sb = 0;
           for (int ky = 0; ky < K; ky++)
