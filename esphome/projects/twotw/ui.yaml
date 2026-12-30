@@ -45,8 +45,8 @@ substitutions:
   ui_status_oben: "60"    # Musik: Statuszeile oben
   # Player (Abstände von der Mitte nach unten)
   ui_cover: "216"         # Cover-Größe in Pixeln (Quadrat oben)
-  ui_cover_y: "-90"       # Mitte des Covers über der Bildmitte
-  ui_verlauf_h: "214"     # Höhe des dunklen Verlaufs unten: beginnt unter dem Cover (Mitte -90 + 108), nicht darüber
+  ui_cover_y: "-76"       # Mitte des Covers über der Bildmitte: Ecken rund 9 px innerhalb des Rings
+  ui_verlauf_h: "201"     # Höhe des dunklen Verlaufs unten: beginnt unter dem Cover (Mitte -76 + 108), nicht darüber
   ui_titel_b: "330"
   ui_titel_y: "57"
   ui_interpret_b: "300"
@@ -65,6 +65,7 @@ substitutions:
   ui_schrift_mini: "18"
   ui_hintergrund: projects/twotw/bilder/twotw_hintergrund_466.png
   ui_bild: "466"          # Größe der Wechselbilder (Box3: 230)
+  ui_weich_raster: "40"   # „Cover weich“: Raster, auf das das Cover gemittelt wird (vorher 24)
 
 font:
   - file:
@@ -428,7 +429,7 @@ script:
           if (d == nullptr || d->data == nullptr || d->header.w < 8 || d->header.h < 8) return;
           if (d->header.cf != LV_COLOR_FORMAT_RGB565 && d->header.cf != LV_COLOR_FORMAT_RGB565A8) return;
           static constexpr int N = ${ui_bild};       // Bildschirm
-          static constexpr int K = 24;               // kleines Raster: von sich aus „weich“
+          static constexpr int K = ${ui_weich_raster};   // kleines Raster: von sich aus „weich“, größer = mehr Details
           static uint8_t *puffer = nullptr;
           if (puffer == nullptr) {
             RAMAllocator<uint8_t> alloc(RAMAllocator<uint8_t>::ALLOC_EXTERNAL);
