@@ -64,7 +64,17 @@ def main() -> None:
                    "lv_obj_set_style_text_color(id(al_text), lv_color_hex(${c_rot_hell}), LV_PART_MAIN);"
                    "lv_label_set_text(id(al_text), \"ROTER\\nALARM\");"
                    "lv_label_set_text(id(al_ort), \"CONDITION\\nRED\");"
-                   "lv_obj_add_flag(id(al_oeffnen), LV_OBJ_FLAG_HIDDEN);"},
+                   "lv_obj_add_flag(id(al_oeffnen), LV_OBJ_FLAG_HIDDEN);"
+                   "lv_obj_set_style_bg_color(id(al_quittieren), lv_color_hex(${c_rot_hell}), LV_PART_MAIN);"
+                   # wie wp_rahmen_faerben: farbige Rahmenflächen in Rottöne
+                   "static const uint32_t ROT[] = {${c_rot}, ${c_rot_hell}, 0x992222, 0xDD6655};"
+                   "lv_obj_t *top = lv_layer_top();"
+                   "for (uint32_t i = 0; i < lv_obj_get_child_count(top); i++) {"
+                   "  lv_obj_t *o = lv_obj_get_child(top, i);"
+                   "  if ((lv_color_to_u32(lv_obj_get_style_bg_color(o, LV_PART_MAIN)) & 0xFFFFFF) == 0"
+                   "      || lv_obj_get_style_bg_opa(o, LV_PART_MAIN) == LV_OPA_TRANSP) continue;"
+                   "  lv_obj_set_style_bg_color(o, lv_color_hex(ROT[i % 4]), LV_PART_MAIN);"
+                   "}"},
         {"delay": "700ms"},
         {"snapshot.take": {"id": "bild", "filename": "wandpanel_alarm_rot.bmp"}},
         {"delay": "300ms"},
