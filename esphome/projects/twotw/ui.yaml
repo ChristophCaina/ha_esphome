@@ -465,31 +465,66 @@ script:
           sr *= f; sg *= f; sb *= f;
           static constexpr uint8_t BAYER[4][4] = {{0, 8, 2, 10}, {12, 4, 14, 6}, {3, 11, 1, 9}, {15, 7, 13, 5}};
           uint16_t *out = reinterpret_cast<uint16_t *>(puffer);
+          // weich: kubischer B-Spline aus dem K × K-Raster. Er ist glatt bis in die Krümmung, deshalb zeigt er keine
+          // Treppen an Kanten wie die bilineare Vergrößerung. Getrennt gerechnet: erst waagerecht (K Zeilen × N),
+          // dann senkrecht. Gewichte und Zwischenzeilen liegen im PSRAM
+          static int *basis = nullptr;
+          static float *gew = nullptr, *zeilen = nullptr;
+          if (weich && zeilen == nullptr) {
+            RAMAllocator<uint8_t> alloc(RAMAllocator<uint8_t>::ALLOC_EXTERNAL);
+            if (basis == nullptr) basis = reinterpret_cast<int *>(alloc.allocate(N * sizeof(int)));
+            if (gew == nullptr) gew = reinterpret_cast<float *>(alloc.allocate(N * 4 * sizeof(float)));
+            float *z = reinterpret_cast<float *>(alloc.allocate(K * N * 3 * sizeof(float)));
+            if (basis == nullptr || gew == nullptr || z == nullptr) {
+              ESP_LOGW("hintergrund", "Kein Speicher für den weichen Hintergrund");
+              if (z != nullptr) alloc.deallocate(reinterpret_cast<uint8_t *>(z), K * N * 3 * sizeof(float));
+              return;
+            }
+            zeilen = z;
+            for (int i = 0; i < N; i++) {
+              const float f = (i + 0.5f) * K / N - 0.5f;
+              const int b0 = (int) floorf(f);
+              const float t = f - b0, t2 = t * t, t3 = t2 * t;
+              basis[i] = b0;
+              gew[i * 4 + 0] = (1 - t) * (1 - t) * (1 - t) / 6;
+              gew[i * 4 + 1] = (3 * t3 - 6 * t2 + 4) / 6;
+              gew[i * 4 + 2] = (-3 * t3 + 3 * t2 + 3 * t + 1) / 6;
+              gew[i * 4 + 3] = t3 / 6;
+            }
+          }
+          if (weich) {
+            for (int ky = 0; ky < K; ky++)
+              for (int x = 0; x < N; x++) {
+                float r = 0, g = 0, b = 0;
+                for (int k = 0; k < 4; k++) {
+                  const int kx = std::clamp(basis[x] - 1 + k, 0, K - 1);
+                  const float w = gew[x * 4 + k];
+                  r += kr[ky][kx] * w; g += kg[ky][kx] * w; b += kb[ky][kx] * w;
+                }
+                float *z = zeilen + (ky * N + x) * 3;
+                z[0] = r; z[1] = g; z[2] = b;
+              }
+          }
           for (int y = 0; y < N; y++) {
-            // weich: bilinear aus dem K × K-Raster; Coverfarbe: Verlauf oben 100 % → unten 45 %
-            const float fy = (y + 0.5f) * K / N - 0.5f;
-            const int y0 = std::clamp((int) floorf(fy), 0, K - 1), y1 = std::min(y0 + 1, K - 1);
-            const float ty = std::clamp(fy - y0, 0.0f, 1.0f);
+            // Coverfarbe: Verlauf oben 100 % → unten 45 %
             const float verlauf = 1.0f - 0.55f * y / (N - 1);
             for (int x = 0; x < N; x++) {
               float r, g, b;
               if (weich) {
-                const float fx = (x + 0.5f) * K / N - 0.5f;
-                const int x0 = std::clamp((int) floorf(fx), 0, K - 1), x1 = std::min(x0 + 1, K - 1);
-                const float tx = std::clamp(fx - x0, 0.0f, 1.0f);
-                auto mix = [&](float a[K][K]) {
-                  const float o = a[y0][x0] + (a[y0][x1] - a[y0][x0]) * tx;
-                  const float u = a[y1][x0] + (a[y1][x1] - a[y1][x0]) * tx;
-                  return (o + (u - o) * ty) * 0.55f;      // abgedunkelt, damit die Schrift lesbar bleibt
-                };
-                r = mix(kr); g = mix(kg); b = mix(kb);
+                r = g = b = 0;
+                for (int k = 0; k < 4; k++) {
+                  const int ky = std::clamp(basis[y] - 1 + k, 0, K - 1);
+                  const float w = gew[y * 4 + k] * 0.55f;   // abgedunkelt, damit die Schrift lesbar bleibt
+                  const float *z = zeilen + (ky * N + x) * 3;
+                  r += z[0] * w; g += z[1] * w; b += z[2] * w;
+                }
               } else {
                 r = sr * verlauf; g = sg * verlauf; b = sb * verlauf;
               }
               const float dz = (BAYER[y & 3][x & 3] + 0.5f) / 16.0f;   // 0…1
-              const int r5 = std::min(31, (int) (r * 31 / 255 + dz));
-              const int g6 = std::min(63, (int) (g * 63 / 255 + dz));
-              const int b5 = std::min(31, (int) (b * 31 / 255 + dz));
+              const int r5 = std::clamp((int) (r * 31 / 255 + dz), 0, 31);
+              const int g6 = std::clamp((int) (g * 63 / 255 + dz), 0, 63);
+              const int b5 = std::clamp((int) (b * 31 / 255 + dz), 0, 31);
               out[y * N + x] = (r5 << 11) | (g6 << 5) | b5;
             }
           }
