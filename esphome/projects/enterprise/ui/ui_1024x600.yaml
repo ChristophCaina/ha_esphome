@@ -928,14 +928,15 @@ script:
           id(lvgl_comp)->show_page(seite[ziel], static_cast<lv_screen_load_anim_t>(0), 0);
 
   # ---- Alarm ----
-  # Feste Farben der Alarmseite je Stufe (1 = gelb, 2 = rot): Rahmen, Titel, Grafik, Texte
+  # Feste Farben der Alarmseite je Stufe (1 = gelb, 2 = rot, 3 = violett/Türklingel): Rahmen, Titel, Grafik, Texte
   - id: alarm_farben
     then:
       - lambda: |-
-          bool gelb = id(alarm_stufe) == 1;
+          const int stufe = id(alarm_stufe);
           static const uint32_t f_rot[] = {0xFF9988, 0xCC4444, 0xFF7766, 0x993333, 0xFF5544};
           static const uint32_t f_gelb[] = {0xFFE08A, 0xCC9922, 0xFFCC55, 0x996611, 0xFFBB33};
-          const uint32_t *f = gelb ? f_gelb : f_rot;
+          static const uint32_t f_violett[] = {0xE0B8FF, 0x8848CC, 0xC488FF, 0x553388, 0xB070FF};
+          const uint32_t *f = stufe == 1 ? f_gelb : (stufe == 3 ? f_violett : f_rot);
           lv_obj_t *teile[][6] = {
             {id(af_0), id(af_bd), nullptr, nullptr, nullptr, nullptr},
             {id(af_1), id(af_1b), id(af_1c), id(af_1d), id(af_bc), nullptr},
@@ -945,9 +946,13 @@ script:
           for (int i = 0; i < 5; i++)
             for (lv_obj_t *o : teile[i])
               if (o) lv_obj_set_style_bg_color(o, lv_color_hex(f[i]), LV_PART_MAIN);
-          lv_obj_set_style_text_color(id(alarm_titel), lv_color_hex(gelb ? 0xFFCC55 : 0xFF7766), LV_PART_MAIN);
-          lv_obj_set_style_image_recolor(id(alarm_bild), lv_color_hex(gelb ? 0xFFB000 : 0xFF2A1A), LV_PART_MAIN);
-          lv_obj_set_style_text_color(id(alarm_cond), lv_color_hex(gelb ? 0xFFAA00 : 0xFF3322), LV_PART_MAIN);
+          // Titel, Grafik, Zustandszeile: gelb, violett, rot
+          const uint32_t titel = stufe == 1 ? 0xFFCC55 : (stufe == 3 ? 0xC488FF : 0xFF7766);
+          const uint32_t bild = stufe == 1 ? 0xFFB000 : (stufe == 3 ? 0xA040FF : 0xFF2A1A);
+          const uint32_t cond = stufe == 1 ? 0xFFAA00 : (stufe == 3 ? 0xB070FF : 0xFF3322);
+          lv_obj_set_style_text_color(id(alarm_titel), lv_color_hex(titel), LV_PART_MAIN);
+          lv_obj_set_style_image_recolor(id(alarm_bild), lv_color_hex(bild), LV_PART_MAIN);
+          lv_obj_set_style_text_color(id(alarm_cond), lv_color_hex(cond), LV_PART_MAIN);
   # Bewegter Teil (wie in der Serie): ein Lichtband mit Schweif läuft in beiden Fenstern
   # von außen nach innen; „ALERT“ leuchtet zu Pulsbeginn kurz hell auf.
   # phase 0 … 1 = ein Puls (Start = Klaxon-Ton)
@@ -956,8 +961,10 @@ script:
       phase: float
     then:
       - lambda: |-
-          bool gelb = id(alarm_stufe) == 1;
-          uint32_t c = gelb ? 0xFFCC33 : 0xFF3322;
+          // gelb und violett laufen ruhig (ein breites Band), rot unruhig (zwei schmale Bänder)
+          const bool violett = id(alarm_stufe) == 3;
+          bool gelb = id(alarm_stufe) == 1 || violett;
+          uint32_t c = violett ? 0xB070FF : (gelb ? 0xFFCC33 : 0xFF3322);
           // ALERT: Grundhelligkeit, in den ersten 15 % des Pulses hell
           float grund = gelb ? 0.7f : 0.45f;
           float blitz = phase < 0.15f ? 1.0f : (phase < 0.25f ? 1.0f - (phase - 0.15f) / 0.10f : 0.0f);
@@ -972,7 +979,7 @@ script:
           float schweif = gelb ? 6.0f : 3.0f;
           lv_obj_t *oben[] = {id(ab_o0), id(ab_o1), id(ab_o2), id(ab_o3), id(ab_o4), id(ab_o5), id(ab_o6), id(ab_o7), id(ab_o8)};
           lv_obj_t *unten[] = {id(ab_u0), id(ab_u1), id(ab_u2), id(ab_u3), id(ab_u4), id(ab_u5), id(ab_u6), id(ab_u7), id(ab_u8)};
-          lv_color_t hell = lv_color_hex(gelb ? 0xFFE066 : 0xFF6655);
+          lv_color_t hell = lv_color_hex(violett ? 0xD8A8FF : (gelb ? 0xFFE066 : 0xFF6655));
           for (int i = 0; i < N; i++) {
             float v = 0.0f;
             for (int b = 0; b < baender; b++) {
@@ -1002,14 +1009,17 @@ script:
             - script.execute: display_an
       - lambda: |-
           id(alarm_stufe) = stufe;
-          lv_label_set_text(id(alarm_titel), stufe == 1 ? "ALARMSTUFE GELB" : "ALARMSTUFE ROT");
-          lv_label_set_text(id(alarm_cond), stufe == 1 ? "CONDITION: YELLOW" : "CONDITION: RED");
+          static const char *const TITEL[] = {"", "ALARMSTUFE GELB", "ALARMSTUFE ROT", "ALARMSTUFE VIOLETT"};
+          static const char *const COND[] = {"", "CONDITION: YELLOW", "CONDITION: RED", "KOMMUNIKATIONSRUF"};
+          lv_label_set_text(id(alarm_titel), TITEL[std::clamp(stufe, 1, 3)]);
+          lv_label_set_text(id(alarm_cond), COND[std::clamp(stufe, 1, 3)]);
           int cur = id(lvgl_comp)->get_current_page();
           // Alarm per Sprache: nach dem Alarm nicht zur COMPUTER-Seite, sondern zur Seite davor
           if (cur == ${s_computer} && id(comp_prev_page) >= 0) cur = id(comp_prev_page);
           if (cur != ${s_alarm}) id(alarm_prev_page) = (cur == ${s_logo}) ? ${s_standby} : cur;
           if (stufe == 2) lv_obj_remove_flag(id(alarm_taktik), LV_OBJ_FLAG_HIDDEN);
           else lv_obj_add_flag(id(alarm_taktik), LV_OBJ_FLAG_HIDDEN);
+          lv_obj_add_flag(id(alarm_tuer), LV_OBJ_FLAG_HIDDEN);   // zeigt klingel.yaml bei der Haustür
       - script.execute: alarm_farben
       - script.execute: {id: alarm_animation, phase: 0.0}
       - lvgl.page.show: page_alarm
@@ -2538,6 +2548,20 @@ lvgl:
             widgets: [{label: {text: "TAKTIK", styles: lcars_text}}]
             on_click:
               - script.execute: gefecht_start
+        # nur bei der Haustür-Klingel (klingel.yaml): Türöffner der Siedle über Home Assistant
+        - button:
+            id: alarm_tuer
+            x: 12
+            y: 364
+            width: 90
+            height: 76
+            hidden: true
+            bg_color: 0xC488FF
+            styles: lcars_block
+            pressed: {bg_color: 0xFFFFFF}
+            widgets: [{label: {text: "TÜR\nÖFFNEN", text_align: RIGHT, styles: lcars_text}}]
+            on_click:
+              - script.execute: tuer_oeffnen
 
     # ---- COMPUTER – Sprache und Info (nur automatisch bzw. über die Navigation links) ----
     #  nach dem Vorbild der Personalakte (preview_examples/Screen_research.png): Kopf mit Zahlen,
