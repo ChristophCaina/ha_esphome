@@ -56,14 +56,21 @@ button:
       - script.execute: timer_stoppen
 
 script:
-  # Timer abgelaufen: gelber Alarm, Alarmton x-mal, dann still weiter pulsieren bis zur Bestätigung
+  # Timer abgelaufen: gelber Alarm, Alarmton x-mal, dann still weiter pulsieren bis zur Bestätigung.
+  # Läuft Musik, bleibt die Seite stehen: nur das Timer-Feld oben meldet „NAME ABGELAUFEN“, der Ton läuft
+  # als Durchsage über die (abgesenkte) Musik
   - id: timer_klingeln
     mode: restart
     then:
       - lambda: id(timer_klingelt) = true;
       - if:                       # roter Alarm hat Vorrang
           condition:
-            lambda: return id(alarm_stufe) != 2;
+            lambda: |-
+              using namespace media_player;
+              auto st = id(enterprise_audio).state;
+              auto gs = id(sendspin_group).state;
+              const bool musik = st == MEDIA_PLAYER_STATE_PLAYING || gs == MEDIA_PLAYER_STATE_PLAYING;
+              return id(alarm_stufe) != 2 && !musik;
           then:
             - script.execute: {id: alarm_zeigen, stufe: 1}
             - lambda: |-
@@ -121,7 +128,15 @@ script:
           else:
             - lambda: id(timer_klingelt) = false;
             - script.stop: timer_klingeln
+            - if:
+                condition:
+                  media_player.is_announcing: enterprise_audio
+                then:
+                  - media_player.stop:
+                      id: enterprise_audio
+                      announcement: true
             - script.execute: timer_anzeige
+            - script.execute: nav_aktualisieren
 
 api:
   actions:
