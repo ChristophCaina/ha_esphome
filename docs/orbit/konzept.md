@@ -56,6 +56,8 @@ Gewählt: reSpeaker XVF3800 (XMOS, 4 Mikrofone im Kreis, Echounterdrückung) –
   maximale Lautstärke in ESPHome begrenzen.
 - 48 kHz Stereo über das XVF3800.
 
+Verdrahtung und Stromversorgung: [verdrahtung.md](verdrahtung.md).
+
 ## Gehäuse
 
 Entwurf als 3D-Modell: [Orbit Gehäuse](https://claude.ai/artifact/Etw47B4mVo4hETw7WGBAn3) (STL-Export dort).
