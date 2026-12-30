@@ -32,3 +32,12 @@ esp32:
 external_components:
   - source: github://esphome/esphome@2026.12.0
     components: [api, micro_wake_word, voice_assistant]
+
+# WLAN-Kanal wie bei den anderen ESP-NOW-Stationen (common/diagnostics.yaml):
+# alle Stationen müssen auf demselben Kanal funken, sonst hören sie sich nicht
+sensor:
+  - platform: wifi_info
+    channel:
+      id: diag_kanal
+      name: "WLAN-Kanal"
+      entity_category: "diagnostic"
