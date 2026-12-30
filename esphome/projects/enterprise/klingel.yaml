@@ -9,6 +9,10 @@
 #  Wandpanel: Die Konsole meldet ihre Alarmstufe als alarm|gelb, alarm|rot oder alarm|aus – sofort bei jeder
 #    Änderung und alle 10 s, solange ein Alarm läuft (für ein Panel, das gerade neu gestartet ist).
 #
+#  Test ohne Siedle: Tasten „Klingel-Test Haustür/Etage“ in HA oder Aktion
+#    esphome.enterprise_crowpanel_klingel_test  ort: haustuer | etage
+#    Die Konsole zeigt den Violetten Alarm und sendet klingel|<ort> wie die Siedle, das Wandpanel reagiert also mit.
+#
 #  Braucht: common/espnow.yaml, ui (alarm_zeigen, alarm_zurueck, alarm_stufe, alarm_periode, alarm_t0),
 #           sounds.yaml (ton, snd_enterprise_comm_hail)
 # ============================================================================
@@ -30,7 +34,46 @@ espnow:
         zuletzt = jetzt;
         id(klingel_alarm).execute(ort == "haustuer");
 
+api:
+  actions:
+    - action: klingel_test
+      variables:
+        ort: string
+      then:
+        - script.execute: {id: klingel_testen, ort: !lambda return ort;}
+
+button:
+  - platform: template
+    name: "Klingel-Test Haustür"
+    icon: mdi:doorbell
+    entity_category: diagnostic
+    on_press:
+      - script.execute: {id: klingel_testen, ort: haustuer}
+  - platform: template
+    name: "Klingel-Test Etage"
+    icon: mdi:doorbell
+    entity_category: diagnostic
+    on_press:
+      - script.execute: {id: klingel_testen, ort: etage}
+
 script:
+  # Klingel wie von der Siedle: Wandpanel per ESP-NOW, die Konsole selbst direkt (eigene Sendungen empfängt sie nicht)
+  - id: klingel_testen
+    parameters:
+      ort: string
+    then:
+      - if:
+          condition:
+            lambda: return ort == "haustuer" || ort == "etage";
+          then:
+            - script.execute: {id: alarm_melden, nachricht: !lambda 'return "klingel|" + ort;'}
+            - script.execute: {id: klingel_alarm, haustuer: !lambda return ort == "haustuer";}
+          else:
+            - logger.log:
+                level: WARN
+                format: "klingel_test: ort muss haustuer oder etage sein, nicht '%s'"
+                args: [ort.c_str()]
+
   # Senden in einem eigenen Skript, damit espnow.broadcast als Aktion laufen kann
   - id: alarm_melden
     parameters:
