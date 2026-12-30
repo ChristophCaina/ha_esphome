@@ -636,9 +636,16 @@ script:
             }
             lv_obj_remove_flag(id(nav_spalte), LV_OBJ_FLAG_HIDDEN);
           }
-          // Timer-Feld oben links nur, wo keine Navigation zu sehen ist (oder wenn er klingelt)
-          if (seite_mit_nav && !id(timer_klingelt)) lv_obj_add_flag(id(timer_feld), LV_OBJ_FLAG_HIDDEN);
-          else if (!tl.empty() || id(timer_klingelt)) lv_obj_remove_flag(id(timer_feld), LV_OBJ_FLAG_HIDDEN);
+          // Timer-Feld oben links nur, wo keine Navigation zu sehen ist. Klingelt ein Timer, zeigt ihn die
+          // Alarmseite; nur ohne Alarmseite (Musik läuft, roter Alarm) meldet ihn das Feld, auf jeder Seite
+          if (id(timer_klingelt)) {
+            if (id(alarm_stufe) == 1) lv_obj_add_flag(id(timer_feld), LV_OBJ_FLAG_HIDDEN);
+            else lv_obj_remove_flag(id(timer_feld), LV_OBJ_FLAG_HIDDEN);
+          } else if (seite_mit_nav) {
+            lv_obj_add_flag(id(timer_feld), LV_OBJ_FLAG_HIDDEN);
+          } else if (!tl.empty()) {
+            lv_obj_remove_flag(id(timer_feld), LV_OBJ_FLAG_HIDDEN);
+          }
           // Sprach-Statusfeld oben: auf der COMPUTER-Seite nicht (dort steht der Status im Kopf)
           if (cur == ${s_computer} || id(va_phase) < 1 || id(va_phase) > 4) lv_obj_add_flag(id(sprache_feld), LV_OBJ_FLAG_HIDDEN);
           else lv_obj_remove_flag(id(sprache_feld), LV_OBJ_FLAG_HIDDEN);
@@ -742,12 +749,24 @@ script:
           for (; k < 3; k++) lv_obj_add_flag(feld[k], LV_OBJ_FLAG_HIDDEN);
 
   # ---- Timer (timer.yaml): Feld oben links zeigen/verstecken ----
-  # nächster laufender Timer „NAME  mm:ss“ (+N bei mehreren), angehalten „PAUSE“, klingelnd rot
+  # nächster laufender Timer „NAME  mm:ss“ (+N bei mehreren), angehalten „PAUSE“, beim Klingeln aus
   - id: timer_anzeige
     then:
       - lambda: |-
           if (id(timer_klingelt)) {
-            lv_label_set_text(id(timer_txt), "TIMER  ABGELAUFEN");
+            if (id(alarm_stufe) == 1) {                 // die Alarmseite zeigt den Timer, das Feld oben bleibt aus
+              lv_obj_add_flag(id(timer_feld), LV_OBJ_FLAG_HIDDEN);
+              return;
+            }
+            // ohne Alarmseite (Musik läuft): „NAME ABGELAUFEN“, antippen beendet
+            std::string n = id(timer_klingel_name).empty() ? std::string("TIMER") : id(timer_klingel_name);
+            if (n.size() > 12) {
+              size_t k = 12;
+              while (k > 0 && (n[k] & 0xC0) == 0x80) k--;
+              n.resize(k);
+            }
+            for (auto &c : n) if (c >= 'a' && c <= 'z') c -= 32;
+            lv_label_set_text(id(timer_txt), (n + "  ABGELAUFEN").c_str());
             lv_obj_set_style_bg_color(id(timer_feld), lv_color_hex(0xFFCC55), LV_PART_MAIN);
             lv_obj_remove_flag(id(timer_feld), LV_OBJ_FLAG_HIDDEN);
             return;
@@ -2527,7 +2546,7 @@ lvgl:
         - obj: {id: ab_u7, x: 419, y: 476, width: 311, height: 8, bg_color: "0x000000", styles: lcars_block, clickable: false}
         - obj: {id: ab_u8, x: 419, y: 464, width: 311, height: 8, bg_color: "0x000000", styles: lcars_block, clickable: false}
         - label: {id: alarm_alert, align: TOP_MID, x: 54, y: 302, text: "ALERT", text_font: lcars_b66, text_letter_space: 10, text_color: "0xFF3322"}
-        - label: {id: alarm_cond, align: TOP_MID, x: 54, y: 389, text: "CONDITION: RED", text_font: lcars_b30, text_letter_space: 2, text_color: "0xFF3322"}
+        - label: {id: alarm_cond, align: TOP_MID, x: 54, y: 389, width: 440, text_align: CENTER, long_mode: DOT, text: "CONDITION: RED", text_font: lcars_b30, text_letter_space: 2, text_color: "0xFF3322"}
         # Tippen beendet den Alarm
         - obj:
             x: 0
