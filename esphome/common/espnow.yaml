@@ -12,7 +12,9 @@
 #  Einbinden:   espnow: !include common/espnow.yaml
 #  Optional:    espnow_station – kurzer Name in Großbuchstaben (Std. ${name}); erscheint bei den anderen
 #
-#  Voraussetzung: alle Geräte im selben WLAN – ESP-NOW nutzt den Kanal des WLANs.
+#  Voraussetzung: alle Geräte im selben WLAN – ESP-NOW nutzt den Kanal des WLANs. Hängen Geräte an Access Points
+#  mit verschiedenen Kanälen, gehen fast alle Pakete verloren: 2,4-GHz-Kanal an allen APs fest und gleich einstellen
+#  (keine automatische Kanalwahl). Prüfen mit dem Sensor „WLAN-Kanal“ (common/diagnostics.yaml).
 #  ESP32-P4 (CrowPanel): läuft über den Co-Prozessor (esp32_hosted), ab ESPHome 2026.12.
 # ============================================================================
 substitutions:
