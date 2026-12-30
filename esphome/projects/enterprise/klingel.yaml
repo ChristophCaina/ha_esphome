@@ -2,16 +2,21 @@
 #  Konsole – Türklingel als Violetter Alarm, Alarmstufe ans Wandpanel
 #
 #  Klingel: Die Siedle meldet per ESP-NOW klingel|haustuer oder klingel|etage (siedle_turklingel.yaml).
-#    Die Konsole zeigt die Alarmseite in Violett: „ALARMSTUFE VIOLETT“, „ANDOCKANFRAGE – HAUSTÜR“ bzw.
+#    Die Konsole zeigt die Alarmseite in Violett: „ALARMSTUFE VIOLETT“, „KOMMUNIKATIONSRUF – HAUSTÜR“ bzw.
 #    „– ETAGE“, ruhig laufendes Lichtband, dazu der Kommunikationsruf. Antippen beendet den Alarm wie bei
 #    Rot/Gelb; ohne Antippen endet er nach 60 s. Läuft gerade ein roter Alarm, bleibt dieser stehen
-#    (nur der Ruf ertönt). Türöffnen geht nicht über ESP-NOW (unverschlüsselt), sondern über HA.
+#    (nur der Ruf ertönt). Bei der Haustür zeigt die Spalte links TÜR ÖFFNEN: drückt den Türöffner der Siedle
+#    über Home Assistant (nicht über ESP-NOW, das ist unverschlüsselt) und beendet den Alarm.
+#    In HA bei der Konsole „Darf Aktionen ausführen“ einschalten.
 #  Wandpanel: Die Konsole meldet ihre Alarmstufe als alarm|gelb, alarm|rot oder alarm|aus – sofort bei jeder
 #    Änderung und alle 10 s, solange ein Alarm läuft (für ein Panel, das gerade neu gestartet ist).
 #
 #  Braucht: common/espnow.yaml, ui (alarm_zeigen, alarm_zurueck, alarm_stufe, alarm_periode, alarm_t0),
 #           sounds.yaml (ton, snd_enterprise_comm_hail)
 # ============================================================================
+substitutions:
+  tueroeffner: button.siedle_turklingel_turoffner   # Entität des Türöffners in HA (bei Bedarf anpassen)
+
 espnow:
   on_broadcast:
     - lambda: |-
@@ -31,6 +36,15 @@ espnow:
         id(klingel_alarm).execute(ort == "haustuer");
 
 script:
+  # TÜR ÖFFNEN auf der Alarmseite
+  - id: tuer_oeffnen
+    then:
+      - homeassistant.action:
+          action: button.press
+          data:
+            entity_id: ${tueroeffner}
+      - script.execute: alarm_beenden
+
   # Senden in einem eigenen Skript, damit espnow.broadcast als Aktion laufen kann
   - id: alarm_melden
     parameters:
@@ -53,7 +67,8 @@ script:
           else:
             - script.execute: {id: alarm_zeigen, stufe: 3}
             - lambda: |-
-                lv_label_set_text(id(alarm_cond), haustuer ? "ANDOCKANFRAGE - HAUSTÜR" : "ANDOCKANFRAGE - ETAGE");
+                if (haustuer) lv_obj_remove_flag(id(alarm_tuer), LV_OBJ_FLAG_HIDDEN);
+                lv_label_set_text(id(alarm_cond), haustuer ? "KOMMUNIKATIONSRUF - HAUSTÜR" : "KOMMUNIKATIONSRUF - ETAGE");
                 id(alarm_periode) = 2500;
                 id(alarm_t0) = millis();
             - script.execute: {id: ton, name: enterprise_comm_hail}
