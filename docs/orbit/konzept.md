@@ -23,7 +23,7 @@ Teilespender, sein Gehäuse wird nicht weiterverwendet.
 | **Display** | rund, mit Drehrad (Board mit Display im Drehknopf), Favorit: Elecrow CrowPanel 2,1" Rotary | Pins offen |
 | **Chip** | ESP32-S3 mit PSRAM (meist schon auf dem Display-Board) | – |
 | **Mikrofon** | reSpeaker XVF3800 (Echounterdrückung), Musik in 48 kHz durch das Board – siehe unten | geklärt, Test offen |
-| **Audio** | Klinke des XVF3800 → kleiner Stereo-Verstärker (z. B. PAM8403) | – |
+| **Audio** | XVF3800 per I²S, zwei MAX98357A parallel (Mono) | – |
 | **Gehäuse** | 3D-Druck (PETG), später evtl. Holz | – |
 | **Strom** | USB-C, 5 V | – |
 
@@ -42,19 +42,19 @@ Gewählt: reSpeaker XVF3800 (XMOS, 4 Mikrofone im Kreis, Echounterdrückung) –
 [Sprachteil XVF3800](../audio/xvf3800.md).
 
 - XVF3800 mit **I²S-Master-Firmware 48 kHz**, ESP als `secondary`.
-- Musik und Sprache über **einen** Bus: ESP → XVF3800 → Klinke → Stereo-Verstärker → die zwei Lautsprecher.
-  Die Echounterdrückung kennt so immer das Wiedergabesignal.
-- Bedarf am ESP: 4 Pins plus I²C → das Display-Board muss 4 freie Pins haben (beim Elecrow 2,1" Rotary nicht der Fall).
+- Musik und Sprache über **einen** Bus: ESP → XVF3800, zwei MAX98357A hören parallel mit und treiben die
+  Lautsprecher (Mono). Die Echounterdrückung kennt so immer das Wiedergabesignal. Nichts an der Klinke.
+- Bedarf am ESP: 4 Pins. Beim Elecrow 2,1" Rotary über den FPC-Stecker J10 (GPIO19/20/43/44), ohne Umbau –
+  siehe [verdrahtung.md](verdrahtung.md).
 - Variante: **Flex Zirkular** – der Mikrofon-Ring (ca. 73 mm) liegt hinter der Front um das Display, die Kernplatine
   sitzt per Flachbandkabel im Gehäuse. Innendurchmesser des Rings noch prüfen. Firmware: `respeaker_flex_i2s_c48k2ch`.
-- Rückfall, falls der Klang über den Board-Codec nicht reicht: Musik getrennt über eigenen DAC, XVF3800 bekommt eine
-  16-kHz-Kopie als Referenz (zwei I²S-Busse).
 
 ## Audio und Lautsprecher
 
 - Je Kanal etwa 1 W: Verstärker so wählen bzw. einstellen, dass er an 8 Ω nicht mehr als ca. 1 W liefert, und die
   maximale Lautstärke in ESPHome begrenzen.
-- 48 kHz Stereo über das XVF3800.
+- Mono (L+R) über zwei MAX98357A: Die Lautsprecher liegen nur rund 16 cm auseinander, Stereo wäre kaum hörbar.
+- 48 kHz, falls die Firmware über J10 stabil läuft, sonst 16 kHz.
 
 Verdrahtung und Stromversorgung: [verdrahtung.md](verdrahtung.md).
 
@@ -115,7 +115,7 @@ Ansteuerung und Belegung sind unbekannt. Erst angehen, wenn der Player läuft.
 - [ ] Layouts für ein rundes Display sammeln
 - [ ] Display-Board mit Drehrad auswählen (ESPHome-Unterstützung, freie Pins)
 - [x] Mikrofon-Variante: XVF3800, 48-kHz-Master-Firmware, Musik durch das Board
-- [ ] Display-Board mit 4 freien Pins (I²S) plus I²C finden
+- [x] Display-Board mit 4 freien Pins (I²S): CrowPanel über J10
 - [ ] Lautsprecher an der Konsole probehören (im Radiogehäuse als Schallwand)
 - [x] Gehäuse mit zwei Kammern entwerfen
 - [ ] Display-Einsatz drucken und Optik prüfen
