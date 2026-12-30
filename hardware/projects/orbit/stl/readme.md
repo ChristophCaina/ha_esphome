@@ -11,7 +11,7 @@ Alles mit Funktion sitzt in gedruckten Modulen dahinter.
 | Datei | Anzahl | Hinweis |
 |---|---|---|
 | `orbit_front.stl` | 1 | flache Platte, Sichtseite nach unten (oder aus Holz) |
-| `orbit_mittelmodul.stl` | 1 | Trennwände + Display-Aufnahme in einem Teil, steht in den Leisten von Boden und Deckel |
+| `orbit_mittelmodul.stl` | 1 | Trennwände + Display-Aufnahme in einem Teil, steht in den Leisten von Boden und Deckel; innen rechts eine offene Klammer für das Flachbandkabel zum Mikrofon-Ring (seitlich einhängen) |
 | `orbit_lautsprecher_halter_2x.stl` | 2 | Schienen + Bassrohr, unten je 2 × M3 × 10 Senkkopf von vorne (unter der Stoffabdeckung); oben frei zum Einschieben |
 | `orbit_lautsprecher_riegel_2x.stl` | 2 | nach dem Einschieben oben hinter den Halter, je 2 × M3 × 12 Senkkopf von vorne durch Front und Halter |
 | `orbit_display_einsatz.stl` | 1 | Muster: Display-Dummy, auf die Dome des Mittelmoduls stecken |
@@ -20,11 +20,12 @@ Alles mit Funktion sitzt in gedruckten Modulen dahinter.
 | `orbit_rueckwand.stl` | 1 | |
 | `orbit_seitenwand_2x.stl` | 2 | |
 | `orbit_eckpfosten_4x.stl` | 4 | |
-| `orbit_boden.stl` | 1 | |
-| `orbit_deckel.stl` | 1 | Oberseite nach unten drucken; innen 3 Dome für den Mikrofon-Ring (M3 × 6 von unten durch das Board) und Dichtringe um die 4 Mikrofonlöcher |
+| `orbit_boden.stl` | 1 | Stützleiste hinter dem Display-Steg; Dome für USB-C und 2 × MAX98357A; 4 Stehbolzen für das Mainboard (Einschmelzmuttern M3) |
+| `orbit_deckel.stl` | 1 | Oberseite nach unten drucken; innen 3 Dome für den Mikrofon-Ring (M3 × 6 von unten durch das Board), Dichtringe um die 4 Mikrofonlöcher, Stützleiste hinter dem Display-Steg |
+| `orbit_fuss_4x.stl` | 4 | unter die Eckschrauben des Bodens; unten Mulde für ein Gummi-/Anti-Rutsch-Pad bis Ø 15 mm; Oberseite aufs Bett |
 
-Schrauben: 8 × M3 × 12 Senkkopf (Blechschraube) für Boden und Deckel, 4 × M3 × 10 Senkkopf für die Lautsprecher-Halter (unten), 4 × M3 × 12 Senkkopf für die Riegel (oben), 3 × M3 × 6 für den Mikrofon-Ring.
+Schrauben: 4 × M3 × 12 Senkkopf (Blechschraube) für den Deckel, 4 × M3 × 16 Zylinderkopf für Boden + Füße, 4 × M3 × 10 Senkkopf für die Lautsprecher-Halter (unten), 4 × M3 × 12 Senkkopf für die Riegel (oben), 3 × M3 × 6 für den Mikrofon-Ring, 4 × M3 × 6 für das Mainboard (reSpeaker Flex) in 4 Einschmelzmuttern M3.
 
 Reihenfolge je Lautsprecher: Halter unten an die Front schrauben → Lautsprecher von oben einschieben → Riegel oben hinter den Halter legen und von vorne festschrauben.
 
-Offen (vor dem Druck am echten Board nachmessen): Abstand der Display-Abstandshalter, Lochbild des Mikrofon-Rings (aus dem Produktfoto: 3 × M3 auf Ø 62,2 mm bei 60°/180°/300°, FPC-Stecker zeigt nach rechts).
+Offen (vor dem Druck am echten Board nachmessen): Lochabstand des Mainboards (geschätzt 65 × 46 mm), Löcher von USB-C-Platine und MAX98357A, Abstand der Display-Abstandshalter, Lochbild des Mikrofon-Rings (aus dem Produktfoto: 3 × M3 auf Ø 62,2 mm bei 60°/180°/300°, FPC-Stecker zeigt nach rechts).
