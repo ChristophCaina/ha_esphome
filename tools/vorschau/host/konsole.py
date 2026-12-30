@@ -95,6 +95,8 @@ LAMBDA_ERSATZ = [
     (r"heap_caps_get_free_size\([^)]*\)", "(2048u * 1024u)"),
     (r"\besp_random\(\)", "esphome::random_uint32()"),
     (r"\bvoice_assistant::Timer\b", "esphome::vorschau::Timer"),
+    # per HA-Aktion gestellte Timer (timer.yaml): globals mit Typ aus voice_assistant gibt es auf host nicht
+    (r"id\(lokale_timer\)", "esphome::vorschau::lokale_timer()"),
 ]
 
 
@@ -154,9 +156,6 @@ def bereinigen(knoten, weg_domains: set, weg_ids: set):
                 schluessel = next(iter(v))
                 if "." in schluessel and schluessel.split(".")[0] not in AKTIONEN_OK:
                     v = {"lambda": lam("return false;")}
-            if k == "type" and isinstance(v, str):    # Typ einer globals-Variable (z. B. voice_assistant::Timer)
-                for muster, ersatz in LAMBDA_ERSATZ:
-                    v = re.sub(muster, ersatz, v)
             neu[k] = bereinigen(v, weg_domains, weg_ids)
         return neu
     if isinstance(knoten, Tag) and knoten.tag == "!lambda" and isinstance(knoten.value, str):
@@ -273,6 +272,7 @@ def main() -> None:
     weg_domains.discard("media_player")
 
     # Sprache: va (voice_assistant) gibt es nicht → Timer kommen aus vorschau.h
+    neu["globals"] = [g for g in neu.get("globals", []) if "voice_assistant::" not in str(g.get("type", ""))]
     neu = bereinigen(neu, weg_domains, weg_ids)
 
     neu = ohne_fehlende(neu, ids_in(neu) | {"bild"})
