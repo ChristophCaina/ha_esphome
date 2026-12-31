@@ -6,12 +6,14 @@
 #  micro_wake_word prüft „Computer“ zusätzlich darauf und verwirft es, wenn es aus der Wiedergabe kam
 #  (playback_rejection). Nötig, weil die Konsole keine Echounterdrückung hat.
 #
-#  Erfasst wird alles, was die Konsole abspielt – eingebaute Lautsprecher (Ansagen, Effekte, Musik) und
-#  Line-Out (Musik, Medien). Beide laufen mit ${audio_rate} weiter; nur das Echo-Mikro wird auf 16 kHz
-#  heruntergerechnet und der Line-Out dazugemischt. Das kann der loopback aus ESPHome dev noch nicht:
+#  Erfasst wird alles, was die Konsole abspielt – eingebaute Lautsprecher (Ansagen, Effekte, Musik),
+#  Line-Out und USB-Audio (Musik, Medien). Alle laufen mit 48 kHz weiter; nur das Echo-Mikro wird auf
+#  16 kHz heruntergerechnet, Line-Out und USB-Audio werden dazugemischt. Das kann der loopback aus ESPHome dev noch nicht:
 #  bis es dort ist, kommt er aus dem Fork (Zweig loopback-mic-rate, siehe docs/esphome-prs.md).
 #
-#  Einbinden NACH audio_line_out.yaml (ersetzt dessen I²S-Lautsprecher durch den loopback davor).
+#  Einbinden NACH audio_usb_media.yaml und audio_line_out.yaml (ersetzt deren Lautsprecher durch den
+#  loopback davor, die Umschalter sprechen weiter dieselben IDs an).
+#  USB-Audio über ein Bluetooth-Headset kommt verzögert an; window 500 ms deckt das ab.
 #  Erkennung auf Kern 0: der Rückkanal des loopback läuft auf Kern 1, sonst verliert er Audio.
 # ============================================================================
 external_components:
@@ -47,9 +49,22 @@ speaker:
     channel: stereo
     buffer_duration: 300ms
     keep_alive: true
+  # USB-Audio: gleicher Kniff wie beim Line-Out
+  - id: !remove usb_media_speaker
+  - platform: loopback
+    id: usb_media_speaker
+    output_speaker: usb_audio_ausgang
+    sample_rate: ${usb_rate}
+    merge_into: echo_intern
+  - platform: usb_audio
+    id: usb_audio_ausgang
+    sample_rate: ${usb_rate}
+    num_channels: 2
+    buffer_size: 96000
 
 micro_wake_word:
   task_core: 0
   playback_rejection:
     model: ww_computer
     microphone: wiedergabe_echo
+    window: 500ms
