@@ -170,8 +170,9 @@ sensor:
   - platform: rotary_encoder
     id: knob
     internal: true
-    pin_a: {number: GPIO42, mode: {input: true, pullup: true}}
-    pin_b: {number: GPIO4, mode: {input: true, pullup: true}}
+    # A und B getauscht gegenüber dem Elecrow-Beispiel: sonst zählt Rechtsdrehen rückwärts (#312)
+    pin_a: {number: GPIO4, mode: {input: true, pullup: true}}
+    pin_b: {number: GPIO42, mode: {input: true, pullup: true}}
     resolution: 1
 
 binary_sensor:
