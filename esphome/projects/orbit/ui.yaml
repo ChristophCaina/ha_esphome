@@ -50,12 +50,14 @@ sensor:
     on_clockwise:
       - number.set:
           id: o_lautstaerke
-          value: !lambda return std::min(100.0f, id(o_lautstaerke).state + (id(o_vol_fein) ? 1 : 5));
+          value: !lambda |-
+            return std::min(100.0f, id(o_lautstaerke).state + (id(o_vol_fein) ? 1 : 5));
       - script.execute: o_vol_zeigen
     on_anticlockwise:
       - number.set:
           id: o_lautstaerke
-          value: !lambda return std::max(0.0f, id(o_lautstaerke).state - (id(o_vol_fein) ? 1 : 5));
+          value: !lambda |-
+            return std::max(0.0f, id(o_lautstaerke).state - (id(o_vol_fein) ? 1 : 5));
       - script.execute: o_vol_zeigen
 
 globals:
