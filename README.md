@@ -20,6 +20,22 @@ Die Prüfung verwendet die ESPHome-Version aus `.github/workflows/esphome.yml` (
 2026.12.2). Alternativ reicht die direkte Prüfung eines Geräts:
 `cd esphome && esphome config <gerät>.yaml`
 
+## Projektversion
+
+Jedes Gerät meldet eine Version `<ESPHome-Mindestversion>-<BuildNo>`, z. B. `2026.12.0-3`
+(`esphome/common/projekt.yaml`). Home Assistant zeigt sie in den Geräteinfos, die Konsole zusätzlich unter
+EINSTELLUNGEN → DIAGNOSE.
+
+- **ESPHome-Mindestversion:** die Substitution `min_version` (Gerätedatei oder `common/base.yaml`), geht auch in
+  `esphome: min_version`
+- **BuildNo:** `build_nr` in `esphome/projects/<p>/version.yaml`, bei einzelnen Geräten in der Gerätedatei –
+  bei jedem PR erhöhen, der das Gerät ändert; zählt weiter, wenn sich die ESPHome-Version ändert.
+  Der Workflow „Version“ schreibt einen Hinweis in den PR, wenn sie fehlt.
+- **Test-Stand:** Der Branch `test-stand` hängt `+test.<commit> (#PRs)` an, z. B.
+  `2026.12.0-3+test.a1b2c3d (#319, #324)` (`esphome/common/build.yaml`).
+
+Der Voice PE behält die Projektangabe aus dem Paket von Nabu Casa.
+
 ## Projekte mit eigener Doku
 
 - [Enterprise-D – LCARS-Konsole (CrowPanel 9")](docs/enterprise/README.md): Funktionen, Seiten mit Vorschau, Bedienung, HA-Aktionen, FAQ
