@@ -23,8 +23,9 @@ time:
       - pcf85063.write_time: {id: rtc_zeit}
 
 esphome:
+  # on_boot immer als Liste (- priority:): Pakete mit on_boot ohne Liste überschreiben sich gegenseitig (#314, #315)
   on_boot:
     # früh, damit die Uhr gleich nach dem Start stimmt (I²C ist dann schon bereit)
-    priority: 500
-    then:
-      - pcf85063.read_time: rtc_zeit
+    - priority: 500
+      then:
+        - pcf85063.read_time: rtc_zeit

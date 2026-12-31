@@ -729,9 +729,9 @@ number:
 # Nicht am Lesen des Uhr-Chips selbst: das passiert, bevor LVGL bereit ist.
 esphome:
   on_boot:
-    priority: -100
-    then:
-      - script.execute: uhr_stellen
+    - priority: -100
+      then:
+        - script.execute: uhr_stellen
 
 # Uhr: zur vollen Minute und sofort nach dem Zeitabgleich, leicht versetzt gegen Einbrennen
 time:

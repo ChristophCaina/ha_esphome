@@ -56,17 +56,17 @@ speaker:
 # während sie läuft – dann liegt beim Einschalten ein sauberes Nullsignal an (kein Rauschen, kein „Pop“).
 esphome:
   on_boot:
-    priority: -100
-    then:
-      - speaker.play:
-          id: i2s_speaker
-          data: !lambda "return std::vector<uint8_t>(${audio_rate}, 0);"   # 0,5 s Stille (16 Bit mono)
-      - delay: 200ms
-      - script.execute: es8311_verstaerker_an
-      - wait_until:
-          condition:
-            speaker.is_stopped: i2s_speaker
-          timeout: 2s
+    - priority: -100
+      then:
+        - speaker.play:
+            id: i2s_speaker
+            data: !lambda "return std::vector<uint8_t>(${audio_rate}, 0);"   # 0,5 s Stille (16 Bit mono)
+        - delay: 200ms
+        - script.execute: es8311_verstaerker_an
+        - wait_until:
+            condition:
+              speaker.is_stopped: i2s_speaker
+            timeout: 2s
 
 script:
   - id: es8311_verstaerker_an
