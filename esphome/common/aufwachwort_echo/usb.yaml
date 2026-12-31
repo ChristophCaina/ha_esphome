@@ -1,0 +1,31 @@
+# ============================================================================
+#  Aufwachwort-Echo: USB-Audio mitprüfen
+#  Hängt einen loopback vor die USB-Soundkarte, damit micro_wake_word auch Wiedergabe über USB
+#  (z. B. Bluetooth-Dongle) als eigene Wiedergabe erkennt.
+#
+#  Braucht:
+#    - USB-Audio mit dem Lautsprecher usb_media_speaker (usb_audio), z. B.
+#      projects/enterprise/audio_usb_media.yaml, mit ${usb_rate}
+#    - den loopback mit Mikro, in den hier gemischt wird (Variable echo_ziel)
+#  USB darf eine höhere Rate haben als das Echo-Mikro, wenn sie ein Vielfaches davon ist.
+#  Dafür ist der Fork-Branch loopback-merge-rate nötig.
+#
+#  Einbinden NACH dem USB-Paket und dem Aufwachwort-Echo des Geräts:
+#    packages:
+#      echo_usb: !include
+#        file: common/aufwachwort_echo/usb.yaml
+#        vars:
+#          echo_ziel: ausgabe_loopback
+# ============================================================================
+speaker:
+  - id: !remove usb_media_speaker
+  - platform: loopback
+    id: usb_media_speaker
+    output_speaker: usb_audio_ausgang
+    sample_rate: ${usb_rate}
+    merge_into: ${echo_ziel}
+  - platform: usb_audio
+    id: usb_audio_ausgang
+    sample_rate: ${usb_rate}
+    num_channels: 2
+    buffer_size: 96000
