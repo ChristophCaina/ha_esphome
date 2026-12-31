@@ -4,6 +4,8 @@
 #  Startseite wie im Entwurf „Orbit UI-Entwürfe“ (Main): Uhrzeit, Datum, Bogen am Rand = Lautstärke.
 #  Drehen ändert die Lautstärke in 5-%-Schritten (bis der Player da ist: nur die Anzeige, Zahl „Orbit Lautstärke“).
 #  Beim Drehen zeigt die Mitte kurz die Lautstärke in %, danach wieder die Uhr.
+#  Drücken, solange die Lautstärke zu sehen ist: Feineinstellung in 1-%-Schritten (Zahl in Sand statt Bernstein),
+#  nochmal drücken wieder 5 %. Zurück auf der Uhr gilt wieder 5 %.
 #  Drücken: Menü folgt in einem eigenen PR.
 #
 #  Farben: Hintergrund #0e0d0c, Text #f2ede4, Sand #d8c3a5, Bernstein #e8b974. Schrift Manrope.
@@ -35,7 +37,7 @@ number:
     optimistic: true
     min_value: 0
     max_value: 100
-    step: 5
+    step: 1
     initial_value: 30
     restore_value: true
     on_value:
@@ -46,11 +48,21 @@ number:
 sensor:
   - id: !extend knob
     on_clockwise:
-      - number.increment: {id: o_lautstaerke, cycle: false}
+      - number.set:
+          id: o_lautstaerke
+          value: !lambda return std::min(100.0f, id(o_lautstaerke).state + (id(o_vol_fein) ? 1 : 5));
       - script.execute: o_vol_zeigen
     on_anticlockwise:
-      - number.decrement: {id: o_lautstaerke, cycle: false}
+      - number.set:
+          id: o_lautstaerke
+          value: !lambda return std::max(0.0f, id(o_lautstaerke).state - (id(o_vol_fein) ? 1 : 5));
       - script.execute: o_vol_zeigen
+
+globals:
+  # Feineinstellung (1 %) statt 5 %, nur solange die Lautstärke angezeigt wird
+  - id: o_vol_fein
+    type: bool
+    initial_value: "false"
 
 script:
   # Lautstärke in der Mitte statt der Uhr; jede weitere Drehung verlängert die Anzeige
@@ -63,9 +75,12 @@ script:
             char b[8];
             snprintf(b, sizeof(b), "%d %%", (int) id(o_lautstaerke).state);
             return std::string(b);
+      - lambda: |-
+          lv_obj_set_style_text_color(id(o_vol_txt), lv_color_hex(id(o_vol_fein) ? ${o_sand} : ${o_amber}), LV_PART_MAIN);
       - lvgl.widget.hide: [o_uhr_txt, o_datum_txt]
       - lvgl.widget.show: o_vol_txt
       - delay: 2s
+      - lambda: id(o_vol_fein) = false;
       - lvgl.widget.hide: o_vol_txt
       - lvgl.widget.show: [o_uhr_txt, o_datum_txt]
 
@@ -74,7 +89,15 @@ binary_sensor:
     on_click:
       # als Liste von Auslösern (mit then), damit andere Pakete weitere Klicks anhängen können
       - then:
-          - logger.log: {tag: orbit, format: "Drehrad gedrückt – Menü folgt"}
+          - if:
+              condition:
+                script.is_running: o_vol_zeigen
+              then:
+                # Lautstärke zu sehen: zwischen 5-%- und 1-%-Schritten wechseln
+                - lambda: id(o_vol_fein) = !id(o_vol_fein);
+                - script.execute: o_vol_zeigen
+              else:
+                - logger.log: {tag: orbit, format: "Drehrad gedrückt – Menü folgt"}
 
 lvgl:
   displays: [panel]
