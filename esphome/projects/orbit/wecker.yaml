@@ -1,0 +1,100 @@
+# ============================================================================
+#  Orbit – Wecker auf der Startseite und am Drehrad
+#
+#  Unter dem Datum: nächster Wecker in den kommenden 24 Stunden („WECKER 07:00“),
+#  beim Klingeln „AUFSTEHEN“, beim Schlummern „SCHLUMMERN“.
+#  Drehrad: kurz drücken = schlummern, 1 s halten = Wecker aus (nur während ein Wecker aktiv ist).
+#  Ton: folgt mit dem Audio (wecker_ton_an / wecker_ton_aus / wecker_pegel aus common/wecker.yaml).
+#
+#  Braucht: common/wecker.yaml, projects/orbit/ui.yaml (o_start, o_text_24)
+# ============================================================================
+
+lvgl:
+  pages:
+    - id: !extend o_start
+      widgets:
+        - label:
+            id: o_wecker_txt
+            align: CENTER
+            y: 120
+            text: ""
+            text_font: o_text_24
+            text_color: ${o_dim}
+
+binary_sensor:
+  - id: !extend knob_button
+    on_click:
+      - min_length: 50ms
+        max_length: 600ms
+        then:
+          - if:
+              condition:
+                script.is_running: wecker_klingelt
+              then:
+                - script.execute: wecker_schlummern
+      - min_length: 1s
+        max_length: 5s
+        then:
+          - script.execute: wecker_aus
+
+script:
+  - id: o_wecker_zeigen
+    then:
+      - lambda: |-
+          lv_obj_t *l = id(o_wecker_txt);
+          if (id(wecker_klingelt).is_running()) {
+            lv_label_set_text(l, "AUFSTEHEN");
+            lv_obj_set_style_text_color(l, lv_color_hex(${o_sand}), LV_PART_MAIN);
+            return;
+          }
+          if (id(wecker_schlummern).is_running()) {
+            lv_label_set_text(l, "SCHLUMMERN");
+            lv_obj_set_style_text_color(l, lv_color_hex(${o_sand}), LV_PART_MAIN);
+            return;
+          }
+          lv_obj_set_style_text_color(l, lv_color_hex(${o_dim}), LV_PART_MAIN);
+          auto jetzt = id(ha_time).now();
+          if (!jetzt.is_valid()) {
+            lv_label_set_text(l, "");
+            return;
+          }
+          // nächster eingeschalteter Wecker in den kommenden 24 Stunden
+          struct W { bool an; uint8_t tage; int h, m; };
+          const W wecker[] = {
+            {id(wecker_1).state, id(wecker_1_tage), id(wecker_1_zeit).hour, id(wecker_1_zeit).minute},
+            {id(wecker_2).state, id(wecker_2_tage), id(wecker_2_zeit).hour, id(wecker_2_zeit).minute},
+          };
+          const int jetzt_min = jetzt.hour * 60 + jetzt.minute;
+          int beste = 24 * 60 + 1, bh = 0, bm = 0;
+          for (const auto &w : wecker) {
+            if (!w.an) continue;
+            const int ziel = w.h * 60 + w.m;
+            const bool heute = ziel > jetzt_min;
+            const int tag = (jetzt.day_of_week - 1 + (heute ? 0 : 1)) % 7;   // 0 = Sonntag
+            if (!((w.tage >> tag) & 1)) continue;
+            const int abstand = heute ? ziel - jetzt_min : ziel + 24 * 60 - jetzt_min;
+            if (abstand < beste) { beste = abstand; bh = w.h; bm = w.m; }
+          }
+          if (beste > 24 * 60) {
+            lv_label_set_text(l, "");
+            return;
+          }
+          char b[16];
+          snprintf(b, sizeof(b), "WECKER %02d:%02d", bh, bm);
+          lv_label_set_text(l, b);
+
+  # Anzeige sofort umschalten, wenn sich der Zustand ändert
+  - id: !extend wecker_ton_an
+    then:
+      - script.execute: o_wecker_zeigen
+  - id: !extend wecker_ton_aus
+    then:
+      - delay: 50ms   # erst wenn klingelt/schlummern ihren neuen Stand haben
+      - script.execute: o_wecker_zeigen
+
+time:
+  - id: !extend ha_time
+    on_time:
+      - seconds: /15
+        then:
+          - script.execute: o_wecker_zeigen

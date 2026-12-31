@@ -1,0 +1,66 @@
+# Ein Wecker: Zeit, Ein/Aus, Wochentage. common/wecker.yaml bindet diese Datei je Wecker einmal ein.
+# vars: n (Nummer), zeit ("HH:MM:SS", Startwert), tage (Bits, Startwert; Bit 0 = Sonntag)
+
+globals:
+  - id: wecker_${n}_tage
+    type: uint8_t
+    restore_value: true
+    initial_value: "${tage}"
+
+switch:
+  - platform: template
+    id: wecker_${n}
+    name: "Wecker ${n}"
+    icon: mdi:alarm
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+
+datetime:
+  - platform: template
+    id: wecker_${n}_zeit
+    name: "Wecker ${n} Zeit"
+    icon: mdi:clock-outline
+    type: time
+    time_id: ha_time
+    optimistic: true
+    restore_value: true
+    initial_value: "${zeit}"
+    on_time:
+      - if:
+          condition:
+            lambda: |-
+              if (!id(wecker_${n}).state) return false;
+              const int tag = id(ha_time).now().day_of_week - 1;   // 0 = Sonntag
+              return (id(wecker_${n}_tage) >> tag) & 1;
+          then:
+            - lambda: id(wecker_aktuell) = ${n};
+            - script.execute: wecker_klingelt
+
+# Schnellauswahl der Tage; die Schalter je Tag (unten) erlauben jede andere Kombination
+select:
+  - platform: template
+    id: wecker_${n}_wiederholung
+    name: "Wecker ${n} Tage"
+    icon: mdi:calendar-week
+    options: [Jeden Tag, Mo–Fr, Wochenende, Eigene]
+    update_interval: 1s
+    lambda: |-
+      const uint8_t t = id(wecker_${n}_tage);
+      const char *wahl = t == 0b1111111 ? "Jeden Tag" : t == 0b0111110 ? "Mo–Fr" : t == 0b1000001 ? "Wochenende" : "Eigene";
+      if (id(wecker_${n}_wiederholung).current_option() == wahl)
+        return {};
+      return wahl;
+    set_action:
+      - lambda: |-
+          if (x == "Jeden Tag") id(wecker_${n}_tage) = 0b1111111;
+          else if (x == "Mo–Fr") id(wecker_${n}_tage) = 0b0111110;
+          else if (x == "Wochenende") id(wecker_${n}_tage) = 0b1000001;
+
+packages:
+  mo: !include {file: tag.yaml, vars: {n: "${n}", tag: Mo, bit: 1}}
+  di: !include {file: tag.yaml, vars: {n: "${n}", tag: Di, bit: 2}}
+  mi: !include {file: tag.yaml, vars: {n: "${n}", tag: Mi, bit: 3}}
+  do: !include {file: tag.yaml, vars: {n: "${n}", tag: Do, bit: 4}}
+  fr: !include {file: tag.yaml, vars: {n: "${n}", tag: Fr, bit: 5}}
+  sa: !include {file: tag.yaml, vars: {n: "${n}", tag: Sa, bit: 6}}
+  so: !include {file: tag.yaml, vars: {n: "${n}", tag: So, bit: 0}}
