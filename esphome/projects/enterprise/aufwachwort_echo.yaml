@@ -2,35 +2,54 @@
 #  Konsole: Aufwachwort aus der eigenen Wiedergabe ignorieren
 #  Braucht ESPHome dev (2027.1.0-dev) – ESPHome-PR #24359 (https://github.com/esphome/esphome/pull/24359).
 #
-#  ESPHome-PR #24359 (in dev, kommt mit 2027.1): Ein loopback-Lautsprecher gibt das Abgespielte als virtuelles
-#  Mikro zurück; micro_wake_word prüft „Computer“ zusätzlich darauf und verwirft es, wenn es aus der
-#  Wiedergabe kam (playback_rejection). Nötig, weil die Konsole keine Echounterdrückung hat.
+#  ESPHome-PR #24359: Ein loopback-Lautsprecher gibt das Abgespielte als virtuelles Mikro zurück;
+#  micro_wake_word prüft „Computer“ zusätzlich darauf und verwirft es, wenn es aus der Wiedergabe kam
+#  (playback_rejection). Nötig, weil die Konsole keine Echounterdrückung hat.
 #
-#  Erfasst wird nur der Ansage-/Effekt-Weg (Durchsagen, Antworten, Effekte) – die Erkennung braucht 16 kHz,
-#  dieser Weg läuft deshalb hier mit 16 kHz und wird danach wieder auf ${audio_rate} gebracht.
-#  Die Musik bleibt in voller Qualität und wird nicht geprüft.
-#  Siehe docs/esphome-prs.md. Mit 2026.12.x baut das nicht (CI: „Run workflow“ mit esphome = dev).
+#  Erfasst wird alles, was die Konsole abspielt – eingebaute Lautsprecher (Ansagen, Effekte, Musik) und
+#  Line-Out (Musik, Medien). Beide laufen mit ${audio_rate} weiter; nur das Echo-Mikro wird auf 16 kHz
+#  heruntergerechnet und der Line-Out dazugemischt. Das kann der loopback aus ESPHome dev noch nicht:
+#  bis es dort ist, kommt er aus dem Fork (Zweig loopback-mic-rate, siehe docs/esphome-prs.md).
+#
+#  Einbinden NACH audio_line_out.yaml (ersetzt dessen I²S-Lautsprecher durch den loopback davor).
 #  Erkennung auf Kern 0: der Rückkanal des loopback läuft auf Kern 1, sonst verliert er Audio.
 # ============================================================================
+external_components:
+  - source: github://ChristophCaina/esphome@loopback-mic-rate
+    components: [loopback]
+    refresh: 1h
+
 speaker:
-  - id: !extend resampling_speaker
-    output_speaker: ansage_loopback
-    sample_rate: 16000
+  # Eingebaute Lautsprecher: alles nach dem Mischer
+  - id: !extend audio_mixer
+    output_speaker: echo_intern
   - platform: loopback
-    id: ansage_loopback
-    output_speaker: ansage_hoch
-    sample_rate: 16000
-    microphone:
-      id: ansage_echo
-  - platform: resampler
-    id: ansage_hoch
-    output_speaker: announcement_mixer_input
-    num_channels: 1
+    id: echo_intern
+    output_speaker: i2s_speaker
     sample_rate: ${audio_rate}
-    bits_per_sample: 16
+    microphone:
+      id: wiedergabe_echo
+      sample_rate: 16000
+  # Line-Out: der Umschalter spricht line_out_speaker an – das ist jetzt der loopback vor dem DAC
+  - id: !remove line_out_speaker
+  - platform: loopback
+    id: line_out_speaker
+    output_speaker: line_out_i2s
+    sample_rate: ${line_rate}
+    merge_into: echo_intern
+  - platform: i2s_audio
+    id: line_out_i2s
+    i2s_audio_id: i2s_line
+    i2s_dout_pin: ${line_dout_pin}
+    dac_type: external
+    sample_rate: ${line_rate}
+    bits_per_sample: 16bit
+    channel: stereo
+    buffer_duration: 300ms
+    keep_alive: true
 
 micro_wake_word:
   task_core: 0
   playback_rejection:
     model: ww_computer
-    microphone: ansage_echo
+    microphone: wiedergabe_echo
