@@ -22,7 +22,7 @@ Alles mit Funktion sitzt in gedruckten Modulen dahinter.
 | `orbit_eckpfosten_4x.stl` | 4 | |
 | `orbit_boden.stl` | 1 | Stützleiste hinter dem Display-Steg; Dome für USB-C und 2 × MAX98357A (je einer in der Lautsprecher-Kammer, hinter dem Lautsprecher); 4 Stehbolzen für das Mainboard (Einschmelzmuttern M3) |
 | `orbit_deckel.stl` | 1 | Oberseite nach unten drucken; innen 3 Dome für den Mikrofon-Ring (M3 × 6 von unten durch das Board), Dichtringe um die 4 Mikrofonlöcher, Stützleiste hinter dem Display-Steg |
-| `orbit_fuss_4x.stl` | 4 | Ø 22 mm, unter die Eckschrauben des Bodens; unten Mulde Ø 18,3 mm für ein Klebe-Pad Ø 18 mm; steht 2 mm über die Bodenkante; Oberseite aufs Bett |
+| `orbit_fuss_4x.stl` | 4 | konisch, oben Ø 18 mm (bündig mit der Ecke), unten Ø 22 mm; unter die Eckschrauben des Bodens; unten Mulde Ø 18,3 mm für ein Klebe-Pad Ø 18 mm; schmale Oberseite aufs Bett |
 
 Schrauben: 4 × M3 × 12 Senkkopf (Blechschraube) für den Deckel, 4 × M3 × 16 Zylinderkopf für Boden + Füße, 4 × M3 × 10 Senkkopf für die Lautsprecher-Halter (unten), 4 × M3 × 12 Senkkopf für die Riegel (oben), 3 × M3 × 6 für den Mikrofon-Ring, 4 × M3 × 6 für das Mainboard (reSpeaker Flex) in 4 Einschmelzmuttern M3.
 
