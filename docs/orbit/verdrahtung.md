@@ -91,6 +91,8 @@ spielen beide Verstärker **Mono (L+R)**:
 5 V und 8 Ω etwa 1,8 W, also zu viel. Deshalb die kleinste Verstärkung wählen (laut Datenblatt 3 dB: GAIN über 100 kΩ
 an VIN, prüfen) und zusätzlich die Höchstlautstärke in ESPHome begrenzen.
 
+**Lage:** Jeder MAX98357A sitzt in seiner Lautsprecher-Kammer, hinter dem Lautsprecher. Durch den Kabel-Ausschnitt der Trennwand gehen nur 5 V, GND und die drei I²S-Leitungen (J2a/J2b am [Adapter](adapter-j10.md)).
+
 **Lautsprecher:** an die Schraubklemme des jeweiligen MAX98357A. Beide gleich gepolt anschließen, sonst löschen sie
 sich im Bass gegenseitig aus. Leitungen durch die Kabel-Ausschnitte der Trennwände.
 
