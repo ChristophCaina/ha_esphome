@@ -151,10 +151,10 @@ jobs:
             echo
             echo "**TWOTW-Player**"
             echo
-            echo "| | Ruhe | Musik | Zuhören |"
-            echo "|---|---|---|---|"
+            echo "| | Ruhe | Musik | Zuhören | Einstellungen |"
+            echo "|---|---|---|---|---|"
             for g in amoled box3; do
-              echo "| $g | ![]($basis/twotw_${g}_uhr.png?v=$v) | ![]($basis/twotw_${g}_player.png?v=$v) | ![]($basis/twotw_${g}_zuhoeren.png?v=$v) |"
+              echo "| $g | ![]($basis/twotw_${g}_uhr.png?v=$v) | ![]($basis/twotw_${g}_player.png?v=$v) | ![]($basis/twotw_${g}_zuhoeren.png?v=$v) | ![]($basis/twotw_${g}_einstellungen.png?v=$v) |"
             done
             echo
             echo "<details><summary>Wechselnde Hintergründe (AMOLED)</summary>"

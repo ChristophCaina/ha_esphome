@@ -1,0 +1,127 @@
+# ============================================================================
+#  TWOTW-Player – Einstellungen und Diagnose (Issue #306)
+#
+#  Auf der Hauptseite nach oben wischen: Seite mit „Ruhe nach“ und Diagnose.
+#  Nach unten wischen oder 60 s ohne Bedienung: zurück.
+#  Ruhe nach: Schieber 1–60 min, dieselbe Zahl „Ruhe nach“ wie in Home Assistant (ruhe.yaml).
+#  Diagnose: Projektversion (common/projekt.yaml), ESPHome mit Bauzeit, WLAN, IP-Adresse, Laufzeit.
+#  Passt sich über ui_titel_b und die Schriften an AMOLED (rund 466) und Box3 (320 × 240) an.
+#
+#  Braucht: projects/twotw/ui.yaml (seite_haupt, f_text, f_klein, Farben), projects/twotw/ruhe.yaml (ruhe_nach),
+#           common/diagnostics.yaml (diag_*), common/projekt.yaml
+# ============================================================================
+
+globals:
+  # Sekunden ohne Bedienung auf der Einstellungsseite
+  - id: einst_ruhe
+    type: int
+    initial_value: "0"
+
+script:
+  # Werte der Seite füllen und alle 5 s auffrischen; nach 60 s ohne Bedienung zurück
+  - id: einst_lauf
+    mode: restart
+    then:
+      - lambda: id(einst_ruhe) = 0;
+      - while:
+          condition:
+            lambda: return id(einst_ruhe) < 60;
+          then:
+            - lambda: |-
+                char b[64];
+                if (id(diag_wlan).has_state()) snprintf(b, sizeof(b), "WLAN %.0f dBm", id(diag_wlan).state);
+                else snprintf(b, sizeof(b), "WLAN -");
+                lv_label_set_text(id(e_d_wlan), b);
+                lv_label_set_text(id(e_d_ip), id(diag_ip).has_state() ? id(diag_ip).state.c_str() : "-");
+                uint32_t sek = id(diag_laufzeit).has_state() ? (uint32_t) id(diag_laufzeit).state : millis() / 1000;
+                snprintf(b, sizeof(b), "Laufzeit %u T %02u:%02u", (unsigned) (sek / 86400), (unsigned) (sek / 3600 % 24),
+                         (unsigned) (sek / 60 % 60));
+                lv_label_set_text(id(e_d_zeit), b);
+                snprintf(b, sizeof(b), "ESPHome %s", id(diag_version).has_state() ? id(diag_version).state.c_str() : "-");
+                lv_label_set_text(id(e_d_esphome), b);
+            - delay: 5s
+            - lambda: id(einst_ruhe) += 5;
+      - lvgl.page.show: seite_haupt
+  - id: einst_ruhe_text
+    then:
+      - lvgl.label.update:
+          id: e_ruhe_txt
+          text: !lambda |-
+            char b[24];
+            snprintf(b, sizeof(b), "Ruhe nach %d min", (int) id(ruhe_nach).state);
+            return std::string(b);
+
+lvgl:
+  pages:
+    - id: !extend seite_haupt
+      on_swipe_up:
+        - lvgl.page.show: seite_einst
+    - id: seite_einst
+      bg_color: 0x000000
+      on_screen_load:
+        - lvgl.slider.update:
+            id: e_ruhe
+            value: !lambda return (int) id(ruhe_nach).state;
+        - script.execute: einst_ruhe_text
+        - script.execute: einst_lauf
+      on_screen_unload:
+        - script.stop: einst_lauf
+      on_swipe_down:
+        - lvgl.page.show: seite_haupt
+      on_press:
+        - lambda: id(einst_ruhe) = 0;
+      widgets:
+        - obj:
+            align: CENTER
+            width: ${ui_titel_b}
+            height: SIZE_CONTENT
+            bg_opa: TRANSP
+            border_width: 0
+            pad_all: 0
+            scrollable: false
+            layout:
+              type: FLEX
+              flex_flow: COLUMN
+              flex_align_cross: CENTER
+              pad_row: 4
+            widgets:
+              - label: {text: "Einstellungen", text_font: f_text, text_color: "${c_messing}"}
+              - label: {id: e_ruhe_txt, text: "Ruhe nach -", text_font: f_klein, text_color: "${c_creme}"}
+              - slider:
+                  id: e_ruhe
+                  width: 90%
+                  height: 8
+                  min_value: 1
+                  max_value: 60
+                  value: 5
+                  bg_color: ${c_dunkel}
+                  indicator:
+                    bg_color: ${c_messing}
+                  knob:
+                    bg_color: ${c_kupfer}
+                    pad_all: 5
+                  on_value:
+                    - lvgl.label.update:
+                        id: e_ruhe_txt
+                        text: !lambda |-
+                          char b[24];
+                          snprintf(b, sizeof(b), "Ruhe nach %d min", (int) x);
+                          return std::string(b);
+                  on_release:
+                    - number.set:
+                        id: ruhe_nach
+                        value: !lambda return x;
+                    - lambda: id(einst_ruhe) = 0;
+              - obj: {width: 100%, height: 2, bg_color: "${c_dunkel}", border_width: 0, radius: 0, pad_all: 0}
+              - label: {text: "Version ${min_version}-${build_nr}${build_kennung}", text_font: f_klein, text_color: "${c_messing}"}
+              - label:
+                  id: e_d_esphome
+                  width: 100%
+                  long_mode: WRAP
+                  text_align: CENTER
+                  text: "ESPHome -"
+                  text_font: f_klein
+                  text_color: ${c_creme}
+              - label: {id: e_d_wlan, text: "WLAN -", text_font: f_klein, text_color: "${c_creme}"}
+              - label: {id: e_d_ip, text: "-", text_font: f_klein, text_color: "${c_creme}"}
+              - label: {id: e_d_zeit, text: "Laufzeit -", text_font: f_klein, text_color: "${c_creme}"}

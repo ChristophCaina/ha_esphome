@@ -91,7 +91,17 @@ def main() -> None:
         bilder.append({"platform": "file", "file": cover, "id": bid, "type": "RGB565",
                        "resize": "${ui_cover}x${ui_cover}"})
 
-    lvgl = ohne_aktionen(dict(ui["lvgl"]))
+    # Einstellungen: Seite ohne Wisch- und Seiten-Auslöser (auf host gibt es weder Touch noch Diagnose-Sensoren)
+    einst = yaml.load((ESPHOME / "projects/twotw/einstellungen.yaml").read_text(), Lader)
+    version = yaml.load((ESPHOME / "projects/twotw/version.yaml").read_text(), Lader)
+    subst.update(version["substitutions"])
+    subst.update({"min_version": "2026.12.0", "build_kennung": ""})
+    lvgl = dict(ui["lvgl"])
+    lvgl["pages"] = list(lvgl["pages"]) + [
+        {k: v for k, v in seite.items() if not k.startswith("on_")}
+        for seite in einst["lvgl"]["pages"] if seite["id"] == "seite_einst"
+    ]
+    lvgl = ohne_aktionen(lvgl)
     lvgl["displays"] = ["bild"]
     lvgl.pop("touchscreens", None)
     for anim in lvgl.get("animations", []):
@@ -137,7 +147,20 @@ def main() -> None:
             {"lvgl.widget.show": "cover_rund"},
         ])
         + szene("zuhoeren", [{"globals.set": {"id": "va_phase", "value": "1"}}])
-        + [{"lambda": "exit(0);"}]
+        # Einstellungen und Diagnose mit Beispielwerten
+        + [
+            {"lvgl.page.show": "seite_einst"},
+            {"lvgl.slider.update": {"id": "e_ruhe", "value": 5}},
+            {"lvgl.label.update": {"id": "e_ruhe_txt", "text": "Ruhe nach 5 min"}},
+            {"lvgl.label.update": {"id": "e_d_esphome", "text": "ESPHome 2027.1.0-dev Jan 1 2027, 10:30:00"}},
+            {"lvgl.label.update": {"id": "e_d_wlan", "text": "WLAN -58 dBm"}},
+            {"lvgl.label.update": {"id": "e_d_ip", "text": "192.168.52.150"}},
+            {"lvgl.label.update": {"id": "e_d_zeit", "text": "Laufzeit 0 T 02:14"}},
+            {"delay": "700ms"},
+            {"snapshot.take": {"id": "bild", "filename": f"twotw_{variante}_einstellungen.bmp"}},
+            {"delay": "300ms"},
+            {"lambda": "exit(0);"},
+        ]
     )
 
     konfig = {
