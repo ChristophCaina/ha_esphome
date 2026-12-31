@@ -12,7 +12,7 @@ Alles mit Funktion sitzt in gedruckten Modulen dahinter.
 |---|---|---|
 | `orbit_front.stl` | 1 | Sichtseite nach unten (oder aus Holz); flache Gegennut für die Köpfe der Schmelzstifte (beim Lasern 1,8 mm tief gravieren) |
 | `orbit_mittelmodul.stl` | 1 | Trennwände + Display-Aufnahme in einem Teil, steht in den Leisten von Boden und Deckel; innen rechts eine offene Klammer für das Flachbandkabel zum Mikrofon-Ring (seitlich einhängen); je Trennwand ein Kabel-Ausschnitt für I²S und 5 V zu den Verstärkern |
-| `orbit_lautsprecher_halter_2x.stl` | 2 | Schienen (stehen ganz auf der Platte, liegend drucken) + Bassrohr, unten je 2 × M3 × 10 Senkkopf von vorne (unter der Stoffabdeckung); oben frei zum Einschieben |
+| `orbit_lautsprecher_halter_2x.stl` | 2 | Schienen (stehen ganz auf der Platte, liegend drucken; 0,65 mm Spiel je Seite zum Lautsprecher) + Bassrohr, unten je 2 × M3 × 10 Senkkopf von vorne (unter der Stoffabdeckung); oben frei zum Einschieben |
 | `orbit_lautsprecher_riegel_2x.stl` | 2 | nach dem Einschieben oben hinter den Halter, je 2 × M3 × 12 Senkkopf von vorne durch Front und Halter |
 | `orbit_display_einsatz.stl` | 1 | Muster: Display-Dummy, auf die Dome des Mittelmoduls stecken |
 | `orbit_display_halter.stl` | 1 | für das echte CrowPanel (3 × M2,5, 2 × M3 × 8); Lochkreis Ø 11,9 mm aus der Elecrow-STEP, Arm 9 mm breit (geht an den Steckern vorbei) |
@@ -22,8 +22,7 @@ Alles mit Funktion sitzt in gedruckten Modulen dahinter.
 | `orbit_eckpfosten_4x.stl` | 4 | |
 | `orbit_boden.stl` | 1 | Stützleiste hinter dem Display-Steg; Dome für USB-C und 2 × MAX98357A (je einer in der Lautsprecher-Kammer, hinter dem Lautsprecher); 4 Stehbolzen für das Mainboard (Einschmelzmuttern M3) |
 | `orbit_deckel.stl` | 1 | Oberseite nach unten drucken; innen 3 Dome für den Mikrofon-Ring (M3 × 6 von unten durch das Board), Dichtringe um die 4 Mikrofonlöcher, Stützleiste hinter dem Display-Steg |
-| `orbit_fuss_4x.stl` | 4 | unter die Eckschrauben des Bodens; unten Mulde für ein Gummi-/Anti-Rutsch-Pad bis Ø 15 mm; Oberseite aufs Bett |
-| `orbit_fusskappe.stl` | 4 | optional statt Pad: TPU (95A oder weicher), 100 % Infill, Boden aufs Bett; wird über den Fuß gestülpt und klemmt (innen 0,3 mm kleiner als der Fuß, ohne Kleber) |
+| `orbit_fuss_4x.stl` | 4 | Ø 22 mm, unter die Eckschrauben des Bodens; unten Mulde Ø 18,3 mm für ein Klebe-Pad Ø 18 mm; steht 2 mm über die Bodenkante; Oberseite aufs Bett |
 
 Schrauben: 4 × M3 × 12 Senkkopf (Blechschraube) für den Deckel, 4 × M3 × 16 Zylinderkopf für Boden + Füße, 4 × M3 × 10 Senkkopf für die Lautsprecher-Halter (unten), 4 × M3 × 12 Senkkopf für die Riegel (oben), 3 × M3 × 6 für den Mikrofon-Ring, 4 × M3 × 6 für das Mainboard (reSpeaker Flex) in 4 Einschmelzmuttern M3.
 
