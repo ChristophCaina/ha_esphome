@@ -6,7 +6,7 @@
 #                       Gegenstück: projects/enterprise/klingel.yaml)
 #    Siedle  -> Panel:  klingel|haustuer · klingel|etage      (siedle_turklingel.yaml)
 #  Das Panel wacht auf und zeigt die Seite seite_alarm mit pulsierendem Rahmen:
-#    ROTER ALARM (schnell) · GELBER ALARM (langsam) · ANDOCKANFRAGE – SCHLEUSE 1 HAUSTÜR / SCHLEUSE 2 ETAGE (violett,
+#    ROTER ALARM (schnell) · GELBER ALARM (langsam) · KOMMUNIKATIONSRUF – SCHLEUSE 1 HAUSTÜR / SCHLEUSE 2 ETAGE (violett,
 #    mit Kommunikationsruf). Rot geht vor Violett, Violett vor Gelb.
 #  TÜR ÖFFNEN (nur Haustür) drückt den Türöffner der Siedle über Home Assistant – nicht über ESP-NOW, das ist
 #  unverschlüsselt. QUITTIEREN schließt die Anzeige am Panel und beendet den Alarm an der Konsole über Home Assistant
@@ -90,7 +90,7 @@ script:
           lv_obj_set_style_bg_color(id(al_titel), lv_color_hex(FARBE[stufe]), LV_PART_MAIN);
           lv_obj_set_style_bg_color(id(al_oeffnen), lv_color_hex(FARBE[stufe]), LV_PART_MAIN);
           lv_obj_set_style_text_color(id(al_text), lv_color_hex(HELL[stufe]), LV_PART_MAIN);
-          lv_label_set_text(id(al_text), stufe == 2 ? "ROTER\nALARM" : (stufe == 1 ? "GELBER\nALARM" : "ANDOCK-\nANFRAGE"));
+          lv_label_set_text(id(al_text), stufe == 2 ? "ROTER\nALARM" : (stufe == 1 ? "GELBER\nALARM" : "KOMMUNI-\nKATIONSRUF"));
           lv_label_set_text(id(al_ort), stufe == 2 ? "CONDITION\nRED"
                                        : (stufe == 1 ? "CONDITION\nYELLOW"
                                                      : (haustuer ? "SCHLEUSE 1\nHAUSTÜR" : "SCHLEUSE 2\nETAGE")));
@@ -98,8 +98,8 @@ script:
             lv_obj_remove_flag(id(al_oeffnen), LV_OBJ_FLAG_HIDDEN);
           else
             lv_obj_add_flag(id(al_oeffnen), LV_OBJ_FLAG_HIDDEN);
-          lv_obj_set_style_bg_color(id(al_quittieren), lv_color_hex(stufe == 2 ? ${c_rot_hell} : ${c_lila}), LV_PART_MAIN);
-      - script.execute: {id: wp_rahmen_faerben, rot: !lambda return stufe == 2;}
+          lv_obj_set_style_bg_color(id(al_quittieren), lv_color_hex(HELL[stufe]), LV_PART_MAIN);
+      - script.execute: {id: wp_rahmen_faerben, stufe: !lambda return stufe;}
       - lvgl.page.show: seite_alarm
 
   # Klingel: violett zeigen (außer bei rotem Alarm), Ruf spielen, nach 60 s wieder weg
@@ -132,7 +132,7 @@ script:
       - lambda: |-
           id(wp_alarm) = 0;
           id(wp_klingel_ort) = 0;
-      - script.execute: {id: wp_rahmen_faerben, rot: false}
+      - script.execute: {id: wp_rahmen_faerben, stufe: 0}
       - if:
           condition:
             lambda: return id(wp_konsole_alarm) != 0 && id(wp_quittiert) != id(wp_konsole_alarm);
@@ -141,15 +141,20 @@ script:
           else:
             - lvgl.page.show: seite_start
 
-  # Roter Alarm: alle farbigen Flächen des LCARS-Rahmens (top_layer) in Rottöne, sonst ihre eigenen Farben.
+  # Alarm: alle farbigen Flächen des LCARS-Rahmens (top_layer) in Töne der Alarmfarbe (1 gelb, 2 rot, 3 violett),
+  # bei 0 wieder ihre eigenen Farben.
   # Die eigenen Farben werden beim ersten Aufruf gemerkt; schwarze Trenner und Rundungen bleiben schwarz.
   - id: wp_rahmen_faerben
     parameters:
-      rot: bool
+      stufe: int
     then:
       - lambda: |-
           static std::vector<uint32_t> eigen;
-          static const uint32_t ROT[] = {${c_rot}, ${c_rot_hell}, 0x992222, 0xDD6655};
+          static const uint32_t TOENE[4][4] = {{0, 0, 0, 0},
+                                               {${c_gelb}, ${c_gelb_hell}, 0x997711, 0xDDAA44},
+                                               {${c_rot}, ${c_rot_hell}, 0x992222, 0xDD6655},
+                                               {${c_violett}, ${c_violett_hell}, 0x7744AA, 0xB888E0}};
+          const int s = std::clamp(stufe, 0, 3);
           lv_obj_t *top = lv_layer_top();
           const uint32_t n = lv_obj_get_child_count(top);
           if (eigen.size() != n) {
@@ -157,11 +162,16 @@ script:
             for (uint32_t i = 0; i < n; i++)
               eigen.push_back(lv_color_to_u32(lv_obj_get_style_bg_color(lv_obj_get_child(top, i), LV_PART_MAIN)) & 0xFFFFFF);
           }
+          // Ton nach der eigenen Farbe wählen, nicht nach der Position: Teile einer Fläche (z. B. die Stücke des
+          // Ellbogens) haben dieselbe Farbe und bekommen so auch denselben Ton
+          std::vector<uint32_t> farben;
           for (uint32_t i = 0; i < n; i++) {
             lv_obj_t *o = lv_obj_get_child(top, i);
             if (eigen[i] == 0 || lv_obj_get_style_bg_opa(o, LV_PART_MAIN) == LV_OPA_TRANSP)
               continue;
-            lv_obj_set_style_bg_color(o, lv_color_hex(rot ? ROT[i % 4] : eigen[i]), LV_PART_MAIN);
+            size_t k = std::find(farben.begin(), farben.end(), eigen[i]) - farben.begin();
+            if (k == farben.size()) farben.push_back(eigen[i]);
+            lv_obj_set_style_bg_color(o, lv_color_hex(s != 0 ? TOENE[s][k % 4] : eigen[i]), LV_PART_MAIN);
           }
 
   # QUITTIEREN: Stufe der Konsole merken, damit ihre Wiederholungen die Anzeige nicht zurückholen
@@ -177,20 +187,6 @@ lvgl:
   pages:
     - id: seite_alarm
       widgets:
-        # pulsierender Rahmen um das Feld
-        - obj:
-            id: al_rahmen
-            x: 52
-            y: 108
-            width: 116
-            height: 420
-            radius: 18
-            bg_opa: TRANSP
-            border_width: 6
-            border_color: "${c_violett}"
-            pad_all: 0
-            scrollable: false
-            clickable: false
         - obj:
             id: al_titel
             x: 60
@@ -207,7 +203,7 @@ lvgl:
             id: al_text
             x: 64
             y: 166
-            text: "ANDOCK-\nANFRAGE"
+            text: "KOMMUNI-\nKATIONSRUF"
             text_font: lcars_22
             text_color: "${c_violett_hell}"
         - label:
@@ -252,7 +248,7 @@ lvgl:
             widgets: [{label: {align: CENTER, text: "QUITTIEREN", text_font: lcars_22, text_color: 0x000000}}]
 
 interval:
-  # Rahmen pulsieren lassen: rot schnell, violett mittel, gelb langsam
+  # Titelfeld ALARM pulsieren lassen: rot schnell, violett mittel, gelb langsam
   - interval: 100ms
     then:
       - if:
@@ -267,4 +263,4 @@ interval:
                 static const uint32_t FARBE[] = {0, ${c_gelb}, ${c_rot}, ${c_violett}};
                 static const uint32_t HELL[] = {0, ${c_gelb_hell}, ${c_rot_hell}, ${c_violett_hell}};
                 const bool hell = (takt / HALB[a]) % 2;
-                lv_obj_set_style_border_color(id(al_rahmen), lv_color_hex(hell ? HELL[a] : FARBE[a]), LV_PART_MAIN);
+                lv_obj_set_style_bg_color(id(al_titel), lv_color_hex(hell ? HELL[a] : FARBE[a]), LV_PART_MAIN);

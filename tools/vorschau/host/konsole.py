@@ -95,6 +95,8 @@ LAMBDA_ERSATZ = [
     (r"heap_caps_get_free_size\([^)]*\)", "(2048u * 1024u)"),
     (r"\besp_random\(\)", "esphome::random_uint32()"),
     (r"\bvoice_assistant::Timer\b", "esphome::vorschau::Timer"),
+    # per HA-Aktion gestellte Timer (timer.yaml): globals mit Typ aus voice_assistant gibt es auf host nicht
+    (r"id\(lokale_timer\)", "esphome::vorschau::lokale_timer()"),
 ]
 
 
@@ -270,6 +272,7 @@ def main() -> None:
     weg_domains.discard("media_player")
 
     # Sprache: va (voice_assistant) gibt es nicht → Timer kommen aus vorschau.h
+    neu["globals"] = [g for g in neu.get("globals", []) if "voice_assistant::" not in str(g.get("type", ""))]
     neu = bereinigen(neu, weg_domains, weg_ids)
 
     neu = ohne_fehlende(neu, ids_in(neu) | {"bild"})
