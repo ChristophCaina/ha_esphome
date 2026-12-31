@@ -382,6 +382,12 @@ script:
             lambda: |-
               const bool timer = name == "timer_alarm";
               if (!timer && id(dnd_switch).state) return false;
+              // Player hat auf den letzten Ton noch nicht reagiert: verwerfen statt nachschieben,
+              // sonst läuft seine Warteschlange voll und er hängt (#214). Die Notbremse in player.yaml greift nach 3 s
+              if (id(ton_seit) != 0 && !id(ton_reagiert)) {
+                ESP_LOGW("ton", "Ton %s verworfen: Player hat noch nicht reagiert", name.c_str());
+                return false;
+              }
               // Musik läuft: nur Alarm und Torpedo, keine Effekt-Töne (Schalter „Effekt-Töne bei Musik“).
               // Der Timer-Alarm zählt dazu: bei Musik meldet ihn nur das Feld oben
               if (!id(toene_bei_musik).state && name != "red_alert" && name != "photon_torpedo") {
@@ -410,6 +416,9 @@ script:
                 tag: ton
                 format: "Ton: %s (%s)"
                 args: ["name.c_str()", "id(sd_audio_source)->is_loaded(name) ? \"SD\" : \"Flash\""]
+            - lambda: |-
+                id(ton_seit) = millis();
+                id(ton_reagiert) = false;
             - media_player.play_media:
                 id: enterprise_audio
                 media_url: !lambda |-

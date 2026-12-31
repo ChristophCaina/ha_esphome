@@ -41,6 +41,13 @@ globals:
   - id: theme_seit
     type: uint32_t
     initial_value: "0"
+  # Letzter Ton aus dem Skript „ton“ (millis, 0 = keiner unterwegs) und ob der Player darauf reagiert hat (#214)
+  - id: ton_seit
+    type: uint32_t
+    initial_value: "0"
+  - id: ton_reagiert
+    type: bool
+    initial_value: "true"
 
 # Board-Resampler speist jetzt den Mischer statt direkt den Lautsprecher
 speaker:
@@ -141,6 +148,9 @@ media_player:
           decibel_reduction: 20
           duration: 0.0s
     on_state:
+      - lambda: |-
+          id(ton_reagiert) = true;
+          if (id(enterprise_audio)->state != media_player::MEDIA_PLAYER_STATE_ANNOUNCING) id(ton_seit) = 0;
       - if:
           condition:
             not:
@@ -200,3 +210,24 @@ sensor:
     type: track_duration
     id: ss_dauer
     internal: true
+
+# Notbremse für den Media Player „Sound“ (#214): Bleibt er nach einem Ton hängen, beendet sie die Durchsage.
+# - keine Reaktion 3 s nach dem Befehl
+# - ein Ton läuft länger als 15 s (Effekte sind kurz; nicht während Sprachantwort und Haupt-Theme)
+# Der eigentliche Fehler im Player ist ESPHome-PR #24731 (noch Entwurf).
+interval:
+  - interval: 1s
+    then:
+      - lambda: |-
+          if (id(ton_seit) == 0) return;
+          const uint32_t alter = millis() - id(ton_seit);
+          const bool haengt = !id(ton_reagiert) && alter > 3000;
+          const bool zu_lang = id(ton_reagiert) && alter > 15000 && id(va_phase) == 0 && id(theme_seit) == 0 &&
+                               id(enterprise_audio)->state == media_player::MEDIA_PLAYER_STATE_ANNOUNCING;
+          if (!haengt && !zu_lang) return;
+          ESP_LOGW("ton", "Notbremse: Player %s – Durchsage wird beendet",
+                   haengt ? "reagiert nicht" : "hängt in der Durchsage");
+          id(ton_seit) = 0;
+          id(ton_reagiert) = true;
+          id(enterprise_audio)->make_call().set_command(media_player::MEDIA_PLAYER_COMMAND_STOP)
+              .set_announcement(true).perform();
