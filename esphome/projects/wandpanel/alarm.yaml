@@ -1,0 +1,270 @@
+# ============================================================================
+#  LCARS-Wandpanel – Alarme: Roter und Gelber Alarm der Konsole, Türklingel als Violetter Alarm
+#
+#  Alle kommen per ESP-NOW:
+#    Konsole -> Panel:  alarm|rot · alarm|gelb · alarm|aus   (bei Änderung und alle 10 s, solange ein Alarm läuft;
+#                       Gegenstück: projects/enterprise/klingel.yaml)
+#    Siedle  -> Panel:  klingel|haustuer · klingel|etage      (siedle_turklingel.yaml)
+#  Das Panel wacht auf und zeigt die Seite seite_alarm mit pulsierendem Rahmen:
+#    ROTER ALARM (schnell) · GELBER ALARM (langsam) · ANDOCKANFRAGE – SCHLEUSE 1 HAUSTÜR / SCHLEUSE 2 ETAGE (violett,
+#    mit Kommunikationsruf). Rot geht vor Violett, Violett vor Gelb.
+#  TÜR ÖFFNEN (nur Haustür) drückt den Türöffner der Siedle über Home Assistant – nicht über ESP-NOW, das ist
+#  unverschlüsselt. QUITTIEREN schließt die Anzeige am Panel und beendet den Alarm an der Konsole über Home Assistant
+#  (esphome.${konsole}_alarm_beenden). Rot/Gelb enden mit alarm|aus, die Klingel nach 60 s.
+#  Bei Rotem Alarm färbt sich der ganze LCARS-Rahmen rot, danach bekommt er seine Farben zurück.
+#
+#  Braucht: common/espnow.yaml, projects/wandpanel/ui.yaml (Farben, Schriften, seite_start),
+#           projects/wandpanel/toene.yaml (Skript ton), Tondatei ${snd}/enterprise_comm_hail.mp3 (nur lokal)
+#  In HA: beim Panel „Darf Aktionen ausführen“ einschalten (für TÜR ÖFFNEN und QUITTIEREN).
+# ============================================================================
+substitutions:
+  c_violett: "0xA066D8"
+  c_violett_hell: "0xD2A8FF"
+  c_rot: "0xCC4444"
+  c_rot_hell: "0xFF7766"
+  c_gelb: "0xCC9922"
+  c_gelb_hell: "0xFFCC55"
+  tueroeffner: button.siedle_turklingel_turoffner   # Entität des Türöffners in HA (bei Bedarf anpassen)
+  konsole: enterprise_crowpanel                      # Gerätename der Konsole in HA (für ihre Aktionen)
+
+globals:
+  - id: wp_alarm              # angezeigt: 0 = keiner, 1 = gelb, 2 = rot, 3 = violett (Klingel)
+    type: uint8_t
+  - id: wp_konsole_alarm      # zuletzt gemeldete Stufe der Konsole (0, 1, 2)
+    type: uint8_t
+  - id: wp_quittiert          # am Panel quittierte Stufe der Konsole; wird mit alarm|aus zurückgesetzt
+    type: uint8_t
+  - id: wp_klingel_ort        # 1 = Haustür, 2 = Etage
+    type: uint8_t
+  - id: wp_klingel_zeit       # millis() der letzten Klingel, für Wiederholungen
+    type: uint32_t
+
+audio_file:
+  - id: snd_enterprise_comm_hail
+    file: ${snd}/enterprise_comm_hail.mp3
+
+espnow:
+  on_broadcast:
+    - lambda: |-
+        const std::string m(reinterpret_cast<const char *>(data), size);
+        if (m.rfind("klingel|", 0) == 0) {
+          const std::string ort = m.substr(8);
+          const uint8_t nr = ort == "haustuer" ? 1 : (ort == "etage" ? 2 : 0);
+          if (nr == 0)
+            return;
+          // dieselbe Klingel innerhalb von 5 s (doppelt gesendet, langes Klingeln) nur einmal
+          const uint32_t jetzt = millis();
+          if (nr == id(wp_klingel_ort) && id(wp_klingel_zeit) != 0 && jetzt - id(wp_klingel_zeit) < 5000)
+            return;
+          id(wp_klingel_ort) = nr;
+          id(wp_klingel_zeit) = jetzt;
+          id(wp_klingel).execute();
+        } else if (m.rfind("alarm|", 0) == 0) {
+          const std::string st = m.substr(6);
+          const uint8_t stufe = st == "rot" ? 2 : (st == "gelb" ? 1 : 0);
+          if (stufe == id(wp_konsole_alarm) && (stufe == 0 || id(wp_alarm) == stufe || id(wp_quittiert) == stufe))
+            return;   // Wiederholung ohne Neues
+          id(wp_konsole_alarm) = stufe;
+          if (stufe == 0) {
+            id(wp_quittiert) = 0;
+            if (id(wp_alarm) == 1 || id(wp_alarm) == 2)
+              id(wp_alarm_ende).execute();
+          } else if (id(wp_quittiert) != stufe && !(stufe == 1 && id(wp_alarm) == 3)) {
+            id(wp_alarm_zeigen).execute(stufe);
+          }
+        }
+
+script:
+  # Alarmseite für eine Stufe zeigen und das Panel wecken
+  - id: wp_alarm_zeigen
+    parameters:
+      stufe: int
+    then:
+      - lvgl.resume:
+      - light.turn_on: {id: backlight, brightness: 100%}
+      - lambda: |-
+          id(wp_alarm) = stufe;
+          static const uint32_t FARBE[] = {0, ${c_gelb}, ${c_rot}, ${c_violett}};
+          static const uint32_t HELL[] = {0, ${c_gelb_hell}, ${c_rot_hell}, ${c_violett_hell}};
+          const bool haustuer = stufe == 3 && id(wp_klingel_ort) == 1;
+          lv_obj_set_style_bg_color(id(al_titel), lv_color_hex(FARBE[stufe]), LV_PART_MAIN);
+          lv_obj_set_style_bg_color(id(al_oeffnen), lv_color_hex(FARBE[stufe]), LV_PART_MAIN);
+          lv_obj_set_style_text_color(id(al_text), lv_color_hex(HELL[stufe]), LV_PART_MAIN);
+          lv_label_set_text(id(al_text), stufe == 2 ? "ROTER\nALARM" : (stufe == 1 ? "GELBER\nALARM" : "ANDOCK-\nANFRAGE"));
+          lv_label_set_text(id(al_ort), stufe == 2 ? "CONDITION\nRED"
+                                       : (stufe == 1 ? "CONDITION\nYELLOW"
+                                                     : (haustuer ? "SCHLEUSE 1\nHAUSTÜR" : "SCHLEUSE 2\nETAGE")));
+          if (haustuer)
+            lv_obj_remove_flag(id(al_oeffnen), LV_OBJ_FLAG_HIDDEN);
+          else
+            lv_obj_add_flag(id(al_oeffnen), LV_OBJ_FLAG_HIDDEN);
+          lv_obj_set_style_bg_color(id(al_quittieren), lv_color_hex(stufe == 2 ? ${c_rot_hell} : ${c_lila}), LV_PART_MAIN);
+      - script.execute: {id: wp_rahmen_faerben, rot: !lambda return stufe == 2;}
+      - lvgl.page.show: seite_alarm
+
+  # Klingel: violett zeigen (außer bei rotem Alarm), Ruf spielen, nach 60 s wieder weg
+  - id: wp_klingel
+    mode: restart
+    then:
+      - if:
+          condition:
+            lambda: return id(wp_alarm) != 2;
+          then:
+            - script.execute: {id: wp_alarm_zeigen, stufe: 3}
+      - script.execute: {id: ton, name: enterprise_comm_hail}
+      - delay: 60s
+      - if:
+          condition:
+            lambda: return id(wp_alarm) == 3;
+          then:
+            - script.execute: wp_alarm_ende
+            - if:
+                condition:
+                  lvgl.is_idle: {timeout: 55s}
+                then:
+                  - light.turn_off: {id: backlight, transition_length: 1s}
+                  - delay: 1s
+                  - lvgl.pause:
+
+  # Anzeige beenden; läuft an der Konsole noch Gelb (nicht quittiert), kommt Gelb wieder
+  - id: wp_alarm_ende
+    then:
+      - lambda: |-
+          id(wp_alarm) = 0;
+          id(wp_klingel_ort) = 0;
+      - script.execute: {id: wp_rahmen_faerben, rot: false}
+      - if:
+          condition:
+            lambda: return id(wp_konsole_alarm) != 0 && id(wp_quittiert) != id(wp_konsole_alarm);
+          then:
+            - script.execute: {id: wp_alarm_zeigen, stufe: !lambda return id(wp_konsole_alarm);}
+          else:
+            - lvgl.page.show: seite_start
+
+  # Roter Alarm: alle farbigen Flächen des LCARS-Rahmens (top_layer) in Rottöne, sonst ihre eigenen Farben.
+  # Die eigenen Farben werden beim ersten Aufruf gemerkt; schwarze Trenner und Rundungen bleiben schwarz.
+  - id: wp_rahmen_faerben
+    parameters:
+      rot: bool
+    then:
+      - lambda: |-
+          static std::vector<uint32_t> eigen;
+          static const uint32_t ROT[] = {${c_rot}, ${c_rot_hell}, 0x992222, 0xDD6655};
+          lv_obj_t *top = lv_layer_top();
+          const uint32_t n = lv_obj_get_child_count(top);
+          if (eigen.size() != n) {
+            eigen.clear();
+            for (uint32_t i = 0; i < n; i++)
+              eigen.push_back(lv_color_to_u32(lv_obj_get_style_bg_color(lv_obj_get_child(top, i), LV_PART_MAIN)) & 0xFFFFFF);
+          }
+          for (uint32_t i = 0; i < n; i++) {
+            lv_obj_t *o = lv_obj_get_child(top, i);
+            if (eigen[i] == 0 || lv_obj_get_style_bg_opa(o, LV_PART_MAIN) == LV_OPA_TRANSP)
+              continue;
+            lv_obj_set_style_bg_color(o, lv_color_hex(rot ? ROT[i % 4] : eigen[i]), LV_PART_MAIN);
+          }
+
+  # QUITTIEREN: Stufe der Konsole merken, damit ihre Wiederholungen die Anzeige nicht zurückholen
+  - id: wp_alarm_quittieren
+    then:
+      - lambda: |-
+          if (id(wp_alarm) == 1 || id(wp_alarm) == 2)
+            id(wp_quittiert) = id(wp_alarm);
+      - script.stop: wp_klingel
+      - script.execute: wp_alarm_ende
+
+lvgl:
+  pages:
+    - id: seite_alarm
+      widgets:
+        # pulsierender Rahmen um das Feld
+        - obj:
+            id: al_rahmen
+            x: 52
+            y: 108
+            width: 116
+            height: 420
+            radius: 18
+            bg_opa: TRANSP
+            border_width: 6
+            border_color: "${c_violett}"
+            pad_all: 0
+            scrollable: false
+            clickable: false
+        - obj:
+            id: al_titel
+            x: 60
+            y: 116
+            width: 100
+            height: 34
+            radius: 17
+            bg_color: "${c_violett}"
+            border_width: 0
+            pad_all: 0
+            scrollable: false
+            widgets: [{label: {align: CENTER, text: "ALARM", text_font: lcars_22, text_color: 0x000000}}]
+        - label:
+            id: al_text
+            x: 64
+            y: 166
+            text: "ANDOCK-\nANFRAGE"
+            text_font: lcars_22
+            text_color: "${c_violett_hell}"
+        - label:
+            id: al_ort
+            x: 64
+            y: 232
+            text: "SCHLEUSE 1\nHAUSTÜR"
+            text_font: lcars_22
+            text_color: "${c_peach}"
+        - obj:
+            id: al_oeffnen
+            x: 60
+            y: 380
+            width: 100
+            height: 56
+            bg_color: "${c_violett}"
+            styles: lcars_taste
+            pressed: {bg_color: "${c_peach}"}
+            on_click:
+              - script.execute: seite_ton
+              - homeassistant.action:
+                  action: button.press
+                  data:
+                    entity_id: ${tueroeffner}
+              - script.execute: wp_alarm_quittieren
+            widgets: [{label: {align: CENTER, text: "TÜR ÖFFNEN", text_font: lcars_22, text_color: 0x000000}}]
+        - obj:
+            id: al_quittieren
+            x: 60
+            y: 444
+            width: 100
+            height: 56
+            bg_color: "${c_lila}"
+            styles: lcars_taste
+            pressed: {bg_color: "${c_peach}"}
+            on_click:
+              - script.execute: seite_ton
+              # Alarm auch an der Konsole beenden (Rot, Gelb/Timer, Violett)
+              - homeassistant.action:
+                  action: esphome.${konsole}_alarm_beenden
+              - script.execute: wp_alarm_quittieren
+            widgets: [{label: {align: CENTER, text: "QUITTIEREN", text_font: lcars_22, text_color: 0x000000}}]
+
+interval:
+  # Rahmen pulsieren lassen: rot schnell, violett mittel, gelb langsam
+  - interval: 100ms
+    then:
+      - if:
+          condition:
+            lambda: return id(wp_alarm) != 0;
+          then:
+            - lambda: |-
+                static uint8_t takt = 0;
+                takt++;
+                const uint8_t a = id(wp_alarm);
+                static const uint8_t HALB[] = {0, 8, 3, 5};          // halbe Periode in 100-ms-Schritten
+                static const uint32_t FARBE[] = {0, ${c_gelb}, ${c_rot}, ${c_violett}};
+                static const uint32_t HELL[] = {0, ${c_gelb_hell}, ${c_rot_hell}, ${c_violett_hell}};
+                const bool hell = (takt / HALB[a]) % 2;
+                lv_obj_set_style_border_color(id(al_rahmen), lv_color_hex(hell ? HELL[a] : FARBE[a]), LV_PART_MAIN);
