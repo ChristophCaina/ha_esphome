@@ -133,7 +133,7 @@ font:
     id: lcars_16
     size: 16
     bpp: 4
-    glyphs: "EINSTLUG"
+    glyphs: " :CDEGILNORSTU"   # EINSTLUG + „CONDITION: RED“ (kleiner Alarm auf TAKTIK)
   - file: gfonts://Antonio@400
     id: lcars_22
     size: 22
@@ -1556,11 +1556,12 @@ interval:
                       v = std::max(v, w);
                     }
                     lv_color_t f = lv_color_mix(lv_color_hex(0xFF6655), lv_color_hex(0x000000), (uint8_t) (30 + 225 * v));
-                    lv_obj_set_style_bg_color(lv_obj_get_child(a, i), f, LV_PART_MAIN);
-                    lv_obj_set_style_bg_color(lv_obj_get_child(a, N + i), f, LV_PART_MAIN);
+                    // Kind 0 ist die Rahmen-Grafik
+                    lv_obj_set_style_bg_color(lv_obj_get_child(a, 1 + i), f, LV_PART_MAIN);
+                    lv_obj_set_style_bg_color(lv_obj_get_child(a, 1 + N + i), f, LV_PART_MAIN);
                   }
                   float blitz = phase < 0.15f ? 1.0f : (phase < 0.25f ? 1.0f - (phase - 0.15f) / 0.10f : 0.0f);
-                  lv_obj_set_style_text_color(lv_obj_get_child(a, 2 * N),
+                  lv_obj_set_style_text_color(lv_obj_get_child(a, 1 + 2 * N),
                     lv_color_mix(lv_color_hex(0xFF3322), lv_color_hex(0x000000), (uint8_t) (255.0f * (0.45f + 0.55f * blitz))), LV_PART_MAIN);
                 }
                 int stufe = std::clamp(id(conn_stufe), 0, 8);
@@ -2988,14 +2989,15 @@ lvgl:
         - obj: {x: 798, y: 350, width: 74, height: 30, radius: 0, bg_color: "0xC86464", border_width: 0, clickable: false, widgets: [{label: {id: tk_bahn_a, align: CENTER, text: "045.12", text_font: lcars_22, text_color: 0x000000}}]}
         - obj: {x: 815, y: 384, width: 40, height: 14, radius: 0, bg_color: "0x6A2A2A", border_width: 0, clickable: false}
         - obj: {x: 798, y: 402, width: 74, height: 30, radius: 0, bg_color: "0xC86464", border_width: 0, clickable: false, widgets: [{label: {id: tk_bahn_b, align: CENTER, text: "I 1/4", text_font: lcars_22, text_color: 0x000000}}]}
-        # Roter Alarm in der Konsole: kleiner Alarm statt der Zahlen im Kopf (Kinder: 5 Bänder oben,
-        # 5 unten, je von außen nach innen, dann „ALERT“ – Reihenfolge nutzt das 100-ms-Intervall)
+        # Roter Alarm in der Konsole: kleiner Alarm statt der Zahlen im Kopf, wie die Alarmseite verkleinert (0,28):
+        # Kinder: Rahmen-Grafik, 5 Bänder oben, 5 unten (je von außen nach innen), „ALERT“, „CONDITION: RED“
+        # (Reihenfolge nutzt das 100-ms-Intervall; Bänder sitzen in den Fenstern der Grafik wie auf der Alarmseite)
         - obj:
             id: tk_alarm
-            x: 500
-            y: 4
-            width: 168
-            height: 136
+            x: 470
+            y: 12
+            width: 196
+            height: 116
             radius: 0
             bg_opa: TRANSP
             border_width: 0
@@ -3004,17 +3006,19 @@ lvgl:
             clickable: false
             scrollable: false
             widgets:
-              - obj: {x: 0, y: 0, width: 168, height: 6, bg_color: 0x1E0000, styles: lcars_block, clickable: false}
-              - obj: {x: 0, y: 9, width: 168, height: 6, bg_color: 0x1E0000, styles: lcars_block, clickable: false}
-              - obj: {x: 0, y: 18, width: 168, height: 6, bg_color: 0x1E0000, styles: lcars_block, clickable: false}
-              - obj: {x: 0, y: 27, width: 168, height: 6, bg_color: 0x1E0000, styles: lcars_block, clickable: false}
-              - obj: {x: 0, y: 36, width: 168, height: 6, bg_color: 0x1E0000, styles: lcars_block, clickable: false}
-              - obj: {x: 0, y: 130, width: 168, height: 6, bg_color: 0x1E0000, styles: lcars_block, clickable: false}
-              - obj: {x: 0, y: 121, width: 168, height: 6, bg_color: 0x1E0000, styles: lcars_block, clickable: false}
-              - obj: {x: 0, y: 112, width: 168, height: 6, bg_color: 0x1E0000, styles: lcars_block, clickable: false}
-              - obj: {x: 0, y: 103, width: 168, height: 6, bg_color: 0x1E0000, styles: lcars_block, clickable: false}
-              - obj: {x: 0, y: 94, width: 168, height: 6, bg_color: 0x1E0000, styles: lcars_block, clickable: false}
-              - label: {align: CENTER, text: "ALERT", text_font: lcars_b53, text_letter_space: 8, text_color: "0xFF3322"}
+              - image: {align: CENTER, src: img_alarm, scale: 0.28, image_recolor: 0xFF2A1A, image_recolor_opa: 75%, clickable: false}
+              - obj: {x: 57, y: 3, width: 87, height: 4, bg_color: 0x1E0000, styles: lcars_block, clickable: false}
+              - obj: {x: 57, y: 9, width: 87, height: 4, bg_color: 0x1E0000, styles: lcars_block, clickable: false}
+              - obj: {x: 57, y: 15, width: 87, height: 4, bg_color: 0x1E0000, styles: lcars_block, clickable: false}
+              - obj: {x: 57, y: 21, width: 87, height: 4, bg_color: 0x1E0000, styles: lcars_block, clickable: false}
+              - obj: {x: 57, y: 27, width: 87, height: 4, bg_color: 0x1E0000, styles: lcars_block, clickable: false}
+              - obj: {x: 57, y: 107, width: 87, height: 4, bg_color: 0x1E0000, styles: lcars_block, clickable: false}
+              - obj: {x: 57, y: 101, width: 87, height: 4, bg_color: 0x1E0000, styles: lcars_block, clickable: false}
+              - obj: {x: 57, y: 95, width: 87, height: 4, bg_color: 0x1E0000, styles: lcars_block, clickable: false}
+              - obj: {x: 57, y: 89, width: 87, height: 4, bg_color: 0x1E0000, styles: lcars_block, clickable: false}
+              - obj: {x: 57, y: 83, width: 87, height: 4, bg_color: 0x1E0000, styles: lcars_block, clickable: false}
+              - label: {align: TOP_MID, y: 30, text: "ALERT", text_font: lcars_b30, text_letter_space: 4, text_color: "0xFF3322"}
+              - label: {align: TOP_MID, y: 60, text: "CONDITION: RED", text_font: lcars_16, text_color: "0xFF3322"}
         - button:
             id: tk_alarm_taste
             x: 850
