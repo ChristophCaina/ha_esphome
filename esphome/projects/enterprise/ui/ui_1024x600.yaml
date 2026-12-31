@@ -380,16 +380,17 @@ script:
             # nicht stören: Ruhe-Modus (außer Timer-Alarm), und das Haupt-Theme der Startsequenz
             # nicht durch einen kurzen Ton abbrechen (z. B. Mikrofon stumm während des Themes)
             lambda: |-
-              if (name == "timer_alarm") return true;
-              if (id(dnd_switch).state) return false;
-              // Musik läuft: nur Alarm und Torpedo, keine Effekt-Töne (Schalter „Effekt-Töne bei Musik“)
+              const bool timer = name == "timer_alarm";
+              if (!timer && id(dnd_switch).state) return false;
+              // Musik läuft: nur Alarm und Torpedo, keine Effekt-Töne (Schalter „Effekt-Töne bei Musik“).
+              // Der Timer-Alarm zählt dazu: bei Musik meldet ihn nur das Feld oben
               if (!id(toene_bei_musik).state && name != "red_alert" && name != "photon_torpedo") {
                 using namespace media_player;
                 auto st = id(enterprise_audio).state;
                 auto gs = id(sendspin_group).state;
                 if (st == MEDIA_PLAYER_STATE_PLAYING || gs == MEDIA_PLAYER_STATE_PLAYING) return false;
               }
-              return !(id(theme_seit) != 0 && id(enterprise_audio).state == media_player::MEDIA_PLAYER_STATE_ANNOUNCING);
+              return timer || !(id(theme_seit) != 0 && id(enterprise_audio).state == media_player::MEDIA_PLAYER_STATE_ANNOUNCING);
           then:
             - if:
                 condition:
@@ -594,7 +595,8 @@ script:
             felder.push_back({${s_computer}, "COMPUTER", ${c_lila}});
           // COMM und TIMER tragen ihren Namen schon im eigenen Feld links – dort kein zweites Mal
           if (!tl.empty() && cur != ${s_timer}) {
-            std::string t = "TIMER";
+            // ein Timer: „TIMER“, mehrere: „3 TIMER“; darunter die Restzeit des nächsten
+            std::string t = tl.size() > 1 ? std::to_string(tl.size()) + " TIMER" : std::string("TIMER");
             if (!tl.empty()) {                     // Restzeit des nächsten laufenden Timers
               const voice_assistant::Timer *n = &tl[0];
               for (const auto &x : tl) if (x.is_active && (!n->is_active || x.seconds_left < n->seconds_left)) n = &x;
