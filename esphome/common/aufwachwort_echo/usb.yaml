@@ -8,7 +8,8 @@
 #      projects/enterprise/audio_usb_media.yaml, mit ${usb_rate}
 #    - den loopback mit Mikro, in den hier gemischt wird (Variable echo_ziel)
 #  USB darf eine höhere Rate haben als das Echo-Mikro, wenn sie ein Vielfaches davon ist.
-#  Dafür ist der Fork-Branch loopback-merge-rate nötig.
+#  Das kann ESPHome-PR #25145 noch nicht, nur der Fork-Branch loopback-merge-rate; mit #25145 muss
+#  der Ausgang dieselbe Rate haben wie der Echo-loopback.
 #
 #  Einbinden NACH dem USB-Paket und dem Aufwachwort-Echo des Geräts:
 #    packages:

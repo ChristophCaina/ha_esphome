@@ -8,7 +8,8 @@
 #      projects/enterprise/audio_line_out.yaml, mit ${line_rate} und ${line_dout_pin}
 #    - den loopback mit Mikro, in den hier gemischt wird (Variable echo_ziel)
 #  Der Line-Out darf eine höhere Rate haben als das Echo-Mikro, wenn sie ein Vielfaches davon ist
-#  (z. B. 48 kHz Line-Out, 16 kHz Mikro). Dafür ist der Fork-Branch loopback-merge-rate nötig.
+#  (z. B. 48 kHz Line-Out, 16 kHz Mikro). Das kann ESPHome-PR #25145 noch nicht, nur der Fork-Branch
+#  loopback-merge-rate; mit #25145 muss der Ausgang dieselbe Rate haben wie der Echo-loopback.
 #
 #  Einbinden NACH dem Line-Out-Paket und dem Aufwachwort-Echo des Geräts:
 #    packages:
