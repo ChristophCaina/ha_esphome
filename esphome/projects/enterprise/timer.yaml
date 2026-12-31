@@ -11,13 +11,24 @@
 #           Seite still weiter, bis der Timer bestätigt ist
 #  Bestätigen: Alarmseite antippen, Aufwachwort „Computer“ oder Taste „Timer stoppen“ in HA
 #
+#  Timer aus HA (Automation, Skript, Dashboard): Sprach-Timer kann HA nur auf dem Gerät starten, mit dem
+#  gerade gesprochen wird. Deshalb führt die Konsole dafür eigene Timer, die genauso angezeigt werden und klingeln:
+#    esphome.enterprise_crowpanel_timer_starten    minuten: 5   name: "Nudeln"   (name darf leer sein)
+#    esphome.enterprise_crowpanel_timer_abbrechen  name: "Nudeln"               (leer = alle aus HA gestellten)
+#  Diese Timer überstehen keinen Neustart der Konsole.
+#
 #  Braucht: sprache.yaml (voice_assistant va), aus der UI: timer_anzeige, timer_feld,
 #           alarm_zeigen, alarm_beenden, alarm_stufe/_t0/_periode, ton
+#  Die UI zeigt auch lokale_timer (unten) an.
 # ============================================================================
 globals:
   - id: timer_klingelt
     type: bool
     initial_value: "false"
+  - id: lokale_timer           # per HA-Aktion gestellte Timer (id „lokal-N“)
+    type: std::vector<voice_assistant::Timer>
+  - id: timer_klingel_name     # Name des abgelaufenen Timers für die Alarmseite (leer = ohne Namen)
+    type: std::string
 
 audio_file:
   - id: snd_timer_alarm
@@ -45,19 +56,47 @@ button:
       - script.execute: timer_stoppen
 
 script:
-  # Timer abgelaufen: gelber Alarm, Alarmton x-mal, dann still weiter pulsieren bis zur Bestätigung
+  # Timer abgelaufen: gelber Alarm, Alarmton x-mal, dann still weiter pulsieren bis zur Bestätigung.
+  # Läuft Musik, bleibt die Seite stehen: nur das Timer-Feld oben meldet „NAME ABGELAUFEN“. Ein Ton kommt
+  # dann nur mit „Effekt-Töne bei Musik“ (wie bei den Tastentönen)
   - id: timer_klingeln
     mode: restart
     then:
       - lambda: id(timer_klingelt) = true;
       - if:                       # roter Alarm hat Vorrang
           condition:
-            lambda: return id(alarm_stufe) != 2;
+            lambda: |-
+              using namespace media_player;
+              auto st = id(enterprise_audio).state;
+              auto gs = id(sendspin_group).state;
+              const bool musik = st == MEDIA_PLAYER_STATE_PLAYING || gs == MEDIA_PLAYER_STATE_PLAYING;
+              return id(alarm_stufe) != 2 && !musik;
           then:
             - script.execute: {id: alarm_zeigen, stufe: 1}
             - lambda: |-
                 id(alarm_periode) = 2000;
                 id(alarm_t0) = millis();
+                // mit Namen: „TIMER: NUDELN“ statt „CONDITION: YELLOW“ (Schrift hat nur Großbuchstaben und ÄÖÜ)
+                const std::string &n = id(timer_klingel_name);
+                if (n.empty()) return;
+                std::string t = "TIMER: ";
+                for (size_t i = 0; i < n.size(); i++) {
+                  unsigned char c = n[i];
+                  if (c == 0xC3 && i + 1 < n.size()) {
+                    unsigned char d = n[++i];
+                    if (d == 0x9F) { t += "SS"; continue; }               // ß
+                    if (d == 0xA4 || d == 0xB6 || d == 0xBC) d -= 0x20;   // ä ö ü -> Ä Ö Ü
+                    t += (char) c; t += (char) d;
+                  } else if (c < 0x80) {
+                    t += (char) toupper(c);
+                  }
+                }
+                if (t.size() > 40) {                                       // zu lange Namen kürzt das Label mit „…“
+                  size_t k = 40;
+                  while (k > 0 && (t[k] & 0xC0) == 0x80) k--;
+                  t.resize(k);
+                }
+                lv_label_set_text(id(alarm_cond), t.c_str());
       - script.execute: timer_anzeige
       - repeat:
           count: !lambda return (uint32_t) id(timer_ton_anzahl).state;
@@ -89,6 +128,66 @@ script:
           else:
             - lambda: id(timer_klingelt) = false;
             - script.stop: timer_klingeln
+            - if:
+                condition:
+                  media_player.is_announcing: enterprise_audio
+                then:
+                  - media_player.stop:
+                      id: enterprise_audio
+                      announcement: true
+            - script.execute: timer_anzeige
+            - script.execute: nav_aktualisieren
+
+api:
+  actions:
+    - action: timer_starten
+      variables:
+        minuten: float
+        name: string
+      then:
+        - lambda: |-
+            if (!(minuten > 0)) {
+              ESP_LOGW("timer", "timer_starten: minuten muss größer als 0 sein");
+              return;
+            }
+            static uint32_t nr = 0;
+            const uint32_t s = (uint32_t) lroundf(minuten * 60.0f);
+            id(lokale_timer).push_back({"lokal-" + std::to_string(++nr), name, s, s, true});
+            ESP_LOGI("timer", "Timer aus HA: %s, %u s", name.c_str(), (unsigned) s);
+        - script.execute: timer_anzeige
+    - action: timer_abbrechen
+      variables:
+        name: string
+      then:
+        - lambda: |-
+            auto &tl = id(lokale_timer);
+            tl.erase(std::remove_if(tl.begin(), tl.end(),
+                                    [&](const voice_assistant::Timer &t) { return name.empty() || t.name == name; }),
+                     tl.end());
+        - script.execute: timer_anzeige
+
+interval:
+  # per HA-Aktion gestellte Timer herunterzählen; abgelaufen -> wie ein Sprach-Timer klingeln
+  - interval: 1s
+    then:
+      - if:
+          condition:
+            lambda: return !id(lokale_timer).empty();
+          then:
+            - lambda: |-
+                auto &tl = id(lokale_timer);
+                for (auto it = tl.begin(); it != tl.end();) {
+                  if (it->is_active && it->seconds_left > 0)
+                    it->seconds_left--;
+                  if (it->seconds_left == 0) {
+                    ESP_LOGI("timer", "Timer abgelaufen: %s", it->name.c_str());
+                    id(timer_klingel_name) = it->name;
+                    it = tl.erase(it);
+                    id(timer_klingeln).execute();
+                  } else {
+                    ++it;
+                  }
+                }
             - script.execute: timer_anzeige
 
 voice_assistant:
@@ -105,5 +204,6 @@ voice_assistant:
     - logger.log:
         format: "Timer abgelaufen: %s"
         args: ["timer.name.c_str()"]
+    - lambda: id(timer_klingel_name) = timer.name;
     - delay: 50ms
     - script.execute: timer_klingeln
