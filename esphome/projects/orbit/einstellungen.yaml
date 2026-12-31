@@ -1,0 +1,109 @@
+# ============================================================================
+#  Orbit – Einstellungen und Diagnose (Issue #306)
+#
+#  Auf der Startseite nach oben wischen: Seite mit Helligkeit und Diagnose.
+#  Nach unten wischen oder 60 s ohne Bedienung: zurück zur Uhr.
+#  Helligkeit: Schieber (10–100 %), gleich wie „Displayhelligkeit“ in Home Assistant.
+#  Diagnose: Projektversion (common/projekt.yaml), ESPHome mit Bauzeit, WLAN, IP-Adresse, Laufzeit.
+#
+#  Braucht: projects/orbit/ui.yaml (o_start, Farben), boards/crowpanel_rotary_21.yaml (backlight),
+#           common/diagnostics.yaml (diag_*), common/projekt.yaml
+# ============================================================================
+
+font:
+  - file: gfonts://Manrope@500
+    id: o_text_18
+    size: 18
+    glyphs: " !#%()+,-./0123456789:ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÜabcdefghijklmnopqrstuvwxyzäöüß"
+
+globals:
+  # Sekunden ohne Bedienung auf der Einstellungsseite
+  - id: o_einst_ruhe
+    type: int
+    initial_value: "0"
+
+script:
+  # Werte der Seite füllen und alle 5 s auffrischen; nach 60 s ohne Bedienung zurück zur Uhr
+  - id: o_einst_lauf
+    mode: restart
+    then:
+      - lambda: id(o_einst_ruhe) = 0;
+      - while:
+          condition:
+            lambda: return id(o_einst_ruhe) < 60;
+          then:
+            - lambda: |-
+                char b[64];
+                if (id(diag_wlan).has_state()) snprintf(b, sizeof(b), "WLAN %.0f dBm", id(diag_wlan).state);
+                else snprintf(b, sizeof(b), "WLAN -");
+                lv_label_set_text(id(o_d_wlan), b);
+                lv_label_set_text(id(o_d_ip), id(diag_ip).has_state() ? id(diag_ip).state.c_str() : "-");
+                uint32_t sek = id(diag_laufzeit).has_state() ? (uint32_t) id(diag_laufzeit).state : millis() / 1000;
+                snprintf(b, sizeof(b), "Laufzeit %u T %02u:%02u", (unsigned) (sek / 86400), (unsigned) (sek / 3600 % 24),
+                         (unsigned) (sek / 60 % 60));
+                lv_label_set_text(id(o_d_zeit), b);
+                snprintf(b, sizeof(b), "ESPHome %s", id(diag_version).has_state() ? id(diag_version).state.c_str() : "-");
+                lv_label_set_text(id(o_d_esphome), b);
+            - delay: 5s
+            - lambda: id(o_einst_ruhe) += 5;
+      - lvgl.page.show: o_start
+
+lvgl:
+  pages:
+    - id: !extend o_start
+      on_swipe_up:
+        - lvgl.page.show: o_einst
+    - id: o_einst
+      bg_color: ${o_bg}
+      on_screen_load:
+        - lvgl.slider.update:
+            id: o_hell
+            value: !lambda |-
+              float h = id(backlight).current_values.get_brightness();
+              return id(backlight).current_values.is_on() ? (int) (h * 100) : 10;
+        - script.execute: o_einst_lauf
+      on_screen_unload:
+        - script.stop: o_einst_lauf
+      on_swipe_down:
+        - lvgl.page.show: o_start
+      on_press:
+        - lambda: id(o_einst_ruhe) = 0;
+      widgets:
+        - label: {align: CENTER, y: -170, text: "Einstellungen", text_font: o_text_24, text_color: "${o_sand}"}
+        - label: {align: CENTER, y: -120, text: "Helligkeit", text_font: o_text_18, text_color: "${o_text}"}
+        - slider:
+            id: o_hell
+            align: CENTER
+            y: -85
+            width: 280
+            height: 10
+            min_value: 10
+            max_value: 100
+            value: 100
+            bg_color: ${o_dim}
+            indicator:
+              bg_color: ${o_sand}
+            knob:
+              bg_color: ${o_amber}
+              pad_all: 6
+            on_release:
+              - light.turn_on:
+                  id: backlight
+                  brightness: !lambda return x / 100.0f;
+              - lambda: id(o_einst_ruhe) = 0;
+        - obj: {align: CENTER, y: -45, width: 300, height: 2, bg_color: "${o_dim}", border_width: 0, radius: 0, pad_all: 0}
+        - label: {align: CENTER, y: -15, text: "Version ${min_version}-${build_nr}${build_kennung}", text_font: o_text_18, text_color: "${o_amber}"}
+        - label:
+            id: o_d_esphome
+            align: CENTER
+            y: 25
+            width: 340
+            long_mode: WRAP
+            text_align: CENTER
+            text: "ESPHome -"
+            text_font: o_text_18
+            text_color: ${o_text}
+        - label: {id: o_d_wlan, align: CENTER, y: 70, text: "WLAN -", text_font: o_text_18, text_color: "${o_text}"}
+        - label: {id: o_d_ip, align: CENTER, y: 98, text: "-", text_font: o_text_18, text_color: "${o_text}"}
+        - label: {id: o_d_zeit, align: CENTER, y: 126, text: "Laufzeit -", text_font: o_text_18, text_color: "${o_text}"}
+        - label: {align: CENTER, y: 175, text: "nach unten wischen", text_font: o_text_18, text_color: "${o_dim}"}

@@ -3,7 +3,8 @@
 
 Nimmt projects/orbit/ui.yaml (Startseite), den Wecker-Hinweis aus projects/orbit/wecker.yaml und Luna aus
 projects/orbit/luna.yaml. Auf host gibt es weder Touch noch Drehrad, darum fallen Touch und Tasten-Aktionen weg;
-Uhr, Datum und Wecker setzt die Szene selbst. Danach wird jeder Zustand von Luna einmal gezeigt.
+Uhr, Datum und Wecker setzt die Szene selbst. Danach wird jeder Zustand von Luna einmal gezeigt, zum Schluss die
+Einstellungsseite aus projects/orbit/einstellungen.yaml mit Beispielwerten.
 
 Aufruf (aus dem Repo-Stamm):  python3 tools/vorschau/host/orbit.py > esphome/vorschau_orbit.yaml
 """
@@ -22,11 +23,16 @@ def main() -> None:
     ui = yaml.load((ESPHOME / "projects/orbit/ui.yaml").read_text(), Lader)
     wecker = yaml.load((ESPHOME / "projects/orbit/wecker.yaml").read_text(), Lader)
     luna = yaml.load((ESPHOME / "projects/orbit/luna.yaml").read_text(), Lader)
+    einst = yaml.load((ESPHOME / "projects/orbit/einstellungen.yaml").read_text(), Lader)
+    version = yaml.load((ESPHOME / "projects/orbit/version.yaml").read_text(), Lader)
 
     lvgl = dict(ui["lvgl"])
     start = dict(lvgl["pages"][0])
     start["widgets"] = start["widgets"] + wecker["lvgl"]["pages"][0]["widgets"]
-    lvgl["pages"] = [start] + luna["lvgl"]["pages"]
+    # Einstellungen: ohne Wisch- und Seiten-Auslöser (auf host gibt es weder Touch noch die Diagnose-Sensoren)
+    einst_seiten = [{k: v for k, v in seite.items() if not k.startswith("on_")}
+                    for seite in einst["lvgl"]["pages"] if seite["id"] == "o_einst"]
+    lvgl["pages"] = [start] + luna["lvgl"]["pages"] + einst_seiten
     lvgl = ohne_aktionen(lvgl)
     lvgl["displays"] = ["bild"]
     lvgl.pop("touchscreens", None)
@@ -52,11 +58,23 @@ def main() -> None:
         {"delay": "350ms"},
         {"snapshot.take": {"id": "bild", "filename": "orbit_luna_boop.bmp"}},
         {"delay": "300ms"},
+        # Einstellungen und Diagnose mit Beispielwerten
+        {"lvgl.page.show": "o_einst"},
+        {"lvgl.slider.update": {"id": "o_hell", "value": 70}},
+        {"lvgl.label.update": {"id": "o_d_esphome", "text": "ESPHome 2027.1.0-dev Jan 1 2027, 10:30:00"}},
+        {"lvgl.label.update": {"id": "o_d_wlan", "text": "WLAN -58 dBm"}},
+        {"lvgl.label.update": {"id": "o_d_ip", "text": "192.168.52.140"}},
+        {"lvgl.label.update": {"id": "o_d_zeit", "text": "Laufzeit 0 T 02:14"}},
+        {"delay": "500ms"},
+        {"snapshot.take": {"id": "bild", "filename": "orbit_einstellungen.bmp"}},
+        {"delay": "300ms"},
         {"lambda": "exit(0);"},
     ]
 
     subst = dict(ui["substitutions"])
     subst.update(luna["substitutions"])
+    subst.update(version["substitutions"])
+    subst.update({"min_version": "2026.12.0", "build_kennung": ""})
     konfig = {
         "substitutions": subst,
         "esphome": {"name": "vorschau-orbit", "on_boot": {"priority": -100, "then": szene}},
@@ -64,7 +82,7 @@ def main() -> None:
         "logger": {"level": "INFO"},
         "display": [{"platform": "snapshot", "id": "bild", "dimensions": "480x480",
                      "auto_clear_enabled": False, "update_interval": "never"}],
-        "font": ui["font"],
+        "font": ui["font"] + einst["font"],
         "globals": luna["globals"],
         "select": luna["select"],
         "script": luna["script"],
