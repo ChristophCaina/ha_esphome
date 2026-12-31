@@ -90,6 +90,7 @@ Schon in einer stabilen ESPHome-Version; bleiben hier, solange sie für ein Proj
 | [#25018](https://github.com/esphome/esphome/pull/25018) / [#25030](https://github.com/esphome/esphome/pull/25030) | Konsole (SD-Karte) | `web_server_idf`: nimmt PUT- und DELETE-Anfragen an, antwortet sonst mit 405 | `sd_file_server` im Fork `esphome_sd_card`: Hochladen/Löschen über saubere HTTP-Methoden | nach dem Merge im Fork prüfen |
 | [#25078](https://github.com/esphome/esphome/pull/25078) (Entwurf) | Konsole (SD-Karte) | `sd_mmc`: SD-Karte am SDMMC-Controller des ESP32-P4 (1 oder 4 Datenleitungen), teilt sich den Controller mit `esp32_hosted` | könnte die externe SD-Komponente (Fork `esphome_sd_card`) ablösen; Entwurf, bis ESP-IDF einen Absturz bei abgebrochenem Schreiben behebt | nach dem Merge prüfen, ob `sd_file_server` und unsere Bilder/Töne damit laufen |
 | [#24962](https://github.com/esphome/esphome/pull/24962) (Entwurf) | Siedle, Schreibtischlampe | `esp32_ble_tracker`: gibt dem WLAN kurz den Funk zurück, wenn es überlastet ist | Bluetooth-Proxys (`common/ble.yaml`): stabileres WLAN bei viel BLE-Verkehr | kommt mit dem Update |
+| [#25020](https://github.com/esphome/esphome/pull/25020) (Entwurf) / [#24982](https://github.com/esphome/esphome/pull/24982) | Wand-Panel | `espnow`: Funk startet wieder, wenn WLAN abgeschaltet wird; bleibt über Aus/Ein ohne WLAN eingerichtet | Ruhemodus des Wand-Panels: WLAN aus, Aufwachen per Touch, ESP-NOW (Fernbedienung, Klingel) läuft weiter – passt zu #24837 und #21074 | wenn der Ruhemodus gebaut wird |
 
 ## Beobachtete Issues (Fehlerberichte)
 
@@ -141,5 +142,5 @@ ist einer erledigt, prüfen, ob der Fix in unserer ESPHome-Version steckt.
   #24575 (HTTPS-Captive-Portal), #24590 (`speaker`-Player mit eigenem CA, wir nutzen `speaker_source`), #24602 (BT-Proxy-RSSI), #24606 (microOpus)
 - Kandidaten 31.12.: WLAN #24967, #24968, #24971, #24973, #24979, #24981, #24983, #24988, #24990, #24993, #25002, #25003, #25006, #25007, #25009, #25017
   (ESP8266, Pico W, Roaming, mehrere Netze, `wifi.configure`, Portal – nutzen wir nicht; Rest wirkt von selbst);
-  #24978 (mDNS-Stack auf RISC-V, wirkt von selbst), #24982 / #25020 / #25022 (`espnow` ohne WLAN bzw. ESP8266), #25014, #25015 (LibreTiny),
+  #24978 (mDNS-Stack auf RISC-V, wirkt von selbst), #25022 (`espnow` auf ESP8266), #25014, #25015 (LibreTiny),
   #25025 (`on_scan_end`, nutzen wir nicht), #25026 (`api`, wirkt von selbst), #25032 (`esp32_camera` DVP), #25059 / #25060 (nur Ein/Aus-Lampen)
