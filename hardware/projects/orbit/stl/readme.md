@@ -10,8 +10,8 @@ Alles mit Funktion sitzt in gedruckten Modulen dahinter.
 
 | Datei | Anzahl | Hinweis |
 |---|---|---|
-| `orbit_front.stl` | 1 | Sichtseite nach unten (oder aus Holz); flache Gegennut für die Köpfe der Schmelzstifte (beim Lasern 1,8 mm tief gravieren) |
-| `orbit_mittelmodul.stl` | 1 | Trennwände + Display-Aufnahme in einem Teil, steht in den Leisten von Boden und Deckel; innen rechts eine offene Klammer für das Flachbandkabel zum Mikrofon-Ring (seitlich einhängen); je Trennwand ein Kabel-Ausschnitt für I²S und 5 V zu den Verstärkern |
+| `orbit_front.stl` | 1 | Sichtseite nach unten (oder aus Holz); Display-Öffnung Ø 50 mm (nur die runde Rückseite des Displays geht durch, das Display sitzt davor); flache Gegennut für die Köpfe der Schmelzstifte (beim Lasern 1,8 mm tief gravieren) |
+| `orbit_mittelmodul.stl` | 1 | Trennwände + Display-Aufnahme in einem Teil, Öffnung im Steg Ø 50 mm wie in der Front, mit fest angeformtem Display-Halter (Nabe + Kreuz aus vier diagonalen Armen, 6 mm dick, jeder Arm mit einer Rippe zum Steg; Display von vorne durch die Front stecken, von hinten 3 × M2,5 in die Abstandshalter; drucken mit dem Steg aufs Bett, Nabe und Arme mit Stützen), steht in den Leisten von Boden und Deckel; innen rechts eine offene Klammer für das Flachbandkabel zum Mikrofon-Ring (seitlich einhängen); je Trennwand ein Kabel-Ausschnitt für I²S und 5 V zu den Verstärkern |
 | `orbit_lautsprecher_halter_2x.stl` | 2 | Schienen (stehen ganz auf der Platte, liegend drucken; Schlitz für den Lautsprecherrand 5,5 mm) + Bassrohr, unten je 2 × M3 × 10 Senkkopf von vorne (unter der Stoffabdeckung); oben frei zum Einschieben |
 | `orbit_lautsprecher_riegel_2x.stl` | 2 | nach dem Einschieben oben hinter den Halter, je 2 × M3 × 12 Senkkopf von vorne durch Front und Halter; die Zunge greift mit einer Lippe über den Lautsprecherrand (wie die Schienen); mit der ebenen Seite der Lippe aufs Bett |
 | `orbit_display_einsatz.stl` | 1 | Muster: Display-Dummy, auf die Dome des Mittelmoduls stecken |
