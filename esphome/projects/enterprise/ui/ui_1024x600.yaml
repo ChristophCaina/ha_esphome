@@ -591,9 +591,9 @@ script:
           tl.insert(tl.end(), id(lokale_timer).begin(), id(lokale_timer).end());
           struct Feld { int seite; std::string text; uint32_t farbe; };
           std::vector<Feld> felder;
-          if (id(va_phase) != 0 || id(info_aktiv) || cur == ${s_computer})
-            felder.push_back({${s_computer}, "COMPUTER", ${c_lila}});
-          // COMM und TIMER tragen ihren Namen schon im eigenen Feld links – dort kein zweites Mal
+          // COMPUTER, COMM und TIMER tragen ihren Namen schon im eigenen Feld links – dort kein zweites Mal.
+          // Reihenfolge TIMER vor COMPUTER: das COMPUTER-Feld kommt nur kurz während einer Sprachanfrage
+          // dazu und soll den Timer dabei nicht verschieben
           if (!tl.empty() && cur != ${s_timer}) {
             // ein Timer: „TIMER“, mehrere: „3 TIMER“; darunter die Restzeit des nächsten
             std::string t = tl.size() > 1 ? std::to_string(tl.size()) + " TIMER" : std::string("TIMER");
@@ -607,10 +607,12 @@ script:
             }
             felder.push_back({${s_timer}, t, ${c_orange}});
           }
+          if ((id(va_phase) != 0 || id(info_aktiv)) && cur != ${s_computer})
+            felder.push_back({${s_computer}, "COMPUTER", ${c_lila}});
           // COMM immer erreichbar (Bibliothek); ohne Musik nur, wenn noch ein Platz frei ist
           if (cur != ${s_comm} && (musik || felder.size() < 2)) felder.push_back({${s_comm}, "COMM", ${k_blau}});
-          // Unterster Platz immer EINSTELLUNGEN; sind COMPUTER, TIMER und COMM zugleich aktiv
-          // (nur kurz während einer Sprachanfrage), entfällt TIMER so lange
+          // Unterster Platz immer EINSTELLUNGEN; sind TIMER, COMPUTER und COMM zugleich aktiv
+          // (nur kurz während einer Sprachanfrage), entfällt COMPUTER so lange
           if (felder.size() > 2) felder.erase(felder.begin() + 1);
           while (felder.size() < 2) felder.push_back({-1, "", ${c_rust}});
           felder.push_back({${s_einst}, "EINSTELLUNGEN", ${c_sand}});
