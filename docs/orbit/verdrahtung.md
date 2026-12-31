@@ -72,8 +72,8 @@ einen direkten Pin. Bei 16 kHz ist das unkritisch, bei 48 kHz muss der Test zeig
 - Der Logger hat keinen Kabelweg mehr (UART0 und USB sind I²S): `logger: baud_rate: 0`, Log über WLAN.
 - Geflasht wird per OTA. Zur Rettung den Original-USB-Adapter wieder an J10 stecken.
 
-**J10-Adapter:** 12-polige FPC-Breakout-Platine, 0,5 mm Raster, Kontakte unten/oben passend zum Kabel des Panels
-(prüfen). Darauf kommen die zwei 1-kΩ-Widerstände und die Anschlüsse für Flex, MAX98357A und 5 V.
+**J10-Adapter:** eigene Verteilerplatine mit FPC-Buchse (12-polig, 0,5 mm), den zwei 1-kΩ-Widerständen, I²C für Uhr
+und Projektor-Expander und dem 5-V-Stern – Schaltplan und Stückliste in [adapter-j10.md](adapter-j10.md).
 
 ## Ton: Mono über zwei MAX98357A
 
@@ -139,7 +139,7 @@ Ladeschaltung für die Knopfzelle hat (bei einer CR2032 entfernen).
 
 - [ ] Flex: 48-kHz-Firmware (`respeaker_flex_i2s_c48k2ch`) über J10 stabil? Sonst bleibt es bei 16 kHz.
 - [ ] Bei 48 kHz: Mikrofon für die Aufwachwort-Erkennung auf 16 kHz umrechnen (in ESPHome klären)
-- [ ] J10-Adapter: Breakout mit passender Kontaktseite besorgen
+- [ ] J10-Adapter: erst als Lochraster-Variante testen, dann eigene Platine ([adapter-j10.md](adapter-j10.md))
 - [ ] Flex läuft stabil nur mit 5 V (ohne 12-V-Klemme)?
 - [ ] XIAO-Pads für I²S am Flex nachprüfen
 - [ ] MAX98357A: Spannung am SD-Pin messen (Mono), GAIN auf 3 dB
