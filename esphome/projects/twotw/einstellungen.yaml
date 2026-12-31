@@ -58,13 +58,13 @@ lvgl:
         - lvgl.page.show: seite_einst
     - id: seite_einst
       bg_color: 0x000000
-      on_screen_load:
+      on_load:
         - lvgl.slider.update:
             id: e_ruhe
             value: !lambda return (int) id(ruhe_nach).state;
         - script.execute: einst_ruhe_text
         - script.execute: einst_lauf
-      on_screen_unload:
+      on_unload:
         - script.stop: einst_lauf
       on_swipe_down:
         - lvgl.page.show: seite_haupt
