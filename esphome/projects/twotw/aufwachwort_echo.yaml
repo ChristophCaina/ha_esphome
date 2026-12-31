@@ -13,7 +13,16 @@
 #  Gleicher Ansatz für die Konsole: projects/enterprise/aufwachwort_echo.yaml.
 #  Mit 2026.12.x baut das nicht (CI: „Run workflow“ mit esphome = dev).
 #  Erkennung auf Kern 0: der Rückkanal des loopback läuft auf Kern 1, sonst verliert er Audio.
+#
+#  Weitere Ausgänge (Line-Out, USB-Audio) später mitprüfen: deren Wiedergabe in dieses Echo-Mikro mischen,
+#  mit common/aufwachwort_echo/line_out.yaml bzw. usb.yaml (echo_ziel: ausgabe_loopback). merge_into kommt
+#  aus ESPHome-PR #25145 (unten), bis er in ESPHome übernommen ist.
 # ============================================================================
+external_components:
+  - source: github://pr#25145
+    components: [loopback]
+    refresh: 1h
+
 speaker:
   - id: !extend audio_mixer
     output_speaker: ausgabe_loopback

@@ -1,0 +1,38 @@
+# ============================================================================
+#  Aufwachwort-Echo: Line-Out mitprüfen
+#  Hängt einen loopback vor den Line-Out, damit micro_wake_word auch Ansagen und Musik über den Line-Out als
+#  eigene Wiedergabe erkennt. Ohne das löst z. B. „Computer“ in einer Ansage über externe Lautsprecher aus.
+#
+#  Braucht:
+#    - einen Line-Out mit dem Lautsprecher line_out_speaker (i2s_audio, Bus i2s_line), z. B.
+#      projects/enterprise/audio_line_out.yaml, mit ${line_rate} und ${line_dout_pin}
+#    - den loopback mit Mikro, in den hier gemischt wird (Variable echo_ziel)
+#  Der Line-Out darf eine höhere Rate haben als das Echo-Mikro, wenn sie ein Vielfaches davon ist
+#  (z. B. 48 kHz Line-Out, 16 kHz Mikro). Das kann ESPHome-PR #25145 noch nicht, nur der Fork-Branch
+#  loopback-merge-rate; mit #25145 muss der Ausgang dieselbe Rate haben wie der Echo-loopback.
+#
+#  Einbinden NACH dem Line-Out-Paket und dem Aufwachwort-Echo des Geräts:
+#    packages:
+#      echo_line_out: !include
+#        file: common/aufwachwort_echo/line_out.yaml
+#        vars:
+#          echo_ziel: ausgabe_loopback
+# ============================================================================
+speaker:
+  # Der Name line_out_speaker bleibt, damit Router und Auswahl unverändert darauf zeigen
+  - id: !remove line_out_speaker
+  - platform: loopback
+    id: line_out_speaker
+    output_speaker: line_out_i2s
+    sample_rate: ${line_rate}
+    merge_into: ${echo_ziel}
+  - platform: i2s_audio
+    id: line_out_i2s
+    i2s_audio_id: i2s_line
+    i2s_dout_pin: ${line_dout_pin}
+    dac_type: external
+    sample_rate: ${line_rate}
+    bits_per_sample: 16bit
+    channel: stereo
+    buffer_duration: 300ms
+    keep_alive: true
