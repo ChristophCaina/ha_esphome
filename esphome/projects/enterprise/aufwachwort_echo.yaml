@@ -9,7 +9,7 @@
 #  Erfasst wird alles, was die Konsole abspielt – eingebaute Lautsprecher (Ansagen, Effekte, Musik),
 #  Line-Out und USB-Audio (Musik, Medien). Alle laufen mit 48 kHz weiter; nur das Echo-Mikro wird auf
 #  16 kHz heruntergerechnet, Line-Out und USB-Audio werden dazugemischt. Das kann der loopback aus ESPHome dev noch nicht:
-#  bis es dort ist, kommt er aus dem Fork (Zweig loopback-mic-rate, siehe docs/esphome-prs.md).
+#  bis es dort ist, kommt er aus ESPHome-PR #25145 (siehe docs/esphome-prs.md).
 #
 #  Einbinden NACH audio_usb_media.yaml und audio_line_out.yaml (ersetzt deren Lautsprecher durch den
 #  loopback davor, die Umschalter sprechen weiter dieselben IDs an).
@@ -17,7 +17,7 @@
 #  Erkennung auf Kern 0: der Rückkanal des loopback läuft auf Kern 1, sonst verliert er Audio.
 # ============================================================================
 external_components:
-  - source: github://ChristophCaina/esphome@loopback-mic-rate
+  - source: github://pr#25145
     components: [loopback]
     refresh: 1h
 
