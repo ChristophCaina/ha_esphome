@@ -33,13 +33,13 @@ globals:
   
 esphome:
   on_boot:
-    priority: -100        # ← Nach allem anderen
-    then:
-      - delay: 10s         # ← 5 Sekunden warten
-      - globals.set:
-          id: boot_fertig
-          value: 'true'
-      - logger.log: "Boot abgeschlossen - Zähler aktiv"
+    - priority: -100        # ← Nach allem anderen
+      then:
+        - delay: 10s         # ← 5 Sekunden warten
+        - globals.set:
+            id: boot_fertig
+            value: 'true'
+        - logger.log: "Boot abgeschlossen - Zähler aktiv"
 
 sensor:
   # ----------------------------------------------------------
