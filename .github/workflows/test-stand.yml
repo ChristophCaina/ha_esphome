@@ -9,6 +9,7 @@
 #   * PRs mit Konflikt werden ausgelassen und in der Zusammenfassung genannt
 #   * der Branch wird jedes Mal neu geschrieben – nichts darauf committen
 #  Liste der enthaltenen PRs: TEST-STAND.md im Branch und die Zusammenfassung des Laufs.
+#  Die Projektversion der Geräte bekommt hier eine Build-Kennung (esphome/common/build.yaml).
 # ============================================================================
 name: Test-Stand
 
@@ -79,8 +80,18 @@ jobs:
               echo "$konflikt"
             fi
           } > TEST-STAND.md
-          git add TEST-STAND.md
-          git commit -q -m "Test-Stand: Liste der PRs"
+          # Build-Kennung für die Projektversion (common/projekt.yaml, Issue #306):
+          # Geräte mit Test-Firmware zeigen z. B. „2026.12.0-3+test.a1b2c3d (#319, #324)“.
+          nrs=$(printf '%s' "$drin" | grep -o '^- #[0-9]*' | sed 's/^- //' | paste -sd ',' - | sed 's/,/, /g' || true)
+          kennung="+test.$(git rev-parse --short origin/main)"
+          [ -n "$nrs" ] && kennung+=" ($nrs)"
+          {
+            echo "# Automatisch vom Workflow „Test-Stand“ geschrieben – nicht von Hand ändern."
+            echo "substitutions:"
+            echo "  build_kennung: \"$kennung\""
+          } > esphome/common/build.yaml
+          git add TEST-STAND.md esphome/common/build.yaml
+          git commit -q -m "Test-Stand: Liste der PRs und Build-Kennung"
           cat TEST-STAND.md >> "$GITHUB_STEP_SUMMARY"
           if [ -n "$konflikt" ]; then
             echo "::warning::PRs mit Konflikt ausgelassen – siehe Zusammenfassung"

@@ -4,6 +4,8 @@ substitutions:
   comment: ESP Based Thread Border Router
   ip: 192.168.52.190
   min_version: "2026.12.0"
+  projekt: thread-border-router
+  build_nr: "1"        # Projektversion (common/projekt.yaml): bei jeder Änderung erhöhen
   status_led_pin: GPIO8
   status_led_order: RGB
   # Ladeplatz für ein Teelicht (Pogo-DET-Kontakt, im Teelicht-Sockel auf GND)
@@ -34,6 +36,7 @@ substitutions:
 packages:
   board: !include boards/esp32_c6_zero.yaml
   base: !include common/base.yaml
+  projekt: !include common/projekt.yaml
   wifi: !include common/wifi.yaml
   diag: !include common/diagnostics.yaml
   web: !include common/webserver.yaml

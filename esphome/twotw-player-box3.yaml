@@ -13,6 +13,7 @@
 # ============================================================================
 
 substitutions:
+  projekt: twotw-player-box3   # eigener Projektname, Version aus projects/twotw/version.yaml
   name: twotw-box3
   friendly_name: TWOTW Box3
   comment: "TWOTW-Player Prototyp [board: esp32-s3-box-3 + sensor]"
@@ -63,6 +64,7 @@ substitutions:
 
 packages:
   base: !include common/base.yaml
+  version: !include projects/twotw/version.yaml   # Projekt und Version (build_nr dort erhöhen)
   wifi: !include common/wifi.yaml
   diag: !include common/diagnostics.yaml
   board: !include boards/esp32_s3_box3.yaml

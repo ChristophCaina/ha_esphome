@@ -7,4 +7,5 @@ substitutions:
 packages:
   board: !include boards/xiao_nrf52840.yaml
   base: !include common/base.yaml
+  version: !include projects/teelicht/version.yaml   # Projekt und Version (build_nr dort erhöhen)
   teelicht: !include projects/teelicht/teelicht.yaml

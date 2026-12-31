@@ -2,6 +2,8 @@ substitutions:
   name: wasserzahler-waschmaschine
   friendly_name: Wasserzähler Waschmaschine
   min_version: "2026.12.0"
+  projekt: wasserzaehler
+  build_nr: "1"        # Projektversion (common/projekt.yaml): bei jeder Änderung erhöhen
   comment: ""
   ap_fallback_ssid: "Wasserzahler-Waschmaschine"
   status_led_pin: GPIO2
@@ -10,6 +12,7 @@ substitutions:
 packages:
   board: !include boards/esp32_d1_mini.yaml
   base: !include common/base.yaml
+  projekt: !include common/projekt.yaml
   wifi: !include common/wifi.yaml
   diag: !include common/diagnostics.yaml
   web: !include common/webserver.yaml

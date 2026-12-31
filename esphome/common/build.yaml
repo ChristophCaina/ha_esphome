@@ -1,0 +1,5 @@
+# Kennung des Builds, hinten an der Projektversion (common/projekt.yaml).
+# Auf main leer. Der Workflow „Test-Stand“ schreibt hier z. B. „+test.a1b2c3d (#319, #324)“ hinein,
+# damit ein Gerät mit Test-Firmware das auch anzeigt. Nicht von Hand ändern.
+substitutions:
+  build_kennung: ""

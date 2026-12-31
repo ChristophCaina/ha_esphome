@@ -1,0 +1,18 @@
+# ============================================================================
+#  Projekt und Version (Issue #306)
+#   Version = <ESPHome-Mindestversion>-<BuildNo><Build-Kennung>, z. B. 2026.12.0-3
+#   * min_version: steht im Gerät oder in common/base.yaml und geht auch in esphome: min_version
+#   * build_nr:    unsere Änderung – bei jedem PR erhöhen, der das Projekt ändert; zählt weiter,
+#                  auch wenn sich die ESPHome-Version ändert
+#   * build_kennung: leer auf main, „+test.<commit> (#PRs)“ auf dem Test-Stand (common/build.yaml)
+#  Gebraucht werden die Substitutionen projekt und build_nr: bei Projekten in projects/<p>/version.yaml,
+#  bei einzelnen Geräten direkt in der Gerätedatei.
+#  Home Assistant zeigt die Version in den Geräteinfos, z. B. „2026.12.0-3 (ESPHome 2027.1.0-dev)“.
+# ============================================================================
+packages:
+  build: !include build.yaml
+
+esphome:
+  project:
+    name: christophcaina.${projekt}
+    version: ${min_version}-${build_nr}${build_kennung}

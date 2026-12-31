@@ -3857,15 +3857,18 @@ lvgl:
               - label: {id: e_d_ip, x: 330, y: 166, text: "-", text_font: lcars_30, text_color: "${c_peach}"}
               - label: {x: 0, y: 210, text: "LAUFZEIT", text_font: lcars_30, text_color: "${c_orange}"}
               - label: {id: e_d_zeit, x: 330, y: 210, text: "-", text_font: lcars_30, text_color: "${c_peach}"}
-              - label: {x: 0, y: 254, text: "ESPHOME", text_font: lcars_30, text_color: "${c_orange}"}
-              - label: {id: e_d_ver, x: 330, y: 254, text: "-", text_font: lcars_30, text_color: "${c_peach}"}
-              - label: {x: 0, y: 298, text: "FREIER SPEICHER", text_font: lcars_30, text_color: "${c_orange}"}
-              - label: {id: e_d_ram, x: 330, y: 298, text: "-", text_font: lcars_30, text_color: "${c_peach}"}
-              - label: {x: 0, y: 342, text: "PRÄSENZ", text_font: lcars_30, text_color: "${c_orange}"}
-              - label: {id: e_d_pres, x: 330, y: 342, text: "-", text_font: lcars_30, text_color: "${c_peach}"}
+              # Projektversion steht beim Kompilieren fest (common/projekt.yaml, Issue #306)
+              - label: {x: 0, y: 254, text: "VERSION", text_font: lcars_30, text_color: "${c_orange}"}
+              - label: {x: 330, y: 254, text: "${min_version}-${build_nr}${build_kennung}", text_font: lcars_30, text_color: "${c_peach}"}
+              - label: {x: 0, y: 298, text: "ESPHOME", text_font: lcars_30, text_color: "${c_orange}"}
+              - label: {id: e_d_ver, x: 330, y: 298, text: "-", text_font: lcars_30, text_color: "${c_peach}"}
+              - label: {x: 0, y: 342, text: "FREIER SPEICHER", text_font: lcars_30, text_color: "${c_orange}"}
+              - label: {id: e_d_ram, x: 330, y: 342, text: "-", text_font: lcars_30, text_color: "${c_peach}"}
+              - label: {x: 0, y: 386, text: "PRÄSENZ", text_font: lcars_30, text_color: "${c_orange}"}
+              - label: {id: e_d_pres, x: 330, y: 386, text: "-", text_font: lcars_30, text_color: "${c_peach}"}
               # Akku: Wert setzt projects/enterprise/ui/ui_akku.yaml (ohne Akku-Paket bleibt „-“)
-              - label: {x: 0, y: 386, text: "AKKU", text_font: lcars_30, text_color: "${c_orange}"}
-              - label: {id: e_d_akku, x: 330, y: 386, text: "-", text_font: lcars_30, text_color: "${c_peach}"}
+              - label: {x: 0, y: 430, text: "AKKU", text_font: lcars_30, text_color: "${c_orange}"}
+              - label: {id: e_d_akku, x: 330, y: 430, text: "-", text_font: lcars_30, text_color: "${c_peach}"}
               - button:
                   x: 670
                   y: 400
