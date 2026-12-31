@@ -107,8 +107,17 @@ Läuft auf dem Gerät, damit er auch klingelt, wenn Home Assistant gerade nicht 
 
 ## Projektor (optional)
 
-Ob sich der Projektor des Radios weiter nutzen lässt, ist offen: Er hängt per Flachbandkabel an der Original-Hauptplatine,
-Ansteuerung und Belegung sind unbekannt. Erst angehen, wenn der Player läuft.
+Das Projektor-Modul des Radios ist eine eigene kleine Platine „KS-D1“: LCD-Treiber als Chip unter Harz (ohne Beschriftung),
+16-poliges LCD, LED mit 100-Ω-Vorwiderstand (R90), 4-adriges Flachkabel. Optik: LED → LCD → Linsenrohr mit Fokusschieber.
+Das Originalgehäuse ist beim Öffnen gebrochen, die Original-Hauptplatine läuft nicht mehr – die Ansteuerung wird daher
+ausprobiert statt mitgelesen.
+
+- Anbindung: zweites PCF8574-Modul am I²C-Bus (vorhanden, andere Adresse als die 0x21 auf dem CrowPanel), 3 Ausgänge:
+  zwei Signale + LED über Transistor; am CrowPanel-PCF8574 ist nur P7 frei
+- Erst testen: Adern zuordnen (Durchgang), dann mit einem freien ESP32-S3-Zero bei 3,3 V gängige Treiber-Protokolle
+  (HT1621-artig, TM16xx) mit „alle Segmente an“ durchprobieren
+- Bei 5-V-I²C und 3-V-Treiber je 10 kΩ in die Signalleitungen
+- Halter wird neu gedruckt (Abstände vom alten Gehäuse übernehmen), Fenster im Deckel
 
 ## Offene Punkte
 
@@ -121,3 +130,4 @@ Ansteuerung und Belegung sind unbekannt. Erst angehen, wenn der Player läuft.
 - [ ] Display-Einsatz drucken und Optik prüfen
 - [ ] Abstand der Display-Abstandshalter nachmessen
 - [ ] Paket `common/wecker.yaml`
+- [ ] Projektor: Adern der KS-D1 zuordnen, Treiber-Test mit ESP32-S3-Zero, Maße der Optik
