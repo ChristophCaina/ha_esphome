@@ -1,0 +1,586 @@
+# ============================================================================
+#  Konsole (1024 × 600): Music-Assistant-Bibliothek auf der COMM-Seite
+#
+#  Taste „BIBLIOTHEK“ unten links in der Leiste (vor dem Musikausgang) öffnet eine Liste über dem Medienbereich:
+#  - oben die Art: ALBEN, KÜNSTLER, TITEL, PLAYLISTS, RADIO; daneben die Sortierung (A–Z / ZULETZT / NEU)
+#  - darunter 6 Einträge; „›“ = lässt sich öffnen (Künstler → Alben → Titel)
+#    antippen: öffnen bzw. abspielen; gelbe Taste rechts (nur bei „›“): ganzen Künstler/ganzes Album abspielen
+#    (lang drücken spielt ebenfalls ab)
+#  - unten: EBENE ZURÜCK, SEITE – / SEITE +, Stand der Liste
+#  Abspielen schließt die Liste wieder.
+#
+#  Braucht: common/ma_bibliothek.yaml, ui_1024x600.yaml (page_comm, Farben, Schriften, ton_taste)
+#  Einbinden NACH cover_1024x600.yaml (die Liste liegt über dem Cover).
+# ============================================================================
+
+substitutions:
+  bib_zeilen: "6"
+
+globals:
+  # erster sichtbarer Eintrag der geladenen Liste
+  - id: bib_off
+    type: int
+    initial_value: "0"
+  # nach „SEITE –“ über den Listenanfang hinaus: nach dem Laden die letzte Seite zeigen
+  - id: bib_ans_ende
+    type: bool
+    initial_value: "false"
+  # Namen der geöffneten Einträge (für die Kopfzeile)
+  - id: bib_titel_pfad
+    type: std::vector<std::string>
+
+lvgl:
+  pages:
+    - id: !extend page_comm
+      widgets:
+        # Taste unten links in der Leiste; rechts daneben das Feld für den Musikausgang (ui_audio_ausgang.yaml)
+        - obj:
+            id: bib_taste
+            x: 118
+            y: 541
+            width: 200
+            height: 45
+            bg_color: ${c_lila}
+            styles: lcars_block
+            pressed: {bg_color: "${c_lila_hell}"}
+            widgets: [{label: {id: bib_taste_txt, text: "BIBLIOTHEK", styles: lcars_text}}]
+            on_click:
+              - script.execute: ton_taste
+              - if:
+                  condition:
+                    lambda: "return lv_obj_has_flag(id(bib_panel), LV_OBJ_FLAG_HIDDEN);"
+                  then:
+                    - script.execute: bib_oeffnen
+                  else:
+                    - script.execute: bib_schliessen
+
+        # Liste über dem Medienbereich (Titelbalken bis Lautstärke)
+        - obj:
+            id: bib_panel
+            x: 118
+            y: 52
+            width: 894
+            height: 482
+            bg_color: 0x000000
+            border_width: 0
+            radius: 0
+            pad_all: 0
+            scrollable: false
+            hidden: true
+            widgets:
+              # Art der Liste
+              - button: &bib_art
+                  id: bib_art_0
+                  x: 12
+                  y: 8
+                  width: 140
+                  height: 44
+                  radius: 22
+                  bg_color: ${c_lila}
+                  styles: medien_taste
+                  click_focusable: false
+                  widgets: [{label: {text: "ALBEN", styles: lcars_text, align: CENTER}}]
+                  on_click:
+                    - script.execute: {id: bib_art_waehlen, option: "Alben"}
+              - button:
+                  <<: *bib_art
+                  id: bib_art_1
+                  x: 158
+                  widgets: [{label: {text: "KÜNSTLER", styles: lcars_text, align: CENTER}}]
+                  on_click:
+                    - script.execute: {id: bib_art_waehlen, option: "Künstler"}
+              - button:
+                  <<: *bib_art
+                  id: bib_art_2
+                  x: 304
+                  widgets: [{label: {text: "TITEL", styles: lcars_text, align: CENTER}}]
+                  on_click:
+                    - script.execute: {id: bib_art_waehlen, option: "Titel"}
+              - button:
+                  <<: *bib_art
+                  id: bib_art_3
+                  x: 450
+                  widgets: [{label: {text: "PLAYLISTS", styles: lcars_text, align: CENTER}}]
+                  on_click:
+                    - script.execute: {id: bib_art_waehlen, option: "Playlists"}
+              - button:
+                  <<: *bib_art
+                  id: bib_art_4
+                  x: 596
+                  widgets: [{label: {text: "RADIO", styles: lcars_text, align: CENTER}}]
+                  on_click:
+                    - script.execute: {id: bib_art_waehlen, option: "Radio"}
+
+              # Sortierung weiterschalten: A–Z → ZULETZT (gespielt) → NEU (hinzugefügt)
+              - button:
+                  id: bib_zuletzt
+                  x: 742
+                  y: 8
+                  width: 140
+                  height: 44
+                  radius: 22
+                  bg_color: ${c_lila}
+                  styles: medien_taste
+                  click_focusable: false
+                  widgets: [{label: {id: bib_sort_txt, text: "A–Z", styles: lcars_text, text_font: lcars_30, align: CENTER}}]
+                  on_click:
+                    - script.execute: ton_taste
+                    - lambda: |-
+                        id(bib_off) = 0;
+                        lv_label_set_text(id(bib_stand), "LÄDT …");
+                    - select.next: ma_bib_sortierung_wahl
+
+              # Kopfzeile: Art bzw. geöffneter Künstler/Album
+              - label:
+                  id: bib_kopf
+                  x: 14
+                  y: 60
+                  width: 866
+                  long_mode: DOT
+                  text_font: lcars_30
+                  text_color: ${c_gold}
+                  text: "ALBEN"
+
+              # 6 Einträge. Antippen = öffnen (›) bzw. abspielen; die gelbe Taste rechts spielt
+              # Künstler/Album direkt ab. click_focusable aus: sonst bleibt ein angetippter Eintrag markiert.
+              - button:
+                  id: bib_z0
+                  x: 12
+                  y: 104
+                  width: 870
+                  height: 46
+                  radius: 23
+                  bg_color: ${k_blau}
+                  styles: medien_taste
+                  pressed: {bg_color: "${k_hell}"}
+                  click_focusable: false
+                  hidden: true
+                  widgets:
+                    - label: {id: bib_t0, align: LEFT_MID, x: 22, width: 760, long_mode: DOT, text_font: lcars_30, text_color: 0x000000, text: ""}
+                    - button:
+                        id: bib_p0
+                        align: RIGHT_MID
+                        x: -4
+                        width: 70
+                        height: 38
+                        radius: 19
+                        bg_color: ${c_gold}
+                        styles: medien_taste
+                        pressed: {bg_color: "${c_peach}"}
+                        click_focusable: false
+                        hidden: true
+                        widgets: [{label: {text: "\U000F040A", styles: medien_icon}}]
+                        on_click:
+                          - script.execute: {id: bib_spielen, zeile: 0}
+                  on_short_click:
+                    - script.execute: {id: bib_tippen, zeile: 0}
+                  on_long_press:
+                    - script.execute: {id: bib_spielen, zeile: 0}
+              - button:
+                  id: bib_z1
+                  x: 12
+                  y: 156
+                  width: 870
+                  height: 46
+                  radius: 23
+                  bg_color: ${k_blau}
+                  styles: medien_taste
+                  pressed: {bg_color: "${k_hell}"}
+                  click_focusable: false
+                  hidden: true
+                  widgets:
+                    - label: {id: bib_t1, align: LEFT_MID, x: 22, width: 760, long_mode: DOT, text_font: lcars_30, text_color: 0x000000, text: ""}
+                    - button:
+                        id: bib_p1
+                        align: RIGHT_MID
+                        x: -4
+                        width: 70
+                        height: 38
+                        radius: 19
+                        bg_color: ${c_gold}
+                        styles: medien_taste
+                        pressed: {bg_color: "${c_peach}"}
+                        click_focusable: false
+                        hidden: true
+                        widgets: [{label: {text: "\U000F040A", styles: medien_icon}}]
+                        on_click:
+                          - script.execute: {id: bib_spielen, zeile: 1}
+                  on_short_click:
+                    - script.execute: {id: bib_tippen, zeile: 1}
+                  on_long_press:
+                    - script.execute: {id: bib_spielen, zeile: 1}
+              - button:
+                  id: bib_z2
+                  x: 12
+                  y: 208
+                  width: 870
+                  height: 46
+                  radius: 23
+                  bg_color: ${k_blau}
+                  styles: medien_taste
+                  pressed: {bg_color: "${k_hell}"}
+                  click_focusable: false
+                  hidden: true
+                  widgets:
+                    - label: {id: bib_t2, align: LEFT_MID, x: 22, width: 760, long_mode: DOT, text_font: lcars_30, text_color: 0x000000, text: ""}
+                    - button:
+                        id: bib_p2
+                        align: RIGHT_MID
+                        x: -4
+                        width: 70
+                        height: 38
+                        radius: 19
+                        bg_color: ${c_gold}
+                        styles: medien_taste
+                        pressed: {bg_color: "${c_peach}"}
+                        click_focusable: false
+                        hidden: true
+                        widgets: [{label: {text: "\U000F040A", styles: medien_icon}}]
+                        on_click:
+                          - script.execute: {id: bib_spielen, zeile: 2}
+                  on_short_click:
+                    - script.execute: {id: bib_tippen, zeile: 2}
+                  on_long_press:
+                    - script.execute: {id: bib_spielen, zeile: 2}
+              - button:
+                  id: bib_z3
+                  x: 12
+                  y: 260
+                  width: 870
+                  height: 46
+                  radius: 23
+                  bg_color: ${k_blau}
+                  styles: medien_taste
+                  pressed: {bg_color: "${k_hell}"}
+                  click_focusable: false
+                  hidden: true
+                  widgets:
+                    - label: {id: bib_t3, align: LEFT_MID, x: 22, width: 760, long_mode: DOT, text_font: lcars_30, text_color: 0x000000, text: ""}
+                    - button:
+                        id: bib_p3
+                        align: RIGHT_MID
+                        x: -4
+                        width: 70
+                        height: 38
+                        radius: 19
+                        bg_color: ${c_gold}
+                        styles: medien_taste
+                        pressed: {bg_color: "${c_peach}"}
+                        click_focusable: false
+                        hidden: true
+                        widgets: [{label: {text: "\U000F040A", styles: medien_icon}}]
+                        on_click:
+                          - script.execute: {id: bib_spielen, zeile: 3}
+                  on_short_click:
+                    - script.execute: {id: bib_tippen, zeile: 3}
+                  on_long_press:
+                    - script.execute: {id: bib_spielen, zeile: 3}
+              - button:
+                  id: bib_z4
+                  x: 12
+                  y: 312
+                  width: 870
+                  height: 46
+                  radius: 23
+                  bg_color: ${k_blau}
+                  styles: medien_taste
+                  pressed: {bg_color: "${k_hell}"}
+                  click_focusable: false
+                  hidden: true
+                  widgets:
+                    - label: {id: bib_t4, align: LEFT_MID, x: 22, width: 760, long_mode: DOT, text_font: lcars_30, text_color: 0x000000, text: ""}
+                    - button:
+                        id: bib_p4
+                        align: RIGHT_MID
+                        x: -4
+                        width: 70
+                        height: 38
+                        radius: 19
+                        bg_color: ${c_gold}
+                        styles: medien_taste
+                        pressed: {bg_color: "${c_peach}"}
+                        click_focusable: false
+                        hidden: true
+                        widgets: [{label: {text: "\U000F040A", styles: medien_icon}}]
+                        on_click:
+                          - script.execute: {id: bib_spielen, zeile: 4}
+                  on_short_click:
+                    - script.execute: {id: bib_tippen, zeile: 4}
+                  on_long_press:
+                    - script.execute: {id: bib_spielen, zeile: 4}
+              - button:
+                  id: bib_z5
+                  x: 12
+                  y: 364
+                  width: 870
+                  height: 46
+                  radius: 23
+                  bg_color: ${k_blau}
+                  styles: medien_taste
+                  pressed: {bg_color: "${k_hell}"}
+                  click_focusable: false
+                  hidden: true
+                  widgets:
+                    - label: {id: bib_t5, align: LEFT_MID, x: 22, width: 760, long_mode: DOT, text_font: lcars_30, text_color: 0x000000, text: ""}
+                    - button:
+                        id: bib_p5
+                        align: RIGHT_MID
+                        x: -4
+                        width: 70
+                        height: 38
+                        radius: 19
+                        bg_color: ${c_gold}
+                        styles: medien_taste
+                        pressed: {bg_color: "${c_peach}"}
+                        click_focusable: false
+                        hidden: true
+                        widgets: [{label: {text: "\U000F040A", styles: medien_icon}}]
+                        on_click:
+                          - script.execute: {id: bib_spielen, zeile: 5}
+                  on_short_click:
+                    - script.execute: {id: bib_tippen, zeile: 5}
+                  on_long_press:
+                    - script.execute: {id: bib_spielen, zeile: 5}
+
+              # Fuß: Ebene zurück, blättern, Stand
+              - button:
+                  id: bib_hoch
+                  click_focusable: false
+                  x: 12
+                  y: 424
+                  width: 210
+                  height: 46
+                  radius: 23
+                  bg_color: ${k_mauve}
+                  styles: medien_taste
+                  pressed: {bg_color: "${k_hell}"}
+                  hidden: true
+                  widgets: [{label: {text: "EBENE ZURÜCK", styles: lcars_text, align: CENTER}}]
+                  on_click:
+                    - script.execute: ton_taste
+                    - lambda: |-
+                        if (!id(bib_titel_pfad).empty())
+                          id(bib_titel_pfad).pop_back();
+                    - script.execute: ma_bibliothek_zurueck
+              - button:
+                  id: bib_vor
+                  click_focusable: false
+                  x: 232
+                  y: 424
+                  width: 150
+                  height: 46
+                  radius: 23
+                  bg_color: ${c_gold}
+                  styles: medien_taste
+                  pressed: {bg_color: "${c_peach}"}
+                  widgets: [{label: {text: "SEITE –", styles: lcars_text, text_font: lcars_30, align: CENTER}}]
+                  on_click:
+                    - script.execute: ton_taste
+                    - script.execute: {id: bib_blaettern, richtung: -1}
+              - button:
+                  id: bib_nach
+                  click_focusable: false
+                  x: 392
+                  y: 424
+                  width: 150
+                  height: 46
+                  radius: 23
+                  bg_color: ${c_gold}
+                  styles: medien_taste
+                  pressed: {bg_color: "${c_peach}"}
+                  widgets: [{label: {text: "SEITE +", styles: lcars_text, text_font: lcars_30, align: CENTER}}]
+                  on_click:
+                    - script.execute: ton_taste
+                    - script.execute: {id: bib_blaettern, richtung: 1}
+              - label:
+                  id: bib_stand
+                  x: 552
+                  y: 432
+                  width: 328
+                  text_align: RIGHT
+                  text_font: lcars_30
+                  text_color: ${k_blau}
+                  text: ""
+
+script:
+  - id: bib_oeffnen
+    then:
+      - lvgl.widget.show: bib_panel
+      - lvgl.label.update: {id: bib_taste_txt, text: "MEDIEN"}
+      - if:
+          condition:
+            lambda: "return id(ma_bib_namen).empty();"
+          then:
+            - lvgl.label.update: {id: bib_stand, text: "LÄDT …"}
+            - script.execute:
+                id: ma_bibliothek_laden
+                typ: !lambda "return id(ma_bib_typ);"
+                start: 0
+                uri: !lambda "return id(ma_bib_uri);"
+          else:
+            - script.execute: bib_zeigen
+
+  - id: bib_schliessen
+    then:
+      - lvgl.widget.hide: bib_panel
+      - lvgl.label.update: {id: bib_taste_txt, text: "BIBLIOTHEK"}
+
+  # Art wählen: über die Auswahl „Bibliothek Typ“ (lädt neu und leert den Weg)
+  - id: bib_art_waehlen
+    parameters:
+      option: std::string
+    then:
+      - script.execute: ton_taste
+      - lambda: |-
+          id(bib_titel_pfad).clear();
+          id(bib_off) = 0;
+      - lvgl.label.update: {id: bib_stand, text: "LÄDT …"}
+      - select.set:
+          id: ma_bib_typ_wahl
+          option: !lambda "return option;"
+
+  # Antippen: öffnen, wenn möglich, sonst abspielen
+  - id: bib_tippen
+    parameters:
+      zeile: int
+    then:
+      - script.execute: ton_taste
+      - lambda: |-
+          int i = id(bib_off) + zeile;
+          if (i < 0 || i >= (int) id(ma_bib_namen).size()) return;
+          if (i < (int) id(ma_bib_offen).size() && id(ma_bib_offen)[i]) {
+            id(bib_titel_pfad).push_back(id(ma_bib_namen)[i]);
+            id(bib_off) = 0;
+            lv_label_set_text(id(bib_stand), "LÄDT …");
+            id(ma_bibliothek_oeffnen)->execute(i);
+          } else {
+            id(bib_spielen)->execute(zeile);
+          }
+
+  - id: bib_spielen
+    parameters:
+      zeile: int
+    then:
+      - if:
+          condition:
+            lambda: "int i = id(bib_off) + zeile; return i >= 0 && i < (int) id(ma_bib_namen).size();"
+          then:
+            - script.execute:
+                id: ma_bibliothek_abspielen
+                index: !lambda "return id(bib_off) + zeile;"
+            - script.execute: bib_schliessen
+
+  # Seitenweise blättern; am Ende der geladenen Liste den nächsten bzw. vorherigen Block laden
+  - id: bib_blaettern
+    parameters:
+      richtung: int
+    then:
+      - lambda: |-
+          const int n = (int) id(ma_bib_namen).size();
+          const int z = ${bib_zeilen};
+          if (richtung > 0) {
+            if (id(bib_off) + z < n) {
+              id(bib_off) += z;
+              id(bib_zeigen)->execute();
+            } else if (id(ma_bib_mehr)) {
+              id(bib_off) = 0;
+              lv_label_set_text(id(bib_stand), "LÄDT …");
+              id(ma_bibliothek_laden)->execute(id(ma_bib_typ), id(ma_bib_start) + ${ma_bibliothek_anzahl}, id(ma_bib_uri));
+            }
+          } else {
+            if (id(bib_off) >= z) {
+              id(bib_off) -= z;
+              id(bib_zeigen)->execute();
+            } else if (id(ma_bib_start) > 0) {
+              id(bib_ans_ende) = true;
+              lv_label_set_text(id(bib_stand), "LÄDT …");
+              int start = id(ma_bib_start) - ${ma_bibliothek_anzahl};
+              id(ma_bibliothek_laden)->execute(id(ma_bib_typ), start < 0 ? 0 : start, id(ma_bib_uri));
+            }
+          }
+
+  # Liste zeichnen
+  - id: bib_zeigen
+    then:
+      - lambda: |-
+          lv_obj_t *zeilen[] = {id(bib_z0), id(bib_z1), id(bib_z2), id(bib_z3), id(bib_z4), id(bib_z5)};
+          lv_obj_t *texte[] = {id(bib_t0), id(bib_t1), id(bib_t2), id(bib_t3), id(bib_t4), id(bib_t5)};
+          lv_obj_t *spielen[] = {id(bib_p0), id(bib_p1), id(bib_p2), id(bib_p3), id(bib_p4), id(bib_p5)};
+          const auto &namen = id(ma_bib_namen);
+          const int n = (int) namen.size();
+          for (int k = 0; k < ${bib_zeilen}; k++) {
+            int i = id(bib_off) + k;
+            if (i >= n) {
+              lv_obj_add_flag(zeilen[k], LV_OBJ_FLAG_HIDDEN);
+              continue;
+            }
+            std::string t = namen[i];
+            if (i < (int) id(ma_bib_kuenstler).size() && !id(ma_bib_kuenstler)[i].empty())
+              t += "  –  " + id(ma_bib_kuenstler)[i];
+            const bool offen = i < (int) id(ma_bib_offen).size() && id(ma_bib_offen)[i];
+            if (offen)
+              t += "  ›";
+            lv_label_set_text(texte[k], t.c_str());
+            // ▶ nur bei Einträgen, die sich abspielen lassen (nicht bei „ALLE TITEL“)
+            if (offen && id(ma_bib_offen)[i] == 1)
+              lv_obj_remove_flag(spielen[k], LV_OBJ_FLAG_HIDDEN);
+            else
+              lv_obj_add_flag(spielen[k], LV_OBJ_FLAG_HIDDEN);
+            lv_obj_remove_flag(zeilen[k], LV_OBJ_FLAG_HIDDEN);
+          }
+
+          // Art hervorheben
+          static const char *const ARTEN[] = {"album", "artist", "track", "playlist", "radio"};
+          static const char *const NAMEN[] = {"ALBEN", "KÜNSTLER", "TITEL", "PLAYLISTS", "RADIO"};
+          lv_obj_t *arten[] = {id(bib_art_0), id(bib_art_1), id(bib_art_2), id(bib_art_3), id(bib_art_4)};
+          const char *art_name = "";
+          for (int a = 0; a < 5; a++) {
+            bool aktiv = id(ma_bib_typ) == ARTEN[a];
+            if (aktiv) art_name = NAMEN[a];
+            lv_obj_set_style_bg_color(arten[a], lv_color_hex(aktiv ? ${k_mauve} : ${c_lila}), LV_PART_MAIN);
+          }
+
+          // Sortierung: Taste zeigt die aktuelle, Kopfzeile ergänzt sie
+          const std::string &sort = id(ma_bib_sortierung);
+          const bool zuletzt = sort == "last_played_desc", neu = sort == "timestamp_added_desc";
+          lv_label_set_text(id(bib_sort_txt), zuletzt ? "ZULETZT" : neu ? "NEU" : "A–Z");
+          lv_obj_set_style_bg_color(id(bib_zuletzt), lv_color_hex(sort.empty() ? ${c_lila} : ${c_gold}), LV_PART_MAIN);
+
+          // Kopfzeile: Art › Künstler › Album
+          std::string kopf = art_name;
+          if (zuletzt)
+            kopf += " – ZULETZT GESPIELT";
+          else if (neu)
+            kopf += " – NEU HINZUGEFÜGT";
+          for (const auto &p : id(bib_titel_pfad))
+            kopf += "  ›  " + p;
+          lv_label_set_text(id(bib_kopf), kopf.c_str());
+
+          if (id(ma_bib_pfad).empty())
+            lv_obj_add_flag(id(bib_hoch), LV_OBJ_FLAG_HIDDEN);
+          else
+            lv_obj_remove_flag(id(bib_hoch), LV_OBJ_FLAG_HIDDEN);
+
+          // Stand: „7–12 VON 20+“ (+ = es gibt mehr)
+          char b[40];
+          if (n == 0) {
+            snprintf(b, sizeof(b), "KEINE EINTRÄGE");
+          } else {
+            int von = id(ma_bib_start) + id(bib_off) + 1;
+            int bis = id(ma_bib_start) + std::min(id(bib_off) + ${bib_zeilen}, n);
+            snprintf(b, sizeof(b), "%d–%d VON %d%s", von, bis, id(ma_bib_start) + n, id(ma_bib_mehr) ? "+" : "");
+          }
+          lv_label_set_text(id(bib_stand), b);
+
+  # Neue Liste geladen
+  - id: !extend ma_bibliothek_geladen
+    then:
+      - lambda: |-
+          if (id(bib_ans_ende)) {
+            int n = (int) id(ma_bib_namen).size();
+            id(bib_off) = n > ${bib_zeilen} ? ((n - 1) / ${bib_zeilen}) * ${bib_zeilen} : 0;
+            id(bib_ans_ende) = false;
+          } else if (id(bib_off) >= (int) id(ma_bib_namen).size()) {
+            id(bib_off) = 0;
+          }
+      - script.execute: bib_zeigen

@@ -33,8 +33,8 @@ on:
         description: "Ordner im Branch vorschau (z. B. pr93)"
         default: twotw
       esphome:
-        description: "ESPHome-Version"
-        default: "2026.12.2"
+        description: "ESPHome-Version (leer = Standard aus .github/esphome-version)"
+        default: ""
 
 permissions:
   contents: write
@@ -56,10 +56,14 @@ jobs:
       - name: ESPHome installieren
         run: |
           pip install pyyaml
-          if [ "${{ inputs.esphome || '2026.12.2' }}" = "dev" ]; then
+          v="${{ inputs.esphome }}"
+          # leer = Standard aus .github/esphome-version
+          [ -z "$v" ] && v=$(grep -v '^[[:space:]]*#' .github/esphome-version | grep -m1 .)
+          echo "ESPHome: $v"
+          if [ "$v" = "dev" ]; then
             pip install "esphome @ git+https://github.com/esphome/esphome.git@dev" pillow
           else
-            pip install "esphome==${{ inputs.esphome || '2026.12.2' }}" pillow
+            pip install "esphome==$v" pillow
           fi
       - name: Konfiguration erzeugen
         id: konfig
@@ -178,7 +182,7 @@ jobs:
             echo
             echo "**LCARS-Wandpanel**"
             echo
-            echo "![]($basis/wandpanel_start.png?v=$v) ![]($basis/wandpanel_licht.png?v=$v) ![]($basis/wandpanel_musik.png?v=$v)"
+            echo "![]($basis/wandpanel_start.png?v=$v) ![]($basis/wandpanel_licht.png?v=$v) ![]($basis/wandpanel_musik.png?v=$v) ![]($basis/wandpanel_klingel.png?v=$v) ![]($basis/wandpanel_alarm_rot.png?v=$v)"
             echo
             echo "**Orbit** (Startseite und Luna)"
             echo

@@ -99,11 +99,12 @@ light:
     entity_category: config
 
 # ---- Audio: Verstärker-Freigabe + Mikrofone --------------------------------
+# Verstärker startet aus und geht erst an, wenn der ES8311 einmal einen Takt bekommen hat (common/audio/es8311.yaml)
 switch:
   - platform: gpio
     id: speaker_enable
     pin: GPIO46
-    restore_mode: ALWAYS_ON
+    restore_mode: ALWAYS_OFF
     internal: true
 
 audio_adc:
@@ -121,3 +122,9 @@ microphone:
     adc_type: external
     sample_rate: 16000
     bits_per_sample: 16bit
+
+# Verstärker einschalten, sobald der ES8311 sauber läuft (Haken aus common/audio/es8311.yaml)
+script:
+  - id: !extend es8311_verstaerker_an
+    then:
+      - switch.turn_on: speaker_enable

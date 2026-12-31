@@ -4,8 +4,7 @@
 #  Sichtbar, solange der Akku lädt („LÄDT 85 %“, gold) oder das Gerät ohne USB/5 V läuft
 #  („AKKU 85 %“, unter 20 % rot). Bei vollem Akku am Netz und ohne Akku bleibt sie aus.
 #  - Seiten mit linker Spalte (CONN, COMM, LICHT, COMPUTER, TIMER, TAKTIK, EINSTELLUNGEN):
-#    eigenes Feld in der Spalte, direkt unter dem MIKRO-Feld bzw. an dessen Platz,
-#    wenn das Mikro als Kappe oben rechts sitzt
+#    Feld im obersten Block der Spalte, genau auf dessen Kanten (Ellbogen-Seiten y 66, LICHT/COMPUTER/TAKTIK y 10)
 #  - Standby/Alarm (ohne Spalte): Pille oben links, neben dem Timer-Feld
 #  - EINSTELLUNGEN → DIAGNOSE: Zeile AKKU mit Stand, Spannung und Ladezustand
 #
@@ -36,9 +35,9 @@ lvgl:
       - obj:
           id: akku_block
           x: 12
-          y: 433
+          y: 66
           width: 90
-          height: 60
+          height: 62
           bg_color: ${c_peach}
           styles: lcars_block
           # schwarze Fuge oben/unten wie zwischen den Blöcken der Spalte (sonst verschwimmt Gold auf Gold)
@@ -73,11 +72,13 @@ script:
           else if (modus == 1) snprintf(t, sizeof(t), "%s\n%d %%", wort, prozent);
           else snprintf(t, sizeof(t), "%s  %d %%", wort, prozent);
           uint32_t farbe = laedt ? ${c_gold} : (prozent >= 0 && prozent < 20 ? ${k_rot} : ${c_peach});
-          int pos;
+          int pos, hoehe = 62;
           if (modus == 1) {
-            int basis = (cur == ${s_taktik} || cur == ${s_computer}) ? 407 : 376;   // wie mikro_anzeige
-            // direkt an MIKRO/STUMM anschließen – die schwarze Fuge oben trennt die beiden
-            pos = lv_obj_has_flag(id(mikro_feld), LV_OBJ_FLAG_HIDDEN) ? basis - 4 : basis + 52;
+            // oberster Block der Spalte, genau auf dessen Kanten:
+            // Ellbogen-Seiten y 66–128, LICHT y 10–88, COMPUTER/TAKTIK y 10–96 (statt des Seitennamens)
+            if (cur == ${s_licht}) { pos = 10; hoehe = 78; }
+            else if (cur == ${s_computer} || cur == ${s_taktik}) { pos = 10; hoehe = 86; }
+            else pos = 66;
           } else {
             pos = lv_obj_has_flag(id(timer_feld), LV_OBJ_FLAG_HIDDEN) ? 20 : 332;
           }
@@ -86,15 +87,22 @@ script:
           static std::string war_text;
           static uint32_t war_farbe = 0;
           static int war_pos = -1;
-          if (modus == war_modus && war_text == t && war_farbe == farbe && war_pos == pos) return;
+          if (modus == war_modus && war_text == t && war_farbe == farbe && war_pos == pos * 1000 + hoehe) return;
           lv_obj_add_flag(id(akku_feld), LV_OBJ_FLAG_HIDDEN);
           lv_obj_add_flag(id(akku_block), LV_OBJ_FLAG_HIDDEN);
-          war_modus = modus; war_text = t; war_farbe = farbe; war_pos = pos;
+          war_modus = modus; war_text = t; war_farbe = farbe; war_pos = pos * 1000 + hoehe;
           if (modus == 0) return;
           lv_obj_t *feld = modus == 1 ? id(akku_block) : id(akku_feld);
           lv_label_set_text(modus == 1 ? id(akku_block_txt) : id(akku_txt), t);
           lv_obj_set_style_bg_color(feld, lv_color_hex(farbe), LV_PART_MAIN);
-          if (modus == 1) lv_obj_set_y(feld, pos); else lv_obj_set_x(feld, pos);
+          if (modus == 1) {
+            lv_obj_set_y(feld, pos);
+            lv_obj_set_height(feld, hoehe);
+            // ganz oben am Rand keine Fuge
+            lv_obj_set_style_border_side(feld, pos <= 10 ? LV_BORDER_SIDE_BOTTOM : (lv_border_side_t) (LV_BORDER_SIDE_TOP | LV_BORDER_SIDE_BOTTOM), LV_PART_MAIN);
+          } else {
+            lv_obj_set_x(feld, pos);
+          }
           lv_obj_remove_flag(feld, LV_OBJ_FLAG_HIDDEN);
 
 sensor:

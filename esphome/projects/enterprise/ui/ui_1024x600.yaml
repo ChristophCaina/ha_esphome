@@ -144,7 +144,7 @@ font:
     size: 30
     bpp: 4
     # Titel/Interpret können beliebige Zeichen enthalten -> Latin-1 komplett
-    glyphs: " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~ÄÖÜäöüßÀÁÂÃÅÇÈÉÊËÌÍÎÏÑÒÓÔÕØÙÚÛÝàáâãåçèéêëìíîïñòóôõøùúûýÿ…–—’‘“”„‚«»"
+    glyphs: " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~ÄÖÜäöüßÀÁÂÃÅÇÈÉÊËÌÍÎÏÑÒÓÔÕØÙÚÛÝàáâãåçèéêëìíîïñòóôõøùúûýÿ…–—’‘“”„‚«»‹›"
   - file: gfonts://Antonio@400
     id: lcars_41
     size: 41
@@ -211,9 +211,9 @@ image:
   # in Graustufen mit Transparenz: LVGL färbt sie ein (image_recolor) und lässt sie pulsieren
   - platform: online_image
     id: img_alarm
-    url: http://127.0.0.1/sd/img/alarm_rahmen.png
+    url: http://127.0.0.1/sd/img/alarm_rahmen_breit.png
     format: PNG
-    resize: 600x373
+    resize: 700x413
     type: GRAYSCALE
     transparency: alpha_channel
 
@@ -380,16 +380,23 @@ script:
             # nicht stören: Ruhe-Modus (außer Timer-Alarm), und das Haupt-Theme der Startsequenz
             # nicht durch einen kurzen Ton abbrechen (z. B. Mikrofon stumm während des Themes)
             lambda: |-
-              if (name == "timer_alarm") return true;
-              if (id(dnd_switch).state) return false;
-              // Musik läuft: nur Alarm und Torpedo, keine Effekt-Töne (Schalter „Effekt-Töne bei Musik“)
+              const bool timer = name == "timer_alarm";
+              if (!timer && id(dnd_switch).state) return false;
+              // Player hat auf den letzten Ton noch nicht reagiert: verwerfen statt nachschieben,
+              // sonst läuft seine Warteschlange voll und er hängt (#214). Die Notbremse in player.yaml greift nach 3 s
+              if (id(ton_seit) != 0 && !id(ton_reagiert)) {
+                ESP_LOGW("ton", "Ton %s verworfen: Player hat noch nicht reagiert", name.c_str());
+                return false;
+              }
+              // Musik läuft: nur Alarm und Torpedo, keine Effekt-Töne (Schalter „Effekt-Töne bei Musik“).
+              // Der Timer-Alarm zählt dazu: bei Musik meldet ihn nur das Feld oben
               if (!id(toene_bei_musik).state && name != "red_alert" && name != "photon_torpedo") {
                 using namespace media_player;
                 auto st = id(enterprise_audio).state;
                 auto gs = id(sendspin_group).state;
                 if (st == MEDIA_PLAYER_STATE_PLAYING || gs == MEDIA_PLAYER_STATE_PLAYING) return false;
               }
-              return !(id(theme_seit) != 0 && id(enterprise_audio).state == media_player::MEDIA_PLAYER_STATE_ANNOUNCING);
+              return timer || !(id(theme_seit) != 0 && id(enterprise_audio).state == media_player::MEDIA_PLAYER_STATE_ANNOUNCING);
           then:
             - if:
                 condition:
@@ -409,6 +416,9 @@ script:
                 tag: ton
                 format: "Ton: %s (%s)"
                 args: ["name.c_str()", "id(sd_audio_source)->is_loaded(name) ? \"SD\" : \"Flash\""]
+            - lambda: |-
+                id(ton_seit) = millis();
+                id(ton_reagiert) = false;
             - media_player.play_media:
                 id: enterprise_audio
                 media_url: !lambda |-
@@ -586,14 +596,16 @@ script:
           auto gs = id(sendspin_group).state;
           bool musik = st == MEDIA_PLAYER_STATE_PLAYING || st == MEDIA_PLAYER_STATE_PAUSED ||
                        gs == MEDIA_PLAYER_STATE_PLAYING || gs == MEDIA_PLAYER_STATE_PAUSED;
-          const auto &tl = id(va).get_timers();
+          auto tl = id(va).get_timers();   // Sprach-Timer + per HA-Aktion gestellte (timer.yaml)
+          tl.insert(tl.end(), id(lokale_timer).begin(), id(lokale_timer).end());
           struct Feld { int seite; std::string text; uint32_t farbe; };
           std::vector<Feld> felder;
-          if (id(va_phase) != 0 || id(info_aktiv) || cur == ${s_computer})
-            felder.push_back({${s_computer}, "COMPUTER", ${c_lila}});
-          // COMM und TIMER tragen ihren Namen schon im eigenen Feld links – dort kein zweites Mal
+          // COMPUTER, COMM und TIMER tragen ihren Namen schon im eigenen Feld links – dort kein zweites Mal.
+          // Reihenfolge TIMER vor COMPUTER: das COMPUTER-Feld kommt nur kurz während einer Sprachanfrage
+          // dazu und soll den Timer dabei nicht verschieben
           if (!tl.empty() && cur != ${s_timer}) {
-            std::string t = "TIMER";
+            // ein Timer: „TIMER“, mehrere: „3 TIMER“; darunter die Restzeit des nächsten
+            std::string t = tl.size() > 1 ? std::to_string(tl.size()) + " TIMER" : std::string("TIMER");
             if (!tl.empty()) {                     // Restzeit des nächsten laufenden Timers
               const voice_assistant::Timer *n = &tl[0];
               for (const auto &x : tl) if (x.is_active && (!n->is_active || x.seconds_left < n->seconds_left)) n = &x;
@@ -604,9 +616,12 @@ script:
             }
             felder.push_back({${s_timer}, t, ${c_orange}});
           }
-          if (musik && cur != ${s_comm}) felder.push_back({${s_comm}, "COMM", ${k_blau}});
-          // Unterster Platz immer EINSTELLUNGEN; sind COMPUTER, TIMER und COMM zugleich aktiv
-          // (nur kurz während einer Sprachanfrage), entfällt TIMER so lange
+          if ((id(va_phase) != 0 || id(info_aktiv)) && cur != ${s_computer})
+            felder.push_back({${s_computer}, "COMPUTER", ${c_lila}});
+          // COMM immer erreichbar (Bibliothek); ohne Musik nur, wenn noch ein Platz frei ist
+          if (cur != ${s_comm} && (musik || felder.size() < 2)) felder.push_back({${s_comm}, "COMM", ${k_blau}});
+          // Unterster Platz immer EINSTELLUNGEN; sind TIMER, COMPUTER und COMM zugleich aktiv
+          // (nur kurz während einer Sprachanfrage), entfällt COMPUTER so lange
           if (felder.size() > 2) felder.erase(felder.begin() + 1);
           while (felder.size() < 2) felder.push_back({-1, "", ${c_rust}});
           felder.push_back({${s_einst}, "EINSTELLUNGEN", ${c_sand}});
@@ -634,9 +649,16 @@ script:
             }
             lv_obj_remove_flag(id(nav_spalte), LV_OBJ_FLAG_HIDDEN);
           }
-          // Timer-Feld oben links nur, wo keine Navigation zu sehen ist (oder wenn er klingelt)
-          if (seite_mit_nav && !id(timer_klingelt)) lv_obj_add_flag(id(timer_feld), LV_OBJ_FLAG_HIDDEN);
-          else if (!tl.empty() || id(timer_klingelt)) lv_obj_remove_flag(id(timer_feld), LV_OBJ_FLAG_HIDDEN);
+          // Timer-Feld oben links nur, wo keine Navigation zu sehen ist. Klingelt ein Timer, zeigt ihn die
+          // Alarmseite; nur ohne Alarmseite (Musik läuft, roter Alarm) meldet ihn das Feld, auf jeder Seite
+          if (id(timer_klingelt)) {
+            if (id(alarm_stufe) == 1) lv_obj_add_flag(id(timer_feld), LV_OBJ_FLAG_HIDDEN);
+            else lv_obj_remove_flag(id(timer_feld), LV_OBJ_FLAG_HIDDEN);
+          } else if (seite_mit_nav) {
+            lv_obj_add_flag(id(timer_feld), LV_OBJ_FLAG_HIDDEN);
+          } else if (!tl.empty()) {
+            lv_obj_remove_flag(id(timer_feld), LV_OBJ_FLAG_HIDDEN);
+          }
           // Sprach-Statusfeld oben: auf der COMPUTER-Seite nicht (dort steht der Status im Kopf)
           if (cur == ${s_computer} || id(va_phase) < 1 || id(va_phase) > 4) lv_obj_add_flag(id(sprache_feld), LV_OBJ_FLAG_HIDDEN);
           else lv_obj_remove_flag(id(sprache_feld), LV_OBJ_FLAG_HIDDEN);
@@ -695,7 +717,8 @@ script:
     then:
       - lambda: |-
           if (id(lvgl_comp)->get_current_page() != ${s_timer}) return;
-          const auto &tl = id(va).get_timers();
+          auto tl = id(va).get_timers();   // Sprach-Timer + per HA-Aktion gestellte (timer.yaml)
+          tl.insert(tl.end(), id(lokale_timer).begin(), id(lokale_timer).end());
           auto zeit = [](uint32_t s, char *b, size_t n) {
             if (s >= 3600) snprintf(b, n, "%u:%02u:%02u", (unsigned) (s / 3600), (unsigned) (s / 60 % 60), (unsigned) (s % 60));
             else snprintf(b, n, "%02u:%02u", (unsigned) (s / 60), (unsigned) (s % 60));
@@ -739,17 +762,30 @@ script:
           for (; k < 3; k++) lv_obj_add_flag(feld[k], LV_OBJ_FLAG_HIDDEN);
 
   # ---- Timer (timer.yaml): Feld oben links zeigen/verstecken ----
-  # nächster laufender Timer „NAME  mm:ss“ (+N bei mehreren), angehalten „PAUSE“, klingelnd rot
+  # nächster laufender Timer „NAME  mm:ss“ (+N bei mehreren), angehalten „PAUSE“, beim Klingeln aus
   - id: timer_anzeige
     then:
       - lambda: |-
           if (id(timer_klingelt)) {
-            lv_label_set_text(id(timer_txt), "TIMER  ABGELAUFEN");
+            if (id(alarm_stufe) == 1) {                 // die Alarmseite zeigt den Timer, das Feld oben bleibt aus
+              lv_obj_add_flag(id(timer_feld), LV_OBJ_FLAG_HIDDEN);
+              return;
+            }
+            // ohne Alarmseite (Musik läuft): „NAME ABGELAUFEN“, antippen beendet
+            std::string n = id(timer_klingel_name).empty() ? std::string("TIMER") : id(timer_klingel_name);
+            if (n.size() > 12) {
+              size_t k = 12;
+              while (k > 0 && (n[k] & 0xC0) == 0x80) k--;
+              n.resize(k);
+            }
+            for (auto &c : n) if (c >= 'a' && c <= 'z') c -= 32;
+            lv_label_set_text(id(timer_txt), (n + "  ABGELAUFEN").c_str());
             lv_obj_set_style_bg_color(id(timer_feld), lv_color_hex(0xFFCC55), LV_PART_MAIN);
             lv_obj_remove_flag(id(timer_feld), LV_OBJ_FLAG_HIDDEN);
             return;
           }
-          const auto &tl = id(va).get_timers();
+          auto tl = id(va).get_timers();   // Sprach-Timer + per HA-Aktion gestellte (timer.yaml)
+          tl.insert(tl.end(), id(lokale_timer).begin(), id(lokale_timer).end());
           if (tl.empty()) {
             lv_obj_add_flag(id(timer_feld), LV_OBJ_FLAG_HIDDEN);
             return;
@@ -927,14 +963,15 @@ script:
           id(lvgl_comp)->show_page(seite[ziel], static_cast<lv_screen_load_anim_t>(0), 0);
 
   # ---- Alarm ----
-  # Feste Farben der Alarmseite je Stufe (1 = gelb, 2 = rot): Rahmen, Titel, Grafik, Texte
+  # Feste Farben der Alarmseite je Stufe (1 = gelb, 2 = rot, 3 = violett/Türklingel): Rahmen, Titel, Grafik, Texte
   - id: alarm_farben
     then:
       - lambda: |-
-          bool gelb = id(alarm_stufe) == 1;
+          const int stufe = id(alarm_stufe);
           static const uint32_t f_rot[] = {0xFF9988, 0xCC4444, 0xFF7766, 0x993333, 0xFF5544};
           static const uint32_t f_gelb[] = {0xFFE08A, 0xCC9922, 0xFFCC55, 0x996611, 0xFFBB33};
-          const uint32_t *f = gelb ? f_gelb : f_rot;
+          static const uint32_t f_violett[] = {0xE0B8FF, 0x8848CC, 0xC488FF, 0x553388, 0xB070FF};
+          const uint32_t *f = stufe == 1 ? f_gelb : (stufe == 3 ? f_violett : f_rot);
           lv_obj_t *teile[][6] = {
             {id(af_0), id(af_bd), nullptr, nullptr, nullptr, nullptr},
             {id(af_1), id(af_1b), id(af_1c), id(af_1d), id(af_bc), nullptr},
@@ -944,9 +981,13 @@ script:
           for (int i = 0; i < 5; i++)
             for (lv_obj_t *o : teile[i])
               if (o) lv_obj_set_style_bg_color(o, lv_color_hex(f[i]), LV_PART_MAIN);
-          lv_obj_set_style_text_color(id(alarm_titel), lv_color_hex(gelb ? 0xFFCC55 : 0xFF7766), LV_PART_MAIN);
-          lv_obj_set_style_image_recolor(id(alarm_bild), lv_color_hex(gelb ? 0xFFB000 : 0xFF2A1A), LV_PART_MAIN);
-          lv_obj_set_style_text_color(id(alarm_cond), lv_color_hex(gelb ? 0xFFAA00 : 0xFF3322), LV_PART_MAIN);
+          // Titel, Grafik, Zustandszeile: gelb, violett, rot
+          const uint32_t titel = stufe == 1 ? 0xFFCC55 : (stufe == 3 ? 0xC488FF : 0xFF7766);
+          const uint32_t bild = stufe == 1 ? 0xFFB000 : (stufe == 3 ? 0xA040FF : 0xFF2A1A);
+          const uint32_t cond = stufe == 1 ? 0xFFAA00 : (stufe == 3 ? 0xB070FF : 0xFF3322);
+          lv_obj_set_style_text_color(id(alarm_titel), lv_color_hex(titel), LV_PART_MAIN);
+          lv_obj_set_style_image_recolor(id(alarm_bild), lv_color_hex(bild), LV_PART_MAIN);
+          lv_obj_set_style_text_color(id(alarm_cond), lv_color_hex(cond), LV_PART_MAIN);
   # Bewegter Teil (wie in der Serie): ein Lichtband mit Schweif läuft in beiden Fenstern
   # von außen nach innen; „ALERT“ leuchtet zu Pulsbeginn kurz hell auf.
   # phase 0 … 1 = ein Puls (Start = Klaxon-Ton)
@@ -955,8 +996,10 @@ script:
       phase: float
     then:
       - lambda: |-
-          bool gelb = id(alarm_stufe) == 1;
-          uint32_t c = gelb ? 0xFFCC33 : 0xFF3322;
+          // gelb und violett laufen ruhig (ein breites Band), rot unruhig (zwei schmale Bänder); violett nach außen
+          const bool violett = id(alarm_stufe) == 3;
+          bool gelb = id(alarm_stufe) == 1 || violett;
+          uint32_t c = violett ? 0xB070FF : (gelb ? 0xFFCC33 : 0xFF3322);
           // ALERT: Grundhelligkeit, in den ersten 15 % des Pulses hell
           float grund = gelb ? 0.7f : 0.45f;
           float blitz = phase < 0.15f ? 1.0f : (phase < 0.25f ? 1.0f - (phase - 0.15f) / 0.10f : 0.0f);
@@ -965,20 +1008,21 @@ script:
           // Lichtband(er) von außen nach innen: Kopf hell, Schweif (außen) dunkler werdend
           //   rot:  zwei schmale Bänder pro Puls, kurzer Schweif (schnell, unruhig)
           //   gelb: ein breites Band pro Puls, langer Schweif (ruhiger)
+          //   violett: wie gelb, aber von innen nach außen (Wellen eines Rufs)
           const int N = 9;
           int baender = gelb ? 1 : 2;
           float kopfbreite = gelb ? 2.0f : 1.0f;
           float schweif = gelb ? 6.0f : 3.0f;
           lv_obj_t *oben[] = {id(ab_o0), id(ab_o1), id(ab_o2), id(ab_o3), id(ab_o4), id(ab_o5), id(ab_o6), id(ab_o7), id(ab_o8)};
           lv_obj_t *unten[] = {id(ab_u0), id(ab_u1), id(ab_u2), id(ab_u3), id(ab_u4), id(ab_u5), id(ab_u6), id(ab_u7), id(ab_u8)};
-          lv_color_t hell = lv_color_hex(gelb ? 0xFFE066 : 0xFF6655);
+          lv_color_t hell = lv_color_hex(violett ? 0xD8A8FF : (gelb ? 0xFFE066 : 0xFF6655));
           for (int i = 0; i < N; i++) {
             float v = 0.0f;
             for (int b = 0; b < baender; b++) {
               float p = phase * baender - b;
               if (p < 0.0f || p >= 1.0f) continue;
               float kopf = p * (N + schweif + kopfbreite) - 0.5f;          // Vorderkante des Bands
-              float d = kopf - i;                                          // >= 0: Band ist da/vorbei
+              float d = kopf - (violett ? N - 1 - i : i);                  // >= 0: Band ist da/vorbei
               float w = 0.0f;
               if (d >= 0.0f && d < kopfbreite) w = 1.0f;                   // Kopf
               else if (d >= kopfbreite && d < kopfbreite + schweif)
@@ -1001,14 +1045,17 @@ script:
             - script.execute: display_an
       - lambda: |-
           id(alarm_stufe) = stufe;
-          lv_label_set_text(id(alarm_titel), stufe == 1 ? "ALARMSTUFE GELB" : "ALARMSTUFE ROT");
-          lv_label_set_text(id(alarm_cond), stufe == 1 ? "CONDITION: YELLOW" : "CONDITION: RED");
+          static const char *const TITEL[] = {"", "ALARMSTUFE GELB", "ALARMSTUFE ROT", "ALARMSTUFE VIOLETT"};
+          static const char *const COND[] = {"", "CONDITION: YELLOW", "CONDITION: RED", "KOMMUNIKATIONSRUF"};
+          lv_label_set_text(id(alarm_titel), TITEL[std::clamp(stufe, 1, 3)]);
+          lv_label_set_text(id(alarm_cond), COND[std::clamp(stufe, 1, 3)]);
           int cur = id(lvgl_comp)->get_current_page();
           // Alarm per Sprache: nach dem Alarm nicht zur COMPUTER-Seite, sondern zur Seite davor
           if (cur == ${s_computer} && id(comp_prev_page) >= 0) cur = id(comp_prev_page);
           if (cur != ${s_alarm}) id(alarm_prev_page) = (cur == ${s_logo}) ? ${s_standby} : cur;
           if (stufe == 2) lv_obj_remove_flag(id(alarm_taktik), LV_OBJ_FLAG_HIDDEN);
           else lv_obj_add_flag(id(alarm_taktik), LV_OBJ_FLAG_HIDDEN);
+          lv_obj_add_flag(id(alarm_tuer), LV_OBJ_FLAG_HIDDEN);   // zeigt klingel.yaml bei der Haustür
       - script.execute: alarm_farben
       - script.execute: {id: alarm_animation, phase: 0.0}
       - lvgl.page.show: page_alarm
@@ -2477,8 +2524,8 @@ lvgl:
         - obj: {id: af_1d, x: 706, y: 110, width: 24, height: 36, bg_color: "${a_dunkel}", styles: lcars_block}
         - obj: {id: af_4, x: 736, y: 110, width: 276, height: 36, radius: 18, bg_color: "${a_dunkel}", border_width: 0}
         - obj: {id: af_be2, x: 736, y: 110, width: 40, height: 36, bg_color: "${a_dunkel}", styles: lcars_block}
-        # Titel im Kopfbereich (Großbuchstaben y 60–96)
-        - label: {id: alarm_titel, x: 400, y: 48, width: 612, text_align: RIGHT, text: "ALARMSTUFE ROT", text_font: lcars_41, text_color: "0xFF7766"}
+        # Titel im Kopfbereich (Großbuchstaben y 60–96), mittig über der Alarmgrafik
+        - label: {id: alarm_titel, x: 216, y: 48, width: 700, text_align: CENTER, text: "ALARMSTUFE ROT", text_font: lcars_41, text_color: "0xFF7766"}
         # Spalte unten
         - obj: {id: af_ba, x: 12, y: 238, width: 90, height: 120, bg_color: "${a_dunkel}", styles: lcars_block, widgets: [{label: {text: "ALARM", styles: lcars_text}}]}
         - obj: {id: af_bb, x: 12, y: 364, width: 90, height: 40, bg_color: "${a_dunkel}", styles: lcars_block, widgets: [{label: {text: "1701", styles: lcars_text}}]}
@@ -2487,32 +2534,32 @@ lvgl:
         # Alarmgrafik (eingefärbt) + Text
         - image:
             id: alarm_bild
-            x: 266
+            x: 216
             y: 170
             src: img_alarm
             image_recolor: 0xFF2A1A
             image_recolor_opa: 75%
         # Balken in den Fenstern der Grafik (Index 0 = außen, 8 = innen), Farbe setzt alarm_animation
-        - obj: {id: ab_o0, x: 469, y: 179, width: 211, height: 8, bg_color: "0x000000", styles: lcars_block, clickable: false}
-        - obj: {id: ab_o1, x: 469, y: 191, width: 211, height: 8, bg_color: "0x000000", styles: lcars_block, clickable: false}
-        - obj: {id: ab_o2, x: 469, y: 203, width: 211, height: 8, bg_color: "0x000000", styles: lcars_block, clickable: false}
-        - obj: {id: ab_o3, x: 469, y: 215, width: 211, height: 8, bg_color: "0x000000", styles: lcars_block, clickable: false}
-        - obj: {id: ab_o4, x: 469, y: 227, width: 211, height: 8, bg_color: "0x000000", styles: lcars_block, clickable: false}
-        - obj: {id: ab_o5, x: 469, y: 239, width: 211, height: 8, bg_color: "0x000000", styles: lcars_block, clickable: false}
-        - obj: {id: ab_o6, x: 469, y: 251, width: 211, height: 8, bg_color: "0x000000", styles: lcars_block, clickable: false}
-        - obj: {id: ab_o7, x: 469, y: 263, width: 211, height: 8, bg_color: "0x000000", styles: lcars_block, clickable: false}
-        - obj: {id: ab_o8, x: 469, y: 275, width: 211, height: 8, bg_color: "0x000000", styles: lcars_block, clickable: false}
-        - obj: {id: ab_u0, x: 469, y: 520, width: 211, height: 8, bg_color: "0x000000", styles: lcars_block, clickable: false}
-        - obj: {id: ab_u1, x: 469, y: 508, width: 211, height: 8, bg_color: "0x000000", styles: lcars_block, clickable: false}
-        - obj: {id: ab_u2, x: 469, y: 496, width: 211, height: 8, bg_color: "0x000000", styles: lcars_block, clickable: false}
-        - obj: {id: ab_u3, x: 469, y: 484, width: 211, height: 8, bg_color: "0x000000", styles: lcars_block, clickable: false}
-        - obj: {id: ab_u4, x: 469, y: 472, width: 211, height: 8, bg_color: "0x000000", styles: lcars_block, clickable: false}
-        - obj: {id: ab_u5, x: 469, y: 460, width: 211, height: 8, bg_color: "0x000000", styles: lcars_block, clickable: false}
-        - obj: {id: ab_u6, x: 469, y: 448, width: 211, height: 8, bg_color: "0x000000", styles: lcars_block, clickable: false}
-        - obj: {id: ab_u7, x: 469, y: 436, width: 211, height: 8, bg_color: "0x000000", styles: lcars_block, clickable: false}
-        - obj: {id: ab_u8, x: 469, y: 424, width: 211, height: 8, bg_color: "0x000000", styles: lcars_block, clickable: false}
-        - label: {id: alarm_alert, align: TOP_MID, x: 54, y: 293, text: "ALERT", text_font: lcars_b66, text_letter_space: 10, text_color: "0xFF3322"}
-        - label: {id: alarm_cond, align: TOP_MID, x: 54, y: 362, text: "CONDITION: RED", text_font: lcars_b30, text_letter_space: 2, text_color: "0xFF3322"}
+        - obj: {id: ab_o0, x: 419, y: 179, width: 311, height: 8, bg_color: "0x000000", styles: lcars_block, clickable: false}
+        - obj: {id: ab_o1, x: 419, y: 191, width: 311, height: 8, bg_color: "0x000000", styles: lcars_block, clickable: false}
+        - obj: {id: ab_o2, x: 419, y: 203, width: 311, height: 8, bg_color: "0x000000", styles: lcars_block, clickable: false}
+        - obj: {id: ab_o3, x: 419, y: 215, width: 311, height: 8, bg_color: "0x000000", styles: lcars_block, clickable: false}
+        - obj: {id: ab_o4, x: 419, y: 227, width: 311, height: 8, bg_color: "0x000000", styles: lcars_block, clickable: false}
+        - obj: {id: ab_o5, x: 419, y: 239, width: 311, height: 8, bg_color: "0x000000", styles: lcars_block, clickable: false}
+        - obj: {id: ab_o6, x: 419, y: 251, width: 311, height: 8, bg_color: "0x000000", styles: lcars_block, clickable: false}
+        - obj: {id: ab_o7, x: 419, y: 263, width: 311, height: 8, bg_color: "0x000000", styles: lcars_block, clickable: false}
+        - obj: {id: ab_o8, x: 419, y: 275, width: 311, height: 8, bg_color: "0x000000", styles: lcars_block, clickable: false}
+        - obj: {id: ab_u0, x: 419, y: 560, width: 311, height: 8, bg_color: "0x000000", styles: lcars_block, clickable: false}
+        - obj: {id: ab_u1, x: 419, y: 548, width: 311, height: 8, bg_color: "0x000000", styles: lcars_block, clickable: false}
+        - obj: {id: ab_u2, x: 419, y: 536, width: 311, height: 8, bg_color: "0x000000", styles: lcars_block, clickable: false}
+        - obj: {id: ab_u3, x: 419, y: 524, width: 311, height: 8, bg_color: "0x000000", styles: lcars_block, clickable: false}
+        - obj: {id: ab_u4, x: 419, y: 512, width: 311, height: 8, bg_color: "0x000000", styles: lcars_block, clickable: false}
+        - obj: {id: ab_u5, x: 419, y: 500, width: 311, height: 8, bg_color: "0x000000", styles: lcars_block, clickable: false}
+        - obj: {id: ab_u6, x: 419, y: 488, width: 311, height: 8, bg_color: "0x000000", styles: lcars_block, clickable: false}
+        - obj: {id: ab_u7, x: 419, y: 476, width: 311, height: 8, bg_color: "0x000000", styles: lcars_block, clickable: false}
+        - obj: {id: ab_u8, x: 419, y: 464, width: 311, height: 8, bg_color: "0x000000", styles: lcars_block, clickable: false}
+        - label: {id: alarm_alert, align: TOP_MID, x: 54, y: 302, text: "ALERT", text_font: lcars_b66, text_letter_space: 10, text_color: "0xFF3322"}
+        - label: {id: alarm_cond, align: TOP_MID, x: 54, y: 389, width: 440, text_align: CENTER, long_mode: DOT, text: "CONDITION: RED", text_font: lcars_b30, text_letter_space: 2, text_color: "0xFF3322"}
         # Tippen beendet den Alarm
         - obj:
             x: 0
@@ -2537,6 +2584,20 @@ lvgl:
             widgets: [{label: {text: "TAKTIK", styles: lcars_text}}]
             on_click:
               - script.execute: gefecht_start
+        # nur bei der Haustür-Klingel (klingel.yaml): Türöffner der Siedle über Home Assistant
+        - button:
+            id: alarm_tuer
+            x: 12
+            y: 364
+            width: 90
+            height: 76
+            hidden: true
+            bg_color: 0xC488FF
+            styles: lcars_block
+            pressed: {bg_color: 0xFFFFFF}
+            widgets: [{label: {text: "TÜR\nÖFFNEN", text_align: RIGHT, styles: lcars_text}}]
+            on_click:
+              - script.execute: tuer_oeffnen
 
     # ---- COMPUTER – Sprache und Info (nur automatisch bzw. über die Navigation links) ----
     #  nach dem Vorbild der Personalakte (preview_examples/Screen_research.png): Kopf mit Zahlen,
@@ -3010,7 +3071,7 @@ lvgl:
       widgets:
         # Rahmen-Variante A
         - obj: {x: 12, y: 10, width: 160, height: 118, radius: 56, bg_color: "${k_blau}", border_width: 0}
-        - obj: {x: 68, y: 10, width: 640, height: 36, bg_color: "${k_blau}", styles: lcars_block}
+        - obj: {x: 68, y: 10, width: 686, height: 36, bg_color: "${k_blau}", styles: lcars_block}
         - obj: {x: 12, y: 66, width: 90, height: 62, bg_color: "${k_blau}", styles: lcars_block}
         - obj: {x: 102, y: 46, width: 160, height: 160, radius: 30, bg_color: 0x000000, border_width: 0}
         - label: {x: 400, y: -2, width: 570, text_align: RIGHT, text: "EINSTELLUNGEN", text_font: lcars_41, text_color: "${c_lila_hell}"}

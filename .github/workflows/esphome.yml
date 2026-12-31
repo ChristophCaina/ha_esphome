@@ -33,7 +33,7 @@ on:
         type: boolean
         default: true
       esphome:
-        description: "ESPHome-Version (leer = Standard unten; „dev“ = aktueller Entwicklungsstand, z. B. für Draft-PRs mit externen PR-Komponenten)"
+        description: "ESPHome-Version (leer = Standard aus .github/esphome-version; „dev“ oder eine Version)"
         default: ""
 
 concurrency:
@@ -46,8 +46,9 @@ permissions:
   contents: read
 
 env:
-  # Standardversion; per „Run workflow“ → „esphome“ überschreibbar (z. B. „dev“)
-  ESPHOME_VERSION: ${{ inputs.esphome || '2026.12.2' }}
+  # Standard steht in .github/esphome-version (dev nur, solange Komponenten nur in dev stecken).
+  # Per „Run workflow“ → „esphome“ überschreibbar
+  ESPHOME_VERSION: ${{ inputs.esphome }}
 
 jobs:
   # ---- YAML-Wächter und `esphome config` für alle Geräte in einem Job ------------
@@ -59,6 +60,9 @@ jobs:
       (github.event_name != 'pull_request' || !github.event.pull_request.draft)
     steps:
       - uses: actions/checkout@v4
+      - name: ESPHome-Version festlegen
+        if: env.ESPHOME_VERSION == ''
+        run: echo "ESPHOME_VERSION=$(grep -v '^[[:space:]]*#' .github/esphome-version | grep -m1 .)" >> "$GITHUB_ENV"
       - name: Keine secrets.yaml im Repo
         run: |
           if git ls-files | grep -E '(^|/)secrets\.yaml$'; then
@@ -104,6 +108,9 @@ jobs:
       ARBEIT: /home/runner/esphome-arbeit
     steps:
       - uses: actions/checkout@v4
+      - name: ESPHome-Version festlegen
+        if: env.ESPHOME_VERSION == ''
+        run: echo "ESPHOME_VERSION=$(grep -v '^[[:space:]]*#' .github/esphome-version | grep -m1 .)" >> "$GITHUB_ENV"
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"

@@ -6,7 +6,7 @@
 #  kommt ein Ausgang per Paket dazu (z. B. Line-Out), erscheint seine Taste von selbst.
 #  Gewählter Ausgang orange, die anderen lila. Gleiche Wirkung wie das Auswahlfeld in HA.
 #
-#  Außerdem auf COMM unten links ein LCARS-Feld mit dem aktuellen Ausgang: Antippen schaltet
+#  Außerdem auf COMM in der unteren Leiste (rechts neben BIBLIOTHEK) ein LCARS-Feld mit dem aktuellen Ausgang: Antippen schaltet
 #  zum nächsten Ausgang weiter (wie die Taste EINSTELLUNGEN auf CONN).
 #
 #  Braucht: audio_usb_media.yaml (media_output_select), ui_1024x600.yaml (Reiter e_t4, page_comm)
@@ -79,17 +79,19 @@ esphome:
               id(ausgang_index)[i] = wahl[i];
             }
 
-            // COMM: Feld unten links in der Leiste (x 118, wie EINSTELLUNGEN auf CONN), dahinter eine Lücke
+            // COMM: Feld in der unteren Leiste rechts neben BIBLIOTHEK (x 324), davor und dahinter eine Lücke
             lv_obj_t *seite = id(page_comm)->obj;
-            lv_obj_t *luecke = lv_obj_create(seite);
-            lv_obj_set_pos(luecke, 318, 541);
-            lv_obj_set_size(luecke, 6, 45);
-            lv_obj_set_style_bg_color(luecke, lv_color_hex(0x000000), 0);
-            lv_obj_set_style_border_width(luecke, 0, 0);
-            lv_obj_set_style_radius(luecke, 0, 0);
-            lv_obj_remove_flag(luecke, LV_OBJ_FLAG_CLICKABLE);
+            for (int lx : {318, 524}) {
+              lv_obj_t *luecke = lv_obj_create(seite);
+              lv_obj_set_pos(luecke, lx, 541);
+              lv_obj_set_size(luecke, 6, 45);
+              lv_obj_set_style_bg_color(luecke, lv_color_hex(0x000000), 0);
+              lv_obj_set_style_border_width(luecke, 0, 0);
+              lv_obj_set_style_radius(luecke, 0, 0);
+              lv_obj_remove_flag(luecke, LV_OBJ_FLAG_CLICKABLE);
+            }
             lv_obj_t *feld = lv_obj_create(seite);
-            lv_obj_set_pos(feld, 118, 541);
+            lv_obj_set_pos(feld, 324, 541);
             lv_obj_set_size(feld, 200, 45);
             lv_obj_set_style_bg_color(feld, lv_color_hex(${c_rust}), 0);
             lv_obj_set_style_bg_color(feld, lv_color_hex(${c_peach}), LV_STATE_PRESSED);

@@ -7,6 +7,7 @@ substitutions:
   status_led_pin: GPIO21
   status_led_inverted: true
   ble_start: "ON"              # BRU-Kopplung braucht Bluetooth
+  espnow_station: SIEDLE       # so erscheint die Siedle in der Stationsliste der Konsole
 
 packages:
   board: !include boards/xiao_esp32_s3.yaml
@@ -17,6 +18,7 @@ packages:
   diag: !include common/diagnostics.yaml
   web: !include common/webserver.yaml
   status_led: !include common/statusled_gpio.yaml
+  espnow: !include common/espnow.yaml        # meldet Klingeln per ESP-NOW an Konsole, Wandpanel und Player
 
 logger:
   hardware_uart: USB_SERIAL_JTAG
@@ -38,6 +40,8 @@ binary_sensor:
     filters:
       - delayed_on: 20ms     # Störspitzen ignorieren
       - delayed_off: 2s      # kurzen 24-V-Peak für HA "verlänger
+    on_press:
+      - script.execute: {id: klingel_melden, ort: haustuer}
 
   - platform: gpio
     id: etagenruf
@@ -52,11 +56,49 @@ binary_sensor:
     filters:
       - delayed_on: 20ms
       - delayed_off: 2s
+    on_press:
+      - script.execute: {id: klingel_melden, ort: etage}
+
+# ---------------------------------------------------------------------------
+# Klingeln per ESP-NOW melden: „klingel|haustuer“ oder „klingel|etage“ an alle Stationen,
+# auch wenn Home Assistant gerade nicht läuft. Zweimal gesendet, weil ein Broadcast ohne Bestätigung
+# verloren gehen kann; die Empfänger zählen Wiederholungen innerhalb weniger Sekunden nur einmal.
+# Türöffnen geht bewusst NICHT über ESP-NOW (unverschlüsselt), sondern über den Button in HA.
+# ---------------------------------------------------------------------------
+script:
+  - id: klingel_melden
+    mode: queued
+    parameters:
+      ort: string
+    then:
+      - repeat:
+          count: 2
+          then:
+            - espnow.broadcast:
+                data: !lambda |-
+                  const std::string m = "klingel|" + ort;
+                  return std::vector<uint8_t>(m.begin(), m.end());
+                continue_on_error: true
+            - delay: 150ms
 
 # ---------------------------------------------------------------------------
 # Buttons
 # ---------------------------------------------------------------------------          
 button:
+  # zum Ausprobieren der Anzeigen, ohne zu klingeln
+  - platform: template
+    name: "Klingel-Test Haustür"
+    icon: mdi:bell-check
+    entity_category: diagnostic
+    on_press:
+      - script.execute: {id: klingel_melden, ort: haustuer}
+  - platform: template
+    name: "Klingel-Test Etage"
+    icon: mdi:bell-check-outline
+    entity_category: diagnostic
+    on_press:
+      - script.execute: {id: klingel_melden, ort: etage}
+
   - platform: template
     name: "Türöffner"
     icon: mdi:door-open
