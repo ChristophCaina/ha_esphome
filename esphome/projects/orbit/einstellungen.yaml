@@ -55,14 +55,14 @@ lvgl:
         - lvgl.page.show: o_einst
     - id: o_einst
       bg_color: ${o_bg}
-      on_screen_load:
+      on_load:
         - lvgl.slider.update:
             id: o_hell
             value: !lambda |-
               float h = id(backlight).current_values.get_brightness();
               return id(backlight).current_values.is_on() ? (int) (h * 100) : 10;
         - script.execute: o_einst_lauf
-      on_screen_unload:
+      on_unload:
         - script.stop: o_einst_lauf
       on_swipe_down:
         - lvgl.page.show: o_start
