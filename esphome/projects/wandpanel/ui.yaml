@@ -114,7 +114,7 @@ lvgl:
     - id: seite_start
       on_load:
         - lambda: id(auf_startseite) = true;
-        - script.execute: uhr_zeigen   # gleich beim Laden, nicht erst beim nächsten 2-s-Takt
+        - script.execute: uhr_zeigen   # gleich beim Laden, nicht erst zur nächsten vollen Minute
         - script.execute: rahmen_text
       on_unload:
         - lambda: id(auf_startseite) = false;
@@ -220,14 +220,13 @@ touchscreen:
       - light.turn_on: {id: backlight, brightness: 100%}
 
 interval:
-  # Uhr, Datum und die wechselnden Zahlen der linken Spalte
+  # Die wechselnden Zahlen der linken Spalte und der Rahmen (Titel, Status)
   - interval: 2s
     then:
       - if:
           condition:
             not: lvgl.is_paused
           then:
-            - script.execute: uhr_zeigen
             - lambda: |-
                 lv_obj_t *z[] = {id(z0), id(z1), id(z2), id(z3)};
                 for (auto *o : z) {
@@ -236,6 +235,24 @@ interval:
                   lv_label_set_text(o, b);
                 }
             - script.execute: rahmen_text
+
+# Uhr wie beim TWOTW-Player: gleich nach dem Start (mit Uhr-Chip ist die Zeit dann schon da),
+# nach jedem Zeitabgleich und zur vollen Minute.
+# Nicht am Lesen des Uhr-Chips selbst: das passiert, bevor LVGL bereit ist.
+esphome:
+  on_boot:
+    - priority: -100
+      then:
+        - script.execute: uhr_zeigen
+
+time:
+  - id: !extend ha_time
+    on_time_sync:
+      - script.execute: uhr_zeigen
+    on_time:
+      - seconds: 0
+        then:
+          - script.execute: uhr_zeigen
 
 globals:
   # Startseite sichtbar (über on_load/on_unload der Seite, nicht lv_scr_act(): das ist beim Start

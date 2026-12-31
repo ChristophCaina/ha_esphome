@@ -725,7 +725,8 @@ number:
     optimistic: true
     restore_value: true
 
-# Gleich nach dem Start stellen: mit Uhr-Chip ist die Zeit dann schon da (sonst erst zur nächsten vollen Minute).
+# Uhr wie beim Wandpanel: gleich nach dem Start (mit Uhr-Chip ist die Zeit dann schon da),
+# nach jedem Zeitabgleich und zur vollen Minute.
 # Nicht am Lesen des Uhr-Chips selbst: das passiert, bevor LVGL bereit ist.
 esphome:
   on_boot:
