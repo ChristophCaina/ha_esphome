@@ -1,8 +1,8 @@
 # ============================================================================
 #  Orbit – Einstellungen und Diagnose (Issue #306)
 #
-#  Auf der Startseite nach links wischen (oder im Menü „Einstellungen“): Seite mit Helligkeit und Diagnose.
-#  Nach rechts wischen oder 60 s ohne Bedienung: zurück zur Uhr. Das Drehrad stellt hier die Helligkeit (bedienung.yaml).
+#  Menü → „Einstellungen“: Seite mit Helligkeit und Diagnose.
+#  Nach rechts wischen oder „‹“: zurück ins Menü; 60 s ohne Bedienung: zurück zur Uhr. Das Drehrad stellt hier die Helligkeit (bedienung.yaml).
 #  Helligkeit: Schieber (10–100 %), gleich wie „Displayhelligkeit“ in Home Assistant.
 #  Diagnose: Projektversion (common/projekt.yaml), ESPHome mit Bauzeit, WLAN, IP-Adresse, Laufzeit.
 #
@@ -56,9 +56,6 @@ script:
 
 lvgl:
   pages:
-    - id: !extend o_start
-      on_swipe_left:
-        - lvgl.page.show: o_einst
     - id: o_einst
       bg_color: ${o_bg}
       on_load:
@@ -71,7 +68,8 @@ lvgl:
       on_unload:
         - script.stop: o_einst_lauf
       on_swipe_right:
-        - lvgl.page.show: o_start
+        - script.execute: o_geste
+        - script.execute: o_zurueck
       on_press:
         - lambda: id(o_einst_ruhe) = 0;
       widgets:
@@ -113,3 +111,22 @@ lvgl:
         - label: {id: o_d_ip, align: CENTER, y: 98, text: "-", text_font: o_text_18, text_color: "${o_text}"}
         - label: {id: o_d_zeit, align: CENTER, y: 126, text: "Laufzeit -", text_font: o_text_18, text_color: "${o_text}"}
         - label: {align: CENTER, y: 175, text: "nach rechts wischen", text_font: o_text_18, text_color: "${o_dim}"}
+        # „‹“ am linken Rand: zurück (wie nach rechts wischen)
+        - obj:
+            id: o_einst_zurueck
+            align: LEFT_MID
+            x: 30
+            width: 44
+            height: 96
+            bg_opa: TRANSP
+            border_width: 0
+            scrollable: false
+            on_click:
+              - script.execute: o_zurueck
+            widgets:
+              - line:
+                  align: CENTER
+                  points: [[12, 0], [0, 14], [12, 28]]
+                  line_width: 4
+                  line_rounded: true
+                  line_color: 0x6E665C

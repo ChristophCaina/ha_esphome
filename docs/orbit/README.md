@@ -36,14 +36,14 @@ Board: [`esphome/boards/crowpanel_rotary_21.yaml`](../../esphome/boards/crowpane
 |---|---|---|
 | **Uhr** | Startseite mit Uhrzeit, Datum und nächstem Wecker, Bogen am Rand = Lautstärke. Drehen stellt die Helligkeit (bei Musik oder während Luna spricht die Lautstärke), kurz Drücken zeigt die Feineinstellung in 1-%-Schritten | `ui.yaml` |
 | **Menü** | Liste im Kreis mit goldenem Band: Medien, Wecker, Timer, Einstellungen. Blättern mit Drehring oder Wischen, öffnen mit Drücken oder Tippen | `bedienung.yaml` |
-| **Schnellfeld** | Auf der Uhr nach rechts wischen: Helligkeit oder Lautstärke am Bogen, Mikrofon stumm | `schnellfeld.yaml` |
-| **Timer** | Eieruhr 1–120 min mit Bogen für die Restzeit; läuft im Hintergrund weiter, Restzeit klein auf der Uhr; am Ende Ereignis `esphome.orbit_timer` für HA | `timer.yaml` |
+| **Schnellfeld** | Auf der Uhr nach links wischen: Helligkeit oder Lautstärke am Bogen, Mikrofon stumm | `schnellfeld.yaml` |
+| **Timer** | Mehrere Timer, am Gerät (1–120 min) oder per Sprache gestellt, in einer Liste; laufen im Hintergrund weiter, der nächste klein auf der Uhr; Sensor „Timer“, Aktionen zum Stellen aus HA, am Ende Ereignis `esphome.orbit_timer` | `timer.yaml` |
 | **Wecker** | Zwei Wecker mit Zeit, Wochentagen und ansteigender Lautstärke; einstellen am Gerät (Menü → Wecker) oder in HA; Klingel-Seite mit Schlummern und Aus; Schlummerdauer einstellbar | `common/wecker.yaml`, `wecker.yaml`, `wecker_menue.yaml` |
 | **Nachtmodus** | Display zu festen Zeiten dunkler | `nachtmodus.yaml` |
 | **Luna** | Gesicht der Sprachassistenz: Zuhören, Denken, Sprechen, Fertig, Fehler, Durchsage; Nase antippen für ein „Boop“ | `luna.yaml` |
-| **Einstellungen** | Auf der Uhr nach links wischen: Helligkeit und Diagnose (Version, ESPHome, WLAN, IP, Laufzeit) | `einstellungen.yaml` |
+| **Einstellungen** | Menü → Einstellungen: Helligkeit und Diagnose (Version, ESPHome, WLAN, IP, Laufzeit) | `einstellungen.yaml` |
 | **Musik** (folgt) | Player-Seite wie bei TWOTW und Konsole, Medien-Bibliothek und Radio-Favoriten aus Music Assistant | #335, #339 |
-| **Sprache** (folgt) | Aufwachwort und Assist über den reSpeaker Flex (XVF3800) mit Echounterdrückung | [Sprachteil XVF3800](../audio/xvf3800.md) |
+| **Sprache** | Luna ist in HA schon Sprachsatellit (Durchsagen, Assist durch Halten); I²S liegt auf den J10-Pins, ohne reSpeaker gibt der ESP den Takt selbst. Aufwachwort und echtes Mikrofon folgen mit dem reSpeaker Flex (XVF3800) – [Sprachteil XVF3800](../audio/xvf3800.md) | `sprache.yaml` |
 
 ---
 
@@ -51,13 +51,17 @@ Board: [`esphome/boards/crowpanel_rotary_21.yaml`](../../esphome/boards/crowpane
 
 Ausführlich mit Bildern in der [Bedienungsanleitung](bedienungsanleitung.md).
 
-| Auf der Uhr | Was passiert |
+Bedienkonzept (#353), auf jeder Seite gleich:
+
+| Geste | Bedeutung |
 |---|---|
-| Drehen | Helligkeit (bei Musik oder während Luna spricht: Lautstärke) |
-| Drücken, nach oben oder unten wischen | Menü |
-| Nach rechts wischen | Schnellfeld |
-| Nach links wischen | Einstellungen und Diagnose |
-| Überall 1 s halten | zurück zur Uhr |
+| Drücken / Tippen | eine Ebene tiefer; sonst die Hauptaktion der Seite |
+| Nach rechts wischen, „‹“ am linken Rand | eine Ebene zurück |
+| Drehen = nach oben/unten wischen | blättern oder Wert ändern (nicht bei Helligkeit und Lautstärke) |
+| Gedrückt halten (0,6 s, löst ohne Loslassen aus) | Sprachassistenz; beim Klingeln: Wecker aus |
+
+Auf der Uhr: Drehen = Helligkeit (bei Musik oder während Luna spricht: Lautstärke), Drücken oder hoch/runter wischen =
+Menü, nach links wischen = Schnellfeld. Einstellungen gibt es im Menü.
 
 <table><tr>
 <td><img src="bilder/orbit_start.png" width="150" alt="Uhr"></td>
@@ -108,6 +112,10 @@ Das Gerät erscheint als ESPHome-Gerät `orbit`.
 - Gehäuse (3D-Druck, PETG): [`hardware/projects/orbit/stl/`](../../hardware/projects/orbit/stl/)
 
 ---
+
+> [!WARNING]
+> Seit `sprache.yaml` (#355) sind GPIO19/20 (USB) und GPIO43/44 (UART0) I²S-Pins. Logs gibt es nur noch über das
+> Netzwerk, Updates nur per OTA. Rettung über J10 mit GPIO0 und RESET ([`adapter-j10.md`](adapter-j10.md)).
 
 ## Aufbau der Dateien
 
@@ -199,7 +207,7 @@ Steht der Inhalt der einen in der anderen, sucht ESPHome im falschen Ordner. Bei
 
 **Der Drehring stellt auf der Uhr die Helligkeit statt der Lautstärke.**
 So gewollt: Auf der Uhr gibt es sonst nichts zu stellen. Bei Musik oder während Luna spricht stellt er die
-Lautstärke, sonst ist sie im Schnellfeld.
+Lautstärke, sonst ist sie im Schnellfeld (auf der Uhr nach links wischen).
 
 **Warum kommt beim Wecker und Timer kein Ton?**
 Das Audio-Board (reSpeaker Flex mit Verstärkern) ist noch nicht eingebaut. Die Haken dafür sind schon da

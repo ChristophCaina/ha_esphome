@@ -1,7 +1,8 @@
 # ============================================================================
 #  Orbit – Stereo-Player mit rundem Display und Drehrad (Elecrow CrowPanel 2,1" Rotary)
 #
-#  Erster Stand: Board, Display, Drehrad, Startseite, Wecker (noch ohne Ton), Luna (Gesicht der Sprachassistenz). Audio (XVF3800, Verstärker) folgt,
+#  Stand: Board, Display, Drehrad, Startseite, Wecker (noch ohne Ton), Luna als Sprachsatellit (I²S ohne Hardware).
+#  Audio (XVF3800, Verstärker) folgt,
 #  Konzept: docs/orbit/konzept.md
 # ============================================================================
 
@@ -27,3 +28,4 @@ packages:
   wecker_ui: !include projects/orbit/wecker.yaml
   wecker_menue: !include projects/orbit/wecker_menue.yaml   # Menü → Wecker, Klingel-Seite (#336)
   luna: !include projects/orbit/luna.yaml
+  sprache: !include projects/orbit/sprache.yaml   # Luna als Sprachsatellit (#355), I²S auf den J10-Pins

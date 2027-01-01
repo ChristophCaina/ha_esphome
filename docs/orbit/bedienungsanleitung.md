@@ -9,7 +9,7 @@ und über den Drehring um das Display.
 > zeigen die Seiten schon, was kommt, Ton gibt es aber noch nicht.
 
 <!-- nur-github -->
-**Inhalt:** [Bedienelemente](#bedienelemente) · [Uhr](#die-uhr) · [Menü](#das-menü) ·
+**Inhalt:** [Bedienelemente](#bedienelemente) · [Regeln](#die-regeln--auf-jeder-seite-gleich) · [Uhr](#die-uhr) · [Menü](#das-menü) ·
 [Schnellfeld](#schnellfeld) · [Timer](#timer) · [Wecker](#wecker) · [Luna](#luna-die-sprachassistentin) ·
 [Einstellungen](#einstellungen-und-diagnose) · [Nachtmodus](#nachtmodus) · [Home Assistant](#einstellungen-in-home-assistant) ·
 [Kurzübersicht](#kurzübersicht)
@@ -21,11 +21,30 @@ und über den Drehring um das Display.
 |---|---|
 | **Drehen** | Drehring nach rechts oder links drehen. Stellt den Wert der Seite, die gerade zu sehen ist |
 | **Drücken** | Den Drehknopf mit dem Display kurz eindrücken, bis es klickt |
-| **Halten** | 1 Sekunde gedrückt halten. Führt fast überall direkt zurück zur Uhr |
+| **Halten** | Gedrückt halten. Nach gut einer halben Sekunde startet die **Sprachassistenz**, Luna erscheint sofort – man muss nicht loslassen |
 | **Tippen** | Mit dem Finger auf einen Knopf oder Eintrag tippen |
 | **Wischen** | Mit dem Finger über das Display streichen: nach links, rechts, oben oder unten |
 
+### Die Regeln – auf jeder Seite gleich
+
+| Geste | Bedeutung |
+|---|---|
+| **Drücken** oder **Tippen** | eine Ebene **tiefer**: öffnen, auswählen. Gibt es keine tiefere Ebene, die Hauptaktion der Seite (z. B. Timer starten) |
+| **Nach rechts wischen** oder **„‹“** am linken Rand antippen | eine Ebene **zurück** |
+| **Drehen** oder **nach oben/unten wischen** | blättern oder einen Wert ändern. Ausnahme: Helligkeit und Lautstärke nur mit dem Drehring oder am Bogen, damit Wischen nichts verstellt |
+| **Gedrückt halten** | **Sprachassistenz** (klingelt der Wecker: Wecker aus) |
+
 Die Seiten kehren von selbst zur Uhr zurück, wenn eine Weile niemand etwas tut.
+
+```
+Uhr
+├── Drücken, nach oben/unten wischen  →  Menü
+│     ├── Medien (folgt)
+│     ├── Wecker  →  Wecker bearbeiten
+│     ├── Timer
+│     └── Einstellungen
+└── nach links wischen  →  Schnellfeld
+```
 
 ## Die Uhr
 
@@ -34,15 +53,16 @@ Die Seiten kehren von selbst zur Uhr zurück, wenn eine Weile niemand etwas tut.
 </tr></table>
 
 Die Uhr ist die Startseite. Sie zeigt Uhrzeit und Datum, darunter den nächsten Wecker in den kommenden 24 Stunden
-(„WECKER 06:45“). Läuft ein Timer, steht die Restzeit klein oben. Der Bogen am Rand zeigt die Lautstärke.
+(„WECKER 06:45“). Läuft ein Timer, steht die Restzeit klein oben. Der Bogen am Rand zeigt die Lautstärke. Ist das Mikrofon stumm geschaltet,
+steht unten ein durchgestrichenes Mikrofon.
 
 | Auf der Uhr | Was passiert |
 |---|---|
 | Drehen | **Helligkeit** des Displays. Läuft Musik oder spricht Luna, stellt das Drehen die **Lautstärke** |
 | Drücken | Öffnet das **Menü** |
 | Nach oben oder unten wischen | Öffnet das **Menü** |
-| Nach rechts wischen | Öffnet das **Schnellfeld** |
-| Nach links wischen | Öffnet **Einstellungen und Diagnose** |
+| Nach links wischen | Öffnet das **Schnellfeld** |
+| Gedrückt halten | **Sprachassistenz** |
 
 **Feineinstellung:** Beim Drehen erscheint der Wert groß in der Mitte, in Schritten von 5 %. Drückt man, solange
 der Wert zu sehen ist, geht es in 1-%-Schritten weiter (die Zahl wird heller). Nochmal drücken schaltet zurück.
@@ -60,7 +80,7 @@ Die Einträge laufen im Kreis durch die Mitte. Der gewählte Eintrag liegt auf d
 |---|---|
 | Drehen oder nach oben/unten wischen | Blättern |
 | Drücken oder auf das Band tippen | Eintrag öffnen |
-| Nach links wischen, 1 s halten | Zurück zur Uhr (von selbst nach 30 s) |
+| Nach rechts wischen, „‹“ | Zurück zur Uhr (von selbst nach 30 s) |
 
 | Eintrag | Öffnet |
 |---|---|
@@ -75,29 +95,42 @@ Die Einträge laufen im Kreis durch die Mitte. Der gewählte Eintrag liegt auf d
 <td><img src="bilder/orbit_schnellfeld.png" width="220" alt="Schnellfeld"><br>Schnellfeld mit Helligkeit</td>
 </tr></table>
 
-Das Schnellfeld öffnet sich mit **Wischen nach rechts** auf der Uhr. Es stellt Helligkeit oder Lautstärke ein,
+Das Schnellfeld öffnet sich mit **Wischen nach links** auf der Uhr. Es stellt Helligkeit oder Lautstärke ein,
 ohne lange zu suchen.
 
 - **Drehen** oder am Bogen **ziehen**: Wert ändern
 - **Drücken** oder den rechten Knopf antippen: zwischen Helligkeit und Lautstärke wechseln
 - **Linker Knopf:** Mikrofon stumm schalten (durchgestrichenes Mikrofon = stumm)
-- Zurück: nach links wischen, 1 s halten oder 10 s warten
+- Zurück: nach rechts wischen, „‹“ oder 10 s warten
 
 ## Timer
 
 <table class="bilder"><tr>
 <td><img src="bilder/orbit_timer.png" width="220" alt="Timer"><br>Timer läuft</td>
+<td><img src="bilder/orbit_timer_angehalten.png" width="220" alt="Timer angehalten"><br>Angehalten: Weiter oder Zurücksetzen</td>
 </tr></table>
 
-Menü → **Timer**. Eine Eieruhr von 1 bis 120 Minuten.
+Menü → **Timer**. Es können mehrere Timer gleichzeitig laufen – am Gerät gestellt oder per Sprache
+(„Stelle einen Timer für die Nudeln auf 8 Minuten“).
 
-1. **Drehen** stellt die Minuten.
-2. **Drücken** oder auf die Zeit **tippen** startet den Timer. Der Bogen zeigt die Restzeit.
-3. Nochmal drücken hält ihn an.
-4. Ist die Zeit um, kommt die Seite nach vorne: „Zeit ist um“. Drücken oder Tippen bestätigt.
+**Neuen Timer stellen**
 
-Verlassen, ohne zu starten oder während er läuft: **„Zurück“** antippen (→ Menü), nach rechts wischen (→ Menü),
-nach links wischen oder 1 s halten (→ Uhr). Ein laufender Timer läuft dabei weiter, die Restzeit steht auf der Uhr.
+1. Gibt es noch keinen Timer, ist die Seite gleich zum Stellen bereit. Sonst zu **„Neuer Timer“** drehen und drücken.
+2. **Drehen** oder nach oben/unten wischen stellt die Minuten (1–120).
+3. **Drücken** oder auf die Zeit **tippen** startet den Timer. Der Bogen zeigt die Restzeit.
+
+**Laufende Timer**
+
+- **Drehen** blättert durch die Timer, oben steht der Name und z. B. „1/2“.
+- Einen am Gerät gestellten Timer **hält Drücken an**. Nochmal drücken zeigt **„Weiter“** und **„Zurücksetzen“**:
+  drehen wählt, drücken (oder antippen) führt aus. Zurücksetzen entfernt den Timer und stellt seine Minuten
+  für einen neuen Start bereit.
+- Per Sprache gestellte Timer führt Home Assistant: anhalten oder abbrechen per Sprache
+  („Brich den Nudel-Timer ab“).
+- Ist die Zeit um, kommt die Seite nach vorne: „Zeit ist um“ mit dem Namen. Drücken oder Tippen bestätigt.
+
+Verlassen: nach rechts wischen, „‹“ oder **„Zurück“** antippen (→ Menü). Die Timer laufen weiter; der nächste
+steht klein auf der Uhr, „+1“ heißt: noch ein weiterer läuft.
 
 ## Wecker
 
@@ -110,7 +143,7 @@ Der Orbit hat zwei Wecker, jeder mit eigener Zeit und eigenen Wochentagen.
 </tr></table>
 
 - Jede Zeile zeigt Weckzeit, Wochentage und einen **Schalter** (Ein/Aus). Ein ausgeschalteter Wecker ist grau.
-- **Drehen** wählt die Zeile (goldener Rahmen), **Drücken** oder **Tippen** öffnet sie.
+- **Drehen** oder nach oben/unten wischen wählt die Zeile (goldener Rahmen), **Drücken** oder **Tippen** öffnet sie.
 - Den Schalter direkt antippen schaltet den Wecker ein oder aus.
 - **„Schlummern … min“**: Drücken oder Tippen wechselt die Schlummerdauer: 5, 9, 10, 15 oder 20 Minuten.
 
@@ -120,12 +153,13 @@ Der Orbit hat zwei Wecker, jeder mit eigener Zeit und eigenen Wochentagen.
 <td><img src="bilder/orbit_wecker_bearbeiten.png" width="220" alt="Wecker bearbeiten"><br>Minute gewählt (gold)</td>
 </tr></table>
 
-- Die goldene Zahl ist gewählt. **Drehen** stellt sie: Stunde in 1er-, Minute in 5er-Schritten.
-- **Drücken** oder auf die andere Zahl **tippen** wechselt zwischen Stunde und Minute.
-- **Wochentage** unten antippen: gold = an diesem Tag wecken.
+- **Drücken** geht weiter: Stunde → Minute → Tage. Die gewählte Stelle ist gold.
+- **Drehen** (oder nach oben/unten wischen) stellt die Stunde in 1er-, die Minute in 5er-Schritten.
+- Bei den **Tagen** wählt Drehen einen Tag (Rahmen), **Drücken** schaltet ihn: gold = an diesem Tag wecken.
+- Direkt geht es auch mit **Tippen**: auf die Stunde, die Minute oder einen Tag.
 - **Schalter oben:** Wecker ein oder aus.
 - Jede Änderung gilt sofort. Wer eine Zeit stellt, schaltet den Wecker damit auch ein.
-- Zurück: **„Zurück“** oder nach rechts wischen (→ Liste), 1 s halten (→ Uhr).
+- Zurück: nach rechts wischen, „‹“ oder **„Zurück“** (→ Liste).
 
 ### Wenn der Wecker klingelt
 
@@ -136,14 +170,15 @@ Der Orbit hat zwei Wecker, jeder mit eigener Zeit und eigenen Wochentagen.
 | Aktion | So geht's |
 |---|---|
 | **Schlummern** | „Schlummern“ antippen oder **drücken**. Es klingelt nach der Schlummerdauer wieder, die Seite zeigt „Schlummern bis 06:54“ |
-| **Aus** | „Aus“ antippen oder **1 s halten**. Danach erscheint wieder die Uhr |
+| **Aus** | „Aus“ antippen oder **gedrückt halten**. Danach erscheint wieder die Uhr |
 
 Der Ton wird langsam lauter, bis zur eingestellten Wecker-Lautstärke. Ohne Reaktion hört er nach einer Stunde
 von selbst auf.
 
 ## Luna, die Sprachassistentin
 
-Luna erscheint nur, solange die Sprachassistenz arbeitet, und geht danach von selbst zurück zur Uhr.
+Luna erscheint nur, solange die Sprachassistenz arbeitet, und geht danach von selbst zurück zur Uhr. Starten lässt
+sie sich mit dem Aufwachwort oder durch **Gedrückthalten** auf jeder Seite: Nach gut einer halben Sekunde hört sie zu.
 
 <table class="bilder"><tr>
 <td><img src="bilder/orbit_luna_zuhoeren.png" width="150" alt="Zuhören"><br>Zuhören</td>
@@ -178,12 +213,12 @@ Solange Luna spricht, stellt das **Drehen** die **Lautstärke**. Das Mikrofon sc
 <td><img src="bilder/orbit_einstellungen.png" width="220" alt="Einstellungen"><br>Einstellungen</td>
 </tr></table>
 
-Auf der Uhr **nach links wischen** oder Menü → **Einstellungen**.
+Menü → **Einstellungen**.
 
 - **Helligkeit:** mit dem Schieber oder durch **Drehen**, 10 bis 100 %.
 - **Diagnose:** Version der Software, ESPHome-Version mit Bauzeit, WLAN-Empfang, IP-Adresse und Laufzeit seit dem
   letzten Neustart. Die Werte frischen sich alle 5 Sekunden auf.
-- Zurück: nach rechts wischen oder 60 s warten.
+- Zurück: nach rechts wischen oder „‹“ (→ Menü), nach 60 s von selbst zur Uhr.
 
 ## Nachtmodus
 
@@ -210,20 +245,28 @@ Der Orbit erscheint in Home Assistant als ESPHome-Gerät. Diese Einträge lassen
 | Wecker klingelt | Zeigt, ob gerade ein Wecker klingelt oder schlummert |
 | Wecker schlummern, Wecker aus | Tasten zum Schlummern und Ausschalten |
 
-Läuft ein Timer ab, meldet der Orbit das Ereignis `esphome.orbit_timer` an Home Assistant, zum Beispiel für eine
-Benachrichtigung aufs Handy. Dafür muss beim Orbit „Aktionen ausführen erlauben“ eingeschaltet sein.
+Läuft ein Timer ab, meldet der Orbit das Ereignis `esphome.orbit_timer` (mit `minuten` und `name`) an Home Assistant,
+zum Beispiel für eine Benachrichtigung aufs Handy. Dafür muss beim Orbit „Aktionen ausführen erlauben“ eingeschaltet sein.
+
+Der Sensor **„Timer“** zeigt alle laufenden Timer mit Endzeit („Nudeln bis 18:42 · Timer bis 18:50“). Per Sprache
+gestellte Timer stehen zusätzlich in der Timer-Liste von Home Assistant; am Gerät gestellte nur im Sensor, denn
+Home Assistant legt Sprach-Timer nur an, wenn auf dem Gerät gesprochen wurde.
+
+Timer aus Home Assistant (Automation, Skript, Dashboard) stellen die Aktionen `esphome.orbit_timer_starten`
+(`minuten`, `name`) und `esphome.orbit_timer_abbrechen` (`name`, leer = alle am Gerät gestellten).
 
 ## Kurzübersicht
 
 | Ich will … | So geht's |
 |---|---|
-| zurück zur Uhr | 1 s halten |
+| eine Seite zurück | nach rechts wischen oder „‹“ antippen |
+| die Sprachassistenz starten | gedrückt halten |
 | das Menü öffnen | auf der Uhr drücken oder nach oben wischen |
 | die Helligkeit ändern | auf der Uhr drehen |
-| die Lautstärke ändern | bei Musik drehen, sonst Schnellfeld (nach rechts wischen) |
+| die Lautstärke ändern | bei Musik drehen, sonst Schnellfeld (nach links wischen) |
 | das Mikrofon stumm schalten | Schnellfeld → linker Knopf |
-| einen Timer stellen | Menü → Timer, drehen, drücken |
+| einen Timer stellen | Menü → Timer → „Neuer Timer“, drücken, drehen, drücken – oder per Sprache |
 | einen Wecker stellen | Menü → Wecker, Zeile drücken, drehen |
-| den Wecker ausschalten | „Aus“ antippen oder 1 s halten |
+| den Wecker ausschalten | „Aus“ antippen oder gedrückt halten |
 | schlummern | „Schlummern“ antippen oder drücken |
-| IP-Adresse oder Version sehen | auf der Uhr nach links wischen |
+| IP-Adresse oder Version sehen | Menü → Einstellungen |

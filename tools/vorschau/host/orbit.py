@@ -36,8 +36,6 @@ def main() -> None:
     start = dict(lvgl["pages"][0])
     start["widgets"] = start["widgets"] + wecker["lvgl"]["pages"][0]["widgets"]
     # Einstellungen: ohne Wisch- und Seiten-Auslöser (auf host gibt es weder Touch noch die Diagnose-Sensoren)
-    einst_seiten = [{k: v for k, v in seite.items() if not k.startswith("on_")}
-                    for seite in einst["lvgl"]["pages"] if seite["id"] == "o_einst"]
     # Menü: ohne alle Auslöser (auch in der Liste), die Szene wählt selbst aus
     def ohne_ausloeser(wert):
         if isinstance(wert, dict):
@@ -45,6 +43,7 @@ def main() -> None:
         if isinstance(wert, list):
             return [ohne_ausloeser(v) for v in wert]
         return wert
+    einst_seiten = [ohne_ausloeser(seite) for seite in einst["lvgl"]["pages"] if seite["id"] == "o_einst"]
     menue_seiten = [ohne_ausloeser(seite) for seite in bedienung["lvgl"]["pages"] if seite["id"] == "o_menu"]
     schnell_seiten = [ohne_ausloeser(seite) for seite in schnell["lvgl"]["pages"] if seite["id"] == "o_schnell"]
     timer_seiten = [ohne_ausloeser(seite) for seite in timer["lvgl"]["pages"] if seite["id"] == "o_timer"]
@@ -102,14 +101,25 @@ def main() -> None:
         {"delay": "500ms"},
         {"snapshot.take": {"id": "bild", "filename": "orbit_schnellfeld.bmp"}},
         {"delay": "300ms"},
-        # Timer läuft, 3:42 übrig von 5 Minuten
+        # Timer „Nudeln“ läuft (1 von 2), 3:42 übrig von 5 Minuten
         {"lvgl.page.show": "o_timer"},
+        {"lvgl.label.update": {"id": "o_timer_titel", "text": "Nudeln · 1/2"}},
         {"lvgl.arc.update": {"id": "o_timer_bogen", "value": 74}},
         {"lvgl.label.update": {"id": "o_timer_zeit", "text": "03:42"}},
-        {"lvgl.label.update": {"id": "o_timer_status", "text": "läuft, Drücken hält an"}},
+        {"lvgl.label.update": {"id": "o_timer_status", "text": "per Sprache gestellt"}},
         {"delay": "500ms"},
         {"snapshot.take": {"id": "bild", "filename": "orbit_timer.bmp"}},
         {"delay": "300ms"},
+        # am Gerät gestellter Timer angehalten, Auswahl „Weiter“
+        {"lvgl.label.update": {"id": "o_timer_titel", "text": "Timer"}},
+        {"lvgl.widget.hide": "o_timer_status"},
+        {"lvgl.widget.show": "o_timer_auswahl"},
+        {"lvgl.widget.update": {"id": "o_timer_weiter", "border_color": 0xE8B974}},
+        {"delay": "500ms"},
+        {"snapshot.take": {"id": "bild", "filename": "orbit_timer_angehalten.bmp"}},
+        {"delay": "300ms"},
+        {"lvgl.widget.show": "o_timer_status"},
+        {"lvgl.widget.hide": "o_timer_auswahl"},
         # Wecker: Liste (Wecker 1 an, gewählt), Bearbeiten (Minute gewählt), Klingeln
         {"lvgl.page.show": "o_wecker"},
         {"lvgl.widget.update": {"id": "o_wl_1", "border_color": 0xE8B974}},
