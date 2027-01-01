@@ -43,7 +43,7 @@ Board: [`esphome/boards/crowpanel_rotary_21.yaml`](../../esphome/boards/crowpane
 | **Luna** | Gesicht der Sprachassistenz: Zuhören, Denken, Sprechen, Fertig, Fehler, Durchsage; Nase antippen für ein „Boop“ | `luna.yaml` |
 | **Einstellungen** | Menü → Einstellungen: Helligkeit und Diagnose (Version, ESPHome, WLAN, IP, Laufzeit) | `einstellungen.yaml` |
 | **Musik** (folgt) | Player-Seite wie bei TWOTW und Konsole, Medien-Bibliothek und Radio-Favoriten aus Music Assistant | #335, #339 |
-| **Sprache** (folgt) | Aufwachwort und Assist über den reSpeaker Flex (XVF3800) mit Echounterdrückung | [Sprachteil XVF3800](../audio/xvf3800.md) |
+| **Sprache** | Luna ist in HA schon Sprachsatellit (Durchsagen, Assist durch Halten); I²S liegt auf den J10-Pins, ohne reSpeaker gibt der ESP den Takt selbst. Aufwachwort und echtes Mikrofon folgen mit dem reSpeaker Flex (XVF3800) – [Sprachteil XVF3800](../audio/xvf3800.md) | `sprache.yaml` |
 
 ---
 
@@ -112,6 +112,10 @@ Das Gerät erscheint als ESPHome-Gerät `orbit`.
 - Gehäuse (3D-Druck, PETG): [`hardware/projects/orbit/stl/`](../../hardware/projects/orbit/stl/)
 
 ---
+
+> [!WARNING]
+> Seit `sprache.yaml` (#355) sind GPIO19/20 (USB) und GPIO43/44 (UART0) I²S-Pins. Logs gibt es nur noch über das
+> Netzwerk, Updates nur per OTA. Rettung über J10 mit GPIO0 und RESET ([`adapter-j10.md`](adapter-j10.md)).
 
 ## Aufbau der Dateien
 

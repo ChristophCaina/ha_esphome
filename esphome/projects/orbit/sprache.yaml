@@ -1,0 +1,175 @@
+# ============================================================================
+#  Orbit – Luna als Sprachsatellit (#355)
+#
+#  Der Orbit meldet sich in Home Assistant als Sprachsatellit (Assist), noch bevor Mikrofon und Lautsprecher
+#  eingebaut sind. So lassen sich Durchsagen (assist_satellite.announce), Luna und die Abläufe schon testen.
+#
+#  I²S liegt schon auf den Pins des späteren J10-Adapters (docs/orbit/adapter-j10.md):
+#    BCLK GPIO43 · WS GPIO20 · Ton ESP → XVF3800/MAX98357A GPIO19 · Mikrofon XVF3800 → ESP GPIO44
+#  Ohne reSpeaker gibt der ESP den Takt selbst (i2s_mode primary): das Mikrofon liefert Stille, der Ton geht
+#  ins Leere. Mit dem reSpeaker (I²S-Master-Firmware) wird der ESP `secondary`, Rate und Format folgen dann
+#  der Firmware (docs/orbit/konzept.md).
+#
+#  ACHTUNG: GPIO19/20 sind die USB-Pins des ESP32-S3, GPIO43/44 der UART0. Mit diesem Paket gibt es keine Logs
+#  und kein Flashen mehr über USB – Updates nur noch per OTA, Logs über das Netzwerk. Rettung: J10 mit
+#  GPIO0 und RESET (siehe adapter-j10.md).
+#
+#  Sprechen: überall halten (bedienung.yaml, o_sprache_starten). Ohne Mikrofon hört Assist nur Stille und
+#  meldet nach einigen Sekunden „nichts verstanden“ – Luna zeigt das als Fehler.
+#  Aufwachwort folgt mit dem Mikrofon.
+#
+#  Braucht: luna.yaml (luna_zeigen, luna_zustand), ui.yaml (o_lautstaerke), schnellfeld.yaml (o_mikro_stumm)
+#  Liefert: o_i2s, o_mikro, o_i2s_ton, o_player (Media Player „Orbit Player“), va
+# ============================================================================
+substitutions:
+  o_audio_rate: "16000"   # Mikrofon und Ton teilen sich den Bus: eine Rate, Assist braucht 16 kHz
+  o_i2s_modus: primary    # mit dem reSpeaker: secondary
+
+logger:
+  baud_rate: 0   # USB und UART0 sind jetzt I²S; Logs über das Netzwerk
+
+i2s_audio:
+  - id: o_i2s
+    i2s_bclk_pin: GPIO43
+    i2s_lrclk_pin: GPIO20
+    full_duplex: true
+
+microphone:
+  - platform: i2s_audio
+    id: o_mikro
+    i2s_audio_id: o_i2s
+    i2s_din_pin: GPIO44
+    adc_type: external
+    i2s_mode: ${o_i2s_modus}
+    sample_rate: ${o_audio_rate}
+    bits_per_sample: 16bit
+    channel: left
+
+speaker:
+  - platform: i2s_audio
+    id: o_i2s_ton
+    i2s_audio_id: o_i2s
+    i2s_dout_pin: GPIO19
+    dac_type: external
+    i2s_mode: ${o_i2s_modus}
+    sample_rate: ${o_audio_rate}
+    bits_per_sample: 16bit
+    channel: mono
+    buffer_duration: 100ms
+  - platform: mixer
+    id: o_mixer
+    output_speaker: o_i2s_ton
+    task_stack_in_psram: true
+    num_channels: 1
+    source_speakers:
+      - id: o_durchsage_eingang
+      - id: o_musik_eingang
+  - platform: resampler
+    id: o_durchsage_resampler
+    output_speaker: o_durchsage_eingang
+    task_stack_in_psram: true
+    num_channels: 1
+    sample_rate: ${o_audio_rate}
+    bits_per_sample: 16
+  - platform: resampler
+    id: o_musik_resampler
+    output_speaker: o_musik_eingang
+    task_stack_in_psram: true
+    num_channels: 1
+    sample_rate: ${o_audio_rate}
+    bits_per_sample: 16
+
+media_source:
+  - platform: audio_http
+    id: o_http_durchsage
+    buffer_size: 250000
+    task_stack_in_psram: true
+  - platform: audio_http
+    id: o_http_musik
+    buffer_size: 500000
+    task_stack_in_psram: true
+
+media_player:
+  - platform: speaker_source
+    id: o_player
+    name: "Player"
+    volume_initial: 0.3
+    announcement_pipeline:
+      speaker: o_durchsage_resampler
+      format: FLAC
+      num_channels: 1
+      sample_rate: ${o_audio_rate}
+      sources:
+        - o_http_durchsage
+    # Musik folgt mit der Player-Seite (#335, dann auch Sendspin)
+    media_pipeline:
+      speaker: o_musik_resampler
+      format: FLAC
+      num_channels: 1
+      sample_rate: ${o_audio_rate}
+      sources:
+        - o_http_musik
+    on_announcement:
+      # Durchsage aus HA: Luna horcht auf und spricht (nicht, während Assist selbst antwortet)
+      - if:
+          condition:
+            not:
+              voice_assistant.is_running:
+          then:
+            - script.execute: {id: luna_zeigen, zustand: 6}
+    on_state:
+      - if:
+          condition:
+            and:
+              - lambda: return id(luna_zustand) == 6;
+              - not:
+                  media_player.is_announcing: o_player
+          then:
+            - script.execute: {id: luna_zeigen, zustand: 0}
+    on_volume:
+      # Lautstärke aus HA → Regler am Gerät (Bogen auf der Uhr)
+      - lambda: |-
+          const float prozent = std::round(volume * 100.0f);
+          if (std::fabs(id(o_lautstaerke).state - prozent) >= 1.0f)
+            id(o_lautstaerke).make_call().set_value(prozent).perform();
+
+number:
+  # Regler am Gerät (Drehrad, Schnellfeld) → Media Player
+  - id: !extend o_lautstaerke
+    on_value:
+      - lambda: |-
+          const float v = x / 100.0f;
+          if (std::fabs(id(o_player).volume - v) > 0.005f)
+            id(o_player).make_call().set_volume(v).perform();
+
+switch:
+  - id: !extend o_mikro_stumm
+    on_turn_on:
+      - voice_assistant.stop:
+
+voice_assistant:
+  id: va
+  microphone: o_mikro
+  media_player: o_player
+  noise_suppression_level: 2
+  auto_gain: 31dBFS
+  on_listening:
+    - script.execute: {id: luna_zeigen, zustand: 1}
+  on_stt_vad_end:
+    - script.execute: {id: luna_zeigen, zustand: 2}
+  on_tts_start:
+    - script.execute: {id: luna_zeigen, zustand: 3}
+  on_error:
+    - script.execute: {id: luna_zeigen, zustand: 5}
+  on_end:
+    # Antwort zu Ende sprechen lassen, dann „Bereit“ (kehrt nach 5 s zur Uhr zurück); nach einem Fehler bleibt Luna betrübt
+    - wait_until:
+        condition:
+          not:
+            media_player.is_announcing: o_player
+        timeout: 30s
+    - if:
+        condition:
+          lambda: return id(luna_zustand) != 5;
+        then:
+          - script.execute: {id: luna_zeigen, zustand: 4}

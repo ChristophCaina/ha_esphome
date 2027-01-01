@@ -8,8 +8,8 @@
 #  Zustände (Skript luna_zeigen, Parameter zustand):
 #    0 Uhr · 1 Zuhören · 2 Denken · 3 Sprechen · 4 Bereit (danach 5 s zurück zur Uhr) · 5 Fehler (ebenso)
 #    6 Durchsage (erst Aufhorchen, dann Sprechen, oben „DURCHSAGE“)
-#  Die Sprachassistenz (folgt mit dem ReSpeaker) ruft luna_zeigen aus ihren Ereignissen auf. Bis dahin lässt sich
-#  jeder Zustand mit der Auswahl „Luna“ in Home Assistant zeigen.
+#  Die Sprachassistenz (sprache.yaml) ruft luna_zeigen aus ihren Ereignissen auf. Zum Testen lässt sich
+#  jeder Zustand auch mit der Auswahl „Luna“ in Home Assistant zeigen.
 #  Boop: Wer Luna auf die Nase tippt, bekommt zufriedene Augen und wackelnde Schnurrhaare.
 #
 #  Braucht: projects/orbit/ui.yaml (o_start, o_text_24, Farben)
