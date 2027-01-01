@@ -4,7 +4,7 @@
 #  Auf der Uhr:
 #    hoch/runter wischen oder Drehrad drücken → Menü
 #    links wischen → Einstellungen (projects/orbit/einstellungen.yaml), zurück mit rechts wischen
-#    rechts wischen → Schnellfeld (#334, folgt)
+#    rechts wischen → Schnellfeld (projects/orbit/schnellfeld.yaml, #334)
 #    Drehrad drehen → Helligkeit; solange Luna spricht oder Musik läuft (o_musik) die Lautstärke
 #  Im Menü:
 #    Liste durch die Mitte, gewählter Eintrag auf einem Band über die ganze Breite
@@ -16,6 +16,7 @@
 #  Braucht: projects/orbit/ui.yaml (o_start, Schriften, Farben, o_lautstaerke_aendern, o_helligkeit_aendern,
 #           o_vol_zeigen, o_hell_zeigen, o_musik), projects/orbit/einstellungen.yaml (o_einst, o_hell, o_einst_ruhe),
 #           projects/orbit/luna.yaml (luna_zustand), common/wecker.yaml (wecker_klingelt, wecker_schlummern),
+#           projects/orbit/schnellfeld.yaml (o_schnell, o_schnell_drehen, o_schnell_wechseln),
 #           boards/crowpanel_rotary_21.yaml (knob, knob_button, backlight)
 # ============================================================================
 
@@ -64,12 +65,20 @@ binary_sensor:
                             lvgl.page.is_showing: o_menu
                           then:
                             - script.execute: o_menu_oeffnen
+                          else:
+                            - if:
+                                condition:
+                                  lvgl.page.is_showing: o_schnell
+                                then:
+                                  - script.execute: o_schnell_wechseln
       - min_length: 1s
         max_length: 5s
         then:
           - if:
               condition:
-                lvgl.page.is_showing: o_menu
+                or:
+                  - lvgl.page.is_showing: o_menu
+                  - lvgl.page.is_showing: o_schnell
               then:
                 - lvgl.page.show: o_start
 
@@ -82,38 +91,44 @@ script:
     then:
       - if:
           condition:
-            lvgl.page.is_showing: o_menu
+            lvgl.page.is_showing: o_schnell
           then:
-            - lambda: |-
-                auto *r = id(o_menu_rolle);
-                const int n = r->get_options().size();
-                r->set_selected_index((r->get_selected_index() + schritt + n) % n, LV_ANIM_ON);
-            - script.execute: o_menu_ruhe
+            - script.execute: {id: o_schnell_drehen, schritt: !lambda return schritt;}
           else:
-            - if:
-                condition:
-                  lvgl.page.is_showing: o_einst
-                then:
-                  - lvgl.slider.update:
-                      id: o_hell
-                      value: !lambda return std::clamp((int) lv_slider_get_value(id(o_hell)) + schritt * 5, 10, 100);
-                  - light.turn_on:
-                      id: backlight
-                      transition_length: 0s
-                      brightness: !lambda return lv_slider_get_value(id(o_hell)) / 100.0f;
-                  - lambda: id(o_einst_ruhe) = 0;
-                else:
-                  - if:
-                      condition:
-                        lambda: return id(luna_zustand) != 0 || id(o_musik);
-                      then:
-                        - script.execute: {id: o_lautstaerke_aendern, schritt: !lambda return schritt;}
-                      else:
-                        - if:
-                            condition:
-                              lvgl.page.is_showing: o_start
-                            then:
-                              - script.execute: {id: o_helligkeit_aendern, schritt: !lambda return schritt;}
+          - if:
+              condition:
+                lvgl.page.is_showing: o_menu
+              then:
+                - lambda: |-
+                    auto *r = id(o_menu_rolle);
+                    const int n = r->get_options().size();
+                    r->set_selected_index((r->get_selected_index() + schritt + n) % n, LV_ANIM_ON);
+                - script.execute: o_menu_ruhe
+              else:
+                - if:
+                    condition:
+                      lvgl.page.is_showing: o_einst
+                    then:
+                      - lvgl.slider.update:
+                          id: o_hell
+                          value: !lambda return std::clamp((int) lv_slider_get_value(id(o_hell)) + schritt * 5, 10, 100);
+                      - light.turn_on:
+                          id: backlight
+                          transition_length: 0s
+                          brightness: !lambda return lv_slider_get_value(id(o_hell)) / 100.0f;
+                      - lambda: id(o_einst_ruhe) = 0;
+                    else:
+                      - if:
+                          condition:
+                            lambda: return id(luna_zustand) != 0 || id(o_musik);
+                          then:
+                            - script.execute: {id: o_lautstaerke_aendern, schritt: !lambda return schritt;}
+                          else:
+                            - if:
+                                condition:
+                                  lvgl.page.is_showing: o_start
+                                then:
+                                  - script.execute: {id: o_helligkeit_aendern, schritt: !lambda return schritt;}
 
   # nach 30 s ohne Bedienung zurück zur Uhr
   - id: o_menu_ruhe
