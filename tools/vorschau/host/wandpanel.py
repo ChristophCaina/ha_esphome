@@ -79,7 +79,7 @@ def main() -> None:
         {"lvgl.label.update": {"id": "e_aus_txt", "text": "AUS NACH 5 MIN"}},
         {"lvgl.slider.update": {"id": "e_aus", "value": 5}},
         {"lvgl.label.update": {"id": "e_d_version", "text": "2026.12.0-2"}},
-        {"lvgl.label.update": {"id": "e_d_esphome", "text": "2027.1.0-DEV\nJAN 1 2027, 10:30"}},
+        {"lvgl.label.update": {"id": "e_d_esphome", "text": "2027.1.0-DEV\n2027-01-01 10:30"}},
         {"lvgl.label.update": {"id": "e_d_wlan", "text": "-58 DBM"}},
         {"lvgl.label.update": {"id": "e_d_ip", "text": "192.168.52.160"}},
         {"lvgl.label.update": {"id": "e_d_zeit", "text": "0 T  02:14"}},
