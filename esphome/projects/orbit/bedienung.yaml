@@ -27,6 +27,9 @@ font:
     size: 32
     glyphs: " -.,:0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÜabcdefghijklmnopqrstuvwxyzäöüß"
 
+image:
+  - {platform: file, file: projects/orbit/bilder/orbit_menue_band.png, id: o_menu_band, type: RGB565}
+
 globals:
   # eine Berührung der Liste hat die Auswahl verschoben – dann öffnet sie nicht
   - id: o_menu_verschoben
@@ -199,9 +202,7 @@ lvgl:
       on_swipe_down:
         - lvgl.page.show: o_menu
     - id: o_menu
-      bg_color: 0x151310
-      bg_grad_color: 0x0A0908
-      bg_grad_dir: VER
+      bg_color: 0x100E0C   # einfarbig: Verläufe zeigen auf dem 16-Bit-Display Streifen
       on_load:
         - script.execute: o_menu_ruhe
       on_unload:
@@ -227,9 +228,9 @@ lvgl:
             text_line_space: 30
             anim_time: 180ms
             selected:
-              bg_color: 0x3D311D
-              bg_grad_color: 0x1F190F
-              bg_grad_dir: VER
+              bg_color: 0x2E2517
+              # Verlauf als Bild mit Dithering (tools/orbit/band_bild.py), sonst Streifen auf dem 16-Bit-Display
+              bg_image_src: o_menu_band
               bg_opa: COVER
               border_width: 1
               border_side: [TOP]
