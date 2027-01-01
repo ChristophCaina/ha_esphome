@@ -40,4 +40,5 @@ Der Voice PE behält die Projektangabe aus dem Paket von Nabu Casa.
 
 - [Enterprise-D – LCARS-Konsole (CrowPanel 9")](docs/enterprise/README.md): Funktionen, Seiten mit Vorschau, Bedienung, HA-Aktionen, FAQ
 - [TWOTW-Player – „The War of the Worlds“](docs/twotw/README.md): Funktionen, Bedienung, Hardware, FAQ
+- [Orbit – Player mit rundem Display und Drehring](docs/orbit/README.md): Funktionen, Bedienung, Hardware, FAQ – dazu eine [Bedienungsanleitung](docs/orbit/bedienungsanleitung.md) mit allen Bildschirmen (auch als PDF)
 - [Leuchtkugel – LED-Fuß für Glaskugel](docs/leuchtkugel/konzept.md): Konzept, Schaltung, Bauplan (noch nicht gebaut)
