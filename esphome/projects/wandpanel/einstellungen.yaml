@@ -1,0 +1,138 @@
+# ============================================================================
+#  LCARS-Wandpanel – Einstellungen und Diagnose (Issue #306)
+#
+#  Auf der Startseite nach oben wischen: Seite im Feld rechts (x 52–168, y 108–528).
+#  Nach unten wischen zurück; nach 60 s ohne Berührung sowieso zur Startseite (on_idle in ui.yaml).
+#  Einstellungen: TÖNE an/aus (Schalter „Tastentöne“), AUS NACH 2–120 min (Zahl „Display aus nach“).
+#  Diagnose: Projektversion (common/projekt.yaml), ESPHome mit Bauzeit, WLAN, IP-Adresse, Laufzeit –
+#  in Großbuchstaben wie der Rest der Oberfläche.
+#
+#  Braucht: projects/wandpanel/ui.yaml (seite_start, Schriften, Farben, aus_nach),
+#           projects/enterprise/common/toene.yaml (tasten_toene, ton_taste), common/diagnostics.yaml (diag_*),
+#           common/projekt.yaml
+# ============================================================================
+
+script:
+  # Werte der Seite füllen und alle 5 s auffrischen, solange sie offen ist
+  - id: einst_lauf
+    mode: restart
+    then:
+      - while:
+          condition:
+            lambda: return true;
+          then:
+            - lambda: |-
+                auto gross = [](lv_obj_t *l, std::string s) {
+                  for (auto &c : s) c = toupper((unsigned char) c);
+                  lv_label_set_text(l, s.c_str());
+                };
+                char b[64];
+                gross(id(e_d_version), "${min_version}-${build_nr}${build_kennung}");
+                // ESPHome-Version und Bauzeit auf zwei Zeilen. Der Sensor liefert
+                // „2027.1.0-dev (config hash 0x…, built 2027-01-01 01:06:39 +0100)“ – gezeigt wird „2027-01-01 01:06“
+                std::string v = id(diag_version).has_state() ? id(diag_version).state : std::string("-");
+                const size_t leer = v.find(' ');
+                const size_t gebaut = v.find("built ");
+                if (gebaut != std::string::npos) v = v.substr(0, leer) + "\n" + v.substr(gebaut + 6, 16);
+                else if (leer != std::string::npos) v[leer] = '\n';
+                gross(id(e_d_esphome), v);
+                if (id(diag_wlan).has_state()) snprintf(b, sizeof(b), "%.0f DBM", id(diag_wlan).state);
+                else snprintf(b, sizeof(b), "-");
+                lv_label_set_text(id(e_d_wlan), b);
+                lv_label_set_text(id(e_d_ip), id(diag_ip).has_state() ? id(diag_ip).state.c_str() : "-");
+                uint32_t sek = id(diag_laufzeit).has_state() ? (uint32_t) id(diag_laufzeit).state : millis() / 1000;
+                snprintf(b, sizeof(b), "%u T  %02u:%02u", (unsigned) (sek / 86400), (unsigned) (sek / 3600 % 24),
+                         (unsigned) (sek / 60 % 60));
+                lv_label_set_text(id(e_d_zeit), b);
+            - delay: 5s
+  # TÖNE-Pille und AUS-NACH-Text nach dem aktuellen Stand
+  - id: einst_anzeigen
+    then:
+      - lambda: |-
+          const bool an = id(tasten_toene).state;
+          lv_label_set_text(id(e_toene_txt), an ? "TÖNE AN" : "TÖNE AUS");
+          lv_obj_set_style_bg_color(id(e_toene), lv_color_hex(an ? ${c_lila} : 0x3A3A3A), LV_PART_MAIN);
+          char b[24];
+          snprintf(b, sizeof(b), "AUS NACH %d MIN", (int) id(aus_nach).state);
+          lv_label_set_text(id(e_aus_txt), b);
+
+lvgl:
+  pages:
+    - id: !extend seite_start
+      on_swipe_up:
+        - script.execute: seite_ton
+        - lvgl.page.show: seite_einst
+    - id: seite_einst
+      on_load:
+        - lvgl.slider.update:
+            id: e_aus
+            value: !lambda return (int) id(aus_nach).state;
+        - script.execute: einst_anzeigen
+        - script.execute: einst_lauf
+      on_unload:
+        - script.stop: einst_lauf
+      on_swipe_down:
+        - script.execute: seite_ton
+        - lvgl.page.show: seite_start
+      widgets:
+        - obj:
+            x: 52
+            y: 108
+            width: 116
+            height: 420
+            bg_opa: TRANSP
+            border_width: 0
+            pad_all: 0
+            scrollable: false
+            layout:
+              type: FLEX
+              flex_flow: COLUMN
+              pad_row: 4
+            widgets:
+              - label: {text: "EINSTELLUNGEN", text_font: lcars_22, text_color: "${c_orange}"}
+              - obj:
+                  id: e_toene
+                  width: 116
+                  height: 44
+                  bg_color: "${c_lila}"
+                  styles: lcars_taste
+                  pressed: {bg_color: "${c_peach}"}
+                  on_click:
+                    - switch.toggle: tasten_toene
+                    - script.execute: einst_anzeigen
+                    - script.execute: ton_taste
+                  widgets: [{label: {id: e_toene_txt, align: RIGHT_MID, x: -14, text: "TÖNE", text_font: lcars_22, text_color: 0x000000}}]
+              - label: {id: e_aus_txt, text: "AUS NACH -", text_font: lcars_16, text_color: "${c_peach}"}
+              - slider:
+                  id: e_aus
+                  width: 106
+                  height: 10
+                  min_value: 2
+                  max_value: 120
+                  value: 5
+                  bg_color: 0x3A3A3A
+                  indicator:
+                    bg_color: "${c_orange}"
+                  knob:
+                    bg_color: "${c_peach}"
+                    pad_all: 5
+                  on_value:
+                    - lambda: |-
+                        char b[24];
+                        snprintf(b, sizeof(b), "AUS NACH %d MIN", (int) x);
+                        lv_label_set_text(id(e_aus_txt), b);
+                  on_release:
+                    - number.set:
+                        id: aus_nach
+                        value: !lambda return x;
+              - obj: {width: 116, height: 4, bg_color: "${c_lila}", styles: lcars_block}
+              - label: {text: "VERSION", text_font: lcars_16, text_color: "${c_orange}"}
+              - label: {id: e_d_version, width: 116, long_mode: WRAP, text: "-", text_font: lcars_16, text_color: "${c_peach}"}
+              - label: {text: "ESPHOME", text_font: lcars_16, text_color: "${c_orange}"}
+              - label: {id: e_d_esphome, width: 116, long_mode: WRAP, text: "-", text_font: lcars_16, text_color: "${c_peach}"}
+              - label: {text: "WLAN", text_font: lcars_16, text_color: "${c_orange}"}
+              - label: {id: e_d_wlan, text: "-", text_font: lcars_16, text_color: "${c_peach}"}
+              - label: {text: "IP-ADRESSE", text_font: lcars_16, text_color: "${c_orange}"}
+              - label: {id: e_d_ip, text: "-", text_font: lcars_16, text_color: "${c_peach}"}
+              - label: {text: "LAUFZEIT", text_font: lcars_16, text_color: "${c_orange}"}
+              - label: {id: e_d_zeit, text: "-", text_font: lcars_16, text_color: "${c_peach}"}

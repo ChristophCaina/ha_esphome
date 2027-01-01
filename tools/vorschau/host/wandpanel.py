@@ -21,6 +21,9 @@ def main() -> None:
     musik = yaml.load((ESPHOME / "projects/wandpanel/musik.yaml").read_text(), Lader)
     akku = yaml.load((ESPHOME / "projects/wandpanel/akku.yaml").read_text(), Lader)
     klingel = yaml.load((ESPHOME / "projects/wandpanel/alarm.yaml").read_text(), Lader)
+    einst = yaml.load((ESPHOME / "projects/wandpanel/einstellungen.yaml").read_text(), Lader)
+    einst_seiten = [{k: v for k, v in p.items() if not k.startswith("on_")}
+                    for p in einst["lvgl"]["pages"] if p["id"] == "seite_einst"]
     # Cover kommt auf dem Gerät aus HA (online_image) – in der Vorschau ohne Bild
     for seite in musik["lvgl"]["pages"]:
         seite["widgets"] = [w for w in seite["widgets"] if "image" not in w]
@@ -28,7 +31,7 @@ def main() -> None:
     lvgl["top_layer"] = {"widgets": ui["lvgl"]["top_layer"]["widgets"] + akku["lvgl"]["top_layer"]["widgets"]}
     lvgl["style_definitions"] = ui["lvgl"]["style_definitions"] + licht["lvgl"]["style_definitions"]
     # on_load/on_unload fragen die Konsole per ESP-NOW an und rufen Skripte/Globals – gibt es auf host nicht
-    lvgl["pages"] = [{k: v for k, v in p.items() if k not in ("on_load", "on_unload")} for p in ui["lvgl"]["pages"] + licht["lvgl"]["pages"] + musik["lvgl"]["pages"] + klingel["lvgl"]["pages"]]
+    lvgl["pages"] = [{k: v for k, v in p.items() if k not in ("on_load", "on_unload")} for p in ui["lvgl"]["pages"] + licht["lvgl"]["pages"] + musik["lvgl"]["pages"] + klingel["lvgl"]["pages"]] + einst_seiten
     lvgl = ohne_aktionen(lvgl)
     lvgl["displays"] = ["bild"]
     lvgl.pop("touchscreens", None)
@@ -70,6 +73,18 @@ def main() -> None:
         {"lvgl.label.update": {"id": "mu_zustand", "text": "WIEDERGABE"}},
         {"delay": "700ms"},
         {"snapshot.take": {"id": "bild", "filename": "wandpanel_musik.bmp"}},
+        # Einstellungen und Diagnose mit Beispielwerten
+        {"lvgl.page.show": "seite_einst"},
+        {"lvgl.label.update": {"id": "e_toene_txt", "text": "TÖNE AN"}},
+        {"lvgl.label.update": {"id": "e_aus_txt", "text": "AUS NACH 5 MIN"}},
+        {"lvgl.slider.update": {"id": "e_aus", "value": 5}},
+        {"lvgl.label.update": {"id": "e_d_version", "text": "2026.12.0-2"}},
+        {"lvgl.label.update": {"id": "e_d_esphome", "text": "2027.1.0-DEV\n2027-01-01 10:30"}},
+        {"lvgl.label.update": {"id": "e_d_wlan", "text": "-58 DBM"}},
+        {"lvgl.label.update": {"id": "e_d_ip", "text": "192.168.52.160"}},
+        {"lvgl.label.update": {"id": "e_d_zeit", "text": "0 T  02:14"}},
+        {"delay": "700ms"},
+        {"snapshot.take": {"id": "bild", "filename": "wandpanel_einstellungen.bmp"}},
         # Alarmseite: Violetter Alarm (Klingel Haustür), dann Roter Alarm
         {"lvgl.page.show": "seite_alarm"},
         {"lambda": rahmen("${c_violett}", "${c_violett_hell}", "0x7744AA", "0xB888E0")},
