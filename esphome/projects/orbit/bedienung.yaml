@@ -100,7 +100,14 @@ binary_sensor:
                                                   then:
                                                     - script.execute: o_wecker_edit_feld
     # Halten: auslösen, sobald die Zeit erreicht ist; Loslassen vorher bricht ab
+    # Das Drehrad drückt man über das Display: der Touch meldet dabei zusätzlich einen Tipper an der Fingerstelle
+    # (z. B. Timer startet und hält gleich wieder an). Beim Drücken den Touch bis zum Loslassen stummschalten,
+    # es zählt nur die Taste.
     on_press:
+      - lambda: |-
+          for (lv_indev_t *i = lv_indev_get_next(nullptr); i != nullptr; i = lv_indev_get_next(i))
+            if (lv_indev_get_type(i) == LV_INDEV_TYPE_POINTER)
+              lv_indev_wait_release(i);
       - script.execute: o_halten
     on_release:
       - script.stop: o_halten
