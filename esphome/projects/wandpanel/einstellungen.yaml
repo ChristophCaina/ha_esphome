@@ -28,7 +28,11 @@ script:
                 };
                 char b[64];
                 gross(id(e_d_version), "${min_version}-${build_nr}${build_kennung}");
-                gross(id(e_d_esphome), id(diag_version).has_state() ? id(diag_version).state : std::string("-"));
+                // „2027.1.0-dev Jan 1 2027, 10:30:00“: Version und Bauzeit auf zwei Zeilen
+                std::string v = id(diag_version).has_state() ? id(diag_version).state : std::string("-");
+                const size_t leer = v.find(' ');
+                if (leer != std::string::npos) v[leer] = '\n';
+                gross(id(e_d_esphome), v);
                 if (id(diag_wlan).has_state()) snprintf(b, sizeof(b), "%.0f DBM", id(diag_wlan).state);
                 else snprintf(b, sizeof(b), "-");
                 lv_label_set_text(id(e_d_wlan), b);
@@ -80,7 +84,7 @@ lvgl:
             layout:
               type: FLEX
               flex_flow: COLUMN
-              pad_row: 3
+              pad_row: 5
             widgets:
               - label: {text: "EINSTELLUNGEN", text_font: lcars_22, text_color: "${c_orange}"}
               - obj:
