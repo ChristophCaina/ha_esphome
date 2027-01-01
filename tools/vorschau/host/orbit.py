@@ -28,6 +28,7 @@ def main() -> None:
     version = yaml.load((ESPHOME / "projects/orbit/version.yaml").read_text(), Lader)
     bedienung = yaml.load((ESPHOME / "projects/orbit/bedienung.yaml").read_text(), Lader)
     schnell = yaml.load((ESPHOME / "projects/orbit/schnellfeld.yaml").read_text(), Lader)
+    timer = yaml.load((ESPHOME / "projects/orbit/timer.yaml").read_text(), Lader)
 
     lvgl = dict(ui["lvgl"])
     start = dict(lvgl["pages"][0])
@@ -44,7 +45,8 @@ def main() -> None:
         return wert
     menue_seiten = [ohne_ausloeser(seite) for seite in bedienung["lvgl"]["pages"] if seite["id"] == "o_menu"]
     schnell_seiten = [ohne_ausloeser(seite) for seite in schnell["lvgl"]["pages"] if seite["id"] == "o_schnell"]
-    lvgl["pages"] = [start] + luna["lvgl"]["pages"] + einst_seiten + menue_seiten + schnell_seiten
+    timer_seiten = [ohne_ausloeser(seite) for seite in timer["lvgl"]["pages"] if seite["id"] == "o_timer"]
+    lvgl["pages"] = [start] + luna["lvgl"]["pages"] + einst_seiten + menue_seiten + schnell_seiten + timer_seiten
     lvgl = ohne_aktionen(lvgl)
     lvgl["displays"] = ["bild"]
     lvgl.pop("touchscreens", None)
@@ -95,6 +97,14 @@ def main() -> None:
         {"lvgl.label.update": {"id": "o_schnell_wert", "text": "70 %"}},
         {"delay": "500ms"},
         {"snapshot.take": {"id": "bild", "filename": "orbit_schnellfeld.bmp"}},
+        {"delay": "300ms"},
+        # Timer läuft, 3:42 übrig von 5 Minuten
+        {"lvgl.page.show": "o_timer"},
+        {"lvgl.arc.update": {"id": "o_timer_bogen", "value": 74}},
+        {"lvgl.label.update": {"id": "o_timer_zeit", "text": "03:42"}},
+        {"lvgl.label.update": {"id": "o_timer_status", "text": "läuft, Drücken hält an"}},
+        {"delay": "500ms"},
+        {"snapshot.take": {"id": "bild", "filename": "orbit_timer.bmp"}},
         {"delay": "300ms"},
         {"lambda": "exit(0);"},
     ]
