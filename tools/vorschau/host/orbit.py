@@ -110,6 +110,16 @@ def main() -> None:
         {"delay": "500ms"},
         {"snapshot.take": {"id": "bild", "filename": "orbit_timer.bmp"}},
         {"delay": "300ms"},
+        # am Gerät gestellter Timer angehalten, Auswahl „Weiter“
+        {"lvgl.label.update": {"id": "o_timer_titel", "text": "Timer"}},
+        {"lvgl.widget.hide": "o_timer_status"},
+        {"lvgl.widget.show": "o_timer_auswahl"},
+        {"lvgl.widget.update": {"id": "o_timer_weiter", "border_color": 0xE8B974}},
+        {"delay": "500ms"},
+        {"snapshot.take": {"id": "bild", "filename": "orbit_timer_angehalten.bmp"}},
+        {"delay": "300ms"},
+        {"lvgl.widget.show": "o_timer_status"},
+        {"lvgl.widget.hide": "o_timer_auswahl"},
         # Wecker: Liste (Wecker 1 an, gewählt), Bearbeiten (Minute gewählt), Klingeln
         {"lvgl.page.show": "o_wecker"},
         {"lvgl.widget.update": {"id": "o_wl_1", "border_color": 0xE8B974}},

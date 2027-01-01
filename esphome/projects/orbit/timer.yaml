@@ -10,7 +10,9 @@
 #      esphome.orbit_timer_abbrechen (name, leer = alle am Gerät gestellten) – wie bei der Konsole.
 #
 #  Timer-Seite: Drehen blättert durch die Timer und „Neuer Timer“. Auf „Neuer Timer“ drücken → Minuten stellen
-#  (Drehen, 1–120), Drücken startet. Auf einem am Gerät gestellten Timer drücken bricht ihn ab.
+#  (Drehen, 1–120), Drücken startet. Am Gerät gestellte Timer: Drücken hält an; angehalten zeigt Drücken die
+#  Auswahl „Weiter“ / „Zurücksetzen“ (Drehen wählt, Drücken oder Tippen führt aus). Zurücksetzen entfernt den Timer
+#  und stellt seine Minuten zum neuen Start bereit.
 #  Ohne laufende Timer öffnet die Seite gleich zum Stellen. Auf der Uhr steht klein der nächste Timer („+1“ bei mehr).
 #  Ist ein Timer um, kommt die Seite nach vorne („Zeit ist um“, Name) und HA bekommt das Ereignis
 #  esphome.orbit_timer (minuten, name); Drücken oder Tippen quittiert. Ton folgt mit dem Audio.
@@ -36,6 +38,10 @@ globals:
   - id: o_timer_stellen
     type: bool
     initial_value: "false"
+  # angehaltener Timer: Auswahl -1 aus, 0 „Weiter“, 1 „Zurücksetzen“
+  - id: o_timer_aktion
+    type: int
+    initial_value: "-1"
   - id: o_timer_klingelt
     type: bool
     initial_value: "false"
@@ -162,7 +168,10 @@ script:
             fmt(t.seconds_left);
             titel(t.name, id(o_timer_wahl) + 1);
             const bool lokal = t.id.rfind("lokal-", 0) == 0;
-            status = lokal ? "Drücken bricht ab" : (t.is_active ? "per Sprache gestellt" : "angehalten");
+            if (lokal)
+              status = t.is_active ? "Drücken hält an" : "angehalten, Drücken: Auswahl";
+            else
+              status = t.is_active ? "per Sprache gestellt" : "angehalten";
             bogen = t.total_seconds ? (int) (t.seconds_left * 100 / t.total_seconds) : 0;
           }
           lv_label_set_text(id(o_timer_zeit), b);
@@ -170,6 +179,17 @@ script:
           lv_obj_set_style_text_color(id(o_timer_status), lv_color_hex(id(o_timer_klingelt) ? ${o_amber} : ${o_sand}),
                                       LV_PART_MAIN);
           lv_arc_set_value(id(o_timer_bogen), bogen);
+          // Auswahl beim angehaltenen Timer statt der Statuszeile
+          const int aktion = id(o_timer_aktion);
+          if (aktion >= 0) {
+            lv_obj_add_flag(id(o_timer_status), LV_OBJ_FLAG_HIDDEN);
+            lv_obj_clear_flag(id(o_timer_auswahl), LV_OBJ_FLAG_HIDDEN);
+            lv_obj_set_style_border_color(id(o_timer_weiter), lv_color_hex(aktion == 0 ? ${o_amber} : 0x2E2517), LV_PART_MAIN);
+            lv_obj_set_style_border_color(id(o_timer_reset), lv_color_hex(aktion == 1 ? ${o_amber} : 0x2E2517), LV_PART_MAIN);
+          } else {
+            lv_obj_clear_flag(id(o_timer_status), LV_OBJ_FLAG_HIDDEN);
+            lv_obj_add_flag(id(o_timer_auswahl), LV_OBJ_FLAG_HIDDEN);
+          }
           // kleiner Hinweis auf der Uhr: nächster laufender Timer, „+N“ bei mehreren
           const voice_assistant::Timer *naechster = nullptr;
           for (const auto &t : tl)
@@ -237,6 +257,7 @@ script:
     then:
       - lambda: |-
           const int n = (int) (id(va).get_timers().size() + id(o_timer_lokal).size());
+          id(o_timer_aktion) = -1;
           if (!id(o_timer_klingelt)) {
             id(o_timer_stellen) = n == 0;
             id(o_timer_wahl) = 0;
@@ -251,6 +272,10 @@ script:
       - lambda: |-
           if (id(o_timer_klingelt))
             return;
+          if (id(o_timer_aktion) >= 0) {
+            id(o_timer_aktion) = std::clamp(id(o_timer_aktion) + schritt, 0, 1);
+            return;
+          }
           if (id(o_timer_stellen)) {
             id(o_timer_min) = std::clamp(id(o_timer_min) + schritt, 1, 120);
             return;
@@ -283,13 +308,28 @@ script:
           if (id(o_timer_wahl) >= n) {
             id(o_timer_stellen) = true;
           } else if (tl[id(o_timer_wahl)].id.rfind("lokal-", 0) == 0) {
-            const std::string weg = tl[id(o_timer_wahl)].id;
+            const std::string gewaehlt = tl[id(o_timer_wahl)].id;
             auto &lok = id(o_timer_lokal);
-            lok.erase(std::remove_if(lok.begin(), lok.end(),
-                                     [&](const voice_assistant::Timer &t) { return t.id == weg; }),
-                      lok.end());
-            ESP_LOGI("timer", "Timer abgebrochen");
-            id(o_timer_melden)->execute();
+            auto it = std::find_if(lok.begin(), lok.end(), [&](const voice_assistant::Timer &t) { return t.id == gewaehlt; });
+            if (it != lok.end()) {
+              if (it->is_active) {
+                it->is_active = false;                       // anhalten
+                ESP_LOGI("timer", "Timer angehalten");
+              } else if (id(o_timer_aktion) < 0) {
+                id(o_timer_aktion) = 0;                      // Auswahl zeigen, „Weiter“ vorgewählt
+              } else if (id(o_timer_aktion) == 0) {
+                it->is_active = true;                        // weiter
+                id(o_timer_aktion) = -1;
+                ESP_LOGI("timer", "Timer läuft weiter");
+              } else {
+                id(o_timer_min) = std::clamp((int) ((it->total_seconds + 30) / 60), 1, 120);
+                lok.erase(it);                               // zurücksetzen: weg, Minuten zum Neustart bereit
+                id(o_timer_aktion) = -1;
+                id(o_timer_stellen) = true;
+                ESP_LOGI("timer", "Timer zurückgesetzt");
+              }
+              id(o_timer_melden)->execute();
+            }
           }
           id(o_timer_zeigen)->execute();
 
@@ -301,6 +341,7 @@ script:
       - lambda: |-
           id(o_timer_klingelt) = true;
           id(o_timer_stellen) = false;
+          id(o_timer_aktion) = -1;
           id(o_timer_um_name) = name;
           id(o_timer_um_min) = minuten;
       - script.execute: o_timer_zeigen
@@ -376,6 +417,51 @@ lvgl:
             widgets:
               - label: {id: o_timer_zeit, align: CENTER, text: "05:00", text_font: o_uhr, text_color: "${o_text}"}
         - label: {id: o_timer_status, align: CENTER, y: 90, text: "Drücken startet", text_font: o_text_24, text_color: "${o_sand}"}
+        # angehaltener Timer: Weiter / Zurücksetzen (Drehen wählt, Drücken oder Tippen führt aus)
+        - obj:
+            id: o_timer_auswahl
+            align: CENTER
+            y: 90
+            width: 320
+            height: 52
+            bg_opa: TRANSP
+            border_width: 0
+            pad_all: 0
+            scrollable: false
+            hidden: true
+            widgets:
+              - obj:
+                  id: o_timer_weiter
+                  align: LEFT_MID
+                  width: 120
+                  height: 48
+                  radius: 24
+                  bg_color: 0x2E2517
+                  bg_opa: COVER
+                  border_width: 3
+                  border_color: 0x2E2517
+                  scrollable: false
+                  on_click:
+                    - lambda: id(o_timer_aktion) = 0;
+                    - script.execute: o_timer_druecken
+                  widgets:
+                    - label: {align: CENTER, text: "Weiter", text_font: o_text_24, text_color: "${o_sand}"}
+              - obj:
+                  id: o_timer_reset
+                  align: RIGHT_MID
+                  width: 188
+                  height: 48
+                  radius: 24
+                  bg_color: 0x2E2517
+                  bg_opa: COVER
+                  border_width: 3
+                  border_color: 0x2E2517
+                  scrollable: false
+                  on_click:
+                    - lambda: id(o_timer_aktion) = 1;
+                    - script.execute: o_timer_druecken
+                  widgets:
+                    - label: {align: CENTER, text: "Zurücksetzen", text_font: o_text_24, text_color: "${o_sand}"}
         - obj:
             align: CENTER
             y: 150

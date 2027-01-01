@@ -106,6 +106,7 @@ ohne lange zu suchen.
 
 <table class="bilder"><tr>
 <td><img src="bilder/orbit_timer.png" width="220" alt="Timer"><br>Timer läuft</td>
+<td><img src="bilder/orbit_timer_angehalten.png" width="220" alt="Timer angehalten"><br>Angehalten: Weiter oder Zurücksetzen</td>
 </tr></table>
 
 Menü → **Timer**. Es können mehrere Timer gleichzeitig laufen – am Gerät gestellt oder per Sprache
@@ -120,7 +121,9 @@ Menü → **Timer**. Es können mehrere Timer gleichzeitig laufen – am Gerät 
 **Laufende Timer**
 
 - **Drehen** blättert durch die Timer, oben steht der Name und z. B. „1/2“.
-- Einen am Gerät gestellten Timer **bricht Drücken ab**.
+- Einen am Gerät gestellten Timer **hält Drücken an**. Nochmal drücken zeigt **„Weiter“** und **„Zurücksetzen“**:
+  drehen wählt, drücken (oder antippen) führt aus. Zurücksetzen entfernt den Timer und stellt seine Minuten
+  für einen neuen Start bereit.
 - Per Sprache gestellte Timer führt Home Assistant: anhalten oder abbrechen per Sprache
   („Brich den Nudel-Timer ab“).
 - Ist die Zeit um, kommt die Seite nach vorne: „Zeit ist um“ mit dem Namen. Drücken oder Tippen bestätigt.
