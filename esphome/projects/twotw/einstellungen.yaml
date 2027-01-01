@@ -37,10 +37,13 @@ script:
                 snprintf(b, sizeof(b), "Laufzeit %u T %02u:%02u", (unsigned) (sek / 86400), (unsigned) (sek / 3600 % 24),
                          (unsigned) (sek / 60 % 60));
                 lv_label_set_text(id(e_d_zeit), b);
-                // „2027.1.0-dev Jan 1 2027, 10:30:00“: Version und Bauzeit auf zwei Zeilen
+                // ESPHome-Version und Bauzeit auf zwei Zeilen. Der Sensor liefert
+                // „2027.1.0-dev (config hash 0x…, built 2027-01-01 01:06:39 +0100)“ – gezeigt wird „2027-01-01 01:06“
                 std::string v = id(diag_version).has_state() ? id(diag_version).state : std::string("-");
                 const size_t leer = v.find(' ');
-                if (leer != std::string::npos) v[leer] = '\n';
+                const size_t gebaut = v.find("built ");
+                if (gebaut != std::string::npos) v = v.substr(0, leer) + "\n" + v.substr(gebaut + 6, 16);
+                else if (leer != std::string::npos) v[leer] = '\n';
                 lv_label_set_text(id(e_d_esphome), ("ESPHome " + v).c_str());
             - delay: 5s
             - lambda: id(einst_ruhe) += 5;

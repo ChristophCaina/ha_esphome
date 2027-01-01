@@ -152,7 +152,7 @@ def main() -> None:
             {"lvgl.page.show": "seite_einst"},
             {"lvgl.slider.update": {"id": "e_ruhe", "value": 5}},
             {"lvgl.label.update": {"id": "e_ruhe_txt", "text": "Ruhe nach 5 min"}},
-            {"lvgl.label.update": {"id": "e_d_esphome", "text": "ESPHome 2027.1.0-dev\nJan 1 2027, 10:30:00"}},
+            {"lvgl.label.update": {"id": "e_d_esphome", "text": "ESPHome 2027.1.0-dev\n2027-01-01 10:30"}},
             {"lvgl.label.update": {"id": "e_d_wlan", "text": "WLAN -58 dBm"}},
             {"lvgl.label.update": {"id": "e_d_ip", "text": "192.168.52.150"}},
             {"lvgl.label.update": {"id": "e_d_zeit", "text": "Laufzeit 0 T 02:14"}},
