@@ -390,7 +390,7 @@ lvgl:
         - obj:
             id: o_wecker_zurueck
             align: LEFT_MID
-            x: 4
+            x: 30
             width: 44
             height: 96
             bg_opa: TRANSP
@@ -404,7 +404,7 @@ lvgl:
                   points: [[12, 0], [0, 14], [12, 28]]
                   line_width: 4
                   line_rounded: true
-                  line_color: ${o_dim}
+                  line_color: 0x6E665C
 
     - id: o_wecker_edit
       bg_color: 0x100E0C
@@ -605,7 +605,7 @@ lvgl:
         - obj:
             id: o_wecker_edit_zurueck
             align: LEFT_MID
-            x: 4
+            x: 30
             width: 44
             height: 96
             bg_opa: TRANSP
@@ -619,7 +619,7 @@ lvgl:
                   points: [[12, 0], [0, 14], [12, 28]]
                   line_width: 4
                   line_rounded: true
-                  line_color: ${o_dim}
+                  line_color: 0x6E665C
 
     - id: o_alarm
       bg_color: 0x100E0C
