@@ -32,6 +32,8 @@ script:
                 std::string v = id(diag_version).has_state() ? id(diag_version).state : std::string("-");
                 const size_t leer = v.find(' ');
                 if (leer != std::string::npos) v[leer] = '\n';
+                // ohne Sekunden, sonst bricht die Bauzeit im schmalen Feld um
+                if (v.size() > 3 && v[v.size() - 3] == ':') v.resize(v.size() - 3);
                 gross(id(e_d_esphome), v);
                 if (id(diag_wlan).has_state()) snprintf(b, sizeof(b), "%.0f DBM", id(diag_wlan).state);
                 else snprintf(b, sizeof(b), "-");
@@ -84,7 +86,7 @@ lvgl:
             layout:
               type: FLEX
               flex_flow: COLUMN
-              pad_row: 5
+              pad_row: 4
             widgets:
               - label: {text: "EINSTELLUNGEN", text_font: lcars_22, text_color: "${c_orange}"}
               - obj:
