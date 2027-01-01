@@ -46,6 +46,7 @@ packages:
   augen: !include projects/twotw/augen.yaml
   bedienung: !include projects/twotw/bedienung.yaml
   ui: !include projects/twotw/ui.yaml
+  einstellungen: !include projects/twotw/einstellungen.yaml   # nach oben wischen: Ruhe nach + Diagnose
   # Music-Assistant-Bibliothek: Liste laden und abspielen (braucht script.ma_bibliothek in HA)
   ma_bibliothek: !include common/ma_bibliothek.yaml
   # Display aus nach „Ruhe nach“ Minuten ohne Berührung, Antippen holt den letzten Inhalt zurück

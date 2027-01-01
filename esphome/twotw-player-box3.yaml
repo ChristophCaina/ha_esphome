@@ -74,6 +74,7 @@ packages:
   aufwachwort_echo: !include projects/twotw/aufwachwort_echo.yaml
   bedienung: !include projects/twotw/bedienung.yaml
   ui: !include projects/twotw/ui.yaml
+  einstellungen: !include projects/twotw/einstellungen.yaml   # nach oben wischen: Ruhe nach + Diagnose
   sd_karte: !include projects/twotw/sd_karte.yaml
   # SENSOR-Fuß: nur das Radar. Klima und Akku (common/box3/sensor_dock.yaml) sind zur Entlastung aus;
   # der Akku kommt ggf. später wieder (zum Überbrücken wie bei der Konsole).
