@@ -135,6 +135,12 @@ script:
             - script.execute: {id: luna_zeigen, zustand: 0}
 
   # Eine Ebene zurück (rechts wischen, „‹“)
+  # Jede Wischgeste ruft das zuerst auf: LVGL meldet beim Loslassen sonst zusätzlich einen Tipper auf das
+  # Element unter dem Finger (z. B. startete Zurückwischen auf der Timer-Zeit den Timer).
+  # Läuft im Ereignis der Geste, daher ohne Verzögerung davor.
+  - id: o_geste
+    then:
+      - lambda: lv_indev_wait_release(lv_indev_active());
   - id: o_zurueck
     then:
       - if:
@@ -278,8 +284,10 @@ lvgl:
   pages:
     - id: !extend o_start
       on_swipe_up:
+        - script.execute: o_geste
         - lvgl.page.show: o_menu
       on_swipe_down:
+        - script.execute: o_geste
         - lvgl.page.show: o_menu
     - id: o_menu
       bg_color: 0x100E0C   # einfarbig: Verläufe zeigen auf dem 16-Bit-Display Streifen
@@ -289,6 +297,7 @@ lvgl:
         - script.stop: o_menu_ruhe
         - lvgl.widget.hide: o_menu_hinweis_txt
       on_swipe_right:
+        - script.execute: o_geste
         - script.execute: o_zurueck
       widgets:
         - roller:

@@ -121,11 +121,14 @@ lvgl:
         - script.execute: o_timer_zeigen
       # Verlassen ohne zu starten: rechts wischen, „‹“ oder „Zurück“; ein laufender Timer läuft weiter
       on_swipe_right:
+        - script.execute: o_geste
         - script.execute: o_zurueck
       # hoch/runter wischen wie Drehen
       on_swipe_up:
+        - script.execute: o_geste
         - script.execute: {id: o_timer_drehen, schritt: 1}
       on_swipe_down:
+        - script.execute: o_geste
         - script.execute: {id: o_timer_drehen, schritt: -1}
       widgets:
         - arc:

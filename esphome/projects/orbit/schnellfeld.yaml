@@ -111,6 +111,7 @@ lvgl:
   pages:
     - id: !extend o_start
       on_swipe_left:
+        - script.execute: o_geste
         - lvgl.page.show: o_schnell
     - id: o_schnell
       bg_color: 0x100E0C   # einfarbig: Verläufe zeigen auf dem 16-Bit-Display Streifen
@@ -121,6 +122,7 @@ lvgl:
       on_unload:
         - script.stop: o_schnell_ruhe
       on_swipe_right:
+        - script.execute: o_geste
         - script.execute: o_zurueck
       widgets:
         - arc:
