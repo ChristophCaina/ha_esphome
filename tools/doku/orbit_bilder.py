@@ -23,7 +23,7 @@ ZIEL = REPO / "docs/orbit/bilder"
 BILDER = [
     "orbit_start", "orbit_luna_zuhoeren", "orbit_luna_denken", "orbit_luna_sprechen", "orbit_luna_bereit",
     "orbit_luna_fehler", "orbit_luna_durchsage", "orbit_luna_boop", "orbit_einstellungen", "orbit_menue",
-    "orbit_menue_einstellungen", "orbit_schnellfeld", "orbit_timer", "orbit_wecker", "orbit_wecker_bearbeiten",
+    "orbit_menue_einstellungen", "orbit_schnellfeld", "orbit_timer", "orbit_timer_angehalten", "orbit_wecker", "orbit_wecker_bearbeiten",
     "orbit_wecker_klingelt",
 ]
 RAND = 14          # Einfassung in Pixeln

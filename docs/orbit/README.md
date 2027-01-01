@@ -37,7 +37,7 @@ Board: [`esphome/boards/crowpanel_rotary_21.yaml`](../../esphome/boards/crowpane
 | **Uhr** | Startseite mit Uhrzeit, Datum und nächstem Wecker, Bogen am Rand = Lautstärke. Drehen stellt die Helligkeit (bei Musik oder während Luna spricht die Lautstärke), kurz Drücken zeigt die Feineinstellung in 1-%-Schritten | `ui.yaml` |
 | **Menü** | Liste im Kreis mit goldenem Band: Medien, Wecker, Timer, Einstellungen. Blättern mit Drehring oder Wischen, öffnen mit Drücken oder Tippen | `bedienung.yaml` |
 | **Schnellfeld** | Auf der Uhr nach links wischen: Helligkeit oder Lautstärke am Bogen, Mikrofon stumm | `schnellfeld.yaml` |
-| **Timer** | Eieruhr 1–120 min mit Bogen für die Restzeit; läuft im Hintergrund weiter, Restzeit klein auf der Uhr; am Ende Ereignis `esphome.orbit_timer` für HA | `timer.yaml` |
+| **Timer** | Mehrere Timer, am Gerät (1–120 min) oder per Sprache gestellt, in einer Liste; laufen im Hintergrund weiter, der nächste klein auf der Uhr; Sensor „Timer“, Aktionen zum Stellen aus HA, am Ende Ereignis `esphome.orbit_timer` | `timer.yaml` |
 | **Wecker** | Zwei Wecker mit Zeit, Wochentagen und ansteigender Lautstärke; einstellen am Gerät (Menü → Wecker) oder in HA; Klingel-Seite mit Schlummern und Aus; Schlummerdauer einstellbar | `common/wecker.yaml`, `wecker.yaml`, `wecker_menue.yaml` |
 | **Nachtmodus** | Display zu festen Zeiten dunkler | `nachtmodus.yaml` |
 | **Luna** | Gesicht der Sprachassistenz: Zuhören, Denken, Sprechen, Fertig, Fehler, Durchsage; Nase antippen für ein „Boop“ | `luna.yaml` |
