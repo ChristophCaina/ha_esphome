@@ -1,0 +1,51 @@
+# ============================================================================
+#  Bedienungsanleitungen als PDF
+#  Baut aus docs/<projekt>/bedienungsanleitung.md ein PDF (tools/doku/anleitung_pdf.py) und hängt es als
+#  Artefakt an den Lauf. Läuft bei Änderungen an einer Anleitung oder ihren Bildern, in PRs und auf main,
+#  oder von Hand (Actions → „Bedienungsanleitung“ → Run workflow).
+# ============================================================================
+name: Bedienungsanleitung
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "docs/*/bedienungsanleitung.md"
+      - "docs/*/bilder/**"
+      - "tools/doku/anleitung_pdf.py"
+      - ".github/workflows/anleitung.yml"
+  pull_request:
+    paths:
+      - "docs/*/bedienungsanleitung.md"
+      - "docs/*/bilder/**"
+      - "tools/doku/anleitung_pdf.py"
+      - ".github/workflows/anleitung.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pdf:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Schriften und Werkzeuge
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq fonts-open-sans fonts-dejavu-core > /dev/null
+          pip install -q markdown weasyprint
+      - name: PDFs bauen
+        run: |
+          mkdir -p pdf
+          for md in docs/*/bedienungsanleitung.md; do
+            projekt=$(basename "$(dirname "$md")")
+            python3 tools/doku/anleitung_pdf.py "$md" "pdf/${projekt}_bedienungsanleitung.pdf"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bedienungsanleitungen
+          path: pdf/*.pdf
