@@ -42,8 +42,11 @@ script:
                 snprintf(b, sizeof(b), "Laufzeit %u T %02u:%02u", (unsigned) (sek / 86400), (unsigned) (sek / 3600 % 24),
                          (unsigned) (sek / 60 % 60));
                 lv_label_set_text(id(o_d_zeit), b);
-                snprintf(b, sizeof(b), "ESPHome %s", id(diag_version).has_state() ? id(diag_version).state.c_str() : "-");
-                lv_label_set_text(id(o_d_esphome), b);
+                // „2027.1.0-dev Jan 1 2027, 10:30:00“: Version und Bauzeit auf zwei Zeilen
+                std::string v = id(diag_version).has_state() ? id(diag_version).state : std::string("-");
+                const size_t leer = v.find(' ');
+                if (leer != std::string::npos) v[leer] = '\n';
+                lv_label_set_text(id(o_d_esphome), ("ESPHome " + v).c_str());
             - delay: 5s
             - lambda: id(o_einst_ruhe) += 5;
       - lvgl.page.show: o_start

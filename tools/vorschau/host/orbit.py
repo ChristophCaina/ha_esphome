@@ -61,7 +61,7 @@ def main() -> None:
         # Einstellungen und Diagnose mit Beispielwerten
         {"lvgl.page.show": "o_einst"},
         {"lvgl.slider.update": {"id": "o_hell", "value": 70}},
-        {"lvgl.label.update": {"id": "o_d_esphome", "text": "ESPHome 2027.1.0-dev Jan 1 2027, 10:30:00"}},
+        {"lvgl.label.update": {"id": "o_d_esphome", "text": "ESPHome 2027.1.0-dev\nJan 1 2027, 10:30:00"}},
         {"lvgl.label.update": {"id": "o_d_wlan", "text": "WLAN -58 dBm"}},
         {"lvgl.label.update": {"id": "o_d_ip", "text": "192.168.52.140"}},
         {"lvgl.label.update": {"id": "o_d_zeit", "text": "Laufzeit 0 T 02:14"}},
