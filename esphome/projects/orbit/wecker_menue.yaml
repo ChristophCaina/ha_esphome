@@ -4,13 +4,14 @@
 #  Menü → Wecker: Liste mit Wecker 1 und 2 (Zeit, Tage, Ein/Aus) und der Schlummerdauer.
 #    Drehrad wählt die Zeile, Drücken oder Tippen öffnet sie; der Schalter in der Zeile schaltet den Wecker.
 #    Zeile „Schlummern“: Drücken oder Tippen wechselt 5 / 9 / 10 / 15 / 20 min.
-#  Wecker bearbeiten: Drehrad stellt Stunde bzw. Minute (5-min-Schritte), Drücken oder Tippen auf die Zahl wechselt
-#    zwischen beiden; Tage Mo–So antippen; Schalter oben = Ein/Aus. Jede Änderung gilt sofort (auch in Home Assistant),
-#    wer eine Zeit stellt, schaltet den Wecker damit ein.
-#  Zurück: rechts wischen (Bearbeiten → Liste → Menü), „Zurück“, Drehrad 1 s halten (→ Uhr) oder 60 s ohne Bedienung.
+#  Wecker bearbeiten: Drücken geht weiter Stunde → Minute → Tage (gewählte Stelle in Bernstein).
+#    Drehen (= hoch/runter wischen) stellt Stunde bzw. Minute (5-min-Schritte) oder wählt bei den Tagen einen Tag,
+#    Drücken schaltet ihn dort. Antippen geht auch direkt: Stunde, Minute, einzelne Tage; Schalter oben = Ein/Aus.
+#    Jede Änderung gilt sofort (auch in Home Assistant), wer eine Zeit stellt, schaltet den Wecker damit ein.
+#  Zurück (#353): rechts wischen oder „‹“ (Bearbeiten → Liste → Menü), „Zurück“, 60 s ohne Bedienung (→ Uhr).
 #
 #  Klingelt der Wecker, kommt die Seite o_alarm nach vorne: große Uhrzeit, „Schlummern“ und „Aus“.
-#    Drehrad drücken = schlummern, 1 s halten = aus (projects/orbit/wecker.yaml). Beim Schlummern steht dort,
+#    Drücken = schlummern, 0,6 s halten = aus (wecker.yaml, bedienung.yaml). Beim Schlummern steht dort,
 #    bis wann. Nach „Aus“ zurück zur Uhr.
 #  Weckton oder Radiosender als Wecker folgen mit dem Audio bzw. den Radio-Favoriten (#339).
 #
@@ -23,11 +24,14 @@ globals:
   - id: o_w_wahl
     type: int
     initial_value: "0"
-  # Bearbeiten: welcher Wecker (1/2) und welches Feld (0 = Stunde, 1 = Minute)
+  # Bearbeiten: welcher Wecker (1/2), welches Feld (0 = Stunde, 1 = Minute, 2 = Tage) und welcher Tag (0 = Mo … 6 = So)
   - id: o_w_nr
     type: int
     initial_value: "1"
   - id: o_w_feld
+    type: int
+    initial_value: "0"
+  - id: o_w_tag
     type: int
     initial_value: "0"
 
@@ -154,10 +158,14 @@ script:
             {id(o_we_tag_6), id(o_we_tag_6_txt), 6},
             {id(o_we_tag_0), id(o_we_tag_0_txt), 0},
           };
-          for (const auto &d : tage) {
+          for (int i = 0; i < 7; i++) {
+            const auto &d = tage[i];
             const bool an = (t >> d.bit) & 1;
+            const bool gewaehlt = id(o_w_feld) == 2 && id(o_w_tag) == i;
             lv_obj_set_style_bg_color(d.knopf, lv_color_hex(an ? ${o_amber} : 0x1A1714), LV_PART_MAIN);
             lv_obj_set_style_text_color(d.txt, lv_color_hex(an ? ${o_bg} : ${o_sand}), LV_PART_MAIN);
+            lv_obj_set_style_border_width(d.knopf, gewaehlt ? 3 : 0, LV_PART_MAIN);
+            lv_obj_set_style_border_color(d.knopf, lv_color_hex(an ? ${o_text} : ${o_amber}), LV_PART_MAIN);
           }
           lv_label_set_text(id(o_we_tage_txt), tage_text(t).c_str());
 
@@ -167,6 +175,10 @@ script:
       schritt: int
     then:
       - lambda: |-
+          if (id(o_w_feld) == 2) {
+            id(o_w_tag) = (id(o_w_tag) + schritt + 7) % 7;
+            return;
+          }
           const int n = id(o_w_nr);
           datetime::TimeEntity *z = n == 1 ? (datetime::TimeEntity *) id(wecker_1_zeit) : (datetime::TimeEntity *) id(wecker_2_zeit);
           int h = z->hour, m = z->minute;
@@ -183,10 +195,17 @@ script:
       - script.execute: o_wecker_edit_zeigen
       - script.execute: o_wecker_ruhe
 
-  # Drücken beim Bearbeiten: Stunde ↔ Minute
+  # Drücken beim Bearbeiten: Stunde → Minute → Tage; bei den Tagen schaltet Drücken den gewählten Tag
   - id: o_wecker_edit_feld
     then:
-      - lambda: id(o_w_feld) = 1 - id(o_w_feld);
+      - lambda: |-
+          if (id(o_w_feld) < 2) {
+            id(o_w_feld)++;
+            if (id(o_w_feld) == 2) id(o_w_tag) = 0;
+            return;
+          }
+          const uint8_t bit = (id(o_w_tag) + 1) % 7;   // Mo = Bit 1 … Sa = Bit 6, So = Bit 0
+          if (id(o_w_nr) == 1) id(wecker_1_tage) ^= (1 << bit); else id(wecker_2_tage) ^= (1 << bit);
       - script.execute: o_wecker_edit_zeigen
       - script.execute: o_wecker_ruhe
 
@@ -282,7 +301,11 @@ lvgl:
       on_unload:
         - script.stop: o_wecker_ruhe
       on_swipe_right:
-        - lvgl.page.show: o_menu
+        - script.execute: o_zurueck
+      on_swipe_up:
+        - script.execute: {id: o_wecker_liste_drehen, schritt: 1}
+      on_swipe_down:
+        - script.execute: {id: o_wecker_liste_drehen, schritt: -1}
       widgets:
         - label: {align: CENTER, y: -170, text: "Wecker", text_font: o_text_24, text_color: "${o_sand}"}
         - obj:
@@ -363,6 +386,25 @@ lvgl:
               - script.execute: o_wecker_waehlen
             widgets:
               - label: {id: o_wl_schlummer_txt, align: CENTER, text: "Schlummern 9 min", text_font: o_text_18, text_color: "${o_sand}"}
+        # „‹“ am linken Rand: zurück (wie nach rechts wischen)
+        - obj:
+            id: o_wecker_zurueck
+            align: LEFT_MID
+            x: 4
+            width: 44
+            height: 96
+            bg_opa: TRANSP
+            border_width: 0
+            scrollable: false
+            on_click:
+              - script.execute: o_zurueck
+            widgets:
+              - line:
+                  align: CENTER
+                  points: [[12, 0], [0, 14], [12, 28]]
+                  line_width: 4
+                  line_rounded: true
+                  line_color: ${o_dim}
 
     - id: o_wecker_edit
       bg_color: 0x100E0C
@@ -372,7 +414,11 @@ lvgl:
       on_unload:
         - script.stop: o_wecker_ruhe
       on_swipe_right:
-        - lvgl.page.show: o_wecker
+        - script.execute: o_zurueck
+      on_swipe_up:
+        - script.execute: {id: o_wecker_edit_drehen, schritt: 1}
+      on_swipe_down:
+        - script.execute: {id: o_wecker_edit_drehen, schritt: -1}
       widgets:
         - label: {id: o_we_titel, align: CENTER, y: -175, text: "Wecker 1", text_font: o_text_24, text_color: "${o_sand}"}
         - switch:
@@ -555,6 +601,25 @@ lvgl:
               - lvgl.page.show: o_wecker
             widgets:
               - label: {align: CENTER, text: "Zurück", text_font: o_text_24, text_color: "${o_sand}"}
+        # „‹“ am linken Rand: zurück (wie nach rechts wischen)
+        - obj:
+            id: o_wecker_edit_zurueck
+            align: LEFT_MID
+            x: 4
+            width: 44
+            height: 96
+            bg_opa: TRANSP
+            border_width: 0
+            scrollable: false
+            on_click:
+              - script.execute: o_zurueck
+            widgets:
+              - line:
+                  align: CENTER
+                  points: [[12, 0], [0, 14], [12, 28]]
+                  line_width: 4
+                  line_rounded: true
+                  line_color: ${o_dim}
 
     - id: o_alarm
       bg_color: 0x100E0C

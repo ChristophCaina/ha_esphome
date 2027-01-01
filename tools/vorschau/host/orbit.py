@@ -36,8 +36,6 @@ def main() -> None:
     start = dict(lvgl["pages"][0])
     start["widgets"] = start["widgets"] + wecker["lvgl"]["pages"][0]["widgets"]
     # Einstellungen: ohne Wisch- und Seiten-Auslöser (auf host gibt es weder Touch noch die Diagnose-Sensoren)
-    einst_seiten = [{k: v for k, v in seite.items() if not k.startswith("on_")}
-                    for seite in einst["lvgl"]["pages"] if seite["id"] == "o_einst"]
     # Menü: ohne alle Auslöser (auch in der Liste), die Szene wählt selbst aus
     def ohne_ausloeser(wert):
         if isinstance(wert, dict):
@@ -45,6 +43,7 @@ def main() -> None:
         if isinstance(wert, list):
             return [ohne_ausloeser(v) for v in wert]
         return wert
+    einst_seiten = [ohne_ausloeser(seite) for seite in einst["lvgl"]["pages"] if seite["id"] == "o_einst"]
     menue_seiten = [ohne_ausloeser(seite) for seite in bedienung["lvgl"]["pages"] if seite["id"] == "o_menu"]
     schnell_seiten = [ohne_ausloeser(seite) for seite in schnell["lvgl"]["pages"] if seite["id"] == "o_schnell"]
     timer_seiten = [ohne_ausloeser(seite) for seite in timer["lvgl"]["pages"] if seite["id"] == "o_timer"]

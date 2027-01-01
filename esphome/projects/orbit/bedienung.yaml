@@ -1,15 +1,20 @@
 # ============================================================================
 #  Orbit – Bedienung: Seiten, Wischgesten, Drehrad und Menü (#333, Teil von #332)
 #
+#  Bedienkonzept (#353), gilt auf jeder Seite:
+#    Drücken / Tippen     → eine Ebene tiefer; gibt es keine, die Hauptaktion der Seite
+#    nach rechts wischen  → eine Ebene zurück (Skript o_zurueck), ebenso das „‹“ am linken Rand
+#    Drehen = hoch/runter wischen → blättern oder Wert ändern (nicht bei Helligkeit und Lautstärke)
+#    gedrückt halten      → Sprachassistenz, sobald 0,6 s erreicht sind (nicht erst beim Loslassen);
+#                           klingelt ein Wecker: Wecker aus
 #  Auf der Uhr:
-#    hoch/runter wischen oder Drehrad drücken → Menü
-#    links wischen → Einstellungen (projects/orbit/einstellungen.yaml), zurück mit rechts wischen
-#    rechts wischen → Schnellfeld (projects/orbit/schnellfeld.yaml, #334)
-#    Drehrad drehen → Helligkeit; solange Luna spricht oder Musik läuft (o_musik) die Lautstärke
+#    hoch/runter wischen oder Drücken → Menü
+#    links wischen → Schnellfeld (projects/orbit/schnellfeld.yaml), zurück mit rechts wischen
+#    Drehen → Helligkeit; solange Luna spricht oder Musik läuft (o_musik) die Lautstärke
 #  Im Menü:
 #    Liste durch die Mitte, gewählter Eintrag auf einem Band über die ganze Breite
-#    blättern mit Wischen oder Drehrad, öffnen mit Tippen auf das Band oder Drehrad drücken
-#    zurück: links wischen oder Drehrad 1 s halten; nach 30 s ohne Bedienung von selbst
+#    blättern mit Wischen oder Drehrad, öffnen mit Tippen auf das Band oder Drücken
+#    zurück: rechts wischen oder „‹“; nach 30 s ohne Bedienung von selbst
 #  Einträge: Medien (#335/#339) zeigt vorerst einen Hinweis; Wecker öffnet die Wecker-Liste
 #  (projects/orbit/wecker_menue.yaml, #336), Timer den Timer (projects/orbit/timer.yaml), Einstellungen die Einstellungsseite.
 #
@@ -94,21 +99,65 @@ binary_sensor:
                                                     lvgl.page.is_showing: o_wecker_edit
                                                   then:
                                                     - script.execute: o_wecker_edit_feld
-      - min_length: 1s
-        max_length: 5s
-        then:
-          - if:
-              condition:
-                or:
-                  - lvgl.page.is_showing: o_menu
-                  - lvgl.page.is_showing: o_schnell
-                  - lvgl.page.is_showing: o_timer
-                  - lvgl.page.is_showing: o_wecker
-                  - lvgl.page.is_showing: o_wecker_edit
-              then:
-                - lvgl.page.show: o_start
+    # Halten: auslösen, sobald die Zeit erreicht ist; Loslassen vorher bricht ab
+    on_press:
+      - script.execute: o_halten
+    on_release:
+      - script.stop: o_halten
 
 script:
+  - id: o_halten
+    mode: restart
+    then:
+      - delay: 600ms
+      - if:
+          condition:
+            or:
+              - script.is_running: wecker_klingelt
+              - script.is_running: wecker_schlummern
+          then:
+            - script.execute: wecker_aus
+          else:
+            - script.execute: o_sprache_starten
+
+  # Sprachassistenz starten. Bis der reSpeaker Flex da ist, nur die Rückmeldung: Luna hört zu, nach 5 s Uhr.
+  # Später hier voice_assistant.start (und Luna folgt den Ereignissen der Sprachassistenz).
+  - id: o_sprache_starten
+    mode: restart
+    then:
+      - logger.log: {tag: orbit, format: "Halten: Sprachassistenz"}
+      - script.execute: {id: luna_zeigen, zustand: 1}
+      - delay: 5s
+      - if:
+          condition:
+            lambda: return id(luna_zustand) == 1;
+          then:
+            - script.execute: {id: luna_zeigen, zustand: 0}
+
+  # Eine Ebene zurück (rechts wischen, „‹“)
+  - id: o_zurueck
+    then:
+      - if:
+          condition:
+            or:
+              - lvgl.page.is_showing: o_menu
+              - lvgl.page.is_showing: o_schnell
+          then:
+            - lvgl.page.show: o_start
+      - if:
+          condition:
+            or:
+              - lvgl.page.is_showing: o_timer
+              - lvgl.page.is_showing: o_einst
+              - lvgl.page.is_showing: o_wecker
+          then:
+            - lvgl.page.show: o_menu
+      - if:
+          condition:
+            lvgl.page.is_showing: o_wecker_edit
+          then:
+            - lvgl.page.show: o_wecker
+
   # Drehrad: was es tut, hängt von der Seite ab
   - id: o_drehen
     mode: queued
@@ -239,8 +288,8 @@ lvgl:
       on_unload:
         - script.stop: o_menu_ruhe
         - lvgl.widget.hide: o_menu_hinweis_txt
-      on_swipe_left:
-        - lvgl.page.show: o_start
+      on_swipe_right:
+        - script.execute: o_zurueck
       widgets:
         - roller:
             id: o_menu_rolle
@@ -290,3 +339,22 @@ lvgl:
             text: ""
             text_font: o_text_18
             text_color: ${o_sand}
+        # „‹“ am linken Rand: zurück (wie nach rechts wischen)
+        - obj:
+            id: o_menu_zurueck
+            align: LEFT_MID
+            x: 4
+            width: 44
+            height: 96
+            bg_opa: TRANSP
+            border_width: 0
+            scrollable: false
+            on_click:
+              - script.execute: o_zurueck
+            widgets:
+              - line:
+                  align: CENTER
+                  points: [[12, 0], [0, 14], [12, 28]]
+                  line_width: 4
+                  line_rounded: true
+                  line_color: ${o_dim}
