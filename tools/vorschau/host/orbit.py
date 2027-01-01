@@ -101,11 +101,12 @@ def main() -> None:
         {"delay": "500ms"},
         {"snapshot.take": {"id": "bild", "filename": "orbit_schnellfeld.bmp"}},
         {"delay": "300ms"},
-        # Timer läuft, 3:42 übrig von 5 Minuten
+        # Timer „Nudeln“ läuft (1 von 2), 3:42 übrig von 5 Minuten
         {"lvgl.page.show": "o_timer"},
+        {"lvgl.label.update": {"id": "o_timer_titel", "text": "Nudeln · 1/2"}},
         {"lvgl.arc.update": {"id": "o_timer_bogen", "value": 74}},
         {"lvgl.label.update": {"id": "o_timer_zeit", "text": "03:42"}},
-        {"lvgl.label.update": {"id": "o_timer_status", "text": "läuft, Drücken hält an"}},
+        {"lvgl.label.update": {"id": "o_timer_status", "text": "per Sprache gestellt"}},
         {"delay": "500ms"},
         {"snapshot.take": {"id": "bild", "filename": "orbit_timer.bmp"}},
         {"delay": "300ms"},

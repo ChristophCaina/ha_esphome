@@ -1,14 +1,23 @@
 # ============================================================================
-#  Orbit – Timer / Eieruhr (#337, Teil von #332)
+#  Orbit – Timer (#337, #359)
 #
-#  Menü → Timer. Drehrad stellt die Minuten (1–120), Drücken oder Tippen auf die Zeit startet, nochmal hält an.
-#  Der Bogen zeigt die Restzeit, auf der Uhr steht sie klein oben. Ist die Zeit um, kommt die Seite nach vorne
-#  („Zeit ist um“) und Home Assistant bekommt das Ereignis esphome.orbit_timer (für eine Benachrichtigung);
-#  Drücken oder Tippen quittiert. Ton folgt mit dem Audio.
-#  Zurück ins Menü: rechts wischen, „‹“ oder „Zurück“ – der Timer läuft weiter. Hoch/runter wischen = Drehen.
+#  Sprach-Timer und am Gerät gestellte Timer in einer Liste, beliebig viele gleichzeitig.
+#    * Per Sprache („Stelle einen Timer auf 5 Minuten“): Home Assistant führt ihn, er steht auch in HA in der
+#      Timer-Liste des Satelliten. Anhalten oder abbrechen nur per Sprache.
+#    * Am Gerät (Menü → Timer): läuft im Orbit. HA legt Sprach-Timer nur an, wenn auf dem Gerät gesprochen wurde –
+#      diese Timer stehen deshalb nicht in HA's Timer-Liste, sondern im Sensor „Timer“ (alle Timer mit Endzeit).
+#    * Aus HA (Automation, Dashboard): Aktionen esphome.orbit_timer_starten (minuten, name) und
+#      esphome.orbit_timer_abbrechen (name, leer = alle am Gerät gestellten) – wie bei der Konsole.
 #
-#  Braucht: projects/orbit/ui.yaml (o_start, Schriften, Farben), projects/orbit/bedienung.yaml (Drehrad, Drücken,
-#           Menü-Eintrag 2)
+#  Timer-Seite: Drehen blättert durch die Timer und „Neuer Timer“. Auf „Neuer Timer“ drücken → Minuten stellen
+#  (Drehen, 1–120), Drücken startet. Auf einem am Gerät gestellten Timer drücken bricht ihn ab.
+#  Ohne laufende Timer öffnet die Seite gleich zum Stellen. Auf der Uhr steht klein der nächste Timer („+1“ bei mehr).
+#  Ist ein Timer um, kommt die Seite nach vorne („Zeit ist um“, Name) und HA bekommt das Ereignis
+#  esphome.orbit_timer (minuten, name); Drücken oder Tippen quittiert. Ton folgt mit dem Audio.
+#  Zurück ins Menü: rechts wischen, „‹“ oder „Zurück“ – die Timer laufen weiter. Hoch/runter wischen = Drehen.
+#
+#  Braucht: projects/orbit/ui.yaml (o_start, Schriften, Farben, ha_time), projects/orbit/bedienung.yaml (Drehrad,
+#           Drücken, Menü-Eintrag 2), projects/orbit/sprache.yaml (voice_assistant va)
 # ============================================================================
 
 globals:
@@ -16,92 +25,292 @@ globals:
     type: int
     restore_value: true
     initial_value: "5"
-  # Restzeit in Sekunden; > 0 läuft, 0 steht, -1 abgelaufen (wartet aufs Quittieren)
-  - id: o_timer_rest
+  # am Gerät oder aus HA gestellte Timer (id „lokal-N“); überstehen keinen Neustart
+  - id: o_timer_lokal
+    type: std::vector<voice_assistant::Timer>
+  # gewählter Eintrag: 0 … Anzahl-1 = Timer (nach Restzeit sortiert), Anzahl = „Neuer Timer“
+  - id: o_timer_wahl
     type: int
     initial_value: "0"
-  - id: o_timer_laeuft
+  # Minuten stellen (auf „Neuer Timer“ gedrückt)
+  - id: o_timer_stellen
     type: bool
     initial_value: "false"
+  - id: o_timer_klingelt
+    type: bool
+    initial_value: "false"
+  - id: o_timer_um_name
+    type: std::string
+  - id: o_timer_um_min
+    type: int
+    initial_value: "0"
+
+text_sensor:
+  - platform: template
+    id: o_timer_sensor
+    name: "Timer"
+    icon: mdi:timer-outline
 
 interval:
+  # am Gerät gestellte Timer herunterzählen; Anzeige jede Sekunde (Sprach-Timer zählt HA, on_timer_tick)
   - interval: 1s
     then:
       - if:
           condition:
-            lambda: return id(o_timer_laeuft);
+            lambda: return !id(o_timer_lokal).empty();
           then:
-            - lambda: id(o_timer_rest)--;
-            - if:
-                condition:
-                  lambda: return id(o_timer_rest) <= 0;
-                then:
-                  - script.execute: o_timer_um
-                else:
-                  - script.execute: o_timer_zeigen
+            - lambda: |-
+                auto &tl = id(o_timer_lokal);
+                for (auto it = tl.begin(); it != tl.end();) {
+                  if (it->is_active && it->seconds_left > 0)
+                    it->seconds_left--;
+                  if (it->seconds_left == 0) {
+                    ESP_LOGI("timer", "Timer abgelaufen: %s", it->name.c_str());
+                    const std::string name = it->name;
+                    const int minuten = (int) ((it->total_seconds + 30) / 60);
+                    it = tl.erase(it);
+                    id(o_timer_um)->execute(name, minuten);
+                  } else {
+                    ++it;
+                  }
+                }
+            - script.execute: o_timer_zeigen
+
+voice_assistant:
+  # die Einträge melden HA, dass der Orbit Timer kann
+  on_timer_started:
+    - script.execute: o_timer_zeigen
+    - script.execute: o_timer_melden
+  on_timer_updated:
+    - script.execute: o_timer_zeigen
+    - script.execute: o_timer_melden
+  on_timer_tick:
+    - script.execute: o_timer_zeigen
+  on_timer_cancelled:
+    - delay: 50ms   # der Timer ist erst nach dem Auslöser aus der Liste entfernt
+    - script.execute: o_timer_zeigen
+    - script.execute: o_timer_melden
+  on_timer_finished:
+    - script.execute:
+        id: o_timer_um
+        name: !lambda return timer.name;
+        minuten: !lambda return (int) ((timer.total_seconds + 30) / 60);
+
+api:
+  actions:
+    - action: timer_starten
+      variables:
+        minuten: float
+        name: string
+      then:
+        - lambda: |-
+            if (!(minuten > 0)) {
+              ESP_LOGW("timer", "timer_starten: minuten muss größer als 0 sein");
+              return;
+            }
+            const uint32_t s = (uint32_t) lroundf(minuten * 60.0f);
+            id(o_timer_neu)->execute(name, (int) s);
+    - action: timer_abbrechen
+      variables:
+        name: string
+      then:
+        - lambda: |-
+            auto &tl = id(o_timer_lokal);
+            tl.erase(std::remove_if(tl.begin(), tl.end(),
+                                    [&](const voice_assistant::Timer &t) { return name.empty() || t.name == name; }),
+                     tl.end());
+        - script.execute: o_timer_zeigen
+        - script.execute: o_timer_melden
 
 script:
   - id: o_timer_zeigen
     then:
       - lambda: |-
-          const int rest = id(o_timer_rest);
-          const bool um = rest < 0;
-          const int sek = id(o_timer_laeuft) ? rest : (um ? 0 : id(o_timer_min) * 60);
-          char b[12];
-          snprintf(b, sizeof(b), "%02d:%02d", sek / 60, sek % 60);
+          auto tl = id(va).get_timers();
+          tl.insert(tl.end(), id(o_timer_lokal).begin(), id(o_timer_lokal).end());
+          std::stable_sort(tl.begin(), tl.end(), [](const voice_assistant::Timer &a, const voice_assistant::Timer &b) {
+            return a.seconds_left < b.seconds_left;
+          });
+          const int n = (int) tl.size();
+          if (!id(o_timer_stellen))
+            id(o_timer_wahl) = std::clamp(id(o_timer_wahl), 0, n);
+          char b[40];
+          auto fmt = [&](uint32_t sek) { snprintf(b, sizeof(b), "%02u:%02u", (unsigned) (sek / 60), (unsigned) (sek % 60)); };
+          auto titel = [&](const std::string &name, int nr) {
+            std::string t = name.empty() ? std::string("Timer") : name;
+            if (t.size() > 22) {
+              size_t k = 21;
+              while (k > 0 && (t[k] & 0xC0) == 0x80) k--;   // nicht mitten in einem Umlaut kürzen
+              t = t.substr(0, k) + "...";
+            }
+            if (n > 1 && nr > 0) t += " · " + std::to_string(nr) + "/" + std::to_string(n);
+            lv_label_set_text(id(o_timer_titel), t.c_str());
+          };
+          const char *status;
+          int bogen = 100;
+          if (id(o_timer_klingelt)) {
+            fmt(0);
+            titel(id(o_timer_um_name), 0);
+            status = "Zeit ist um";
+            bogen = 0;
+          } else if (id(o_timer_stellen) || id(o_timer_wahl) >= n) {
+            fmt(id(o_timer_min) * 60);
+            lv_label_set_text(id(o_timer_titel), "Neuer Timer");
+            status = id(o_timer_stellen) ? "Drehen stellt, Drücken startet" : "Drücken zum Stellen";
+          } else {
+            const auto &t = tl[id(o_timer_wahl)];
+            fmt(t.seconds_left);
+            titel(t.name, id(o_timer_wahl) + 1);
+            const bool lokal = t.id.rfind("lokal-", 0) == 0;
+            status = lokal ? "Drücken bricht ab" : (t.is_active ? "per Sprache gestellt" : "angehalten");
+            bogen = t.total_seconds ? (int) (t.seconds_left * 100 / t.total_seconds) : 0;
+          }
           lv_label_set_text(id(o_timer_zeit), b);
-          lv_label_set_text(id(o_timer_status),
-                            um ? "Zeit ist um" : (id(o_timer_laeuft) ? "läuft, Drücken hält an" : "Drücken startet"));
-          lv_obj_set_style_text_color(id(o_timer_status), lv_color_hex(um ? ${o_amber} : ${o_sand}), LV_PART_MAIN);
-          const int gesamt = std::max(1, id(o_timer_min) * 60);
-          lv_arc_set_value(id(o_timer_bogen), id(o_timer_laeuft) ? rest * 100 / gesamt : (um ? 0 : 100));
-          // kleiner Hinweis auf der Uhr
-          if (id(o_timer_laeuft)) {
-            snprintf(b, sizeof(b), "%d:%02d", rest / 60, rest % 60);
+          lv_label_set_text(id(o_timer_status), status);
+          lv_obj_set_style_text_color(id(o_timer_status), lv_color_hex(id(o_timer_klingelt) ? ${o_amber} : ${o_sand}),
+                                      LV_PART_MAIN);
+          lv_arc_set_value(id(o_timer_bogen), bogen);
+          // kleiner Hinweis auf der Uhr: nächster laufender Timer, „+N“ bei mehreren
+          const voice_assistant::Timer *naechster = nullptr;
+          for (const auto &t : tl)
+            if (t.is_active) { naechster = &t; break; }
+          if (naechster != nullptr) {
+            snprintf(b, sizeof(b), n > 1 ? "%u:%02u +%d" : "%u:%02u", (unsigned) (naechster->seconds_left / 60),
+                     (unsigned) (naechster->seconds_left % 60), n - 1);
             lv_label_set_text(id(o_timer_uhr_txt), b);
             lv_obj_clear_flag(id(o_timer_uhr_txt), LV_OBJ_FLAG_HIDDEN);
           } else {
             lv_obj_add_flag(id(o_timer_uhr_txt), LV_OBJ_FLAG_HIDDEN);
           }
 
-  # Drehrad: Minuten stellen, solange der Timer steht
+  # Sensor „Timer“ für HA: alle Timer mit Endzeit, nur bei Änderungen (nicht jede Sekunde)
+  - id: o_timer_melden
+    then:
+      - lambda: |-
+          auto tl = id(va).get_timers();
+          tl.insert(tl.end(), id(o_timer_lokal).begin(), id(o_timer_lokal).end());
+          std::stable_sort(tl.begin(), tl.end(), [](const voice_assistant::Timer &a, const voice_assistant::Timer &b) {
+            return a.seconds_left < b.seconds_left;
+          });
+          const auto jetzt = id(ha_time).now();
+          std::string text;
+          for (const auto &t : tl) {
+            if (!text.empty()) text += " · ";
+            text += t.name.empty() ? std::string("Timer") : t.name;
+            if (!t.is_active) {
+              text += " angehalten";
+            } else if (jetzt.is_valid()) {
+              const auto ende = ESPTime::from_epoch_local(jetzt.timestamp + t.seconds_left);
+              char b[12];
+              snprintf(b, sizeof(b), " bis %02d:%02d", ende.hour, ende.minute);
+              text += b;
+            }
+          }
+          if (text.size() > 250) text.resize(250);
+          id(o_timer_sensor).publish_state(text.empty() ? "keiner" : text);
+
+  # neuen Timer am Gerät (bzw. aus HA) starten und auswählen
+  - id: o_timer_neu
+    parameters:
+      name: string
+      sekunden: int
+    then:
+      - lambda: |-
+          static uint32_t nr = 0;
+          const uint32_t s = (uint32_t) std::max(1, sekunden);
+          id(o_timer_lokal).push_back({"lokal-" + std::to_string(++nr), name, s, s, true});
+          ESP_LOGI("timer", "Timer gestartet: %s, %u s", name.c_str(), (unsigned) s);
+          // Auswahl auf den neuen Timer (Liste ist nach Restzeit sortiert)
+          auto tl = id(va).get_timers();
+          tl.insert(tl.end(), id(o_timer_lokal).begin(), id(o_timer_lokal).end());
+          std::stable_sort(tl.begin(), tl.end(), [](const voice_assistant::Timer &a, const voice_assistant::Timer &b) {
+            return a.seconds_left < b.seconds_left;
+          });
+          for (int i = 0; i < (int) tl.size(); i++)
+            if (tl[i].id == "lokal-" + std::to_string(nr)) id(o_timer_wahl) = i;
+          id(o_timer_stellen) = false;
+      - script.execute: o_timer_zeigen
+      - script.execute: o_timer_melden
+
+  # Seite öffnen: ohne Timer gleich zum Stellen, sonst der erste Timer
+  - id: o_timer_oeffnen
+    then:
+      - lambda: |-
+          const int n = (int) (id(va).get_timers().size() + id(o_timer_lokal).size());
+          if (!id(o_timer_klingelt)) {
+            id(o_timer_stellen) = n == 0;
+            id(o_timer_wahl) = 0;
+          }
+      - script.execute: o_timer_zeigen
+
+  # Drehrad: blättern bzw. Minuten stellen
   - id: o_timer_drehen
     parameters:
       schritt: int
     then:
-      - if:
-          condition:
-            lambda: return !id(o_timer_laeuft) && id(o_timer_rest) >= 0;
-          then:
-            - lambda: id(o_timer_min) = std::clamp(id(o_timer_min) + schritt, 1, 120);
-            - script.execute: o_timer_zeigen
+      - lambda: |-
+          if (id(o_timer_klingelt))
+            return;
+          if (id(o_timer_stellen)) {
+            id(o_timer_min) = std::clamp(id(o_timer_min) + schritt, 1, 120);
+            return;
+          }
+          const int n = (int) (id(va).get_timers().size() + id(o_timer_lokal).size());
+          id(o_timer_wahl) = std::clamp(id(o_timer_wahl) + schritt, 0, n);
+      - script.execute: o_timer_zeigen
 
-  # Drücken / Tippen: starten, anhalten, quittieren
+  # Drücken / Tippen: quittieren, starten, stellen, abbrechen
   - id: o_timer_druecken
     then:
       - lambda: |-
-          if (id(o_timer_rest) < 0) {
-            id(o_timer_rest) = 0;
-          } else if (id(o_timer_laeuft)) {
-            id(o_timer_laeuft) = false;
-            id(o_timer_rest) = 0;
-          } else {
-            id(o_timer_rest) = id(o_timer_min) * 60;
-            id(o_timer_laeuft) = true;
+          if (id(o_timer_klingelt)) {
+            id(o_timer_klingelt) = false;
+            id(o_timer_wahl) = 0;
+            id(o_timer_stellen) = id(va).get_timers().empty() && id(o_timer_lokal).empty();
+            id(o_timer_zeigen)->execute();
+            return;
           }
-      - script.execute: o_timer_zeigen
+          if (id(o_timer_stellen)) {
+            id(o_timer_neu)->execute(std::string(), id(o_timer_min) * 60);
+            return;
+          }
+          auto tl = id(va).get_timers();
+          tl.insert(tl.end(), id(o_timer_lokal).begin(), id(o_timer_lokal).end());
+          std::stable_sort(tl.begin(), tl.end(), [](const voice_assistant::Timer &a, const voice_assistant::Timer &b) {
+            return a.seconds_left < b.seconds_left;
+          });
+          const int n = (int) tl.size();
+          if (id(o_timer_wahl) >= n) {
+            id(o_timer_stellen) = true;
+          } else if (tl[id(o_timer_wahl)].id.rfind("lokal-", 0) == 0) {
+            const std::string weg = tl[id(o_timer_wahl)].id;
+            auto &lok = id(o_timer_lokal);
+            lok.erase(std::remove_if(lok.begin(), lok.end(),
+                                     [&](const voice_assistant::Timer &t) { return t.id == weg; }),
+                      lok.end());
+            ESP_LOGI("timer", "Timer abgebrochen");
+            id(o_timer_melden)->execute();
+          }
+          id(o_timer_zeigen)->execute();
 
   - id: o_timer_um
+    parameters:
+      name: string
+      minuten: int
     then:
       - lambda: |-
-          id(o_timer_laeuft) = false;
-          id(o_timer_rest) = -1;
+          id(o_timer_klingelt) = true;
+          id(o_timer_stellen) = false;
+          id(o_timer_um_name) = name;
+          id(o_timer_um_min) = minuten;
       - script.execute: o_timer_zeigen
+      - script.execute: o_timer_melden
       - lvgl.page.show: o_timer
       - homeassistant.event:
           event: esphome.orbit_timer
           data:
-            minuten: !lambda return to_string(id(o_timer_min));
+            minuten: !lambda return to_string(id(o_timer_um_min));
+            name: !lambda return id(o_timer_um_name);
 
 lvgl:
   pages:
@@ -118,7 +327,7 @@ lvgl:
     - id: o_timer
       bg_color: 0x100E0C   # einfarbig: Verläufe zeigen auf dem 16-Bit-Display Streifen
       on_load:
-        - script.execute: o_timer_zeigen
+        - script.execute: o_timer_oeffnen
       # Verlassen ohne zu starten: rechts wischen, „‹“ oder „Zurück“; ein laufender Timer läuft weiter
       on_swipe_right:
         - script.execute: o_geste
@@ -152,7 +361,7 @@ lvgl:
               arc_rounded: true
             knob:
               bg_opa: TRANSP
-        - label: {align: CENTER, y: -110, text: "Timer", text_font: o_text_24, text_color: "${o_sand}"}
+        - label: {id: o_timer_titel, align: CENTER, y: -110, text: "Timer", text_font: o_text_24, text_color: "${o_sand}"}
         # Zeit mit großer Tippfläche
         - obj:
             align: CENTER
