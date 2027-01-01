@@ -198,9 +198,9 @@ jobs:
             echo "|---|---|---|---|---|"
             echo "| ![]($basis/orbit_einstellungen.png?v=$v) | ![]($basis/orbit_menue.png?v=$v) | ![]($basis/orbit_menue_einstellungen.png?v=$v) | ![]($basis/orbit_schnellfeld.png?v=$v) | ![]($basis/orbit_timer.png?v=$v) |"
             echo
-            echo "| Wecker | Wecker bearbeiten | Wecker klingelt |"
-            echo "|---|---|---|"
-            echo "| ![]($basis/orbit_wecker.png?v=$v) | ![]($basis/orbit_wecker_bearbeiten.png?v=$v) | ![]($basis/orbit_wecker_klingelt.png?v=$v) |"
+            echo "| Timer angehalten | Wecker | Wecker bearbeiten | Wecker klingelt |"
+            echo "|---|---|---|---|"
+            echo "| ![]($basis/orbit_timer_angehalten.png?v=$v) | ![]($basis/orbit_wecker.png?v=$v) | ![]($basis/orbit_wecker_bearbeiten.png?v=$v) | ![]($basis/orbit_wecker_klingelt.png?v=$v) |"
           } > kommentar.md
           id=$(gh api "repos/$REPO/issues/$PR/comments" --paginate -q '.[] | select(.body | startswith("<!-- vorschau-lvgl -->")) | .id' | head -1)
           if [ -n "$id" ]; then

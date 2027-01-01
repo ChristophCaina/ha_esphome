@@ -53,7 +53,8 @@ Uhr
 </tr></table>
 
 Die Uhr ist die Startseite. Sie zeigt Uhrzeit und Datum, darunter den nächsten Wecker in den kommenden 24 Stunden
-(„WECKER 06:45“). Läuft ein Timer, steht die Restzeit klein oben. Der Bogen am Rand zeigt die Lautstärke.
+(„WECKER 06:45“). Läuft ein Timer, steht die Restzeit klein oben. Der Bogen am Rand zeigt die Lautstärke. Ist das Mikrofon stumm geschaltet,
+steht unten ein durchgestrichenes Mikrofon.
 
 | Auf der Uhr | Was passiert |
 |---|---|
@@ -106,17 +107,30 @@ ohne lange zu suchen.
 
 <table class="bilder"><tr>
 <td><img src="bilder/orbit_timer.png" width="220" alt="Timer"><br>Timer läuft</td>
+<td><img src="bilder/orbit_timer_angehalten.png" width="220" alt="Timer angehalten"><br>Angehalten: Weiter oder Zurücksetzen</td>
 </tr></table>
 
-Menü → **Timer**. Eine Eieruhr von 1 bis 120 Minuten.
+Menü → **Timer**. Es können mehrere Timer gleichzeitig laufen – am Gerät gestellt oder per Sprache
+(„Stelle einen Timer für die Nudeln auf 8 Minuten“).
 
-1. **Drehen** oder nach oben/unten wischen stellt die Minuten.
-2. **Drücken** oder auf die Zeit **tippen** startet den Timer. Der Bogen zeigt die Restzeit.
-3. Nochmal drücken hält ihn an.
-4. Ist die Zeit um, kommt die Seite nach vorne: „Zeit ist um“. Drücken oder Tippen bestätigt.
+**Neuen Timer stellen**
 
-Verlassen, ohne zu starten oder während er läuft: nach rechts wischen, „‹“ oder **„Zurück“** antippen (→ Menü).
-Ein laufender Timer läuft dabei weiter, die Restzeit steht auf der Uhr.
+1. Gibt es noch keinen Timer, ist die Seite gleich zum Stellen bereit. Sonst zu **„Neuer Timer“** drehen und drücken.
+2. **Drehen** oder nach oben/unten wischen stellt die Minuten (1–120).
+3. **Drücken** oder auf die Zeit **tippen** startet den Timer. Der Bogen zeigt die Restzeit.
+
+**Laufende Timer**
+
+- **Drehen** blättert durch die Timer, oben steht der Name und z. B. „1/2“.
+- Einen am Gerät gestellten Timer **hält Drücken an**. Nochmal drücken zeigt **„Weiter“** und **„Zurücksetzen“**:
+  drehen wählt, drücken (oder antippen) führt aus. Zurücksetzen entfernt den Timer und stellt seine Minuten
+  für einen neuen Start bereit.
+- Per Sprache gestellte Timer führt Home Assistant: anhalten oder abbrechen per Sprache
+  („Brich den Nudel-Timer ab“).
+- Ist die Zeit um, kommt die Seite nach vorne: „Zeit ist um“ mit dem Namen. Drücken oder Tippen bestätigt.
+
+Verlassen: nach rechts wischen, „‹“ oder **„Zurück“** antippen (→ Menü). Die Timer laufen weiter; der nächste
+steht klein auf der Uhr, „+1“ heißt: noch ein weiterer läuft.
 
 ## Wecker
 
@@ -231,8 +245,15 @@ Der Orbit erscheint in Home Assistant als ESPHome-Gerät. Diese Einträge lassen
 | Wecker klingelt | Zeigt, ob gerade ein Wecker klingelt oder schlummert |
 | Wecker schlummern, Wecker aus | Tasten zum Schlummern und Ausschalten |
 
-Läuft ein Timer ab, meldet der Orbit das Ereignis `esphome.orbit_timer` an Home Assistant, zum Beispiel für eine
-Benachrichtigung aufs Handy. Dafür muss beim Orbit „Aktionen ausführen erlauben“ eingeschaltet sein.
+Läuft ein Timer ab, meldet der Orbit das Ereignis `esphome.orbit_timer` (mit `minuten` und `name`) an Home Assistant,
+zum Beispiel für eine Benachrichtigung aufs Handy. Dafür muss beim Orbit „Aktionen ausführen erlauben“ eingeschaltet sein.
+
+Der Sensor **„Timer“** zeigt alle laufenden Timer mit Endzeit („Nudeln bis 18:42 · Timer bis 18:50“). Per Sprache
+gestellte Timer stehen zusätzlich in der Timer-Liste von Home Assistant; am Gerät gestellte nur im Sensor, denn
+Home Assistant legt Sprach-Timer nur an, wenn auf dem Gerät gesprochen wurde.
+
+Timer aus Home Assistant (Automation, Skript, Dashboard) stellen die Aktionen `esphome.orbit_timer_starten`
+(`minuten`, `name`) und `esphome.orbit_timer_abbrechen` (`name`, leer = alle am Gerät gestellten).
 
 ## Kurzübersicht
 
@@ -244,7 +265,7 @@ Benachrichtigung aufs Handy. Dafür muss beim Orbit „Aktionen ausführen erlau
 | die Helligkeit ändern | auf der Uhr drehen |
 | die Lautstärke ändern | bei Musik drehen, sonst Schnellfeld (nach links wischen) |
 | das Mikrofon stumm schalten | Schnellfeld → linker Knopf |
-| einen Timer stellen | Menü → Timer, drehen, drücken |
+| einen Timer stellen | Menü → Timer → „Neuer Timer“, drücken, drehen, drücken – oder per Sprache |
 | einen Wecker stellen | Menü → Wecker, Zeile drücken, drehen |
 | den Wecker ausschalten | „Aus“ antippen oder gedrückt halten |
 | schlummern | „Schlummern“ antippen oder drücken |
