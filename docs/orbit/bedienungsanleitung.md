@@ -112,8 +112,10 @@ ohne lange zu suchen.
 Startet Musik (zum Beispiel über Music Assistant), während die Uhr zu sehen ist, kommt die Player-Seite nach
 vorne. Über Menü → **Medien** lässt sie sich auch von Hand öffnen.
 
-- Oben die Uhrzeit, in der Mitte **Titel** und **Interpret** (lange Namen laufen durch), der Bogen zeigt den
-  **Fortschritt** des Titels.
+- Oben die Uhrzeit, in der Mitte **Titel** und darunter **Interpret · Album** (lange Namen laufen durch), der Bogen
+  zeigt den **Fortschritt** des Titels.
+- **Cover:** Schickt Music Assistant ein Album-Cover, erscheint es rund oben; Text und Knöpfe rücken darunter.
+  Abschalten lässt es sich in den Einstellungen („Cover“) oder in Home Assistant („Orbit Cover zeigen“).
 - Knöpfe: **zurück**, **Wiedergabe/Pause**, **weiter**.
 - **Drehen** stellt die **Lautstärke**, **Drücken** ist Wiedergabe/Pause.
 - Nach rechts wischen oder „‹“ → Uhr. Die Musik läuft weiter.
@@ -232,6 +234,7 @@ Solange Luna spricht, stellt das **Drehen** die **Lautstärke**. Das Mikrofon sc
 Menü → **Einstellungen**.
 
 - **Helligkeit:** mit dem Schieber oder durch **Drehen**, 10 bis 100 %.
+- **Cover:** Schalter, ob die Player-Seite das Album-Cover zeigt (auch in Home Assistant: „Orbit Cover zeigen“).
 - **Diagnose:** Version der Software, ESPHome-Version mit Bauzeit, WLAN-Empfang, IP-Adresse und Laufzeit seit dem
   letzten Neustart. Die Werte frischen sich alle 5 Sekunden auf.
 - Zurück: nach rechts wischen oder „‹“ (→ Menü), nach 60 s von selbst zur Uhr.
@@ -251,6 +254,8 @@ Der Orbit erscheint in Home Assistant als ESPHome-Gerät. Diese Einträge lassen
 | Orbit Lautstärke | Lautstärke (wie am Drehring) |
 | Displayhelligkeit | Helligkeit (wie am Drehring und in den Einstellungen) |
 | Orbit Mikrofon stumm | Sprachassistenz hört nicht zu |
+| Orbit Cover zeigen | Album-Cover auf der Player-Seite an/aus |
+| Titel, Interpret, Album | was gerade über Music Assistant läuft |
 | Orbit Nachtmodus, Orbit Nacht ab, Orbit Nacht bis, Orbit Nacht-Helligkeit | Nachtmodus |
 | Wecker 1 / Wecker 2 | Wecker ein oder aus |
 | Wecker 1 Zeit / Wecker 2 Zeit | Weckzeit |

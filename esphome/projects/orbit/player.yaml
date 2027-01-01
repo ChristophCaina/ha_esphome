@@ -9,11 +9,13 @@
 #  darunter Zurück / Wiedergabe-Pause / Weiter zum Antippen.
 #  Drehrad = Lautstärke (5 %, nach kurzem Drücken auf der Uhr 1 %), Drücken = Wiedergabe/Pause.
 #  Rechts wischen oder „‹“ → Uhr. Menü → Medien öffnet die Seite auch von Hand.
-#  Cover folgt, wenn klar ist, wie viel Speicher bleibt.
+#  Cover: Music Assistant schickt das Album-Cover über Sendspin (190 × 190 px, rund). Ob es erscheint, stellt der
+#  Schalter „Orbit Cover zeigen“ (HA und Einstellungen am Gerät); ohne Cover (Radio, andere Quellen) steht der Text
+#  in der Mitte. Zweite Zeile: „Interpret · Album“.
 #
 #  Braucht: sprache.yaml (o_player, o_musik_resampler), ui.yaml (o_start, o_musik, o_lautstaerke, ha_time, Schriften),
 #           bedienung.yaml (o_zurueck, o_geste), schnellfeld.yaml (Schrift o_mdi)
-#  Liefert: o_gruppe (Sendspin-Player), o_pl_titel, o_pl_kuenstler, o_player_seite
+#  Liefert: o_gruppe (Sendspin-Player), o_pl_titel, o_pl_kuenstler, o_pl_album, o_cover_zeigen, o_player_seite
 # ============================================================================
 
 font:
@@ -26,6 +28,48 @@ font:
     id: o_titel_22
     size: 22
     glyphsets: [GF_Latin_Core]
+
+globals:
+  # Music Assistant hat ein Cover geschickt (und es ist noch nicht wieder weg)
+  - id: o_pl_hat_cover
+    type: bool
+    initial_value: "false"
+
+image:
+  # Album-Cover von Music Assistant (Sendspin, Rolle „artwork“), gleich in der passenden Größe angefordert
+  - platform: sendspin
+    id: o_pl_cover_platz
+    sendspin_id: o_sendspin
+    format: JPEG
+    type: RGB565
+    resize: 190x190
+    source: ALBUM
+    current_image:
+      id: o_pl_cover_bild
+    on_image_display:
+      - lvgl.image.update:
+          id: o_pl_cover
+          src: o_pl_cover_bild
+      - lambda: id(o_pl_hat_cover) = true;
+      - script.execute: o_pl_anordnen
+    on_image_clear:
+      - lambda: id(o_pl_hat_cover) = false;
+      - script.execute: o_pl_anordnen
+
+switch:
+  - platform: template
+    id: o_cover_zeigen
+    name: "Orbit Cover zeigen"
+    icon: mdi:image-album
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    on_turn_on:
+      - lvgl.widget.update: {id: o_einst_cover, state: {checked: true}}
+      - script.execute: o_pl_anordnen
+    on_turn_off:
+      - lvgl.widget.update: {id: o_einst_cover, state: {checked: false}}
+      - script.execute: o_pl_anordnen
 
 sendspin:
   id: o_sendspin
@@ -69,6 +113,11 @@ text_sensor:
     id: o_pl_kuenstler
     name: "Interpret"
     icon: mdi:account-music
+  - platform: sendspin
+    type: album
+    id: o_pl_album
+    name: "Album"
+    icon: mdi:album
 
 sensor:
   # Fortschritt für den Bogen (Millisekunden)
@@ -126,6 +175,7 @@ script:
               - lvgl.page.is_showing: o_player_seite
           then:
             - lvgl.page.show: o_start
+      - script.execute: o_pl_anordnen
       - script.execute: o_pl_zeigen
 
   - id: o_pl_zeigen
@@ -139,6 +189,8 @@ script:
           // Titel und Interpret (nur Sendspin liefert sie; sonst ein neutraler Text)
           std::string titel = gruppe ? id(o_pl_titel).state : std::string();
           std::string kuenstler = gruppe ? id(o_pl_kuenstler).state : std::string();
+          const std::string album = gruppe ? id(o_pl_album).state : std::string();
+          if (!album.empty()) kuenstler = kuenstler.empty() ? album : kuenstler + " · " + album;
           if (titel.empty()) titel = laeuft ? "Wiedergabe" : "Nichts läuft";
           lv_label_set_text(id(o_pl_titel_txt), titel.c_str());
           lv_label_set_text(id(o_pl_kuenstler_txt), kuenstler.c_str());
@@ -156,6 +208,30 @@ script:
             snprintf(b, sizeof(b), "%02d:%02d", jetzt.hour, jetzt.minute);
             lv_label_set_text(id(o_pl_uhr_txt), b);
           }
+
+  # Mit Cover: Uhr an den oberen Rand, Cover oben, Text und kleinere Knöpfe darunter; sonst alles mittig
+  - id: o_pl_anordnen
+    then:
+      - lambda: |-
+          using namespace media_player;
+          const auto g = id(o_gruppe).state;
+          const bool gruppe = g == MEDIA_PLAYER_STATE_PLAYING || g == MEDIA_PLAYER_STATE_PAUSED;
+          const bool cover = id(o_cover_zeigen).state && id(o_pl_hat_cover) && gruppe;
+          if (cover) lv_obj_clear_flag(id(o_pl_cover_rund), LV_OBJ_FLAG_HIDDEN);
+          else lv_obj_add_flag(id(o_pl_cover_rund), LV_OBJ_FLAG_HIDDEN);
+          lv_obj_align(id(o_pl_uhr_txt), LV_ALIGN_CENTER, 0, cover ? -205 : -150);
+          lv_obj_align(id(o_pl_titel_txt), LV_ALIGN_CENTER, 0, cover ? 22 : -60);
+          lv_obj_align(id(o_pl_kuenstler_txt), LV_ALIGN_CENTER, 0, cover ? 56 : -18);
+          const int y = cover ? 122 : 70, klein = cover ? 56 : 72, gross = cover ? 72 : 96, abstand = cover ? 96 : 110;
+          struct K { lv_obj_t *o; int x; int d; };
+          const K knoepfe[] = {{id(o_pl_zurueck_knopf), -abstand, klein}, {id(o_pl_toggle_knopf), 0, gross},
+                               {id(o_pl_weiter_knopf), abstand, klein}};
+          for (const auto &k : knoepfe) {
+            lv_obj_set_size(k.o, k.d, k.d);
+            lv_obj_set_style_radius(k.o, k.d / 2, LV_PART_MAIN);
+            lv_obj_align(k.o, LV_ALIGN_CENTER, k.x, y);
+          }
+          lv_obj_align(id(o_pl_laut_txt), LV_ALIGN_CENTER, 0, cover ? 178 : 150);
 
   # Drücken und Knopf in der Mitte: Wiedergabe/Pause (Music Assistant, wenn es spielt, sonst der Orbit Player)
   - id: o_pl_toggle
@@ -187,6 +263,7 @@ lvgl:
     - id: o_player_seite
       bg_color: 0x100E0C   # einfarbig: Verläufe zeigen auf dem 16-Bit-Display Streifen
       on_load:
+        - script.execute: o_pl_anordnen
         - script.execute: o_pl_zeigen
       on_swipe_right:
         - script.execute: o_geste
@@ -215,6 +292,24 @@ lvgl:
             knob:
               bg_opa: TRANSP
         - label: {id: o_pl_uhr_txt, align: CENTER, y: -150, text: "--:--", text_font: o_text_24, text_color: 0x6E665C}
+        # Cover rund oben (nur mit Cover und Schalter „Orbit Cover zeigen“)
+        - obj:
+            id: o_pl_cover_rund
+            align: CENTER
+            y: -105
+            width: 190
+            height: 190
+            radius: 95
+            clip_corner: true
+            pad_all: 0
+            border_width: 2
+            border_color: 0x2A2620
+            bg_color: 0x1A1714
+            scrollable: false
+            clickable: false
+            hidden: true
+            widgets:
+              - image: {id: o_pl_cover, align: CENTER, src: o_menu_band}   # Platzhalter bis zum ersten Cover
         - label:
             id: o_pl_titel_txt
             align: CENTER
