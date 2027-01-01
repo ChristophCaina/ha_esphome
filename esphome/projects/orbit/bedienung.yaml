@@ -180,6 +180,7 @@ lvgl:
             width: 480
             visible_row_count: 5
             options: [Medien, Wecker, Timer, Einstellungen]
+            mode: INFINITE   # läuft im Kreis, oben und unten immer Einträge zu sehen
             selected_index: 0
             bg_opa: TRANSP
             border_width: 0
