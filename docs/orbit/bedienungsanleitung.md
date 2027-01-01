@@ -53,7 +53,8 @@ Uhr
 </tr></table>
 
 Die Uhr ist die Startseite. Sie zeigt Uhrzeit und Datum, darunter den nächsten Wecker in den kommenden 24 Stunden
-(„WECKER 06:45“). Läuft ein Timer, steht die Restzeit klein oben. Der Bogen am Rand zeigt die Lautstärke.
+(„WECKER 06:45“). Läuft ein Timer, steht die Restzeit klein oben. Der Bogen am Rand zeigt die Lautstärke. Ist das Mikrofon stumm geschaltet,
+steht unten ein durchgestrichenes Mikrofon.
 
 | Auf der Uhr | Was passiert |
 |---|---|
