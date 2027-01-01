@@ -129,7 +129,7 @@ media_player:
     on_volume:
       # Lautstärke aus HA → Regler am Gerät (Bogen auf der Uhr)
       - lambda: |-
-          const float prozent = std::round(id(o_player).volume * 100.0f);
+          const float prozent = std::round(volume * 100.0f);
           if (std::fabs(id(o_lautstaerke).state - prozent) >= 1.0f)
             id(o_lautstaerke).make_call().set_value(prozent).perform();
 
