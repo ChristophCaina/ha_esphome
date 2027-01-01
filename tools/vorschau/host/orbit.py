@@ -5,7 +5,7 @@ Nimmt projects/orbit/ui.yaml (Startseite), den Wecker-Hinweis aus projects/orbit
 projects/orbit/luna.yaml. Auf host gibt es weder Touch noch Drehrad, darum fallen Touch und Tasten-Aktionen weg;
 Uhr, Datum und Wecker setzt die Szene selbst. Danach wird jeder Zustand von Luna einmal gezeigt, zum Schluss die
 Einstellungsseite aus projects/orbit/einstellungen.yaml mit Beispielwerten und das Menü aus
-projects/orbit/bedienung.yaml.
+projects/orbit/bedienung.yaml und das Schnellfeld aus projects/orbit/schnellfeld.yaml.
 
 Aufruf (aus dem Repo-Stamm):  python3 tools/vorschau/host/orbit.py > esphome/vorschau_orbit.yaml
 """
@@ -27,6 +27,8 @@ def main() -> None:
     einst = yaml.load((ESPHOME / "projects/orbit/einstellungen.yaml").read_text(), Lader)
     version = yaml.load((ESPHOME / "projects/orbit/version.yaml").read_text(), Lader)
     bedienung = yaml.load((ESPHOME / "projects/orbit/bedienung.yaml").read_text(), Lader)
+    schnell = yaml.load((ESPHOME / "projects/orbit/schnellfeld.yaml").read_text(), Lader)
+    timer = yaml.load((ESPHOME / "projects/orbit/timer.yaml").read_text(), Lader)
 
     lvgl = dict(ui["lvgl"])
     start = dict(lvgl["pages"][0])
@@ -42,7 +44,9 @@ def main() -> None:
             return [ohne_ausloeser(v) for v in wert]
         return wert
     menue_seiten = [ohne_ausloeser(seite) for seite in bedienung["lvgl"]["pages"] if seite["id"] == "o_menu"]
-    lvgl["pages"] = [start] + luna["lvgl"]["pages"] + einst_seiten + menue_seiten
+    schnell_seiten = [ohne_ausloeser(seite) for seite in schnell["lvgl"]["pages"] if seite["id"] == "o_schnell"]
+    timer_seiten = [ohne_ausloeser(seite) for seite in timer["lvgl"]["pages"] if seite["id"] == "o_timer"]
+    lvgl["pages"] = [start] + luna["lvgl"]["pages"] + einst_seiten + menue_seiten + schnell_seiten + timer_seiten
     lvgl = ohne_aktionen(lvgl)
     lvgl["displays"] = ["bild"]
     lvgl.pop("touchscreens", None)
@@ -87,6 +91,21 @@ def main() -> None:
         {"delay": "500ms"},
         {"snapshot.take": {"id": "bild", "filename": "orbit_menue_einstellungen.bmp"}},
         {"delay": "300ms"},
+        # Schnellfeld mit Helligkeit 70 %, Mikrofon an
+        {"lvgl.page.show": "o_schnell"},
+        {"lvgl.arc.update": {"id": "o_schnell_bogen", "value": 70}},
+        {"lvgl.label.update": {"id": "o_schnell_wert", "text": "70 %"}},
+        {"delay": "500ms"},
+        {"snapshot.take": {"id": "bild", "filename": "orbit_schnellfeld.bmp"}},
+        {"delay": "300ms"},
+        # Timer läuft, 3:42 übrig von 5 Minuten
+        {"lvgl.page.show": "o_timer"},
+        {"lvgl.arc.update": {"id": "o_timer_bogen", "value": 74}},
+        {"lvgl.label.update": {"id": "o_timer_zeit", "text": "03:42"}},
+        {"lvgl.label.update": {"id": "o_timer_status", "text": "läuft, Drücken hält an"}},
+        {"delay": "500ms"},
+        {"snapshot.take": {"id": "bild", "filename": "orbit_timer.bmp"}},
+        {"delay": "300ms"},
         {"lambda": "exit(0);"},
     ]
 
@@ -101,7 +120,7 @@ def main() -> None:
         "logger": {"level": "INFO"},
         "display": [{"platform": "snapshot", "id": "bild", "dimensions": "480x480",
                      "auto_clear_enabled": False, "update_interval": "never"}],
-        "font": ui["font"] + einst["font"] + bedienung["font"],
+        "font": ui["font"] + einst["font"] + bedienung["font"] + schnell["font"],
         "image": bedienung["image"],
         "globals": luna["globals"],
         "select": luna["select"],

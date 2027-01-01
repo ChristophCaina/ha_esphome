@@ -1,0 +1,194 @@
+# ============================================================================
+#  Orbit – Schnellfeld (#334, Teil von #332)
+#
+#  Auf der Uhr nach rechts wischen. Bogen am Rand = Helligkeit oder Lautstärke, in der Mitte Wert und Name.
+#  Drehrad dreht den Wert, Drücken wechselt zwischen Helligkeit und Lautstärke, am Bogen lässt er sich auch ziehen.
+#  Knöpfe unten: Mikrofon stumm (Schalter „Orbit Mikrofon stumm“, für die Sprachassistenz, sobald das Mikrofon da ist)
+#  und Wechsel Helligkeit ↔ Lautstärke.
+#  Zurück: links wischen, Drehrad 1 s halten oder 10 s ohne Bedienung.
+#
+#  Braucht: projects/orbit/ui.yaml (o_start, Schriften, Farben, o_lautstaerke), projects/orbit/bedienung.yaml
+#           (Drehrad und Drücken, o_text_32), boards/crowpanel_rotary_21.yaml (backlight)
+# ============================================================================
+
+font:
+  - file:
+      type: web
+      url: https://github.com/Templarian/MaterialDesign-Webfont/raw/v7.4.47/fonts/materialdesignicons-webfont.ttf
+    id: o_mdi
+    size: 40
+    bpp: 4
+    # Sonne, Lautsprecher, Mikrofon, Mikrofon aus
+    glyphs: ["\U000F05A8", "\U000F057E", "\U000F036C", "\U000F036D"]
+
+globals:
+  # 0 = Helligkeit, 1 = Lautstärke
+  - id: o_schnell_ziel
+    type: int
+    initial_value: "0"
+
+switch:
+  - platform: template
+    id: o_mikro_stumm
+    name: "Orbit Mikrofon stumm"
+    icon: mdi:microphone-off
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    on_turn_on:
+      - script.execute: o_schnell_zeigen
+    on_turn_off:
+      - script.execute: o_schnell_zeigen
+
+script:
+  # Bogen, Wert und Knöpfe nach dem aktuellen Stand
+  - id: o_schnell_zeigen
+    then:
+      - lambda: |-
+          const bool laut = id(o_schnell_ziel) == 1;
+          const int wert = laut ? (int) id(o_lautstaerke).state
+                                : (int) (id(backlight).remote_values.get_brightness() * 100.0f + 0.5f);
+          lv_arc_set_range(id(o_schnell_bogen), laut ? 0 : 5, 100);
+          lv_arc_set_value(id(o_schnell_bogen), wert);
+          lv_obj_set_style_arc_color(id(o_schnell_bogen), lv_color_hex(laut ? ${o_sand} : ${o_amber}), LV_PART_INDICATOR);
+          char b[8];
+          snprintf(b, sizeof(b), "%d %%", wert);
+          lv_label_set_text(id(o_schnell_wert), b);
+          lv_label_set_text(id(o_schnell_name), laut ? "Lautstärke" : "Helligkeit");
+          lv_label_set_text(id(o_schnell_symbol), laut ? "\U000F057E" : "\U000F05A8");
+          // rechter Knopf zeigt, wohin er wechselt
+          lv_label_set_text(id(o_schnell_wechsel_txt), laut ? "\U000F05A8" : "\U000F057E");
+          const bool stumm = id(o_mikro_stumm).state;
+          lv_label_set_text(id(o_schnell_mikro_txt), stumm ? "\U000F036D" : "\U000F036C");
+          lv_obj_set_style_bg_color(id(o_schnell_mikro), lv_color_hex(stumm ? ${o_amber} : 0x24211C), LV_PART_MAIN);
+          lv_obj_set_style_text_color(id(o_schnell_mikro_txt), lv_color_hex(stumm ? 0x2A1F0C : ${o_sand}), LV_PART_MAIN);
+
+  # Wert um einen Schritt (Drehrad) oder auf einen Wert (Bogen) setzen
+  - id: o_schnell_setzen
+    parameters:
+      wert: int
+    then:
+      - if:
+          condition:
+            lambda: return id(o_schnell_ziel) == 1;
+          then:
+            - number.set:
+                id: o_lautstaerke
+                value: !lambda return std::clamp(wert, 0, 100);
+          else:
+            - light.turn_on:
+                id: backlight
+                transition_length: 0s
+                brightness: !lambda return std::clamp(wert, 5, 100) / 100.0f;
+      - script.execute: o_schnell_zeigen
+      - script.execute: o_schnell_ruhe
+
+  - id: o_schnell_drehen
+    parameters:
+      schritt: int
+    then:
+      - script.execute:
+          id: o_schnell_setzen
+          wert: !lambda return lv_arc_get_value(id(o_schnell_bogen)) + schritt * 5;
+
+  - id: o_schnell_wechseln
+    then:
+      - lambda: id(o_schnell_ziel) = 1 - id(o_schnell_ziel);
+      - script.execute: o_schnell_zeigen
+      - script.execute: o_schnell_ruhe
+
+  # nach 10 s ohne Bedienung zurück zur Uhr
+  - id: o_schnell_ruhe
+    mode: restart
+    then:
+      - delay: 10s
+      - if:
+          condition:
+            lvgl.page.is_showing: o_schnell
+          then:
+            - lvgl.page.show: o_start
+
+lvgl:
+  pages:
+    - id: !extend o_start
+      on_swipe_right:
+        - lvgl.page.show: o_schnell
+    - id: o_schnell
+      bg_color: 0x151310
+      bg_grad_color: 0x0A0908
+      bg_grad_dir: VER
+      on_load:
+        - lambda: id(o_schnell_ziel) = 0;
+        - script.execute: o_schnell_zeigen
+        - script.execute: o_schnell_ruhe
+      on_unload:
+        - script.stop: o_schnell_ruhe
+      on_swipe_left:
+        - lvgl.page.show: o_start
+      widgets:
+        - arc:
+            id: o_schnell_bogen
+            align: CENTER
+            width: 440
+            height: 440
+            start_angle: 135
+            end_angle: 45
+            min_value: 5
+            max_value: 100
+            value: 50
+            adjustable: true
+            arc_color: 0x2A2620
+            arc_width: 14
+            arc_rounded: true
+            indicator:
+              arc_color: ${o_amber}
+              arc_width: 14
+              arc_rounded: true
+            knob:
+              bg_color: 0xFFE3A3
+              pad_all: 4
+            on_value:
+              - script.execute:
+                  id: o_schnell_setzen
+                  wert: !lambda return (int) x;
+        - label: {id: o_schnell_symbol, align: CENTER, y: -95, text: "\U000F05A8", text_font: o_mdi, text_color: "${o_amber}"}
+        - label: {id: o_schnell_wert, align: CENTER, y: -15, text: "-", text_font: o_uhr, text_color: "${o_text}"}
+        - label: {id: o_schnell_name, align: CENTER, y: 60, text: "Helligkeit", text_font: o_text_24, text_color: "${o_sand}"}
+        - obj:
+            id: o_schnell_mikro
+            align: CENTER
+            x: -48
+            y: 138
+            width: 72
+            height: 72
+            radius: 36
+            bg_color: 0x24211C
+            border_width: 1
+            border_color: 0x4A4336
+            shadow_width: 14
+            shadow_color: 0x000000
+            shadow_opa: 60%
+            scrollable: false
+            on_click:
+              - switch.toggle: o_mikro_stumm
+              - script.execute: o_schnell_ruhe
+            widgets:
+              - label: {id: o_schnell_mikro_txt, align: CENTER, text: "\U000F036C", text_font: o_mdi, text_color: "${o_sand}"}
+        - obj:
+            id: o_schnell_wechsel
+            align: CENTER
+            x: 48
+            y: 138
+            width: 72
+            height: 72
+            radius: 36
+            bg_color: 0x24211C
+            border_width: 1
+            border_color: 0x4A4336
+            shadow_width: 14
+            shadow_color: 0x000000
+            shadow_opa: 60%
+            scrollable: false
+            on_click:
+              - script.execute: o_schnell_wechseln
+            widgets:
+              - label: {id: o_schnell_wechsel_txt, align: CENTER, text: "\U000F057E", text_font: o_mdi, text_color: "${o_sand}"}
