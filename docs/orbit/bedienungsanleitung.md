@@ -178,7 +178,7 @@ von selbst auf.
 ## Luna, die Sprachassistentin
 
 Luna erscheint nur, solange die Sprachassistenz arbeitet, und geht danach von selbst zurück zur Uhr. Starten lässt
-sie sich mit dem Aufwachwort oder durch **Gedrückthalten** auf jeder Seite: Nach gut einer halben Sekunde hört sie zu.
+sie sich mit dem Aufwachwort **„Hey Luna“** oder durch **Gedrückthalten** auf jeder Seite: Nach gut einer halben Sekunde hört sie zu.
 
 <table class="bilder"><tr>
 <td><img src="bilder/orbit_luna_zuhoeren.png" width="150" alt="Zuhören"><br>Zuhören</td>

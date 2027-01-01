@@ -43,7 +43,7 @@ Board: [`esphome/boards/crowpanel_rotary_21.yaml`](../../esphome/boards/crowpane
 | **Luna** | Gesicht der Sprachassistenz: Zuhören, Denken, Sprechen, Fertig, Fehler, Durchsage; Nase antippen für ein „Boop“ | `luna.yaml` |
 | **Einstellungen** | Menü → Einstellungen: Helligkeit und Diagnose (Version, ESPHome, WLAN, IP, Laufzeit) | `einstellungen.yaml` |
 | **Musik** (folgt) | Player-Seite wie bei TWOTW und Konsole, Medien-Bibliothek und Radio-Favoriten aus Music Assistant | #335, #339 |
-| **Sprache** | Luna ist in HA schon Sprachsatellit (Durchsagen, Assist durch Halten); I²S liegt auf den J10-Pins, ohne reSpeaker gibt der ESP den Takt selbst. Aufwachwort und echtes Mikrofon folgen mit dem reSpeaker Flex (XVF3800) – [Sprachteil XVF3800](../audio/xvf3800.md) | `sprache.yaml` |
+| **Sprache** | Luna ist in HA Sprachsatellit: Aufwachwort „Hey Luna“ auf dem Gerät (microWakeWord), Assist auch durch Halten, Durchsagen; I²S liegt auf den J10-Pins, ohne reSpeaker gibt der ESP den Takt selbst. Das echte Mikrofon folgt mit dem reSpeaker Flex (XVF3800) – [Sprachteil XVF3800](../audio/xvf3800.md) | `sprache.yaml` |
 
 ---
 
