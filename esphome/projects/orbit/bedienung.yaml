@@ -1,0 +1,223 @@
+# ============================================================================
+#  Orbit – Bedienung: Seiten, Wischgesten, Drehrad und Menü (#333, Teil von #332)
+#
+#  Auf der Uhr:
+#    hoch/runter wischen oder Drehrad drücken → Menü
+#    links wischen → Einstellungen (projects/orbit/einstellungen.yaml), zurück mit rechts wischen
+#    rechts wischen → Schnellfeld (#334, folgt)
+#    Drehrad drehen → Helligkeit; solange Luna spricht oder Musik läuft (o_musik) die Lautstärke
+#  Im Menü:
+#    Liste durch die Mitte, gewählter Eintrag auf einem Band über die ganze Breite
+#    blättern mit Wischen oder Drehrad, öffnen mit Tippen auf das Band oder Drehrad drücken
+#    zurück: links wischen oder Drehrad 1 s halten; nach 30 s ohne Bedienung von selbst
+#  Einträge: Medien (#335/#339), Wecker (#336), Timer (#337) zeigen vorerst einen Hinweis; Einstellungen öffnet
+#  die Einstellungsseite.
+#
+#  Braucht: projects/orbit/ui.yaml (o_start, Schriften, Farben, o_lautstaerke_aendern, o_helligkeit_aendern,
+#           o_vol_zeigen, o_hell_zeigen, o_musik), projects/orbit/einstellungen.yaml (o_einst, o_hell, o_einst_ruhe),
+#           projects/orbit/luna.yaml (luna_zustand), common/wecker.yaml (wecker_klingelt, wecker_schlummern),
+#           boards/crowpanel_rotary_21.yaml (knob, knob_button, backlight)
+# ============================================================================
+
+font:
+  - file: gfonts://Manrope@500
+    id: o_text_32
+    size: 32
+    glyphs: " -.,:0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÜabcdefghijklmnopqrstuvwxyzäöüß"
+
+globals:
+  # eine Berührung der Liste hat die Auswahl verschoben – dann öffnet sie nicht
+  - id: o_menu_verschoben
+    type: bool
+    initial_value: "false"
+
+sensor:
+  - id: !extend knob
+    on_clockwise:
+      - script.execute: {id: o_drehen, schritt: 1}
+    on_anticlockwise:
+      - script.execute: {id: o_drehen, schritt: -1}
+
+binary_sensor:
+  - id: !extend knob_button
+    on_click:
+      - then:
+          - if:
+              condition:
+                or:
+                  - script.is_running: wecker_klingelt
+                  - script.is_running: wecker_schlummern
+                  - script.is_running: o_vol_zeigen
+                  - script.is_running: o_hell_zeigen
+              then:
+                # Wecker (wecker.yaml) oder Feineinstellung (ui.yaml) haben Vorrang
+                - logger.log: {tag: orbit, level: VERBOSE, format: "Drücken geht an Wecker oder Feineinstellung"}
+              else:
+                - if:
+                    condition:
+                      lvgl.page.is_showing: o_start
+                    then:
+                      - lvgl.page.show: o_menu
+                    else:
+                      - if:
+                          condition:
+                            lvgl.page.is_showing: o_menu
+                          then:
+                            - script.execute: o_menu_oeffnen
+      - min_length: 1s
+        max_length: 5s
+        then:
+          - if:
+              condition:
+                lvgl.page.is_showing: o_menu
+              then:
+                - lvgl.page.show: o_start
+
+script:
+  # Drehrad: was es tut, hängt von der Seite ab
+  - id: o_drehen
+    mode: queued
+    parameters:
+      schritt: int
+    then:
+      - if:
+          condition:
+            lvgl.page.is_showing: o_menu
+          then:
+            - lambda: |-
+                auto *r = id(o_menu_rolle);
+                const int n = r->get_options().size();
+                r->set_selected_index((r->get_selected_index() + schritt + n) % n, LV_ANIM_ON);
+            - script.execute: o_menu_ruhe
+          else:
+            - if:
+                condition:
+                  lvgl.page.is_showing: o_einst
+                then:
+                  - lvgl.slider.update:
+                      id: o_hell
+                      value: !lambda return std::clamp((int) lv_slider_get_value(id(o_hell)) + schritt * 5, 10, 100);
+                  - light.turn_on:
+                      id: backlight
+                      transition_length: 0s
+                      brightness: !lambda return lv_slider_get_value(id(o_hell)) / 100.0f;
+                  - lambda: id(o_einst_ruhe) = 0;
+                else:
+                  - if:
+                      condition:
+                        lambda: return id(luna_zustand) != 0 || id(o_musik);
+                      then:
+                        - script.execute: {id: o_lautstaerke_aendern, schritt: !lambda return schritt;}
+                      else:
+                        - if:
+                            condition:
+                              lvgl.page.is_showing: o_start
+                            then:
+                              - script.execute: {id: o_helligkeit_aendern, schritt: !lambda return schritt;}
+
+  # nach 30 s ohne Bedienung zurück zur Uhr
+  - id: o_menu_ruhe
+    mode: restart
+    then:
+      - delay: 30s
+      - if:
+          condition:
+            lvgl.page.is_showing: o_menu
+          then:
+            - lvgl.page.show: o_start
+
+  # gewählten Eintrag öffnen (Reihenfolge wie in options der Liste)
+  - id: o_menu_oeffnen
+    then:
+      - script.execute: o_menu_ruhe
+      - if:
+          condition:
+            lambda: return id(o_menu_rolle)->get_selected_index() == 3;
+          then:
+            - lvgl.page.show: o_einst
+          else:
+            - script.execute:
+                id: o_menu_hinweis
+                text: !lambda |-
+                  static const char *const FOLGT[] = {"Medien folgen mit #335", "Wecker folgt mit #336",
+                                                      "Timer folgt mit #337"};
+                  return std::string(FOLGT[std::min<size_t>(id(o_menu_rolle)->get_selected_index(), 2)]);
+
+  - id: o_menu_hinweis
+    mode: restart
+    parameters:
+      text: string
+    then:
+      - lvgl.label.update:
+          id: o_menu_hinweis_txt
+          text: !lambda return text;
+      - lvgl.widget.show: o_menu_hinweis_txt
+      - delay: 2s
+      - lvgl.widget.hide: o_menu_hinweis_txt
+
+lvgl:
+  pages:
+    - id: !extend o_start
+      on_swipe_up:
+        - lvgl.page.show: o_menu
+      on_swipe_down:
+        - lvgl.page.show: o_menu
+    - id: o_menu
+      bg_color: 0x151310
+      bg_grad_color: 0x0A0908
+      bg_grad_dir: VER
+      on_load:
+        - script.execute: o_menu_ruhe
+      on_unload:
+        - script.stop: o_menu_ruhe
+        - lvgl.widget.hide: o_menu_hinweis_txt
+      on_swipe_left:
+        - lvgl.page.show: o_start
+      widgets:
+        - roller:
+            id: o_menu_rolle
+            align: CENTER
+            width: 480
+            visible_row_count: 5
+            options: [Medien, Wecker, Timer, Einstellungen]
+            selected_index: 0
+            bg_opa: TRANSP
+            border_width: 0
+            radius: 0
+            text_font: o_text_24
+            text_color: 0x8C8170
+            text_align: CENTER
+            text_line_space: 30
+            anim_time: 180ms
+            selected:
+              bg_color: 0x3D311D
+              bg_grad_color: 0x1F190F
+              bg_grad_dir: VER
+              bg_opa: COVER
+              border_width: 1
+              border_side: [TOP]
+              border_color: 0x6E5C3B
+              text_font: o_text_32
+              text_color: 0xF7E6BF
+            on_press:
+              - lambda: id(o_menu_verschoben) = false;
+              - script.execute: o_menu_ruhe
+            on_value:
+              - lambda: id(o_menu_verschoben) = true;
+              - script.execute: o_menu_ruhe
+            on_click:
+              - if:
+                  condition:
+                    lambda: return id(o_menu_verschoben);
+                  then:
+                    - lambda: id(o_menu_verschoben) = false;
+                  else:
+                    - script.execute: o_menu_oeffnen
+        - label:
+            id: o_menu_hinweis_txt
+            align: CENTER
+            y: 185
+            hidden: true
+            text: ""
+            text_font: o_text_18
+            text_color: ${o_sand}

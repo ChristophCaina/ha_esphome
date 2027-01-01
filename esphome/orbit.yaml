@@ -18,7 +18,8 @@ packages:
   diag: !include common/diagnostics.yaml
   board: !include boards/crowpanel_rotary_21.yaml
   ui: !include projects/orbit/ui.yaml
-  einstellungen: !include projects/orbit/einstellungen.yaml   # nach oben wischen: Helligkeit + Diagnose
+  einstellungen: !include projects/orbit/einstellungen.yaml   # links wischen: Helligkeit + Diagnose
+  bedienung: !include projects/orbit/bedienung.yaml   # Menü, Wischgesten, Drehrad je Seite
   wecker: !include common/wecker.yaml
   wecker_ui: !include projects/orbit/wecker.yaml
   luna: !include projects/orbit/luna.yaml

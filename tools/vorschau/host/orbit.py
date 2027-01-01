@@ -4,7 +4,8 @@
 Nimmt projects/orbit/ui.yaml (Startseite), den Wecker-Hinweis aus projects/orbit/wecker.yaml und Luna aus
 projects/orbit/luna.yaml. Auf host gibt es weder Touch noch Drehrad, darum fallen Touch und Tasten-Aktionen weg;
 Uhr, Datum und Wecker setzt die Szene selbst. Danach wird jeder Zustand von Luna einmal gezeigt, zum Schluss die
-Einstellungsseite aus projects/orbit/einstellungen.yaml mit Beispielwerten.
+Einstellungsseite aus projects/orbit/einstellungen.yaml mit Beispielwerten und das Menü aus
+projects/orbit/bedienung.yaml.
 
 Aufruf (aus dem Repo-Stamm):  python3 tools/vorschau/host/orbit.py > esphome/vorschau_orbit.yaml
 """
@@ -25,6 +26,7 @@ def main() -> None:
     luna = yaml.load((ESPHOME / "projects/orbit/luna.yaml").read_text(), Lader)
     einst = yaml.load((ESPHOME / "projects/orbit/einstellungen.yaml").read_text(), Lader)
     version = yaml.load((ESPHOME / "projects/orbit/version.yaml").read_text(), Lader)
+    bedienung = yaml.load((ESPHOME / "projects/orbit/bedienung.yaml").read_text(), Lader)
 
     lvgl = dict(ui["lvgl"])
     start = dict(lvgl["pages"][0])
@@ -32,7 +34,15 @@ def main() -> None:
     # Einstellungen: ohne Wisch- und Seiten-Auslöser (auf host gibt es weder Touch noch die Diagnose-Sensoren)
     einst_seiten = [{k: v for k, v in seite.items() if not k.startswith("on_")}
                     for seite in einst["lvgl"]["pages"] if seite["id"] == "o_einst"]
-    lvgl["pages"] = [start] + luna["lvgl"]["pages"] + einst_seiten
+    # Menü: ohne alle Auslöser (auch in der Liste), die Szene wählt selbst aus
+    def ohne_ausloeser(wert):
+        if isinstance(wert, dict):
+            return {k: ohne_ausloeser(v) for k, v in wert.items() if not k.startswith("on_")}
+        if isinstance(wert, list):
+            return [ohne_ausloeser(v) for v in wert]
+        return wert
+    menue_seiten = [ohne_ausloeser(seite) for seite in bedienung["lvgl"]["pages"] if seite["id"] == "o_menu"]
+    lvgl["pages"] = [start] + luna["lvgl"]["pages"] + einst_seiten + menue_seiten
     lvgl = ohne_aktionen(lvgl)
     lvgl["displays"] = ["bild"]
     lvgl.pop("touchscreens", None)
@@ -68,6 +78,15 @@ def main() -> None:
         {"delay": "500ms"},
         {"snapshot.take": {"id": "bild", "filename": "orbit_einstellungen.bmp"}},
         {"delay": "300ms"},
+        # Menü: erster Eintrag gewählt, dann ein Hinweis zu einem noch fehlenden Eintrag
+        {"lvgl.page.show": "o_menu"},
+        {"lvgl.roller.update": {"id": "o_menu_rolle", "selected_index": 0, "animated": False}},
+        {"delay": "500ms"},
+        {"snapshot.take": {"id": "bild", "filename": "orbit_menue.bmp"}},
+        {"lvgl.roller.update": {"id": "o_menu_rolle", "selected_index": 3, "animated": False}},
+        {"delay": "500ms"},
+        {"snapshot.take": {"id": "bild", "filename": "orbit_menue_einstellungen.bmp"}},
+        {"delay": "300ms"},
         {"lambda": "exit(0);"},
     ]
 
@@ -82,7 +101,7 @@ def main() -> None:
         "logger": {"level": "INFO"},
         "display": [{"platform": "snapshot", "id": "bild", "dimensions": "480x480",
                      "auto_clear_enabled": False, "update_interval": "never"}],
-        "font": ui["font"] + einst["font"],
+        "font": ui["font"] + einst["font"] + bedienung["font"],
         "globals": luna["globals"],
         "select": luna["select"],
         "script": luna["script"],
