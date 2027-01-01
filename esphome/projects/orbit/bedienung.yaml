@@ -10,14 +10,15 @@
 #    Liste durch die Mitte, gewählter Eintrag auf einem Band über die ganze Breite
 #    blättern mit Wischen oder Drehrad, öffnen mit Tippen auf das Band oder Drehrad drücken
 #    zurück: links wischen oder Drehrad 1 s halten; nach 30 s ohne Bedienung von selbst
-#  Einträge: Medien (#335/#339) und Wecker (#336) zeigen vorerst einen Hinweis; Timer öffnet den Timer
-#  (projects/orbit/timer.yaml), Einstellungen die Einstellungsseite.
+#  Einträge: Medien (#335/#339) zeigt vorerst einen Hinweis; Wecker öffnet die Wecker-Liste
+#  (projects/orbit/wecker_menue.yaml, #336), Timer den Timer (projects/orbit/timer.yaml), Einstellungen die Einstellungsseite.
 #
 #  Braucht: projects/orbit/ui.yaml (o_start, Schriften, Farben, o_lautstaerke_aendern, o_helligkeit_aendern,
 #           o_vol_zeigen, o_hell_zeigen, o_musik), projects/orbit/einstellungen.yaml (o_einst, o_hell, o_einst_ruhe),
 #           projects/orbit/luna.yaml (luna_zustand), common/wecker.yaml (wecker_klingelt, wecker_schlummern),
 #           projects/orbit/schnellfeld.yaml (o_schnell, o_schnell_drehen, o_schnell_wechseln),
 #           projects/orbit/timer.yaml (o_timer, o_timer_drehen, o_timer_druecken),
+#           projects/orbit/wecker_menue.yaml (o_wecker, o_wecker_edit und ihre Skripte),
 #           boards/crowpanel_rotary_21.yaml (knob, knob_button, backlight)
 # ============================================================================
 
@@ -78,6 +79,18 @@ binary_sensor:
                                         lvgl.page.is_showing: o_timer
                                       then:
                                         - script.execute: o_timer_druecken
+                                      else:
+                                        - if:
+                                            condition:
+                                              lvgl.page.is_showing: o_wecker
+                                            then:
+                                              - script.execute: o_wecker_waehlen
+                                            else:
+                                              - if:
+                                                  condition:
+                                                    lvgl.page.is_showing: o_wecker_edit
+                                                  then:
+                                                    - script.execute: o_wecker_edit_feld
       - min_length: 1s
         max_length: 5s
         then:
@@ -87,6 +100,8 @@ binary_sensor:
                   - lvgl.page.is_showing: o_menu
                   - lvgl.page.is_showing: o_schnell
                   - lvgl.page.is_showing: o_timer
+                  - lvgl.page.is_showing: o_wecker
+                  - lvgl.page.is_showing: o_wecker_edit
               then:
                 - lvgl.page.show: o_start
 
@@ -97,6 +112,16 @@ script:
     parameters:
       schritt: int
     then:
+      - if:
+          condition:
+            lvgl.page.is_showing: o_wecker
+          then:
+            - script.execute: {id: o_wecker_liste_drehen, schritt: !lambda return schritt;}
+      - if:
+          condition:
+            lvgl.page.is_showing: o_wecker_edit
+          then:
+            - script.execute: {id: o_wecker_edit_drehen, schritt: !lambda return schritt;}
       - if:
           condition:
             lvgl.page.is_showing: o_timer
@@ -134,7 +159,10 @@ script:
                         else:
                           - if:
                               condition:
-                                lambda: return id(luna_zustand) != 0 || id(o_musik);
+                                and:
+                                  - lambda: return id(luna_zustand) != 0 || id(o_musik);
+                                  - not: {lvgl.page.is_showing: o_wecker}
+                                  - not: {lvgl.page.is_showing: o_wecker_edit}
                               then:
                                 - script.execute: {id: o_lautstaerke_aendern, schritt: !lambda return schritt;}
                               else:
@@ -161,6 +189,11 @@ script:
       - script.execute: o_menu_ruhe
       - if:
           condition:
+            lambda: return id(o_menu_rolle)->get_selected_index() == 1;
+          then:
+            - lvgl.page.show: o_wecker
+      - if:
+          condition:
             lambda: return id(o_menu_rolle)->get_selected_index() == 2;
           then:
             - lvgl.page.show: o_timer
@@ -171,13 +204,11 @@ script:
             - lvgl.page.show: o_einst
       - if:
           condition:
-            lambda: return id(o_menu_rolle)->get_selected_index() < 2;
+            lambda: return id(o_menu_rolle)->get_selected_index() == 0;
           then:
             - script.execute:
                 id: o_menu_hinweis
-                text: !lambda |-
-                  static const char *const FOLGT[] = {"Medien folgen mit #335", "Wecker folgt mit #336"};
-                  return std::string(FOLGT[std::min<size_t>(id(o_menu_rolle)->get_selected_index(), 1)]);
+                text: "Medien folgen mit #335"
 
   - id: o_menu_hinweis
     mode: restart

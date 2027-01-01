@@ -5,7 +5,8 @@ Nimmt projects/orbit/ui.yaml (Startseite), den Wecker-Hinweis aus projects/orbit
 projects/orbit/luna.yaml. Auf host gibt es weder Touch noch Drehrad, darum fallen Touch und Tasten-Aktionen weg;
 Uhr, Datum und Wecker setzt die Szene selbst. Danach wird jeder Zustand von Luna einmal gezeigt, zum Schluss die
 Einstellungsseite aus projects/orbit/einstellungen.yaml mit Beispielwerten und das Menü aus
-projects/orbit/bedienung.yaml und das Schnellfeld aus projects/orbit/schnellfeld.yaml.
+projects/orbit/bedienung.yaml, das Schnellfeld aus projects/orbit/schnellfeld.yaml, der Timer und die
+Wecker-Seiten aus projects/orbit/wecker_menue.yaml.
 
 Aufruf (aus dem Repo-Stamm):  python3 tools/vorschau/host/orbit.py > esphome/vorschau_orbit.yaml
 """
@@ -29,6 +30,7 @@ def main() -> None:
     bedienung = yaml.load((ESPHOME / "projects/orbit/bedienung.yaml").read_text(), Lader)
     schnell = yaml.load((ESPHOME / "projects/orbit/schnellfeld.yaml").read_text(), Lader)
     timer = yaml.load((ESPHOME / "projects/orbit/timer.yaml").read_text(), Lader)
+    wecker_menue = yaml.load((ESPHOME / "projects/orbit/wecker_menue.yaml").read_text(), Lader)
 
     lvgl = dict(ui["lvgl"])
     start = dict(lvgl["pages"][0])
@@ -46,7 +48,9 @@ def main() -> None:
     menue_seiten = [ohne_ausloeser(seite) for seite in bedienung["lvgl"]["pages"] if seite["id"] == "o_menu"]
     schnell_seiten = [ohne_ausloeser(seite) for seite in schnell["lvgl"]["pages"] if seite["id"] == "o_schnell"]
     timer_seiten = [ohne_ausloeser(seite) for seite in timer["lvgl"]["pages"] if seite["id"] == "o_timer"]
-    lvgl["pages"] = [start] + luna["lvgl"]["pages"] + einst_seiten + menue_seiten + schnell_seiten + timer_seiten
+    wecker_seiten = [ohne_ausloeser(seite) for seite in wecker_menue["lvgl"]["pages"]]
+    lvgl["pages"] = ([start] + luna["lvgl"]["pages"] + einst_seiten + menue_seiten + schnell_seiten + timer_seiten
+                     + wecker_seiten)
     lvgl = ohne_aktionen(lvgl)
     lvgl["displays"] = ["bild"]
     lvgl.pop("touchscreens", None)
@@ -105,6 +109,33 @@ def main() -> None:
         {"lvgl.label.update": {"id": "o_timer_status", "text": "läuft, Drücken hält an"}},
         {"delay": "500ms"},
         {"snapshot.take": {"id": "bild", "filename": "orbit_timer.bmp"}},
+        {"delay": "300ms"},
+        # Wecker: Liste (Wecker 1 an, gewählt), Bearbeiten (Minute gewählt), Klingeln
+        {"lvgl.page.show": "o_wecker"},
+        {"lvgl.widget.update": {"id": "o_wl_1", "border_color": 0xE8B974}},
+        {"lvgl.widget.update": {"id": "o_wl_1_an", "state": {"checked": True}}},
+        {"lvgl.label.update": {"id": "o_wl_1_zeit", "text": "06:45"}},
+        {"lvgl.label.update": {"id": "o_wl_2_zeit", "text": "09:00", "text_color": 0x6E665C}},
+        {"lvgl.label.update": {"id": "o_wl_2_tage", "text": "Wochenende"}},
+        {"delay": "500ms"},
+        {"snapshot.take": {"id": "bild", "filename": "orbit_wecker.bmp"}},
+        {"delay": "300ms"},
+        {"lvgl.page.show": "o_wecker_edit"},
+        {"lvgl.widget.update": {"id": "o_we_an", "state": {"checked": True}}},
+        {"lvgl.label.update": {"id": "o_we_h", "text": "06", "text_color": 0xF2EDE4}},
+        {"lvgl.label.update": {"id": "o_we_m", "text": "45", "text_color": 0xE8B974}},
+    ] + [
+        {"lvgl.widget.update": {"id": f"o_we_tag_{bit}", "bg_color": 0xE8B974}} for bit in range(1, 6)
+    ] + [
+        {"lvgl.label.update": {"id": f"o_we_tag_{bit}_txt", "text_color": 0x0E0D0C}} for bit in range(1, 6)
+    ] + [
+        {"delay": "500ms"},
+        {"snapshot.take": {"id": "bild", "filename": "orbit_wecker_bearbeiten.bmp"}},
+        {"delay": "300ms"},
+        {"lvgl.page.show": "o_alarm"},
+        {"lvgl.label.update": {"id": "o_alarm_uhr", "text": "06:45"}},
+        {"delay": "500ms"},
+        {"snapshot.take": {"id": "bild", "filename": "orbit_wecker_klingelt.bmp"}},
         {"delay": "300ms"},
         {"lambda": "exit(0);"},
     ]
