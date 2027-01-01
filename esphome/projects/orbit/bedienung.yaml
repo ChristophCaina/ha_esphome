@@ -100,7 +100,14 @@ binary_sensor:
                                                   then:
                                                     - script.execute: o_wecker_edit_feld
     # Halten: auslösen, sobald die Zeit erreicht ist; Loslassen vorher bricht ab
+    # Das Drehrad drückt man über das Display: der Touch meldet dabei zusätzlich einen Tipper an der Fingerstelle
+    # (z. B. Timer startet und hält gleich wieder an). Beim Drücken den Touch bis zum Loslassen stummschalten,
+    # es zählt nur die Taste.
     on_press:
+      - lambda: |-
+          for (lv_indev_t *i = lv_indev_get_next(nullptr); i != nullptr; i = lv_indev_get_next(i))
+            if (lv_indev_get_type(i) == LV_INDEV_TYPE_POINTER)
+              lv_indev_wait_release(i);
       - script.execute: o_halten
     on_release:
       - script.stop: o_halten
@@ -120,21 +127,34 @@ script:
           else:
             - script.execute: o_sprache_starten
 
-  # Sprachassistenz starten. Bis der reSpeaker Flex da ist, nur die Rückmeldung: Luna hört zu, nach 5 s Uhr.
-  # Später hier voice_assistant.start (und Luna folgt den Ereignissen der Sprachassistenz).
+  # Sprachassistenz (sprache.yaml): halten startet Assist, nochmals halten bricht ab.
+  # Mikrofon stumm: Luna zeigt kurz „Fehler“ statt zuzuhören.
   - id: o_sprache_starten
     mode: restart
     then:
       - logger.log: {tag: orbit, format: "Halten: Sprachassistenz"}
-      - script.execute: {id: luna_zeigen, zustand: 1}
-      - delay: 5s
       - if:
           condition:
-            lambda: return id(luna_zustand) == 1;
+            voice_assistant.is_running:
           then:
+            - voice_assistant.stop:
             - script.execute: {id: luna_zeigen, zustand: 0}
+          else:
+            - if:
+                condition:
+                  switch.is_on: o_mikro_stumm
+                then:
+                  - script.execute: {id: luna_zeigen, zustand: 5}
+                else:
+                  - voice_assistant.start:
 
   # Eine Ebene zurück (rechts wischen, „‹“)
+  # Jede Wischgeste ruft das zuerst auf: LVGL meldet beim Loslassen sonst zusätzlich einen Tipper auf das
+  # Element unter dem Finger (z. B. startete Zurückwischen auf der Timer-Zeit den Timer).
+  # Läuft im Ereignis der Geste, daher ohne Verzögerung davor.
+  - id: o_geste
+    then:
+      - lambda: lv_indev_wait_release(lv_indev_active());
   - id: o_zurueck
     then:
       - if:
@@ -278,8 +298,10 @@ lvgl:
   pages:
     - id: !extend o_start
       on_swipe_up:
+        - script.execute: o_geste
         - lvgl.page.show: o_menu
       on_swipe_down:
+        - script.execute: o_geste
         - lvgl.page.show: o_menu
     - id: o_menu
       bg_color: 0x100E0C   # einfarbig: Verläufe zeigen auf dem 16-Bit-Display Streifen
@@ -289,6 +311,7 @@ lvgl:
         - script.stop: o_menu_ruhe
         - lvgl.widget.hide: o_menu_hinweis_txt
       on_swipe_right:
+        - script.execute: o_geste
         - script.execute: o_zurueck
       widgets:
         - roller:

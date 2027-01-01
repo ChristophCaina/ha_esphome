@@ -101,14 +101,25 @@ def main() -> None:
         {"delay": "500ms"},
         {"snapshot.take": {"id": "bild", "filename": "orbit_schnellfeld.bmp"}},
         {"delay": "300ms"},
-        # Timer läuft, 3:42 übrig von 5 Minuten
+        # Timer „Nudeln“ läuft (1 von 2), 3:42 übrig von 5 Minuten
         {"lvgl.page.show": "o_timer"},
+        {"lvgl.label.update": {"id": "o_timer_titel", "text": "Nudeln · 1/2"}},
         {"lvgl.arc.update": {"id": "o_timer_bogen", "value": 74}},
         {"lvgl.label.update": {"id": "o_timer_zeit", "text": "03:42"}},
-        {"lvgl.label.update": {"id": "o_timer_status", "text": "läuft, Drücken hält an"}},
+        {"lvgl.label.update": {"id": "o_timer_status", "text": "per Sprache gestellt"}},
         {"delay": "500ms"},
         {"snapshot.take": {"id": "bild", "filename": "orbit_timer.bmp"}},
         {"delay": "300ms"},
+        # am Gerät gestellter Timer angehalten, Auswahl „Weiter“
+        {"lvgl.label.update": {"id": "o_timer_titel", "text": "Timer"}},
+        {"lvgl.widget.hide": "o_timer_status"},
+        {"lvgl.widget.show": "o_timer_auswahl"},
+        {"lvgl.widget.update": {"id": "o_timer_weiter", "border_color": 0xE8B974}},
+        {"delay": "500ms"},
+        {"snapshot.take": {"id": "bild", "filename": "orbit_timer_angehalten.bmp"}},
+        {"delay": "300ms"},
+        {"lvgl.widget.show": "o_timer_status"},
+        {"lvgl.widget.hide": "o_timer_auswahl"},
         # Wecker: Liste (Wecker 1 an, gewählt), Bearbeiten (Minute gewählt), Klingeln
         {"lvgl.page.show": "o_wecker"},
         {"lvgl.widget.update": {"id": "o_wl_1", "border_color": 0xE8B974}},

@@ -37,13 +37,13 @@ Board: [`esphome/boards/crowpanel_rotary_21.yaml`](../../esphome/boards/crowpane
 | **Uhr** | Startseite mit Uhrzeit, Datum und nächstem Wecker, Bogen am Rand = Lautstärke. Drehen stellt die Helligkeit (bei Musik oder während Luna spricht die Lautstärke), kurz Drücken zeigt die Feineinstellung in 1-%-Schritten | `ui.yaml` |
 | **Menü** | Liste im Kreis mit goldenem Band: Medien, Wecker, Timer, Einstellungen. Blättern mit Drehring oder Wischen, öffnen mit Drücken oder Tippen | `bedienung.yaml` |
 | **Schnellfeld** | Auf der Uhr nach links wischen: Helligkeit oder Lautstärke am Bogen, Mikrofon stumm | `schnellfeld.yaml` |
-| **Timer** | Eieruhr 1–120 min mit Bogen für die Restzeit; läuft im Hintergrund weiter, Restzeit klein auf der Uhr; am Ende Ereignis `esphome.orbit_timer` für HA | `timer.yaml` |
+| **Timer** | Mehrere Timer, am Gerät (1–120 min) oder per Sprache gestellt, in einer Liste; laufen im Hintergrund weiter, der nächste klein auf der Uhr; Sensor „Timer“, Aktionen zum Stellen aus HA, am Ende Ereignis `esphome.orbit_timer` | `timer.yaml` |
 | **Wecker** | Zwei Wecker mit Zeit, Wochentagen und ansteigender Lautstärke; einstellen am Gerät (Menü → Wecker) oder in HA; Klingel-Seite mit Schlummern und Aus; Schlummerdauer einstellbar | `common/wecker.yaml`, `wecker.yaml`, `wecker_menue.yaml` |
 | **Nachtmodus** | Display zu festen Zeiten dunkler | `nachtmodus.yaml` |
 | **Luna** | Gesicht der Sprachassistenz: Zuhören, Denken, Sprechen, Fertig, Fehler, Durchsage; Nase antippen für ein „Boop“ | `luna.yaml` |
 | **Einstellungen** | Menü → Einstellungen: Helligkeit und Diagnose (Version, ESPHome, WLAN, IP, Laufzeit) | `einstellungen.yaml` |
 | **Musik** (folgt) | Player-Seite wie bei TWOTW und Konsole, Medien-Bibliothek und Radio-Favoriten aus Music Assistant | #335, #339 |
-| **Sprache** (folgt) | Aufwachwort und Assist über den reSpeaker Flex (XVF3800) mit Echounterdrückung | [Sprachteil XVF3800](../audio/xvf3800.md) |
+| **Sprache** | Luna ist in HA schon Sprachsatellit (Durchsagen, Assist durch Halten); I²S liegt auf den J10-Pins, ohne reSpeaker gibt der ESP den Takt selbst. Aufwachwort und echtes Mikrofon folgen mit dem reSpeaker Flex (XVF3800) – [Sprachteil XVF3800](../audio/xvf3800.md) | `sprache.yaml` |
 
 ---
 
@@ -112,6 +112,10 @@ Das Gerät erscheint als ESPHome-Gerät `orbit`.
 - Gehäuse (3D-Druck, PETG): [`hardware/projects/orbit/stl/`](../../hardware/projects/orbit/stl/)
 
 ---
+
+> [!WARNING]
+> Seit `sprache.yaml` (#355) sind GPIO19/20 (USB) und GPIO43/44 (UART0) I²S-Pins. Logs gibt es nur noch über das
+> Netzwerk, Updates nur per OTA. Rettung über J10 mit GPIO0 und RESET ([`adapter-j10.md`](adapter-j10.md)).
 
 ## Aufbau der Dateien
 

@@ -301,10 +301,13 @@ lvgl:
       on_unload:
         - script.stop: o_wecker_ruhe
       on_swipe_right:
+        - script.execute: o_geste
         - script.execute: o_zurueck
       on_swipe_up:
+        - script.execute: o_geste
         - script.execute: {id: o_wecker_liste_drehen, schritt: 1}
       on_swipe_down:
+        - script.execute: o_geste
         - script.execute: {id: o_wecker_liste_drehen, schritt: -1}
       widgets:
         - label: {align: CENTER, y: -170, text: "Wecker", text_font: o_text_24, text_color: "${o_sand}"}
@@ -414,10 +417,13 @@ lvgl:
       on_unload:
         - script.stop: o_wecker_ruhe
       on_swipe_right:
+        - script.execute: o_geste
         - script.execute: o_zurueck
       on_swipe_up:
+        - script.execute: o_geste
         - script.execute: {id: o_wecker_edit_drehen, schritt: 1}
       on_swipe_down:
+        - script.execute: o_geste
         - script.execute: {id: o_wecker_edit_drehen, schritt: -1}
       widgets:
         - label: {id: o_we_titel, align: CENTER, y: -175, text: "Wecker 1", text_font: o_text_24, text_color: "${o_sand}"}

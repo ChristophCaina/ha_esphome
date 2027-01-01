@@ -3,7 +3,7 @@
 #
 #  Auf der Uhr nach links wischen. Bogen am Rand = Helligkeit oder Lautstärke, in der Mitte Wert und Name.
 #  Drehrad dreht den Wert, Drücken wechselt zwischen Helligkeit und Lautstärke, am Bogen lässt er sich auch ziehen.
-#  Knöpfe unten: Mikrofon stumm (Schalter „Orbit Mikrofon stumm“, für die Sprachassistenz, sobald das Mikrofon da ist)
+#  Knöpfe unten: Mikrofon stumm (Schalter „Orbit Mikrofon stumm“; die Uhr zeigt dann unten ein durchgestrichenes Mikrofon)
 #  und Wechsel Helligkeit ↔ Lautstärke.
 #  Zurück: rechts wischen, „‹“ oder 10 s ohne Bedienung.
 #
@@ -36,8 +36,10 @@ switch:
     restore_mode: RESTORE_DEFAULT_OFF
     on_turn_on:
       - script.execute: o_schnell_zeigen
+      - lvgl.widget.show: o_uhr_mikro_aus
     on_turn_off:
       - script.execute: o_schnell_zeigen
+      - lvgl.widget.hide: o_uhr_mikro_aus
 
 script:
   # Bogen, Wert und Knöpfe nach dem aktuellen Stand
@@ -107,11 +109,32 @@ script:
           then:
             - lvgl.page.show: o_start
 
+esphome:
+  on_boot:
+    - priority: -100
+      then:
+        - if:
+            condition:
+              switch.is_on: o_mikro_stumm
+            then:
+              - lvgl.widget.show: o_uhr_mikro_aus
+
 lvgl:
   pages:
     - id: !extend o_start
       on_swipe_left:
+        - script.execute: o_geste
         - lvgl.page.show: o_schnell
+      # Mikrofon stumm: kleines Symbol unten auf der Uhr (in der Lücke des Lautstärke-Bogens)
+      widgets:
+        - label:
+            id: o_uhr_mikro_aus
+            align: CENTER
+            y: 178
+            hidden: true
+            text: "\U000F036D"
+            text_font: o_mdi
+            text_color: ${o_amber}
     - id: o_schnell
       bg_color: 0x100E0C   # einfarbig: Verläufe zeigen auf dem 16-Bit-Display Streifen
       on_load:
@@ -121,6 +144,7 @@ lvgl:
       on_unload:
         - script.stop: o_schnell_ruhe
       on_swipe_right:
+        - script.execute: o_geste
         - script.execute: o_zurueck
       widgets:
         - arc:

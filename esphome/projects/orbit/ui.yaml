@@ -28,7 +28,7 @@ font:
   - file: gfonts://Manrope@500
     id: o_text_24
     size: 24
-    glyphs: " %-.,:0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÜabcdefghijklmnopqrstuvwxyzäöüß"
+    glyphs: " %-.,:/+·'0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÜabcdefghijklmnopqrstuvwxyzäöüß"   # · / + für die Timer
 
 number:
   - platform: template

@@ -68,6 +68,7 @@ lvgl:
       on_unload:
         - script.stop: o_einst_lauf
       on_swipe_right:
+        - script.execute: o_geste
         - script.execute: o_zurueck
       on_press:
         - lambda: id(o_einst_ruhe) = 0;
