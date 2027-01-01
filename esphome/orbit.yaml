@@ -13,6 +13,7 @@ substitutions:
 
 packages:
   base: !include common/base.yaml
+  version: !include projects/orbit/version.yaml   # Projekt und Version (build_nr dort erhöhen)
   wifi: !include common/wifi.yaml
   diag: !include common/diagnostics.yaml
   board: !include boards/crowpanel_rotary_21.yaml

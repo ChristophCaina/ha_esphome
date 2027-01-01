@@ -1,0 +1,46 @@
+# ============================================================================
+#  Projektversion (#306): Hinweis, wenn ein PR Geräte ändert, ohne deren build_nr zu erhöhen.
+#  Nur ein Kommentar im PR (wird bei jedem Lauf aktualisiert), der Lauf schlägt nie fehl.
+#  Prüfung: tools/ci/version_hinweis.py
+# ============================================================================
+name: Version
+
+on:
+  pull_request:
+    paths:
+      - "esphome/**"
+      - "tools/ci/version_hinweis.py"
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  hinweis:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: build_nr prüfen und Kommentar schreiben
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          text=$(python3 tools/ci/version_hinweis.py "${{ github.event.pull_request.base.sha }}" "${{ github.event.pull_request.head.sha }}")
+          marke="<!-- version-hinweis -->"
+          alt=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments?per_page=100" \
+            --jq "[.[] | select(.body | startswith(\"$marke\"))][0].id // empty")
+          if [ -n "$text" ]; then
+            printf '%s\n' "$text" >> "$GITHUB_STEP_SUMMARY"
+            body="$marke"$'\n'"$text"
+            if [ -n "$alt" ]; then
+              gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$alt" -f body="$body" > /dev/null
+            else
+              gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -f body="$body" > /dev/null
+            fi
+          elif [ -n "$alt" ]; then
+            # Inzwischen erhöht: den alten Hinweis entfernen
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/issues/comments/$alt"
+          fi

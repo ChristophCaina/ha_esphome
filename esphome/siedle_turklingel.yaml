@@ -2,6 +2,8 @@ substitutions:
   name: siedletuerklingel
   friendly_name: Siedle Türklingel
   min_version: "2026.12.0"
+  projekt: siedle-tuerklingel
+  build_nr: "1"        # Projektversion (common/projekt.yaml): bei jeder Änderung erhöhen
   comment: Steuerung der Siedle Türsprechanlage
   ip: 192.168.52.196
   status_led_pin: GPIO21
@@ -12,6 +14,7 @@ substitutions:
 packages:
   board: !include boards/xiao_esp32_s3.yaml
   base: !include common/base.yaml
+  projekt: !include common/projekt.yaml
   wifi: !include common/wifi.yaml
   ble: !include common/ble.yaml
   bru: !include common/bru.yaml       # BRU-Kopplung (für Tests zeitweise auf der Enterprise-Konsole)

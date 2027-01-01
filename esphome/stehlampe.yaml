@@ -2,6 +2,8 @@ substitutions:
   name: "stehlampe"
   friendly_name: "Stehlampe"
   min_version: "2026.12.0"
+  projekt: stehlampe
+  build_nr: "1"        # Projektversion (common/projekt.yaml): bei jeder Änderung erhöhen
   comment: "Stehlampe Schlafzimmer (ehemals Tuya) [board: wb3l]"
   api_encryption: !secret stehlampe__encryption_key
   identify_light: lamp
@@ -13,6 +15,7 @@ substitutions:
 
 packages:
   base: !include common/base.yaml
+  projekt: !include common/projekt.yaml
   wifi: !include common/wifi.yaml
   board: !include boards/wb3l.yaml
   identify: !include common/identify.yaml
@@ -20,11 +23,6 @@ packages:
   diag: !include common/diagnostics.yaml
   web: !include common/webserver.yaml
   
-esphome:
-  project:
-    name: "TUYA-Replacement.Stehlampe"
-    version: "1.0"
-
 tuya:
 
 light:

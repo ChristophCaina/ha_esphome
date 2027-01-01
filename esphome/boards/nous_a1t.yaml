@@ -7,11 +7,6 @@ esp8266:
   restore_from_flash: true
   early_pin_init: False
 
-esphome:
-  project:
-    name: "NOUS.Smart-Wifi-Socket"
-    version: "A1T"
-
 wifi:
   fast_connect: on
 
