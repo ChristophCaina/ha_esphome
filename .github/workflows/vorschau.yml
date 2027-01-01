@@ -184,7 +184,7 @@ jobs:
             echo
             echo "![]($basis/wandpanel_start.png?v=$v) ![]($basis/wandpanel_licht.png?v=$v) ![]($basis/wandpanel_musik.png?v=$v) ![]($basis/wandpanel_klingel.png?v=$v) ![]($basis/wandpanel_alarm_rot.png?v=$v) ![]($basis/wandpanel_einstellungen.png?v=$v)"
             echo
-            echo "**Orbit** (Startseite, Luna, Einstellungen, Menü)"
+            echo "**Orbit** (Startseite, Luna, Einstellungen, Menü, Schnellfeld)"
             echo
             echo "| Uhr | Zuhören | Denken | Sprechen |"
             echo "|---|---|---|---|"
@@ -194,9 +194,9 @@ jobs:
             echo "|---|---|---|---|"
             echo "| ![]($basis/orbit_luna_bereit.png?v=$v) | ![]($basis/orbit_luna_fehler.png?v=$v) | ![]($basis/orbit_luna_durchsage.png?v=$v) | ![]($basis/orbit_luna_boop.png?v=$v) |"
             echo
-            echo "| Einstellungen | Menü | Menü: Einstellungen |"
-            echo "|---|---|---|"
-            echo "| ![]($basis/orbit_einstellungen.png?v=$v) | ![]($basis/orbit_menue.png?v=$v) | ![]($basis/orbit_menue_einstellungen.png?v=$v) |"
+            echo "| Einstellungen | Menü | Menü: Einstellungen | Schnellfeld |"
+            echo "|---|---|---|---|"
+            echo "| ![]($basis/orbit_einstellungen.png?v=$v) | ![]($basis/orbit_menue.png?v=$v) | ![]($basis/orbit_menue_einstellungen.png?v=$v) | ![]($basis/orbit_schnellfeld.png?v=$v) |"
           } > kommentar.md
           id=$(gh api "repos/$REPO/issues/$PR/comments" --paginate -q '.[] | select(.body | startswith("<!-- vorschau-lvgl -->")) | .id' | head -1)
           if [ -n "$id" ]; then
