@@ -2,14 +2,15 @@
 #  Orbit – Oberfläche (rund, 480 × 480), erster Stand: Startseite
 #
 #  Startseite wie im Entwurf „Orbit UI-Entwürfe“ (Main): Uhrzeit, Datum, Bogen am Rand = Lautstärke.
-#  Drehen ändert die Lautstärke in 5-%-Schritten (bis der Player da ist: nur die Anzeige, Zahl „Orbit Lautstärke“).
-#  Beim Drehen zeigt die Mitte kurz die Lautstärke in %, danach wieder die Uhr.
-#  Drücken, solange die Lautstärke zu sehen ist: Feineinstellung in 1-%-Schritten (Zahl in Sand statt Bernstein),
+#  Was das Drehrad tut, entscheidet projects/orbit/bedienung.yaml (#333): auf der Uhr die Helligkeit, solange Luna
+#  spricht oder Musik läuft (o_musik) die Lautstärke. Hier liegen nur die Schritte und die Anzeige dazu:
+#  o_lautstaerke_aendern / o_helligkeit_aendern (Schritt +1/-1) zeigen kurz den Wert in % mit dem Bogen,
+#  darunter „Lautstärke“ bzw. „Helligkeit“, danach wieder die Uhr.
+#  Drücken, solange ein Wert zu sehen ist: Feineinstellung in 1-%-Schritten (Zahl in Sand statt Bernstein),
 #  nochmal drücken wieder 5 %. Zurück auf der Uhr gilt wieder 5 %.
-#  Drücken: Menü folgt in einem eigenen PR.
 #
 #  Farben: Hintergrund #0e0d0c, Text #f2ede4, Sand #d8c3a5, Bernstein #e8b974. Schrift Manrope.
-#  Braucht: boards/crowpanel_rotary_21.yaml (panel, panel_touch, knob, knob_button), time ha_time (base.yaml)
+#  Braucht: boards/crowpanel_rotary_21.yaml (panel, panel_touch, knob_button, backlight), time ha_time (base.yaml)
 # ============================================================================
 
 substitutions:
@@ -45,45 +46,81 @@ number:
           id: o_vol_bogen
           value: !lambda return (int) x;
 
-sensor:
-  - id: !extend knob
-    on_clockwise:
-      - number.set:
-          id: o_lautstaerke
-          value: !lambda |-
-            return std::min(100.0f, id(o_lautstaerke).state + (id(o_vol_fein) ? 1 : 5));
-      - script.execute: o_vol_zeigen
-    on_anticlockwise:
-      - number.set:
-          id: o_lautstaerke
-          value: !lambda |-
-            return std::max(0.0f, id(o_lautstaerke).state - (id(o_vol_fein) ? 1 : 5));
-      - script.execute: o_vol_zeigen
-
 globals:
-  # Feineinstellung (1 %) statt 5 %, nur solange die Lautstärke angezeigt wird
+  # Feineinstellung (1 %) statt 5 %, nur solange Lautstärke oder Helligkeit angezeigt wird
   - id: o_vol_fein
+    type: bool
+    initial_value: "false"
+  # Musik läuft: das Drehrad stellt auf der Uhr die Lautstärke statt der Helligkeit (setzt der Player, #335)
+  - id: o_musik
     type: bool
     initial_value: "false"
 
 script:
+  - id: o_lautstaerke_aendern
+    parameters:
+      schritt: int
+    then:
+      - number.set:
+          id: o_lautstaerke
+          value: !lambda |-
+            return std::clamp(id(o_lautstaerke).state + schritt * (id(o_vol_fein) ? 1 : 5), 0.0f, 100.0f);
+      - script.execute: o_vol_zeigen
+
+  - id: o_helligkeit_aendern
+    parameters:
+      schritt: int
+    then:
+      - light.turn_on:
+          id: backlight
+          transition_length: 0s
+          brightness: !lambda |-
+            const float h = id(backlight).remote_values.is_on() ? id(backlight).remote_values.get_brightness() : 0.0f;
+            return std::clamp(h + schritt * (id(o_vol_fein) ? 0.01f : 0.05f), 0.05f, 1.0f);
+      - script.execute: o_hell_zeigen
+
   # Lautstärke in der Mitte statt der Uhr; jede weitere Drehung verlängert die Anzeige
   - id: o_vol_zeigen
     mode: restart
     then:
-      - lvgl.label.update:
-          id: o_vol_txt
-          text: !lambda |-
-            char b[8];
-            snprintf(b, sizeof(b), "%d %%", (int) id(o_lautstaerke).state);
-            return std::string(b);
+      - script.stop: o_hell_zeigen
       - lambda: |-
+          char b[8];
+          snprintf(b, sizeof(b), "%d %%", (int) id(o_lautstaerke).state);
+          lv_label_set_text(id(o_vol_txt), b);
           lv_obj_set_style_text_color(id(o_vol_txt), lv_color_hex(id(o_vol_fein) ? ${o_sand} : ${o_amber}), LV_PART_MAIN);
+          lv_label_set_text(id(o_modus_txt), "Lautstärke");
+          lv_arc_set_value(id(o_vol_bogen), (int) id(o_lautstaerke).state);
+          lv_obj_set_style_arc_color(id(o_vol_bogen), lv_color_hex(${o_sand}), LV_PART_INDICATOR);
       - lvgl.widget.hide: [o_uhr_txt, o_datum_txt]
-      - lvgl.widget.show: o_vol_txt
+      - lvgl.widget.show: [o_vol_txt, o_modus_txt]
       - delay: 2s
       - lambda: id(o_vol_fein) = false;
-      - lvgl.widget.hide: o_vol_txt
+      - lvgl.widget.hide: [o_vol_txt, o_modus_txt]
+      - lvgl.widget.show: [o_uhr_txt, o_datum_txt]
+
+  # Helligkeit genauso, der Bogen zeigt dabei kurz die Helligkeit (Bernstein) statt der Lautstärke
+  - id: o_hell_zeigen
+    mode: restart
+    then:
+      - script.stop: o_vol_zeigen
+      - lambda: |-
+          const int h = (int) (id(backlight).remote_values.get_brightness() * 100.0f + 0.5f);
+          char b[8];
+          snprintf(b, sizeof(b), "%d %%", h);
+          lv_label_set_text(id(o_vol_txt), b);
+          lv_obj_set_style_text_color(id(o_vol_txt), lv_color_hex(id(o_vol_fein) ? ${o_sand} : ${o_amber}), LV_PART_MAIN);
+          lv_label_set_text(id(o_modus_txt), "Helligkeit");
+          lv_arc_set_value(id(o_vol_bogen), h);
+          lv_obj_set_style_arc_color(id(o_vol_bogen), lv_color_hex(${o_amber}), LV_PART_INDICATOR);
+      - lvgl.widget.hide: [o_uhr_txt, o_datum_txt]
+      - lvgl.widget.show: [o_vol_txt, o_modus_txt]
+      - delay: 2s
+      - lambda: |-
+          id(o_vol_fein) = false;
+          lv_arc_set_value(id(o_vol_bogen), (int) id(o_lautstaerke).state);
+          lv_obj_set_style_arc_color(id(o_vol_bogen), lv_color_hex(${o_sand}), LV_PART_INDICATOR);
+      - lvgl.widget.hide: [o_vol_txt, o_modus_txt]
       - lvgl.widget.show: [o_uhr_txt, o_datum_txt]
 
 binary_sensor:
@@ -91,15 +128,20 @@ binary_sensor:
     on_click:
       # als Liste von Auslösern (mit then), damit andere Pakete weitere Klicks anhängen können
       - then:
+          # Lautstärke oder Helligkeit zu sehen: zwischen 5-%- und 1-%-Schritten wechseln
+          # (sonst entscheidet projects/orbit/bedienung.yaml, was Drücken tut)
           - if:
               condition:
                 script.is_running: o_vol_zeigen
               then:
-                # Lautstärke zu sehen: zwischen 5-%- und 1-%-Schritten wechseln
                 - lambda: id(o_vol_fein) = !id(o_vol_fein);
                 - script.execute: o_vol_zeigen
-              else:
-                - logger.log: {tag: orbit, format: "Drehrad gedrückt – Menü folgt"}
+          - if:
+              condition:
+                script.is_running: o_hell_zeigen
+              then:
+                - lambda: id(o_vol_fein) = !id(o_vol_fein);
+                - script.execute: o_hell_zeigen
 
 lvgl:
   displays: [panel]
@@ -146,6 +188,14 @@ lvgl:
             text: ""
             text_font: o_uhr
             text_color: ${o_amber}
+        - label:
+            id: o_modus_txt
+            align: CENTER
+            y: 70
+            hidden: true
+            text: ""
+            text_font: o_text_24
+            text_color: ${o_sand}
         - label:
             id: o_datum_txt
             align: CENTER

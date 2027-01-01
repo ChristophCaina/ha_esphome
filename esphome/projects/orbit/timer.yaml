@@ -1,0 +1,161 @@
+# ============================================================================
+#  Orbit – Timer / Eieruhr (#337, Teil von #332)
+#
+#  Menü → Timer. Drehrad stellt die Minuten (1–120), Drücken oder Tippen auf die Zeit startet, nochmal hält an.
+#  Der Bogen zeigt die Restzeit, auf der Uhr steht sie klein oben. Ist die Zeit um, kommt die Seite nach vorne
+#  („Zeit ist um“) und Home Assistant bekommt das Ereignis esphome.orbit_timer (für eine Benachrichtigung);
+#  Drücken oder Tippen quittiert. Ton folgt mit dem Audio.
+#  Zurück zur Uhr: links wischen oder Drehrad 1 s halten – der Timer läuft weiter.
+#
+#  Braucht: projects/orbit/ui.yaml (o_start, Schriften, Farben), projects/orbit/bedienung.yaml (Drehrad, Drücken,
+#           Menü-Eintrag 2)
+# ============================================================================
+
+globals:
+  - id: o_timer_min
+    type: int
+    restore_value: true
+    initial_value: "5"
+  # Restzeit in Sekunden; > 0 läuft, 0 steht, -1 abgelaufen (wartet aufs Quittieren)
+  - id: o_timer_rest
+    type: int
+    initial_value: "0"
+  - id: o_timer_laeuft
+    type: bool
+    initial_value: "false"
+
+interval:
+  - interval: 1s
+    then:
+      - if:
+          condition:
+            lambda: return id(o_timer_laeuft);
+          then:
+            - lambda: id(o_timer_rest)--;
+            - if:
+                condition:
+                  lambda: return id(o_timer_rest) <= 0;
+                then:
+                  - script.execute: o_timer_um
+                else:
+                  - script.execute: o_timer_zeigen
+
+script:
+  - id: o_timer_zeigen
+    then:
+      - lambda: |-
+          const int rest = id(o_timer_rest);
+          const bool um = rest < 0;
+          const int sek = id(o_timer_laeuft) ? rest : (um ? 0 : id(o_timer_min) * 60);
+          char b[12];
+          snprintf(b, sizeof(b), "%02d:%02d", sek / 60, sek % 60);
+          lv_label_set_text(id(o_timer_zeit), b);
+          lv_label_set_text(id(o_timer_status),
+                            um ? "Zeit ist um" : (id(o_timer_laeuft) ? "läuft, Drücken hält an" : "Drücken startet"));
+          lv_obj_set_style_text_color(id(o_timer_status), lv_color_hex(um ? ${o_amber} : ${o_sand}), LV_PART_MAIN);
+          const int gesamt = std::max(1, id(o_timer_min) * 60);
+          lv_arc_set_value(id(o_timer_bogen), id(o_timer_laeuft) ? rest * 100 / gesamt : (um ? 0 : 100));
+          // kleiner Hinweis auf der Uhr
+          if (id(o_timer_laeuft)) {
+            snprintf(b, sizeof(b), "%d:%02d", rest / 60, rest % 60);
+            lv_label_set_text(id(o_timer_uhr_txt), b);
+            lv_obj_clear_flag(id(o_timer_uhr_txt), LV_OBJ_FLAG_HIDDEN);
+          } else {
+            lv_obj_add_flag(id(o_timer_uhr_txt), LV_OBJ_FLAG_HIDDEN);
+          }
+
+  # Drehrad: Minuten stellen, solange der Timer steht
+  - id: o_timer_drehen
+    parameters:
+      schritt: int
+    then:
+      - if:
+          condition:
+            lambda: return !id(o_timer_laeuft) && id(o_timer_rest) >= 0;
+          then:
+            - lambda: id(o_timer_min) = std::clamp(id(o_timer_min) + schritt, 1, 120);
+            - script.execute: o_timer_zeigen
+
+  # Drücken / Tippen: starten, anhalten, quittieren
+  - id: o_timer_druecken
+    then:
+      - lambda: |-
+          if (id(o_timer_rest) < 0) {
+            id(o_timer_rest) = 0;
+          } else if (id(o_timer_laeuft)) {
+            id(o_timer_laeuft) = false;
+            id(o_timer_rest) = 0;
+          } else {
+            id(o_timer_rest) = id(o_timer_min) * 60;
+            id(o_timer_laeuft) = true;
+          }
+      - script.execute: o_timer_zeigen
+
+  - id: o_timer_um
+    then:
+      - lambda: |-
+          id(o_timer_laeuft) = false;
+          id(o_timer_rest) = -1;
+      - script.execute: o_timer_zeigen
+      - lvgl.page.show: o_timer
+      - homeassistant.event:
+          event: esphome.orbit_timer
+          data:
+            minuten: !lambda return to_string(id(o_timer_min));
+
+lvgl:
+  pages:
+    - id: !extend o_start
+      widgets:
+        - label:
+            id: o_timer_uhr_txt
+            align: CENTER
+            y: -130
+            hidden: true
+            text: ""
+            text_font: o_text_24
+            text_color: ${o_amber}
+    - id: o_timer
+      bg_color: 0x151310
+      bg_grad_color: 0x0A0908
+      bg_grad_dir: VER
+      on_load:
+        - script.execute: o_timer_zeigen
+      on_swipe_left:
+        - lvgl.page.show: o_start
+      widgets:
+        - arc:
+            id: o_timer_bogen
+            align: CENTER
+            width: 440
+            height: 440
+            start_angle: 270
+            end_angle: 269
+            min_value: 0
+            max_value: 100
+            value: 100
+            adjustable: false
+            arc_color: 0x2A2620
+            arc_width: 12
+            arc_rounded: true
+            indicator:
+              arc_color: ${o_amber}
+              arc_width: 12
+              arc_rounded: true
+            knob:
+              bg_opa: TRANSP
+        - label: {align: CENTER, y: -110, text: "Timer", text_font: o_text_24, text_color: "${o_sand}"}
+        # Zeit mit großer Tippfläche
+        - obj:
+            align: CENTER
+            y: -10
+            width: 340
+            height: 150
+            bg_opa: TRANSP
+            border_width: 0
+            scrollable: false
+            on_click:
+              - script.execute: o_timer_druecken
+            widgets:
+              - label: {id: o_timer_zeit, align: CENTER, text: "05:00", text_font: o_uhr, text_color: "${o_text}"}
+        - label: {id: o_timer_status, align: CENTER, y: 90, text: "Drücken startet", text_font: o_text_24, text_color: "${o_sand}"}
