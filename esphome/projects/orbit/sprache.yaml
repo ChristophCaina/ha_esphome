@@ -25,6 +25,13 @@ substitutions:
   o_audio_rate: "16000"   # Mikrofon und Ton teilen sich den Bus: eine Rate, Assist braucht 16 kHz
   o_i2s_modus: primary    # mit dem reSpeaker: secondary
 
+globals:
+  # läuft gerade eine eigene Anfrage (Halten → Assist)? Sonst ist eine Antwort von HA eine Durchsage
+  # (assist_satellite.announce kommt ebenfalls über voice_assistant, ohne Zuhören davor)
+  - id: o_va_anfrage
+    type: bool
+    initial_value: "false"
+
 logger:
   baud_rate: 0   # USB und UART0 sind jetzt I²S; Logs über das Netzwerk
 
@@ -153,23 +160,34 @@ voice_assistant:
   media_player: o_player
   noise_suppression_level: 2
   auto_gain: 31dBFS
+  on_start:
+    - lambda: id(o_va_anfrage) = true;
   on_listening:
     - script.execute: {id: luna_zeigen, zustand: 1}
   on_stt_vad_end:
     - script.execute: {id: luna_zeigen, zustand: 2}
   on_tts_start:
-    - script.execute: {id: luna_zeigen, zustand: 3}
+    # eigene Anfrage: Luna antwortet; sonst Durchsage aus HA (assist_satellite.announce)
+    - script.execute:
+        id: luna_zeigen
+        zustand: !lambda "return id(o_va_anfrage) ? 3 : 6;"
   on_error:
     - script.execute: {id: luna_zeigen, zustand: 5}
   on_end:
-    # Antwort zu Ende sprechen lassen, dann „Bereit“ (kehrt nach 5 s zur Uhr zurück); nach einem Fehler bleibt Luna betrübt
-    - wait_until:
-        condition:
-          not:
-            media_player.is_announcing: o_player
-        timeout: 30s
+    # Durchsage: zurück zur Uhr übernimmt on_state des Players, sobald sie zu Ende ist.
+    # Eigene Anfrage: Antwort zu Ende sprechen lassen, dann „Bereit“ (nach 5 s Uhr); nach einem Fehler bleibt Luna betrübt.
     - if:
         condition:
-          lambda: return id(luna_zustand) != 5;
+          lambda: return id(o_va_anfrage);
         then:
-          - script.execute: {id: luna_zeigen, zustand: 4}
+          - lambda: id(o_va_anfrage) = false;
+          - wait_until:
+              condition:
+                not:
+                  media_player.is_announcing: o_player
+              timeout: 30s
+          - if:
+              condition:
+                lambda: return id(luna_zustand) != 5;
+              then:
+                - script.execute: {id: luna_zeigen, zustand: 4}
