@@ -1,0 +1,309 @@
+# ============================================================================
+#  Orbit – Player-Seite: Musik läuft (#335, Teil von #332)
+#
+#  Music Assistant spielt über Sendspin auf dem Orbit, andere Quellen aus HA über den „Orbit Player“ (sprache.yaml).
+#  Startet Musik, während die Uhr zu sehen ist, kommt die Player-Seite nach vorne; endet die Wiedergabe, geht es
+#  zurück zur Uhr. Pause lässt die Seite stehen.
+#
+#  Seite: Uhrzeit klein oben, Titel und Interpret (lange Namen laufen durch), Bogen = Fortschritt,
+#  darunter Zurück / Wiedergabe-Pause / Weiter zum Antippen.
+#  Drehrad = Lautstärke (5 %, nach kurzem Drücken auf der Uhr 1 %), Drücken = Wiedergabe/Pause.
+#  Rechts wischen oder „‹“ → Uhr. Menü → Medien öffnet die Seite auch von Hand.
+#  Cover folgt, wenn klar ist, wie viel Speicher bleibt.
+#
+#  Braucht: sprache.yaml (o_player, o_musik_resampler), ui.yaml (o_start, o_musik, o_lautstaerke, ha_time, Schriften),
+#           bedienung.yaml (o_zurueck, o_geste), schnellfeld.yaml (Schrift o_mdi)
+#  Liefert: o_gruppe (Sendspin-Player), o_pl_titel, o_pl_kuenstler, o_player_seite
+# ============================================================================
+
+font:
+  # Titel und Interpret: alle gängigen lateinischen Zeichen (Akzente, Satzzeichen)
+  - file: gfonts://Manrope@500
+    id: o_titel_28
+    size: 28
+    glyphsets: [GF_Latin_Core]
+  - file: gfonts://Manrope@500
+    id: o_titel_22
+    size: 22
+    glyphsets: [GF_Latin_Core]
+
+sendspin:
+  id: o_sendspin
+  # der Zeitabgleich mit Music Assistant ist zeitkritisch: im internen RAM (wie beim TWOTW-Player)
+  task_stack_in_psram: false
+
+media_source:
+  - platform: sendspin
+    id: o_sendspin_quelle
+    codecs: [FLAC, PCM]
+    sample_rate: ${o_audio_rate}
+
+media_player:
+  - platform: sendspin
+    id: o_gruppe
+    on_play:
+      - script.execute: o_pl_zustand
+    on_pause:
+      - script.execute: o_pl_zustand
+    on_idle:
+      - script.execute: o_pl_zustand
+  - id: !extend o_player
+    media_pipeline:
+      sources:
+        - o_sendspin_quelle
+    on_play:
+      - script.execute: o_pl_zustand
+    on_pause:
+      - script.execute: o_pl_zustand
+    on_idle:
+      - script.execute: o_pl_zustand
+
+text_sensor:
+  - platform: sendspin
+    type: title
+    id: o_pl_titel
+    name: "Titel"
+    icon: mdi:music
+  - platform: sendspin
+    type: artist
+    id: o_pl_kuenstler
+    name: "Interpret"
+    icon: mdi:account-music
+
+sensor:
+  # Fortschritt für den Bogen (Millisekunden)
+  - platform: sendspin
+    type: track_progress
+    id: o_pl_position
+    internal: true
+  - platform: sendspin
+    type: track_duration
+    id: o_pl_dauer
+    internal: true
+
+number:
+  # Lautstärke auf der Player-Seite kurz anzeigen
+  - id: !extend o_lautstaerke
+    on_value:
+      - if:
+          condition:
+            lvgl.page.is_showing: o_player_seite
+          then:
+            - script.execute: o_pl_laut_zeigen
+
+interval:
+  - interval: 1s
+    then:
+      - if:
+          condition:
+            lvgl.page.is_showing: o_player_seite
+          then:
+            - script.execute: o_pl_zeigen
+
+script:
+  # Zustand nach Start, Pause, Ende: Seite wechseln, Drehrad auf Lautstärke
+  - id: o_pl_zustand
+    mode: queued
+    then:
+      - lambda: |-
+          using namespace media_player;
+          const auto g = id(o_gruppe).state, p = id(o_player).state;
+          id(o_musik) = g == MEDIA_PLAYER_STATE_PLAYING || g == MEDIA_PLAYER_STATE_PAUSED ||
+                        p == MEDIA_PLAYER_STATE_PLAYING || p == MEDIA_PLAYER_STATE_PAUSED;
+      - if:
+          condition:
+            and:
+              - lambda: |-
+                  using namespace media_player;
+                  return id(o_gruppe).state == MEDIA_PLAYER_STATE_PLAYING || id(o_player).state == MEDIA_PLAYER_STATE_PLAYING;
+              - lvgl.page.is_showing: o_start
+          then:
+            - lvgl.page.show: o_player_seite
+      - if:
+          condition:
+            and:
+              - lambda: return !id(o_musik);
+              - lvgl.page.is_showing: o_player_seite
+          then:
+            - lvgl.page.show: o_start
+      - script.execute: o_pl_zeigen
+
+  - id: o_pl_zeigen
+    then:
+      - lambda: |-
+          using namespace media_player;
+          const auto g = id(o_gruppe).state, p = id(o_player).state;
+          const bool gruppe = g == MEDIA_PLAYER_STATE_PLAYING || g == MEDIA_PLAYER_STATE_PAUSED;
+          const bool spielt = g == MEDIA_PLAYER_STATE_PLAYING || p == MEDIA_PLAYER_STATE_PLAYING;
+          const bool laeuft = id(o_musik);
+          // Titel und Interpret (nur Sendspin liefert sie; sonst ein neutraler Text)
+          std::string titel = gruppe ? id(o_pl_titel).state : std::string();
+          std::string kuenstler = gruppe ? id(o_pl_kuenstler).state : std::string();
+          if (titel.empty()) titel = laeuft ? "Wiedergabe" : "Nichts läuft";
+          lv_label_set_text(id(o_pl_titel_txt), titel.c_str());
+          lv_label_set_text(id(o_pl_kuenstler_txt), kuenstler.c_str());
+          // Knopf in der Mitte: Pause, solange es spielt
+          lv_label_set_text(id(o_pl_toggle_txt), spielt ? "\U000F03E4" : "\U000F040A");
+          // Bogen: Fortschritt
+          const float pos = id(o_pl_position).state, dauer = id(o_pl_dauer).state;
+          int wert = 0;
+          if (gruppe && dauer > 0 && !std::isnan(pos)) wert = (int) std::clamp(pos * 100.0f / dauer, 0.0f, 100.0f);
+          lv_arc_set_value(id(o_pl_bogen), wert);
+          // Uhrzeit klein oben
+          const auto jetzt = id(ha_time).now();
+          if (jetzt.is_valid()) {
+            char b[8];
+            snprintf(b, sizeof(b), "%02d:%02d", jetzt.hour, jetzt.minute);
+            lv_label_set_text(id(o_pl_uhr_txt), b);
+          }
+
+  # Drücken und Knopf in der Mitte: Wiedergabe/Pause (Music Assistant, wenn es spielt, sonst der Orbit Player)
+  - id: o_pl_toggle
+    then:
+      - if:
+          condition:
+            lambda: |-
+              using namespace media_player;
+              const auto g = id(o_gruppe).state;
+              return g == MEDIA_PLAYER_STATE_PLAYING || g == MEDIA_PLAYER_STATE_PAUSED;
+          then:
+            - media_player.toggle: o_gruppe
+          else:
+            - media_player.toggle: o_player
+
+  - id: o_pl_laut_zeigen
+    mode: restart
+    then:
+      - lambda: |-
+          char b[24];
+          snprintf(b, sizeof(b), "Lautstärke %d %%", (int) id(o_lautstaerke).state);
+          lv_label_set_text(id(o_pl_laut_txt), b);
+      - lvgl.widget.show: o_pl_laut_txt
+      - delay: 2s
+      - lvgl.widget.hide: o_pl_laut_txt
+
+lvgl:
+  pages:
+    - id: o_player_seite
+      bg_color: 0x100E0C   # einfarbig: Verläufe zeigen auf dem 16-Bit-Display Streifen
+      on_load:
+        - script.execute: o_pl_zeigen
+      on_swipe_right:
+        - script.execute: o_geste
+        - script.execute: o_zurueck
+      widgets:
+        # Fortschritt als Bogen am Rand
+        - arc:
+            id: o_pl_bogen
+            align: CENTER
+            width: 440
+            height: 440
+            start_angle: 270
+            end_angle: 269
+            min_value: 0
+            max_value: 100
+            value: 0
+            adjustable: false
+            clickable: false   # sonst fängt der Bogen über der ganzen Seite das Wischen ab
+            arc_color: 0x2A2620
+            arc_width: 8
+            arc_rounded: true
+            indicator:
+              arc_color: ${o_amber}
+              arc_width: 8
+              arc_rounded: true
+            knob:
+              bg_opa: TRANSP
+        - label: {id: o_pl_uhr_txt, align: CENTER, y: -150, text: "--:--", text_font: o_text_24, text_color: 0x6E665C}
+        - label:
+            id: o_pl_titel_txt
+            align: CENTER
+            y: -60
+            width: 360
+            long_mode: SCROLL_CIRCULAR
+            text_align: CENTER
+            text: "Nichts läuft"
+            text_font: o_titel_28
+            text_color: ${o_text}
+        - label:
+            id: o_pl_kuenstler_txt
+            align: CENTER
+            y: -18
+            width: 340
+            long_mode: SCROLL_CIRCULAR
+            text_align: CENTER
+            text: ""
+            text_font: o_titel_22
+            text_color: ${o_sand}
+        # Zurück / Wiedergabe-Pause / Weiter
+        - obj:
+            id: o_pl_zurueck_knopf
+            align: CENTER
+            x: -110
+            y: 70
+            width: 72
+            height: 72
+            radius: 36
+            bg_color: 0x24211C
+            border_width: 0
+            scrollable: false
+            on_click:
+              - media_player.previous: o_gruppe
+            widgets:
+              - label: {align: CENTER, text: "\U000F04AE", text_font: o_mdi, text_color: "${o_sand}"}
+        - obj:
+            id: o_pl_toggle_knopf
+            align: CENTER
+            y: 70
+            width: 96
+            height: 96
+            radius: 48
+            bg_color: ${o_amber}
+            border_width: 0
+            scrollable: false
+            on_click:
+              - script.execute: o_pl_toggle
+            widgets:
+              - label: {id: o_pl_toggle_txt, align: CENTER, text: "\U000F040A", text_font: o_mdi, text_color: 0x2A1F0C}
+        - obj:
+            id: o_pl_weiter_knopf
+            align: CENTER
+            x: 110
+            y: 70
+            width: 72
+            height: 72
+            radius: 36
+            bg_color: 0x24211C
+            border_width: 0
+            scrollable: false
+            on_click:
+              - media_player.next: o_gruppe
+            widgets:
+              - label: {align: CENTER, text: "\U000F04AD", text_font: o_mdi, text_color: "${o_sand}"}
+        - label:
+            id: o_pl_laut_txt
+            align: CENTER
+            y: 150
+            hidden: true
+            text: ""
+            text_font: o_text_24
+            text_color: ${o_amber}
+        # „‹“ am linken Rand: zurück zur Uhr (wie nach rechts wischen)
+        - obj:
+            id: o_pl_zurueck
+            align: LEFT_MID
+            x: 30
+            width: 44
+            height: 96
+            bg_opa: TRANSP
+            border_width: 0
+            scrollable: false
+            on_click:
+              - script.execute: o_zurueck
+            widgets:
+              - line:
+                  align: CENTER
+                  points: [[12, 0], [0, 14], [12, 28]]
+                  line_width: 4
+                  line_rounded: true
+                  line_color: 0x6E665C

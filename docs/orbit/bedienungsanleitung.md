@@ -39,7 +39,7 @@ Die Seiten kehren von selbst zur Uhr zurück, wenn eine Weile niemand etwas tut.
 ```
 Uhr
 ├── Drücken, nach oben/unten wischen  →  Menü
-│     ├── Medien (folgt)
+│     ├── Medien (Player-Seite)
 │     ├── Wecker  →  Wecker bearbeiten
 │     ├── Timer
 │     └── Einstellungen
@@ -84,7 +84,7 @@ Die Einträge laufen im Kreis durch die Mitte. Der gewählte Eintrag liegt auf d
 
 | Eintrag | Öffnet |
 |---|---|
-| **Medien** | Musik und Radio (folgt) |
+| **Medien** | Player-Seite; Radio-Favoriten und Bibliothek folgen |
 | **Wecker** | Wecker einstellen |
 | **Timer** | Eieruhr |
 | **Einstellungen** | Helligkeit und Diagnose |
@@ -102,6 +102,22 @@ ohne lange zu suchen.
 - **Drücken** oder den rechten Knopf antippen: zwischen Helligkeit und Lautstärke wechseln
 - **Linker Knopf:** Mikrofon stumm schalten (durchgestrichenes Mikrofon = stumm)
 - Zurück: nach rechts wischen, „‹“ oder 10 s warten
+
+## Player
+
+<table class="bilder"><tr>
+<td><img src="bilder/orbit_player.png" width="220" alt="Player"><br>Musik läuft</td>
+</tr></table>
+
+Startet Musik (zum Beispiel über Music Assistant), während die Uhr zu sehen ist, kommt die Player-Seite nach
+vorne. Über Menü → **Medien** lässt sie sich auch von Hand öffnen.
+
+- Oben die Uhrzeit, in der Mitte **Titel** und **Interpret** (lange Namen laufen durch), der Bogen zeigt den
+  **Fortschritt** des Titels.
+- Knöpfe: **zurück**, **Wiedergabe/Pause**, **weiter**.
+- **Drehen** stellt die **Lautstärke**, **Drücken** ist Wiedergabe/Pause.
+- Nach rechts wischen oder „‹“ → Uhr. Die Musik läuft weiter.
+- Ist die Wiedergabe zu Ende, geht der Orbit von selbst zurück zur Uhr. Bei Pause bleibt die Seite stehen.
 
 ## Timer
 
