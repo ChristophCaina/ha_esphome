@@ -102,6 +102,7 @@ def main() -> None:
         "display": [{"platform": "snapshot", "id": "bild", "dimensions": "480x480",
                      "auto_clear_enabled": False, "update_interval": "never"}],
         "font": ui["font"] + einst["font"] + bedienung["font"],
+        "image": bedienung["image"],
         "globals": luna["globals"],
         "select": luna["select"],
         "script": luna["script"],
