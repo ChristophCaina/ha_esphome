@@ -1452,7 +1452,13 @@ script:
           snprintf(b, sizeof(b), "%u T  %02u:%02u", (unsigned) (sek / 86400), (unsigned) (sek / 3600 % 24),
                    (unsigned) (sek / 60 % 60));
           lv_label_set_text(id(e_d_zeit), b);
-          lv_label_set_text(id(e_d_ver), id(diag_version).has_state() ? id(diag_version).state.c_str() : "-");
+          {
+            // „2027.1.0-dev (config hash 0x…, built 2027-01-01 01:06:39 +0100)“ → „2027.1.0-dev  /  2027-01-01 01:06“
+            std::string v = id(diag_version).has_state() ? id(diag_version).state : std::string("-");
+            const size_t gebaut = v.find("built ");
+            if (gebaut != std::string::npos) v = v.substr(0, v.find(' ')) + "  /  " + v.substr(gebaut + 6, 16);
+            lv_label_set_text(id(e_d_ver), v.c_str());
+          }
           snprintf(b, sizeof(b), "%u KB  /  PSRAM %u MB", (unsigned) (heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024),
                    (unsigned) (heap_caps_get_free_size(MALLOC_CAP_SPIRAM) / (1024 * 1024)));
           lv_label_set_text(id(e_d_ram), b);
