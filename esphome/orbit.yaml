@@ -22,6 +22,7 @@ packages:
   bedienung: !include projects/orbit/bedienung.yaml   # Menü, Wischgesten, Drehrad je Seite
   schnellfeld: !include projects/orbit/schnellfeld.yaml   # rechts wischen: Helligkeit, Lautstärke, Mikrofon stumm
   nachtmodus: !include projects/orbit/nachtmodus.yaml   # nachts dunkler
+  timer: !include projects/orbit/timer.yaml   # Menü → Timer (Eieruhr)
   wecker: !include common/wecker.yaml
   wecker_ui: !include projects/orbit/wecker.yaml
   luna: !include projects/orbit/luna.yaml
