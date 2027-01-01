@@ -51,7 +51,7 @@ script:
           snprintf(b, sizeof(b), "%02d:%02d", sek / 60, sek % 60);
           lv_label_set_text(id(o_timer_zeit), b);
           lv_label_set_text(id(o_timer_status),
-                            um ? "Zeit ist um" : (id(o_timer_laeuft) ? "läuft – Drücken hält an" : "Drücken startet"));
+                            um ? "Zeit ist um" : (id(o_timer_laeuft) ? "läuft, Drücken hält an" : "Drücken startet"));
           lv_obj_set_style_text_color(id(o_timer_status), lv_color_hex(um ? ${o_amber} : ${o_sand}), LV_PART_MAIN);
           const int gesamt = std::max(1, id(o_timer_min) * 60);
           lv_arc_set_value(id(o_timer_bogen), id(o_timer_laeuft) ? rest * 100 / gesamt : (um ? 0 : 100));

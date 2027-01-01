@@ -102,7 +102,7 @@ def main() -> None:
         {"lvgl.page.show": "o_timer"},
         {"lvgl.arc.update": {"id": "o_timer_bogen", "value": 74}},
         {"lvgl.label.update": {"id": "o_timer_zeit", "text": "03:42"}},
-        {"lvgl.label.update": {"id": "o_timer_status", "text": "läuft – Drücken hält an"}},
+        {"lvgl.label.update": {"id": "o_timer_status", "text": "läuft, Drücken hält an"}},
         {"delay": "500ms"},
         {"snapshot.take": {"id": "bild", "filename": "orbit_timer.bmp"}},
         {"delay": "300ms"},
