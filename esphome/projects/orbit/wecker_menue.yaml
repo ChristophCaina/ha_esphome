@@ -1,0 +1,590 @@
+# ============================================================================
+#  Orbit – Wecker einstellen und Klingel-Seite (#336, Teil von #332)
+#
+#  Menü → Wecker: Liste mit Wecker 1 und 2 (Zeit, Tage, Ein/Aus) und der Schlummerdauer.
+#    Drehrad wählt die Zeile, Drücken oder Tippen öffnet sie; der Schalter in der Zeile schaltet den Wecker.
+#    Zeile „Schlummern“: Drücken oder Tippen wechselt 5 / 9 / 10 / 15 / 20 min.
+#  Wecker bearbeiten: Drehrad stellt Stunde bzw. Minute (5-min-Schritte), Drücken oder Tippen auf die Zahl wechselt
+#    zwischen beiden; Tage Mo–So antippen; Schalter oben = Ein/Aus. Jede Änderung gilt sofort (auch in Home Assistant),
+#    wer eine Zeit stellt, schaltet den Wecker damit ein.
+#  Zurück: rechts wischen (Bearbeiten → Liste → Menü), „Zurück“, Drehrad 1 s halten (→ Uhr) oder 60 s ohne Bedienung.
+#
+#  Klingelt der Wecker, kommt die Seite o_alarm nach vorne: große Uhrzeit, „Schlummern“ und „Aus“.
+#    Drehrad drücken = schlummern, 1 s halten = aus (projects/orbit/wecker.yaml). Beim Schlummern steht dort,
+#    bis wann. Nach „Aus“ zurück zur Uhr.
+#  Weckton oder Radiosender als Wecker folgen mit dem Audio bzw. den Radio-Favoriten (#339).
+#
+#  Braucht: common/wecker.yaml, projects/orbit/ui.yaml (Schriften, Farben), projects/orbit/einstellungen.yaml
+#           (o_text_18), projects/orbit/bedienung.yaml (o_text_32, Drehrad, Menü-Eintrag 1)
+# ============================================================================
+
+globals:
+  # Liste: gewählte Zeile (0 = Wecker 1, 1 = Wecker 2, 2 = Schlummern)
+  - id: o_w_wahl
+    type: int
+    initial_value: "0"
+  # Bearbeiten: welcher Wecker (1/2) und welches Feld (0 = Stunde, 1 = Minute)
+  - id: o_w_nr
+    type: int
+    initial_value: "1"
+  - id: o_w_feld
+    type: int
+    initial_value: "0"
+
+script:
+  # nach 60 s ohne Bedienung zurück zur Uhr
+  - id: o_wecker_ruhe
+    mode: restart
+    then:
+      - delay: 60s
+      - if:
+          condition:
+            or:
+              - lvgl.page.is_showing: o_wecker
+              - lvgl.page.is_showing: o_wecker_edit
+          then:
+            - lvgl.page.show: o_start
+
+  # Liste neu zeichnen: Zeiten, Tage, Schalter, Auswahlrahmen, Schlummerdauer
+  - id: o_wecker_liste_zeigen
+    then:
+      - lambda: |-
+          auto tage_text = [](uint8_t t) -> std::string {
+            if (t == 0b1111111) return "Jeden Tag";
+            if (t == 0b0111110) return "Mo-Fr";
+            if (t == 0b1000001) return "Wochenende";
+            if (t == 0) return "Keine Tage";
+            static const char *const NAMEN[] = {"So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"};
+            std::string r;
+            for (int i = 1; i <= 7; i++) {
+              const int bit = i % 7;   // Mo zuerst, So zuletzt
+              if ((t >> bit) & 1) { if (!r.empty()) r += " "; r += NAMEN[bit]; }
+            }
+            return r;
+          };
+          struct Z { lv_obj_t *zeile, *zeit, *tage, *an; datetime::TimeEntity *z; switch_::Switch *s; uint8_t t; };
+          const Z zeilen[] = {
+            {id(o_wl_1), id(o_wl_1_zeit), id(o_wl_1_tage), id(o_wl_1_an), id(wecker_1_zeit), id(wecker_1), id(wecker_1_tage)},
+            {id(o_wl_2), id(o_wl_2_zeit), id(o_wl_2_tage), id(o_wl_2_an), id(wecker_2_zeit), id(wecker_2), id(wecker_2_tage)},
+          };
+          for (int i = 0; i < 2; i++) {
+            const Z &w = zeilen[i];
+            char b[8];
+            snprintf(b, sizeof(b), "%02d:%02d", w.z->hour, w.z->minute);
+            lv_label_set_text(w.zeit, b);
+            lv_obj_set_style_text_color(w.zeit, lv_color_hex(w.s->state ? ${o_text} : 0x6E665C), LV_PART_MAIN);
+            lv_label_set_text(w.tage, tage_text(w.t).c_str());
+            if (w.s->state) lv_obj_add_state(w.an, LV_STATE_CHECKED); else lv_obj_clear_state(w.an, LV_STATE_CHECKED);
+            lv_obj_set_style_border_color(w.zeile, lv_color_hex(id(o_w_wahl) == i ? ${o_amber} : 0x1A1714), LV_PART_MAIN);
+          }
+          char s[24];
+          snprintf(s, sizeof(s), "Schlummern %d min", (int) id(wecker_schlummerdauer).state);
+          lv_label_set_text(id(o_wl_schlummer_txt), s);
+          lv_obj_set_style_border_color(id(o_wl_schlummer), lv_color_hex(id(o_w_wahl) == 2 ? ${o_amber} : 0x1A1714), LV_PART_MAIN);
+
+  # gewählte Zeile öffnen bzw. Schlummerdauer weiterschalten
+  - id: o_wecker_waehlen
+    then:
+      - if:
+          condition:
+            lambda: return id(o_w_wahl) == 2;
+          then:
+            - number.set:
+                id: wecker_schlummerdauer
+                value: !lambda |-
+                  static const int STUFEN[] = {5, 9, 10, 15, 20};
+                  const int jetzt = (int) id(wecker_schlummerdauer).state;
+                  for (int s : STUFEN) if (s > jetzt) return s;
+                  return STUFEN[0];
+            - script.execute: o_wecker_liste_zeigen
+            - script.execute: o_wecker_ruhe
+          else:
+            - lambda: |-
+                id(o_w_nr) = id(o_w_wahl) + 1;
+                id(o_w_feld) = 0;
+            - lvgl.page.show: o_wecker_edit
+
+  # Drehrad in der Liste: Zeile wählen
+  - id: o_wecker_liste_drehen
+    parameters:
+      schritt: int
+    then:
+      - lambda: id(o_w_wahl) = (id(o_w_wahl) + schritt + 3) % 3;
+      - script.execute: o_wecker_liste_zeigen
+      - script.execute: o_wecker_ruhe
+
+  # Bearbeiten neu zeichnen
+  - id: o_wecker_edit_zeigen
+    then:
+      - lambda: |-
+          const int n = id(o_w_nr);
+          datetime::TimeEntity *z = n == 1 ? (datetime::TimeEntity *) id(wecker_1_zeit) : (datetime::TimeEntity *) id(wecker_2_zeit);
+          switch_::Switch *s = n == 1 ? (switch_::Switch *) id(wecker_1) : (switch_::Switch *) id(wecker_2);
+          const uint8_t t = n == 1 ? id(wecker_1_tage) : id(wecker_2_tage);
+          auto tage_text = [](uint8_t t) -> std::string {
+            if (t == 0b1111111) return "Jeden Tag";
+            if (t == 0b0111110) return "Mo-Fr";
+            if (t == 0b1000001) return "Wochenende";
+            if (t == 0) return "Keine Tage";
+            static const char *const NAMEN[] = {"So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"};
+            std::string r;
+            for (int i = 1; i <= 7; i++) {
+              const int bit = i % 7;   // Mo zuerst, So zuletzt
+              if ((t >> bit) & 1) { if (!r.empty()) r += " "; r += NAMEN[bit]; }
+            }
+            return r;
+          };
+          char b[12];
+          snprintf(b, sizeof(b), "Wecker %d", n);
+          lv_label_set_text(id(o_we_titel), b);
+          snprintf(b, sizeof(b), "%02d", z->hour);
+          lv_label_set_text(id(o_we_h), b);
+          snprintf(b, sizeof(b), "%02d", z->minute);
+          lv_label_set_text(id(o_we_m), b);
+          lv_obj_set_style_text_color(id(o_we_h), lv_color_hex(id(o_w_feld) == 0 ? ${o_amber} : ${o_text}), LV_PART_MAIN);
+          lv_obj_set_style_text_color(id(o_we_m), lv_color_hex(id(o_w_feld) == 1 ? ${o_amber} : ${o_text}), LV_PART_MAIN);
+          if (s->state) lv_obj_add_state(id(o_we_an), LV_STATE_CHECKED); else lv_obj_clear_state(id(o_we_an), LV_STATE_CHECKED);
+          struct T { lv_obj_t *knopf, *txt; uint8_t bit; };
+          const T tage[] = {
+            {id(o_we_tag_1), id(o_we_tag_1_txt), 1},
+            {id(o_we_tag_2), id(o_we_tag_2_txt), 2},
+            {id(o_we_tag_3), id(o_we_tag_3_txt), 3},
+            {id(o_we_tag_4), id(o_we_tag_4_txt), 4},
+            {id(o_we_tag_5), id(o_we_tag_5_txt), 5},
+            {id(o_we_tag_6), id(o_we_tag_6_txt), 6},
+            {id(o_we_tag_0), id(o_we_tag_0_txt), 0},
+          };
+          for (const auto &d : tage) {
+            const bool an = (t >> d.bit) & 1;
+            lv_obj_set_style_bg_color(d.knopf, lv_color_hex(an ? ${o_amber} : 0x1A1714), LV_PART_MAIN);
+            lv_obj_set_style_text_color(d.txt, lv_color_hex(an ? ${o_bg} : ${o_sand}), LV_PART_MAIN);
+          }
+          lv_label_set_text(id(o_we_tage_txt), tage_text(t).c_str());
+
+  # Drehrad beim Bearbeiten: Stunde ±1 bzw. Minute ±5, mit Überlauf; der Wecker wird eingeschaltet
+  - id: o_wecker_edit_drehen
+    parameters:
+      schritt: int
+    then:
+      - lambda: |-
+          const int n = id(o_w_nr);
+          datetime::TimeEntity *z = n == 1 ? (datetime::TimeEntity *) id(wecker_1_zeit) : (datetime::TimeEntity *) id(wecker_2_zeit);
+          int h = z->hour, m = z->minute;
+          if (id(o_w_feld) == 0) {
+            h = (h + schritt + 24) % 24;
+          } else {
+            m = ((m / 5) * 5 + schritt * 5 + 60) % 60;
+          }
+          auto call = z->make_call();
+          call.set_time(h, m, 0);
+          call.perform();
+          switch_::Switch *s = n == 1 ? (switch_::Switch *) id(wecker_1) : (switch_::Switch *) id(wecker_2);
+          if (!s->state) s->turn_on();
+      - script.execute: o_wecker_edit_zeigen
+      - script.execute: o_wecker_ruhe
+
+  # Drücken beim Bearbeiten: Stunde ↔ Minute
+  - id: o_wecker_edit_feld
+    then:
+      - lambda: id(o_w_feld) = 1 - id(o_w_feld);
+      - script.execute: o_wecker_edit_zeigen
+      - script.execute: o_wecker_ruhe
+
+  # Änderung von außen (Home Assistant): offene Wecker-Seite neu zeichnen
+  - id: o_wecker_neu_zeichnen
+    then:
+      - if:
+          condition:
+            lvgl.page.is_showing: o_wecker
+          then:
+            - script.execute: o_wecker_liste_zeigen
+      - if:
+          condition:
+            lvgl.page.is_showing: o_wecker_edit
+          then:
+            - script.execute: o_wecker_edit_zeigen
+
+  # ---- Klingel-Seite ----
+  - id: o_alarm_zeigen
+    then:
+      - lambda: |-
+          auto jetzt = id(ha_time).now();
+          char b[24];
+          if (jetzt.is_valid()) {
+            snprintf(b, sizeof(b), "%02d:%02d", jetzt.hour, jetzt.minute);
+            lv_label_set_text(id(o_alarm_uhr), b);
+          }
+          const bool schlummert = id(wecker_schlummern).is_running() && !id(wecker_klingelt).is_running();
+          if (schlummert && id(wecker_schlummer_ende) != 0) {
+            auto ende = ESPTime::from_epoch_local(id(wecker_schlummer_ende));
+            snprintf(b, sizeof(b), "Schlummern bis %02d:%02d", ende.hour, ende.minute);
+            lv_label_set_text(id(o_alarm_txt), b);
+          } else {
+            lv_label_set_text(id(o_alarm_txt), schlummert ? "Schlummern" : "Aufstehen");
+          }
+          if (schlummert) lv_obj_add_flag(id(o_alarm_schlummern), LV_OBJ_FLAG_HIDDEN);
+          else lv_obj_clear_flag(id(o_alarm_schlummern), LV_OBJ_FLAG_HIDDEN);
+
+  - id: !extend wecker_ton_an
+    then:
+      - script.execute: o_alarm_zeigen
+      - lvgl.page.show: o_alarm
+  - id: !extend wecker_ton_aus
+    then:
+      - delay: 60ms   # erst wenn klingelt/schlummern ihren neuen Stand haben
+      - if:
+          condition:
+            script.is_running: wecker_schlummern
+          then:
+            - script.execute: o_alarm_zeigen
+          else:
+            - if:
+                condition:
+                  lvgl.page.is_showing: o_alarm
+                then:
+                  - lvgl.page.show: o_start
+
+# Änderungen aus Home Assistant sofort anzeigen
+switch:
+  - id: !extend wecker_1
+    on_state:
+      - script.execute: o_wecker_neu_zeichnen
+  - id: !extend wecker_2
+    on_state:
+      - script.execute: o_wecker_neu_zeichnen
+
+datetime:
+  - id: !extend wecker_1_zeit
+    on_value:
+      - script.execute: o_wecker_neu_zeichnen
+  - id: !extend wecker_2_zeit
+    on_value:
+      - script.execute: o_wecker_neu_zeichnen
+
+time:
+  - id: !extend ha_time
+    on_time:
+      - seconds: /15
+        then:
+          - if:
+              condition:
+                lvgl.page.is_showing: o_alarm
+              then:
+                - script.execute: o_alarm_zeigen
+
+lvgl:
+  pages:
+    - id: o_wecker
+      bg_color: 0x100E0C
+      on_load:
+        - script.execute: o_wecker_liste_zeigen
+        - script.execute: o_wecker_ruhe
+      on_unload:
+        - script.stop: o_wecker_ruhe
+      on_swipe_right:
+        - lvgl.page.show: o_menu
+      widgets:
+        - label: {align: CENTER, y: -170, text: "Wecker", text_font: o_text_24, text_color: "${o_sand}"}
+        - obj:
+            id: o_wl_1
+            align: CENTER
+            y: -65
+            width: 380
+            height: 100
+            radius: 24
+            bg_color: 0x1A1714
+            border_width: 2
+            border_color: 0x1A1714
+            scrollable: false
+            on_click:
+              - lambda: id(o_w_wahl) = 0;
+              - script.execute: o_wecker_waehlen
+            widgets:
+              - label: {id: o_wl_1_zeit, align: LEFT_MID, x: 28, y: -14, text: "07:00", text_font: o_text_32, text_color: "${o_text}"}
+              - label: {id: o_wl_1_tage, align: LEFT_MID, x: 28, y: 22, text: "Mo-Fr", text_font: o_text_18, text_color: "${o_sand}"}
+              - switch:
+                  id: o_wl_1_an
+                  align: RIGHT_MID
+                  x: -24
+                  width: 70
+                  height: 36
+                  bg_color: 0x2A2620
+                  indicator:
+                    checked:
+                      bg_color: ${o_amber}
+                  on_change:
+                    - lambda: |-
+                        if (x) id(wecker_1).turn_on(); else id(wecker_1).turn_off();
+                    - script.execute: o_wecker_ruhe
+        - obj:
+            id: o_wl_2
+            align: CENTER
+            y: 45
+            width: 380
+            height: 100
+            radius: 24
+            bg_color: 0x1A1714
+            border_width: 2
+            border_color: 0x1A1714
+            scrollable: false
+            on_click:
+              - lambda: id(o_w_wahl) = 1;
+              - script.execute: o_wecker_waehlen
+            widgets:
+              - label: {id: o_wl_2_zeit, align: LEFT_MID, x: 28, y: -14, text: "07:00", text_font: o_text_32, text_color: "${o_text}"}
+              - label: {id: o_wl_2_tage, align: LEFT_MID, x: 28, y: 22, text: "Mo-Fr", text_font: o_text_18, text_color: "${o_sand}"}
+              - switch:
+                  id: o_wl_2_an
+                  align: RIGHT_MID
+                  x: -24
+                  width: 70
+                  height: 36
+                  bg_color: 0x2A2620
+                  indicator:
+                    checked:
+                      bg_color: ${o_amber}
+                  on_change:
+                    - lambda: |-
+                        if (x) id(wecker_2).turn_on(); else id(wecker_2).turn_off();
+                    - script.execute: o_wecker_ruhe
+        - obj:
+            id: o_wl_schlummer
+            align: CENTER
+            y: 140
+            width: 300
+            height: 56
+            radius: 28
+            bg_color: 0x1A1714
+            border_width: 2
+            border_color: 0x1A1714
+            scrollable: false
+            on_click:
+              - lambda: id(o_w_wahl) = 2;
+              - script.execute: o_wecker_waehlen
+            widgets:
+              - label: {id: o_wl_schlummer_txt, align: CENTER, text: "Schlummern 9 min", text_font: o_text_18, text_color: "${o_sand}"}
+
+    - id: o_wecker_edit
+      bg_color: 0x100E0C
+      on_load:
+        - script.execute: o_wecker_edit_zeigen
+        - script.execute: o_wecker_ruhe
+      on_unload:
+        - script.stop: o_wecker_ruhe
+      on_swipe_right:
+        - lvgl.page.show: o_wecker
+      widgets:
+        - label: {id: o_we_titel, align: CENTER, y: -175, text: "Wecker 1", text_font: o_text_24, text_color: "${o_sand}"}
+        - switch:
+            id: o_we_an
+            align: CENTER
+            y: -128
+            width: 70
+            height: 36
+            bg_color: 0x2A2620
+            indicator:
+              checked:
+                bg_color: ${o_amber}
+            on_change:
+              - lambda: |-
+                  switch_::Switch *s = id(o_w_nr) == 1 ? (switch_::Switch *) id(wecker_1) : (switch_::Switch *) id(wecker_2);
+                  if (x) s->turn_on(); else s->turn_off();
+              - script.execute: o_wecker_ruhe
+        # Stunde und Minute mit großer Tippfläche; Tippen wählt das Feld fürs Drehrad
+        - obj:
+            align: CENTER
+            x: -82
+            y: -20
+            width: 150
+            height: 130
+            bg_opa: TRANSP
+            border_width: 0
+            scrollable: false
+            on_click:
+              - lambda: id(o_w_feld) = 0;
+              - script.execute: o_wecker_edit_zeigen
+              - script.execute: o_wecker_ruhe
+            widgets:
+              - label: {id: o_we_h, align: CENTER, text: "07", text_font: o_uhr, text_color: "${o_amber}"}
+        - label: {align: CENTER, y: -28, text: ":", text_font: o_uhr, text_color: "${o_text}"}
+        - obj:
+            align: CENTER
+            x: 82
+            y: -20
+            width: 150
+            height: 130
+            bg_opa: TRANSP
+            border_width: 0
+            scrollable: false
+            on_click:
+              - lambda: id(o_w_feld) = 1;
+              - script.execute: o_wecker_edit_zeigen
+              - script.execute: o_wecker_ruhe
+            widgets:
+              - label: {id: o_we_m, align: CENTER, text: "00", text_font: o_uhr, text_color: "${o_text}"}
+        - label: {id: o_we_tage_txt, align: CENTER, y: 58, text: "Mo-Fr", text_font: o_text_18, text_color: "${o_dim}"}
+        - obj:
+            id: o_we_tag_1
+            align: CENTER
+            x: -180
+            y: 100
+            width: 52
+            height: 42
+            radius: 21
+            bg_color: 0x1A1714
+            border_width: 0
+            scrollable: false
+            on_click:
+              - lambda: 'if (id(o_w_nr) == 1) id(wecker_1_tage) ^= (1 << 1); else id(wecker_2_tage) ^= (1 << 1);'
+              - script.execute: o_wecker_edit_zeigen
+              - script.execute: o_wecker_ruhe
+            widgets:
+              - label: {id: o_we_tag_1_txt, align: CENTER, text: "Mo", text_font: o_text_18, text_color: "${o_sand}"}
+        - obj:
+            id: o_we_tag_2
+            align: CENTER
+            x: -120
+            y: 100
+            width: 52
+            height: 42
+            radius: 21
+            bg_color: 0x1A1714
+            border_width: 0
+            scrollable: false
+            on_click:
+              - lambda: 'if (id(o_w_nr) == 1) id(wecker_1_tage) ^= (1 << 2); else id(wecker_2_tage) ^= (1 << 2);'
+              - script.execute: o_wecker_edit_zeigen
+              - script.execute: o_wecker_ruhe
+            widgets:
+              - label: {id: o_we_tag_2_txt, align: CENTER, text: "Di", text_font: o_text_18, text_color: "${o_sand}"}
+        - obj:
+            id: o_we_tag_3
+            align: CENTER
+            x: -60
+            y: 100
+            width: 52
+            height: 42
+            radius: 21
+            bg_color: 0x1A1714
+            border_width: 0
+            scrollable: false
+            on_click:
+              - lambda: 'if (id(o_w_nr) == 1) id(wecker_1_tage) ^= (1 << 3); else id(wecker_2_tage) ^= (1 << 3);'
+              - script.execute: o_wecker_edit_zeigen
+              - script.execute: o_wecker_ruhe
+            widgets:
+              - label: {id: o_we_tag_3_txt, align: CENTER, text: "Mi", text_font: o_text_18, text_color: "${o_sand}"}
+        - obj:
+            id: o_we_tag_4
+            align: CENTER
+            x: 0
+            y: 100
+            width: 52
+            height: 42
+            radius: 21
+            bg_color: 0x1A1714
+            border_width: 0
+            scrollable: false
+            on_click:
+              - lambda: 'if (id(o_w_nr) == 1) id(wecker_1_tage) ^= (1 << 4); else id(wecker_2_tage) ^= (1 << 4);'
+              - script.execute: o_wecker_edit_zeigen
+              - script.execute: o_wecker_ruhe
+            widgets:
+              - label: {id: o_we_tag_4_txt, align: CENTER, text: "Do", text_font: o_text_18, text_color: "${o_sand}"}
+        - obj:
+            id: o_we_tag_5
+            align: CENTER
+            x: 60
+            y: 100
+            width: 52
+            height: 42
+            radius: 21
+            bg_color: 0x1A1714
+            border_width: 0
+            scrollable: false
+            on_click:
+              - lambda: 'if (id(o_w_nr) == 1) id(wecker_1_tage) ^= (1 << 5); else id(wecker_2_tage) ^= (1 << 5);'
+              - script.execute: o_wecker_edit_zeigen
+              - script.execute: o_wecker_ruhe
+            widgets:
+              - label: {id: o_we_tag_5_txt, align: CENTER, text: "Fr", text_font: o_text_18, text_color: "${o_sand}"}
+        - obj:
+            id: o_we_tag_6
+            align: CENTER
+            x: 120
+            y: 100
+            width: 52
+            height: 42
+            radius: 21
+            bg_color: 0x1A1714
+            border_width: 0
+            scrollable: false
+            on_click:
+              - lambda: 'if (id(o_w_nr) == 1) id(wecker_1_tage) ^= (1 << 6); else id(wecker_2_tage) ^= (1 << 6);'
+              - script.execute: o_wecker_edit_zeigen
+              - script.execute: o_wecker_ruhe
+            widgets:
+              - label: {id: o_we_tag_6_txt, align: CENTER, text: "Sa", text_font: o_text_18, text_color: "${o_sand}"}
+        - obj:
+            id: o_we_tag_0
+            align: CENTER
+            x: 180
+            y: 100
+            width: 52
+            height: 42
+            radius: 21
+            bg_color: 0x1A1714
+            border_width: 0
+            scrollable: false
+            on_click:
+              - lambda: 'if (id(o_w_nr) == 1) id(wecker_1_tage) ^= (1 << 0); else id(wecker_2_tage) ^= (1 << 0);'
+              - script.execute: o_wecker_edit_zeigen
+              - script.execute: o_wecker_ruhe
+            widgets:
+              - label: {id: o_we_tag_0_txt, align: CENTER, text: "So", text_font: o_text_18, text_color: "${o_sand}"}
+        - obj:
+            align: CENTER
+            y: 170
+            width: 150
+            height: 50
+            radius: 25
+            bg_color: 0x2E2517
+            border_width: 0
+            scrollable: false
+            on_click:
+              - lvgl.page.show: o_wecker
+            widgets:
+              - label: {align: CENTER, text: "Zurück", text_font: o_text_24, text_color: "${o_sand}"}
+
+    - id: o_alarm
+      bg_color: 0x100E0C
+      widgets:
+        - label: {id: o_alarm_uhr, align: CENTER, y: -80, text: "07:00", text_font: o_uhr, text_color: "${o_text}"}
+        - label: {id: o_alarm_txt, align: CENTER, y: 5, text: "Aufstehen", text_font: o_text_24, text_color: "${o_amber}"}
+        - obj:
+            id: o_alarm_schlummern
+            align: CENTER
+            y: 80
+            width: 300
+            height: 84
+            radius: 42
+            bg_color: ${o_amber}
+            border_width: 0
+            scrollable: false
+            on_click:
+              - script.execute: wecker_schlummern
+            widgets:
+              - label: {align: CENTER, text: "Schlummern", text_font: o_text_32, text_color: "${o_bg}"}
+        - obj:
+            align: CENTER
+            y: 170
+            width: 180
+            height: 56
+            radius: 28
+            bg_color: 0x2E2517
+            border_width: 0
+            scrollable: false
+            on_click:
+              - script.execute: wecker_aus
+            widgets:
+              - label: {align: CENTER, text: "Aus", text_font: o_text_24, text_color: "${o_sand}"}

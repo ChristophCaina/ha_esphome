@@ -13,14 +13,15 @@
 #    wecker_pegel     – Lautstärke setzen, Parameter pegel 0.0–1.0 (steigt beim Klingeln an)
 #  Zustand für die Anzeige: script.is_running: wecker_klingelt, script.is_running: wecker_schlummern
 #
-#  Optional (substitutions): wecker_schlummer (9min), wecker_anstieg_s (60), wecker_ende_min (60)
+#  Optional (substitutions): wecker_schlummer_min (9, Startwert der Schlummerdauer), wecker_anstieg_s (60), wecker_ende_min (60)
 #
 #  In Home Assistant je Wecker: Zeit, Ein/Aus, Tage (Schnellauswahl) und ein Schalter pro Wochentag;
-#  dazu Wecker-Lautstärke, „Wecker klingelt“, Schlummern und Wecker aus.
+#  dazu Wecker-Lautstärke, Schlummerdauer, „Wecker klingelt“, Schlummern und Wecker aus.
+#  wecker_schlummer_ende: Zeitpunkt (Unix-Zeit) des nächsten Klingelns beim Schlummern, für die Anzeige.
 # ============================================================================
 
 substitutions:
-  wecker_schlummer: 9min
+  wecker_schlummer_min: "9"
   wecker_anstieg_s: "60"
   wecker_ende_min: "60"
 
@@ -39,6 +40,8 @@ globals:
     type: uint32_t
   - id: wecker_aktuell      # welcher Wecker klingelt (1/2), 0 = keiner
     type: uint8_t
+  - id: wecker_schlummer_ende   # Unix-Zeit, zu der das Schlummern endet (0 = unbekannt)
+    type: uint32_t
 
 number:
   - platform: template
@@ -50,6 +53,18 @@ number:
     max_value: 100
     step: 5
     initial_value: 50
+    optimistic: true
+    restore_value: true
+    entity_category: config
+  - platform: template
+    id: wecker_schlummerdauer
+    name: "Wecker Schlummerdauer"
+    icon: mdi:alarm-snooze
+    unit_of_measurement: min
+    min_value: 1
+    max_value: 30
+    step: 1
+    initial_value: ${wecker_schlummer_min}
     optimistic: true
     restore_value: true
     entity_category: config
@@ -114,7 +129,7 @@ script:
       - logger.log: {tag: wecker, format: "Nach ${wecker_ende_min} Minuten von selbst aus"}
       - script.execute: wecker_aus
 
-  # Schlummern: Ton aus, nach wecker_schlummer wieder klingeln (Lautstärke steigt von vorn)
+  # Schlummern: Ton aus, nach der Schlummerdauer wieder klingeln (Lautstärke steigt von vorn)
   - id: wecker_schlummern
     then:
       - if:
@@ -123,8 +138,12 @@ script:
           then:
             - script.stop: wecker_klingelt
             - script.execute: wecker_ton_aus
-            - logger.log: {tag: wecker, format: "Schlummern ${wecker_schlummer}"}
-            - delay: ${wecker_schlummer}
+            - lambda: |-
+                const int dauer = (int) id(wecker_schlummerdauer).state;
+                auto jetzt = id(ha_time).now();
+                id(wecker_schlummer_ende) = jetzt.is_valid() ? jetzt.timestamp + dauer * 60 : 0;
+                ESP_LOGI("wecker", "Schlummern %d min", dauer);
+            - delay: !lambda return (uint32_t) id(wecker_schlummerdauer).state * 60000;
             - script.execute: wecker_klingelt
 
   # Aus: beendet Klingeln und Schlummern

@@ -25,4 +25,5 @@ packages:
   timer: !include projects/orbit/timer.yaml   # Menü → Timer (Eieruhr)
   wecker: !include common/wecker.yaml
   wecker_ui: !include projects/orbit/wecker.yaml
+  wecker_menue: !include projects/orbit/wecker_menue.yaml   # Menü → Wecker, Klingel-Seite (#336)
   luna: !include projects/orbit/luna.yaml
