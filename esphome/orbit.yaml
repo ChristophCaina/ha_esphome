@@ -29,3 +29,4 @@ packages:
   wecker_menue: !include projects/orbit/wecker_menue.yaml   # Menü → Wecker, Klingel-Seite (#336)
   luna: !include projects/orbit/luna.yaml
   sprache: !include projects/orbit/sprache.yaml   # Luna als Sprachsatellit (#355), I²S auf den J10-Pins
+  player: !include projects/orbit/player.yaml   # Player-Seite, Music Assistant über Sendspin (#335)

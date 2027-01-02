@@ -39,7 +39,7 @@ Die Seiten kehren von selbst zur Uhr zurück, wenn eine Weile niemand etwas tut.
 ```
 Uhr
 ├── Drücken, nach oben/unten wischen  →  Menü
-│     ├── Medien (folgt)
+│     ├── Medien (Player-Seite)
 │     ├── Wecker  →  Wecker bearbeiten
 │     ├── Timer
 │     └── Einstellungen
@@ -84,7 +84,7 @@ Die Einträge laufen im Kreis durch die Mitte. Der gewählte Eintrag liegt auf d
 
 | Eintrag | Öffnet |
 |---|---|
-| **Medien** | Musik und Radio (folgt) |
+| **Medien** | Player-Seite; Radio-Favoriten und Bibliothek folgen |
 | **Wecker** | Wecker einstellen |
 | **Timer** | Eieruhr |
 | **Einstellungen** | Helligkeit und Diagnose |
@@ -102,6 +102,24 @@ ohne lange zu suchen.
 - **Drücken** oder den rechten Knopf antippen: zwischen Helligkeit und Lautstärke wechseln
 - **Linker Knopf:** Mikrofon stumm schalten (durchgestrichenes Mikrofon = stumm)
 - Zurück: nach rechts wischen, „‹“ oder 10 s warten
+
+## Player
+
+<table class="bilder"><tr>
+<td><img src="bilder/orbit_player.png" width="220" alt="Player"><br>Musik läuft</td>
+</tr></table>
+
+Startet Musik (zum Beispiel über Music Assistant), während die Uhr zu sehen ist, kommt die Player-Seite nach
+vorne. Über Menü → **Medien** lässt sie sich auch von Hand öffnen.
+
+- Oben die Uhrzeit, in der Mitte **Titel** und darunter **Interpret · Album** (lange Namen laufen durch), der Bogen
+  zeigt den **Fortschritt** des Titels.
+- **Cover:** Schickt Music Assistant ein Album-Cover, erscheint es rund oben; Text und Knöpfe rücken darunter.
+  Abschalten lässt es sich in den Einstellungen („Cover“) oder in Home Assistant („Orbit Cover zeigen“).
+- Knöpfe: **zurück**, **Wiedergabe/Pause**, **weiter**.
+- **Drehen** stellt die **Lautstärke**, **Drücken** ist Wiedergabe/Pause.
+- Nach rechts wischen oder „‹“ → Uhr. Die Musik läuft weiter.
+- Ist die Wiedergabe zu Ende, geht der Orbit von selbst zurück zur Uhr. Bei Pause bleibt die Seite stehen.
 
 ## Timer
 
@@ -216,6 +234,7 @@ Solange Luna spricht, stellt das **Drehen** die **Lautstärke**. Das Mikrofon sc
 Menü → **Einstellungen**.
 
 - **Helligkeit:** mit dem Schieber oder durch **Drehen**, 10 bis 100 %.
+- **Cover:** Schalter, ob die Player-Seite das Album-Cover zeigt (auch in Home Assistant: „Orbit Cover zeigen“).
 - **Diagnose:** Version der Software, ESPHome-Version mit Bauzeit, WLAN-Empfang, IP-Adresse und Laufzeit seit dem
   letzten Neustart. Die Werte frischen sich alle 5 Sekunden auf.
 - Zurück: nach rechts wischen oder „‹“ (→ Menü), nach 60 s von selbst zur Uhr.
@@ -235,6 +254,8 @@ Der Orbit erscheint in Home Assistant als ESPHome-Gerät. Diese Einträge lassen
 | Orbit Lautstärke | Lautstärke (wie am Drehring) |
 | Displayhelligkeit | Helligkeit (wie am Drehring und in den Einstellungen) |
 | Orbit Mikrofon stumm | Sprachassistenz hört nicht zu |
+| Orbit Cover zeigen | Album-Cover auf der Player-Seite an/aus |
+| Titel, Interpret, Album | was gerade über Music Assistant läuft |
 | Orbit Nachtmodus, Orbit Nacht ab, Orbit Nacht bis, Orbit Nacht-Helligkeit | Nachtmodus |
 | Wecker 1 / Wecker 2 | Wecker ein oder aus |
 | Wecker 1 Zeit / Wecker 2 Zeit | Weckzeit |
