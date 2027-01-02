@@ -7,6 +7,7 @@
 #
 #  Seite: Uhrzeit klein oben, Titel und Interpret (lange Namen laufen durch), Bogen = Fortschritt,
 #  darunter Zurück / Wiedergabe-Pause / Weiter zum Antippen.
+#  Mit Cover ist die Uhr ausgeblendet; ein Tipp aufs Cover zeigt sie 5 s lang groß über dem Cover.
 #  Drehrad = Lautstärke (5 %, nach kurzem Drücken auf der Uhr 1 %), Drücken = Wiedergabe/Pause.
 #  Rechts wischen oder „‹“ → Uhr. Menü → Medien öffnet die Seite auch von Hand.
 #  Cover: Music Assistant schickt das Album-Cover über Sendspin (190 × 190 px, rund). Ob es erscheint, stellt der
@@ -24,6 +25,11 @@ font:
     id: o_titel_28
     size: 28
     glyphsets: [GF_Latin_Core]
+  # große Uhr über dem Cover (nach einem Tipp aufs Cover)
+  - file: gfonts://Manrope@300
+    id: o_pl_uhr_64
+    size: 64
+    glyphs: "-0123456789:"
   - file: gfonts://Manrope@500
     id: o_titel_22
     size: 22
@@ -32,6 +38,15 @@ font:
 globals:
   # Music Assistant hat ein Cover geschickt (und es ist noch nicht wieder weg)
   - id: o_pl_hat_cover
+    type: bool
+    initial_value: "false"
+  # Spielte beim letzten Zustand schon Musik? Die Player melden „spielt“ bei jeder Titel- oder Fortschrittsmeldung
+  # neu; nur der Wechsel zu „spielt“ holt die Player-Seite nach vorne, sonst führt Wischen gleich wieder zurück.
+  - id: o_pl_spielte
+    type: bool
+    initial_value: "false"
+  # Player-Seite während dieser Wiedergabe von Hand verlassen (Wischen, „‹“): dann holt die Uhr sie nicht zurück (#372)
+  - id: o_pl_weg
     type: bool
     initial_value: "false"
 
@@ -164,9 +179,17 @@ script:
             and:
               - lambda: |-
                   using namespace media_player;
-                  return id(o_gruppe).state == MEDIA_PLAYER_STATE_PLAYING || id(o_player).state == MEDIA_PLAYER_STATE_PLAYING;
+                  const bool spielt = id(o_gruppe).state == MEDIA_PLAYER_STATE_PLAYING ||
+                                      id(o_player).state == MEDIA_PLAYER_STATE_PLAYING;
+                  const bool neu = spielt && !id(o_pl_spielte);
+                  if (neu) id(o_pl_weg) = false;   // neue Wiedergabe: Player-Seite darf wieder nach vorne
+                  ESP_LOGD("orbit", "Player-Zustand: Gruppe %d, Player %d, spielte %d -> neu %d", (int) id(o_gruppe).state,
+                           (int) id(o_player).state, (int) id(o_pl_spielte), (int) neu);
+                  id(o_pl_spielte) = spielt;
+                  return neu;
               - lvgl.page.is_showing: o_start
           then:
+            - logger.log: {tag: orbit, format: "Player-Seite nach vorne (Wiedergabe beginnt)"}
             - lvgl.page.show: o_player_seite
       - if:
           condition:
@@ -207,6 +230,7 @@ script:
             char b[8];
             snprintf(b, sizeof(b), "%02d:%02d", jetzt.hour, jetzt.minute);
             lv_label_set_text(id(o_pl_uhr_txt), b);
+            lv_label_set_text(id(o_pl_uhr_gross_txt), b);
           }
 
   # Mit Cover: Uhr an den oberen Rand, Cover oben, Text und kleinere Knöpfe darunter; sonst alles mittig
@@ -219,7 +243,12 @@ script:
           const bool cover = id(o_cover_zeigen).state && id(o_pl_hat_cover) && gruppe;
           if (cover) lv_obj_clear_flag(id(o_pl_cover_rund), LV_OBJ_FLAG_HIDDEN);
           else lv_obj_add_flag(id(o_pl_cover_rund), LV_OBJ_FLAG_HIDDEN);
-          lv_obj_align(id(o_pl_uhr_txt), LV_ALIGN_CENTER, 0, cover ? -205 : -150);
+          // Mit Cover: kleine Uhr oben aus, die große über dem Cover kommt nur nach einem Tipp aufs Cover
+          if (cover) lv_obj_add_flag(id(o_pl_uhr_txt), LV_OBJ_FLAG_HIDDEN);
+          else {
+            lv_obj_clear_flag(id(o_pl_uhr_txt), LV_OBJ_FLAG_HIDDEN);
+            lv_obj_add_flag(id(o_pl_uhr_gross), LV_OBJ_FLAG_HIDDEN);
+          }
           lv_obj_align(id(o_pl_titel_txt), LV_ALIGN_CENTER, 0, cover ? 22 : -60);
           lv_obj_align(id(o_pl_kuenstler_txt), LV_ALIGN_CENTER, 0, cover ? 56 : -18);
           const int y = cover ? 122 : 70, klein = cover ? 56 : 72, gross = cover ? 72 : 96, abstand = cover ? 96 : 110;
@@ -247,6 +276,32 @@ script:
           else:
             - media_player.toggle: o_player
 
+  # Uhr geladen: spielt Musik (und wurde die Player-Seite nicht von Hand verlassen), gleich weiter zur Player-Seite.
+  # Kurz warten, damit der Seitenwechsel zur Uhr erst fertig ist.
+  - id: o_pl_uhr_geladen
+    mode: restart
+    then:
+      - delay: 100ms
+      - if:
+          condition:
+            and:
+              - lvgl.page.is_showing: o_start
+              - lambda: |-
+                  using namespace media_player;
+                  return !id(o_pl_weg) && (id(o_gruppe).state == MEDIA_PLAYER_STATE_PLAYING ||
+                                           id(o_player).state == MEDIA_PLAYER_STATE_PLAYING);
+          then:
+            - logger.log: {tag: orbit, format: "Uhr: Musik läuft, Player-Seite nach vorne"}
+            - lvgl.page.show: o_player_seite
+
+  # Tipp aufs Cover: Uhr 5 s lang groß über dem Cover; noch ein Tipp blendet sie gleich wieder aus
+  - id: o_pl_uhr_kurz
+    mode: restart
+    then:
+      - lvgl.widget.show: o_pl_uhr_gross
+      - delay: 5s
+      - lvgl.widget.hide: o_pl_uhr_gross
+
   - id: o_pl_laut_zeigen
     mode: restart
     then:
@@ -260,6 +315,11 @@ script:
 
 lvgl:
   pages:
+    # Zurück auf der Uhr (z. B. aus dem Menü), während Musik spielt: gleich zur Player-Seite (#372),
+    # außer die Player-Seite wurde in dieser Wiedergabe von Hand verlassen
+    - id: !extend o_start
+      on_load:
+        - script.execute: o_pl_uhr_geladen
     - id: o_player_seite
       bg_color: 0x100E0C   # einfarbig: Verläufe zeigen auf dem 16-Bit-Display Streifen
       on_load:
@@ -291,7 +351,6 @@ lvgl:
               arc_rounded: true
             knob:
               bg_opa: TRANSP
-        - label: {id: o_pl_uhr_txt, align: CENTER, y: -150, text: "--:--", text_font: o_text_24, text_color: 0x6E665C}
         # Cover rund oben (nur mit Cover und Schalter „Orbit Cover zeigen“)
         - obj:
             id: o_pl_cover_rund
@@ -306,10 +365,32 @@ lvgl:
             border_color: 0x2A2620
             bg_color: 0x1A1714
             scrollable: false
-            clickable: false
             hidden: true
+            on_click:
+              - script.execute: o_pl_uhr_kurz
             widgets:
               - image: {id: o_pl_cover, align: CENTER, src: o_menu_band}   # Platzhalter bis zum ersten Cover
+        - label: {id: o_pl_uhr_txt, align: CENTER, y: -150, text: "--:--", text_font: o_text_24, text_color: 0x6E665C}
+        # Große Uhr über dem Cover (nach dem Cover, damit sie darüber liegt)
+        - obj:
+            id: o_pl_uhr_gross
+            align: CENTER
+            y: -105
+            width: 190
+            height: 190
+            radius: 95
+            pad_all: 0
+            border_width: 2
+            border_color: ${o_amber}
+            bg_color: 0x100E0C
+            bg_opa: 80%
+            scrollable: false
+            hidden: true
+            on_click:
+              - script.stop: o_pl_uhr_kurz
+              - lvgl.widget.hide: o_pl_uhr_gross
+            widgets:
+              - label: {id: o_pl_uhr_gross_txt, align: CENTER, text: "--:--", text_font: o_pl_uhr_64, text_color: 0xF2E8D8}
         - label:
             id: o_pl_titel_txt
             align: CENTER

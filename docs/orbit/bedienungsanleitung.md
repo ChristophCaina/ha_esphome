@@ -110,14 +110,17 @@ ohne lange zu suchen.
 </tr></table>
 
 Startet Musik (zum Beispiel über Music Assistant), während die Uhr zu sehen ist, kommt die Player-Seite nach
-vorne. Über Menü → **Medien** lässt sie sich auch von Hand öffnen.
+vorne. Startet sie, während du im Menü oder in den Einstellungen bist, kommt die Player-Seite, sobald du zur Uhr
+zurückkehrst. Verlässt du die Player-Seite selbst (nach rechts wischen oder „‹“), bleibt die Uhr stehen, bis die
+nächste Wiedergabe beginnt. Über Menü → **Medien** lässt sie sich auch von Hand öffnen.
 
 - Oben die Uhrzeit, in der Mitte **Titel** und darunter **Interpret · Album** (lange Namen laufen durch), der Bogen
   zeigt den **Fortschritt** des Titels.
 - **Cover:** Schickt Music Assistant ein Album-Cover, erscheint es rund oben; Text und Knöpfe rücken darunter.
+  Die Uhr ist dann ausgeblendet – ein Tipp aufs Cover zeigt sie 5 Sekunden lang groß über dem Cover (noch ein Tipp blendet sie aus).
   Abschalten lässt es sich in den Einstellungen („Cover“) oder in Home Assistant („Orbit Cover zeigen“).
 - Knöpfe: **zurück**, **Wiedergabe/Pause**, **weiter**.
-- **Drehen** stellt die **Lautstärke**, **Drücken** ist Wiedergabe/Pause.
+- **Drehen** stellt die **Lautstärke**, **Drücken** hält die Wiedergabe an, erneutes Drücken spielt weiter – auch direkt nach dem Drehen.
 - Nach rechts wischen oder „‹“ → Uhr. Die Musik läuft weiter.
 - Ist die Wiedergabe zu Ende, geht der Orbit von selbst zurück zur Uhr. Bei Pause bleibt die Seite stehen.
 
