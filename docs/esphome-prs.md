@@ -4,7 +4,7 @@ Offene Pull Requests im ESPHome-Projekt, die wir nutzen oder später nutzen woll
 Die Spalte „Projekt“ (bei Aufzählungen „Projekt: …“) sagt, welches Gerät betroffen ist – sie erscheint auch in der Tabelle im Issue #50.
 Bei jedem ESPHome-Update kurz prüfen: gemergt? In welcher Version (Release Notes)?
 
-Stand: 01.01.2027, gebaut wird mit ESPHome dev (2027.1.0-dev). Neue PRs zu unseren Komponenten sucht der Workflow „ESPHome-PRs“ täglich (`tools/ci/esphome_prs_neu.py`) und schreibt sie als Kandidaten ins Issue „ESPHome-PRs: Stand“; was passt, kommt hierher.
+Stand: 02.01.2027, gebaut wird mit ESPHome dev (2027.1.0-dev). Neue PRs zu unseren Komponenten sucht der Workflow „ESPHome-PRs“ täglich (`tools/ci/esphome_prs_neu.py`) und schreibt sie als Kandidaten ins Issue „ESPHome-PRs: Stand“; was passt, kommt hierher.
 
 **Ampel (Spalte „Prio“):** 🔴 wichtig für uns – behebt einen Fehler, den wir sehen, oder wird schon genutzt; externe Komponente erwägen, solange er in keiner stabilen Version ist · 🟡 nützlich – auf die Version warten reicht · 🟢 nebenbei – wirkt von selbst, Idee oder nur beobachten. Die Version, in der ein PR kommt, ermittelt der Workflow selbst (Issue „ESPHome-PRs: Stand“).
 
@@ -51,6 +51,8 @@ Unsere Geräte laufen mit ESPHome dev, diese PRs sind dort also schon aktiv. „
 | 🟡 | [#25082](https://github.com/esphome/esphome/pull/25082) | Konsole | `esp32_hosted`/`http_request`: Update-Prüfung für den Co-Prozessor blockiert die Hauptschleife nicht mehr (ca. 4 s → ca. 0,6 s) | wirkt von selbst: kein kurzes Einfrieren von Display und Touch mehr alle 6 h; Installieren blockiert weiterhin |
 | 🟢 | [#25031](https://github.com/esphome/esphome/pull/25031) | Thread-Border-Router | `openthread`: Sperre auch außerhalb der Hauptschleife sicher | wirkt von selbst; Grundlage für #25052 |
 | 🟡 | [#25018](https://github.com/esphome/esphome/pull/25018) / [#25030](https://github.com/esphome/esphome/pull/25030) | Konsole (SD-Karte) | `web_server_idf`: nimmt PUT- und DELETE-Anfragen an, antwortet sonst mit 405 | **im Fork prüfen:** `sd_file_server` (`esphome_sd_card`) kann Hochladen/Löschen über saubere HTTP-Methoden machen |
+| 🟡 | [#25217](https://github.com/esphome/esphome/pull/25217) | Orbit, Konsole, TWOTW-Player, Voice PE | `i2s_audio`: Absturz beim Start eines I²S-Lautsprechers behoben | wirkt von selbst; alle Geräte mit I²S-Lautsprecher (Orbit über den MAX98357A) |
+| 🟢 | [#25223](https://github.com/esphome/esphome/pull/25223) | Orbit, Konsole, TWOTW-Player, Voice PE | `voice_assistant`: ein abgelehnter Stopp wird wiederholt, Sprach-Ereignisse im Leerlauf werden ignoriert | wirkt von selbst; passt zum Orbit (Stopp/Start beim Stummschalten, #366) |
 
 Dazu [#24434](https://github.com/esphome/esphome/pull/24434) und [#23850](https://github.com/esphome/esphome/pull/23850), siehe „Achtung bei Updates“ und „Beobachtete Issues“.
 
@@ -145,7 +147,7 @@ ist einer erledigt, prüfen, ob der Fix in unserer ESPHome-Version steckt.
 - #24647 (`api`: Ethernet-MAC in der Geräteinfo) – kein Gerät im Repo nutzt Ethernet
 - #24670 (`deep_sleep`: mehrere Weck-Pins auf ESP32-C2/C3/C5/C6/P4) – kein Gerät im Repo nutzt Deep Sleep; ggf. später Com-Badge (Akku)
 - #25133 (Bluetooth-Controller über UART) – die Konsole hat Bluetooth über den C6 (`esp32_hosted`); #25148 (`image` für Schwarz-Weiß-Displays), #25202 (`mipi_csi`-Kamera drehen) – kein solches Gerät; #25207 (`mipi_rgb` interner Umbau)
-- #25150, #25196 (`speaker`-Media-Player: Pipeline-Status, keine Wiederholung nach einer Durchsage) – unsere Player nutzen `speaker_source`, nicht den alten `speaker`-Player
+- #25150, #25196 (`speaker`-Media-Player: Pipeline-Status, keine Wiederholung nach einer Durchsage; #25196 in dev gemergt) – unsere Player nutzen `speaker_source`, nicht den alten `speaker`-Player
 - Issue #23694 (P4: PPA-Drehung hängt bei manchen Flächen → Watchdog-Neustart) – mit ESP-IDF 6.1.1 (ab ESPHome 2026.12, nutzen wir) behoben; wichtig, falls die Konsole später gedreht wird (LVGL `rotation` per PPA): dann nicht unter 2026.12 bzw. IDF 6.1.1 gehen
 - `esp32_camera` #24412–#24424, #24564 – nur Kameras am DVP-Anschluss; die CrowPanel-Kamera (SC2336) hängt an MIPI-CSI
 - #24420 / #24505 / #24528 (`wifi`/`esp32_hosted`: Scan-Wiederholung, ohne IPv4, C5-Host), #24436 (OTA ESP8266), #24552 / #24558 (BLE klassischer ESP32),
