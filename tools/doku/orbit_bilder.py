@@ -24,7 +24,7 @@ BILDER = [
     "orbit_start", "orbit_luna_zuhoeren", "orbit_luna_denken", "orbit_luna_sprechen", "orbit_luna_bereit",
     "orbit_luna_fehler", "orbit_luna_durchsage", "orbit_luna_boop", "orbit_einstellungen", "orbit_menue",
     "orbit_menue_einstellungen", "orbit_schnellfeld", "orbit_timer", "orbit_timer_angehalten", "orbit_wecker", "orbit_wecker_bearbeiten",
-    "orbit_wecker_klingelt", "orbit_player",
+    "orbit_wecker_klingelt", "orbit_player", "orbit_einstellungen_player", "orbit_einstellungen_info",
 ]
 RAND = 14          # Einfassung in Pixeln
 GROESSE = 360      # Kantenlänge im Dokument (Pixel, ohne Rand)

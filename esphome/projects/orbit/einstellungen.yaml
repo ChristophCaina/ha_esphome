@@ -1,13 +1,14 @@
 # ============================================================================
-#  Orbit – Einstellungen und Diagnose (Issue #306)
+#  Orbit – Einstellungen (Issue #306, Unterseiten #375)
 #
-#  Menü → „Einstellungen“: Seite mit Helligkeit und Diagnose.
-#  Nach rechts wischen oder „‹“: zurück ins Menü; 60 s ohne Bedienung: zurück zur Uhr. Das Drehrad stellt hier die Helligkeit (bedienung.yaml).
-#  Helligkeit: Schieber (10–100 %), gleich wie „Displayhelligkeit“ in Home Assistant.
-#  Diagnose: Projektversion (common/projekt.yaml), ESPHome mit Bauzeit, WLAN, IP-Adresse, Laufzeit.
+#  Menü → „Einstellungen“: Liste wie das Menü (Drehrad wählt, Drücken oder Tippen öffnet), Unterseiten:
+#    Player – Schalter „Cover“ (gleich wie „Orbit Cover zeigen“ in Home Assistant, player.yaml)
+#    Info   – Projektversion (common/projekt.yaml), ESPHome mit Bauzeit, WLAN, IP-Adresse, Laufzeit
+#  Die Helligkeit stellt man auf der Uhr (Drehrad) oder im Schnellfeld.
+#  Nach rechts wischen oder „‹“: Unterseite → Einstellungen → Menü; 60 s ohne Bedienung: zurück zur Uhr.
 #
-#  Braucht: projects/orbit/ui.yaml (o_start, Farben), boards/crowpanel_rotary_21.yaml (backlight),
-#           common/diagnostics.yaml (diag_*), common/projekt.yaml
+#  Braucht: projects/orbit/ui.yaml (o_start, Farben), projects/orbit/bedienung.yaml (o_text_32, o_menu_band,
+#           o_geste, o_zurueck), common/diagnostics.yaml (diag_*), common/projekt.yaml
 # ============================================================================
 
 font:
@@ -54,16 +55,22 @@ script:
             - lambda: id(o_einst_ruhe) += 5;
       - lvgl.page.show: o_start
 
+  # Gewählten Eintrag der Liste öffnen
+  - id: o_einst_oeffnen
+    then:
+      - if:
+          condition:
+            lambda: return id(o_einst_rolle)->get_selected_index() == 0;
+          then:
+            - lvgl.page.show: o_einst_player
+          else:
+            - lvgl.page.show: o_einst_info
+
 lvgl:
   pages:
     - id: o_einst
       bg_color: ${o_bg}
       on_load:
-        - lvgl.slider.update:
-            id: o_hell
-            value: !lambda |-
-              float h = id(backlight).current_values.get_brightness();
-              return id(backlight).current_values.is_on() ? (int) (h * 100) : 10;
         - script.execute: o_einst_lauf
       on_unload:
         - script.stop: o_einst_lauf
@@ -73,52 +80,79 @@ lvgl:
       on_press:
         - lambda: id(o_einst_ruhe) = 0;
       widgets:
-        - label: {align: CENTER, y: -170, text: "Einstellungen", text_font: o_text_24, text_color: "${o_sand}"}
-        - label: {align: CENTER, y: -120, text: "Helligkeit", text_font: o_text_18, text_color: "${o_text}"}
-        - slider:
-            id: o_hell
+        - label: {align: CENTER, y: -150, text: "Einstellungen", text_font: o_text_24, text_color: "${o_sand}"}
+        - roller:
+            id: o_einst_rolle
             align: CENTER
-            y: -85
-            width: 280
-            height: 10
-            min_value: 10
-            max_value: 100
-            value: 100
-            bg_color: ${o_dim}
-            indicator:
-              bg_color: ${o_sand}
-            knob:
-              bg_color: ${o_amber}
-              pad_all: 6
-            on_release:
-              - light.turn_on:
-                  id: backlight
-                  brightness: !lambda return x / 100.0f;
-              - lambda: id(o_einst_ruhe) = 0;
-        - obj: {align: CENTER, y: -45, width: 300, height: 2, bg_color: "${o_dim}", border_width: 0, radius: 0, pad_all: 0}
-        - label: {align: CENTER, y: -15, text: "Version ${min_version}-${build_nr}${build_kennung}", text_font: o_text_18, text_color: "${o_amber}"}
-        - label:
-            id: o_d_esphome
-            align: CENTER
-            y: 25
-            width: 340
-            long_mode: WRAP
+            y: 20
+            width: 480
+            visible_row_count: 3
+            options: [Player, Info]
+            mode: NORMAL
+            selected_index: 0
+            bg_opa: TRANSP
+            border_width: 0
+            radius: 0
+            text_font: o_text_24
+            text_color: 0x8C8170
             text_align: CENTER
-            text: "ESPHome -"
-            text_font: o_text_18
-            text_color: ${o_text}
-        - label: {id: o_d_wlan, align: CENTER, y: 70, text: "WLAN -", text_font: o_text_18, text_color: "${o_text}"}
-        - label: {id: o_d_ip, align: CENTER, y: 98, text: "-", text_font: o_text_18, text_color: "${o_text}"}
-        - label: {id: o_d_zeit, align: CENTER, y: 126, text: "Laufzeit -", text_font: o_text_18, text_color: "${o_text}"}
-        # Cover auf der Player-Seite (Schalter „Orbit Cover zeigen“, player.yaml)
-        - label: {align: CENTER, x: -40, y: 162, text: "Cover", text_font: o_text_18, text_color: "${o_text}"}
+            text_line_space: 30
+            anim_time: 180ms
+            selected:
+              bg_color: 0x2E2517
+              bg_image_src: o_menu_band
+              bg_opa: COVER
+              border_width: 1
+              border_side: [TOP]
+              border_color: 0x6E5C3B
+              text_font: o_text_32
+              text_color: 0xF7E6BF
+            on_value:
+              - lambda: id(o_einst_ruhe) = 0;
+            on_click:
+              - script.execute: o_einst_oeffnen
+        - label: {align: CENTER, y: 190, text: "drehen und drücken", text_font: o_text_18, text_color: "${o_dim}"}
+        # „‹“ am linken Rand: zurück (wie nach rechts wischen)
+        - obj:
+            id: o_einst_zurueck
+            align: LEFT_MID
+            x: 30
+            width: 44
+            height: 96
+            bg_opa: TRANSP
+            border_width: 0
+            scrollable: false
+            on_click:
+              - script.execute: o_zurueck
+            widgets:
+              - line:
+                  align: CENTER
+                  points: [[12, 0], [0, 14], [12, 28]]
+                  line_width: 4
+                  line_rounded: true
+                  line_color: 0x6E665C
+    - id: o_einst_player
+      bg_color: ${o_bg}
+      on_load:
+        - script.execute: o_einst_lauf
+      on_unload:
+        - script.stop: o_einst_lauf
+      on_swipe_right:
+        - script.execute: o_geste
+        - script.execute: o_zurueck
+      on_press:
+        - lambda: id(o_einst_ruhe) = 0;
+      widgets:
+        - label: {align: CENTER, y: -150, text: "Player", text_font: o_text_24, text_color: "${o_sand}"}
+        # Cover auf der Player-Seite (Schalter „Orbit Cover zeigen“, player.yaml); Drücken schaltet um
+        - label: {align: CENTER, x: -50, y: 0, text: "Cover", text_font: o_text_24, text_color: "${o_text}"}
         - switch:
             id: o_einst_cover
             align: CENTER
-            x: 40
-            y: 162
-            width: 60
-            height: 30
+            x: 50
+            y: 0
+            width: 72
+            height: 36
             bg_color: 0x2A2620
             state:
               checked: true
@@ -129,10 +163,56 @@ lvgl:
               - lambda: |-
                   if (x) id(o_cover_zeigen).turn_on(); else id(o_cover_zeigen).turn_off();
               - lambda: id(o_einst_ruhe) = 0;
-        - label: {align: CENTER, y: 200, text: "nach rechts wischen", text_font: o_text_18, text_color: "${o_dim}"}
+        - label: {align: CENTER, y: 50, text: "Album-Cover auf der Player-Seite", text_font: o_text_18, text_color: "${o_dim}"}
         # „‹“ am linken Rand: zurück (wie nach rechts wischen)
         - obj:
-            id: o_einst_zurueck
+            id: o_einst_player_zurueck
+            align: LEFT_MID
+            x: 30
+            width: 44
+            height: 96
+            bg_opa: TRANSP
+            border_width: 0
+            scrollable: false
+            on_click:
+              - script.execute: o_zurueck
+            widgets:
+              - line:
+                  align: CENTER
+                  points: [[12, 0], [0, 14], [12, 28]]
+                  line_width: 4
+                  line_rounded: true
+                  line_color: 0x6E665C
+    - id: o_einst_info
+      bg_color: ${o_bg}
+      on_load:
+        - script.execute: o_einst_lauf
+      on_unload:
+        - script.stop: o_einst_lauf
+      on_swipe_right:
+        - script.execute: o_geste
+        - script.execute: o_zurueck
+      on_press:
+        - lambda: id(o_einst_ruhe) = 0;
+      widgets:
+        - label: {align: CENTER, y: -150, text: "Info", text_font: o_text_24, text_color: "${o_sand}"}
+        - label: {align: CENTER, y: -95, text: "Version ${min_version}-${build_nr}${build_kennung}", text_font: o_text_18, text_color: "${o_amber}"}
+        - label:
+            id: o_d_esphome
+            align: CENTER
+            y: -45
+            width: 340
+            long_mode: WRAP
+            text_align: CENTER
+            text: "ESPHome -"
+            text_font: o_text_18
+            text_color: ${o_text}
+        - label: {id: o_d_wlan, align: CENTER, y: 10, text: "WLAN -", text_font: o_text_18, text_color: "${o_text}"}
+        - label: {id: o_d_ip, align: CENTER, y: 45, text: "-", text_font: o_text_18, text_color: "${o_text}"}
+        - label: {id: o_d_zeit, align: CENTER, y: 80, text: "Laufzeit -", text_font: o_text_18, text_color: "${o_text}"}
+        # „‹“ am linken Rand: zurück (wie nach rechts wischen)
+        - obj:
+            id: o_einst_info_zurueck
             align: LEFT_MID
             x: 30
             width: 44
