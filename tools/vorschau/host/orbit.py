@@ -44,7 +44,7 @@ def main() -> None:
         if isinstance(wert, list):
             return [ohne_ausloeser(v) for v in wert]
         return wert
-    einst_seiten = [ohne_ausloeser(seite) for seite in einst["lvgl"]["pages"] if seite["id"] == "o_einst"]
+    einst_seiten = [ohne_ausloeser(seite) for seite in einst["lvgl"]["pages"] if seite["id"] in ("o_einst", "o_einst_player", "o_einst_info")]
     menue_seiten = [ohne_ausloeser(seite) for seite in bedienung["lvgl"]["pages"] if seite["id"] == "o_menu"]
     schnell_seiten = [ohne_ausloeser(seite) for seite in schnell["lvgl"]["pages"] if seite["id"] == "o_schnell"]
     timer_seiten = [ohne_ausloeser(seite) for seite in timer["lvgl"]["pages"] if seite["id"] == "o_timer"]
@@ -79,13 +79,21 @@ def main() -> None:
         {"delay": "300ms"},
         # Einstellungen und Diagnose mit Beispielwerten
         {"lvgl.page.show": "o_einst"},
-        {"lvgl.slider.update": {"id": "o_hell", "value": 70}},
+        {"lvgl.roller.update": {"id": "o_einst_rolle", "selected_index": 0, "animated": False}},
+        {"delay": "500ms"},
+        {"snapshot.take": {"id": "bild", "filename": "orbit_einstellungen.bmp"}},
+        {"delay": "300ms"},
+        {"lvgl.page.show": "o_einst_player"},
+        {"delay": "500ms"},
+        {"snapshot.take": {"id": "bild", "filename": "orbit_einstellungen_player.bmp"}},
+        {"delay": "300ms"},
+        {"lvgl.page.show": "o_einst_info"},
         {"lvgl.label.update": {"id": "o_d_esphome", "text": "ESPHome 2027.1.0-dev\n2027-01-01 10:30"}},
         {"lvgl.label.update": {"id": "o_d_wlan", "text": "WLAN -58 dBm"}},
         {"lvgl.label.update": {"id": "o_d_ip", "text": "192.168.52.140"}},
         {"lvgl.label.update": {"id": "o_d_zeit", "text": "Laufzeit 0 T 02:14"}},
         {"delay": "500ms"},
-        {"snapshot.take": {"id": "bild", "filename": "orbit_einstellungen.bmp"}},
+        {"snapshot.take": {"id": "bild", "filename": "orbit_einstellungen_info.bmp"}},
         {"delay": "300ms"},
         # Menü: erster Eintrag gewählt, dann ein Hinweis zu einem noch fehlenden Eintrag
         {"lvgl.page.show": "o_menu"},

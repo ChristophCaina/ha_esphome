@@ -19,7 +19,7 @@ packages:
   diag: !include common/diagnostics.yaml
   board: !include boards/crowpanel_rotary_21.yaml
   ui: !include projects/orbit/ui.yaml
-  einstellungen: !include projects/orbit/einstellungen.yaml   # links wischen: Helligkeit + Diagnose
+  einstellungen: !include projects/orbit/einstellungen.yaml   # Menü → Einstellungen: Player, Info
   bedienung: !include projects/orbit/bedienung.yaml   # Menü, Wischgesten, Drehrad je Seite
   schnellfeld: !include projects/orbit/schnellfeld.yaml   # rechts wischen: Helligkeit, Lautstärke, Mikrofon stumm
   nachtmodus: !include projects/orbit/nachtmodus.yaml   # nachts dunkler

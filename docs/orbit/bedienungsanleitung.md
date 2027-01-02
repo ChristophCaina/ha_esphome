@@ -232,15 +232,18 @@ Solange Luna spricht, stellt das **Drehen** die **Lautstärke**. Das Mikrofon sc
 
 <table class="bilder"><tr>
 <td><img src="bilder/orbit_einstellungen.png" width="220" alt="Einstellungen"><br>Einstellungen</td>
+<td><img src="bilder/orbit_einstellungen_player.png" width="220" alt="Einstellungen Player"><br>Player</td>
+<td><img src="bilder/orbit_einstellungen_info.png" width="220" alt="Einstellungen Info"><br>Info</td>
 </tr></table>
 
-Menü → **Einstellungen**.
+Menü → **Einstellungen**: eine Liste wie das Menü. **Drehen** wählt, **Drücken** oder Tippen auf das Band öffnet.
 
-- **Helligkeit:** mit dem Schieber oder durch **Drehen**, 10 bis 100 %.
-- **Cover:** Schalter, ob die Player-Seite das Album-Cover zeigt (auch in Home Assistant: „Orbit Cover zeigen“).
-- **Diagnose:** Version der Software, ESPHome-Version mit Bauzeit, WLAN-Empfang, IP-Adresse und Laufzeit seit dem
+- **Player:** Schalter **Cover**, ob die Player-Seite das Album-Cover zeigt (auch in Home Assistant: „Orbit Cover
+  zeigen“). Drücken schaltet ihn um.
+- **Info:** Version der Software, ESPHome-Version mit Bauzeit, WLAN-Empfang, IP-Adresse und Laufzeit seit dem
   letzten Neustart. Die Werte frischen sich alle 5 Sekunden auf.
-- Zurück: nach rechts wischen oder „‹“ (→ Menü), nach 60 s von selbst zur Uhr.
+- Die **Helligkeit** stellt man auf der Uhr mit dem Drehrad oder im Schnellfeld.
+- Zurück: nach rechts wischen oder „‹“ (Unterseite → Einstellungen → Menü), nach 60 s von selbst zur Uhr.
 
 ## Nachtmodus
 
@@ -255,7 +258,7 @@ Der Orbit erscheint in Home Assistant als ESPHome-Gerät. Diese Einträge lassen
 | Eintrag | Wozu |
 |---|---|
 | Orbit Lautstärke | Lautstärke (wie am Drehring) |
-| Displayhelligkeit | Helligkeit (wie am Drehring und in den Einstellungen) |
+| Displayhelligkeit | Helligkeit (wie am Drehring und im Schnellfeld) |
 | Orbit Mikrofon stumm | Sprachassistenz hört nicht zu |
 | Orbit Cover zeigen | Album-Cover auf der Player-Seite an/aus |
 | Titel, Interpret, Album | was gerade über Music Assistant läuft |

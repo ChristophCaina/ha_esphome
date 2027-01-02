@@ -16,10 +16,10 @@
 #    blättern mit Wischen oder Drehrad, öffnen mit Tippen auf das Band oder Drücken
 #    zurück: rechts wischen oder „‹“; nach 30 s ohne Bedienung von selbst
 #  Einträge: Medien öffnet die Player-Seite (player.yaml; Radio und Bibliothek folgen mit #339/#300); Wecker öffnet die Wecker-Liste
-#  (projects/orbit/wecker_menue.yaml, #336), Timer den Timer (projects/orbit/timer.yaml), Einstellungen die Einstellungsseite.
+#  (projects/orbit/wecker_menue.yaml, #336), Timer den Timer (projects/orbit/timer.yaml), Einstellungen die Liste Player/Info (einstellungen.yaml).
 #
 #  Braucht: projects/orbit/ui.yaml (o_start, Schriften, Farben, o_lautstaerke_aendern, o_helligkeit_aendern,
-#           o_vol_zeigen, o_hell_zeigen, o_musik), projects/orbit/einstellungen.yaml (o_einst, o_hell, o_einst_ruhe),
+#           o_vol_zeigen, o_hell_zeigen, o_musik), projects/orbit/einstellungen.yaml (o_einst, o_einst_rolle, o_einst_ruhe),
 #           projects/orbit/luna.yaml (luna_zustand), common/wecker.yaml (wecker_klingelt, wecker_schlummern),
 #           projects/orbit/schnellfeld.yaml (o_schnell, o_schnell_drehen, o_schnell_wechseln),
 #           projects/orbit/timer.yaml (o_timer, o_timer_drehen, o_timer_druecken),
@@ -109,6 +109,18 @@ binary_sensor:
                                                           lvgl.page.is_showing: o_player_seite
                                                         then:
                                                           - script.execute: o_pl_toggle
+                                                        else:
+                                                          - if:
+                                                              condition:
+                                                                lvgl.page.is_showing: o_einst
+                                                              then:
+                                                                - script.execute: o_einst_oeffnen
+                                                              else:
+                                                                - if:
+                                                                    condition:
+                                                                      lvgl.page.is_showing: o_einst_player
+                                                                    then:
+                                                                      - switch.toggle: o_cover_zeigen
     # Halten: auslösen, sobald die Zeit erreicht ist; Loslassen vorher bricht ab
     # Das Drehrad drückt man über das Display: der Touch meldet dabei zusätzlich einen Tipper an der Fingerstelle
     # (z. B. Timer startet und hält gleich wieder an). Beim Drücken den Touch bis zum Loslassen stummschalten,
@@ -194,6 +206,13 @@ script:
             lvgl.page.is_showing: o_wecker_edit
           then:
             - lvgl.page.show: o_wecker
+      - if:
+          condition:
+            or:
+              - lvgl.page.is_showing: o_einst_player
+              - lvgl.page.is_showing: o_einst_info
+          then:
+            - lvgl.page.show: o_einst
 
   # Drehrad: was es tut, hängt von der Seite ab
   - id: o_drehen
@@ -235,16 +254,19 @@ script:
                   else:
                     - if:
                         condition:
-                          lvgl.page.is_showing: o_einst
+                          or:
+                            - lvgl.page.is_showing: o_einst
+                            - lvgl.page.is_showing: o_einst_player
+                            - lvgl.page.is_showing: o_einst_info
                         then:
-                          - lvgl.slider.update:
-                              id: o_hell
-                              value: !lambda return std::clamp((int) lv_slider_get_value(id(o_hell)) + schritt * 5, 10, 100);
-                          - light.turn_on:
-                              id: backlight
-                              transition_length: 0s
-                              brightness: !lambda return lv_slider_get_value(id(o_hell)) / 100.0f;
-                          - lambda: id(o_einst_ruhe) = 0;
+                          # Einstellungen: Drehrad wählt in der Liste, auf den Unterseiten tut es nichts
+                          - lambda: |-
+                              id(o_einst_ruhe) = 0;
+                              if (id(o_einst)->is_showing()) {
+                                auto *r = id(o_einst_rolle);
+                                const int n = r->get_options().size();
+                                r->set_selected_index(std::clamp(r->get_selected_index() + schritt, 0, n - 1), LV_ANIM_ON);
+                              }
                         else:
                           - if:
                               condition:
