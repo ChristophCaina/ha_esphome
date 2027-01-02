@@ -40,6 +40,11 @@ globals:
   - id: o_pl_hat_cover
     type: bool
     initial_value: "false"
+  # Spielte beim letzten Zustand schon Musik? Die Player melden „spielt“ bei jeder Titel- oder Fortschrittsmeldung
+  # neu; nur der Wechsel zu „spielt“ holt die Player-Seite nach vorne, sonst führt Wischen gleich wieder zurück.
+  - id: o_pl_spielte
+    type: bool
+    initial_value: "false"
 
 image:
   # Album-Cover von Music Assistant (Sendspin, Rolle „artwork“), gleich in der passenden Größe angefordert
@@ -170,7 +175,11 @@ script:
             and:
               - lambda: |-
                   using namespace media_player;
-                  return id(o_gruppe).state == MEDIA_PLAYER_STATE_PLAYING || id(o_player).state == MEDIA_PLAYER_STATE_PLAYING;
+                  const bool spielt = id(o_gruppe).state == MEDIA_PLAYER_STATE_PLAYING ||
+                                      id(o_player).state == MEDIA_PLAYER_STATE_PLAYING;
+                  const bool neu = spielt && !id(o_pl_spielte);
+                  id(o_pl_spielte) = spielt;
+                  return neu;
               - lvgl.page.is_showing: o_start
           then:
             - lvgl.page.show: o_player_seite
