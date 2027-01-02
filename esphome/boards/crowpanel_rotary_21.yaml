@@ -45,6 +45,12 @@ esp32:
       CONFIG_ESP32S3_DATA_CACHE_64KB: "y"
       CONFIG_SPIRAM_FETCH_INSTRUCTIONS: "y"
       CONFIG_SPIRAM_RODATA: "y"
+      # RGB-Display liest sein Bild laufend aus dem PSRAM. Ist der PSRAM gerade ausgelastet (Lauftext,
+      # Cover, Musik), kommt das Bild nicht schnell genug und verrutscht („zittert“).
+      # 64-Byte-Cache-Zeilen beschleunigen das Nachladen, und nach einem Aussetzer fängt das Bild
+      # beim nächsten Bildanfang sauber neu an, statt verschoben stehen zu bleiben.
+      CONFIG_ESP32S3_DATA_CACHE_LINE_64B: "y"
+      CONFIG_LCD_RGB_RESTART_IN_VSYNC: "y"
 
 psram:
   mode: octal
@@ -111,7 +117,8 @@ display:
     vsync_front_porch: 8
     vsync_pulse_width: 10
     vsync_back_porch: 10
-    pclk_frequency: 18MHz
+    # 16 MHz (Standard) statt 18 MHz: weniger Last auf dem PSRAM, immer noch über 60 Bilder/s
+    pclk_frequency: 16MHz
     pclk_inverted: true
     # Init-Folge unverändert aus dem Elecrow-Beispiel (Lesson05)
     init_sequence:
