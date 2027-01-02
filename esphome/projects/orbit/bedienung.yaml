@@ -167,10 +167,6 @@ script:
       - lambda: lv_indev_wait_release(lv_indev_active());
   - id: o_zurueck
     then:
-      - logger.log:
-          tag: orbit
-          format: "Zurück (Player-Seite: %s)"
-          args: ['id(o_player_seite)->is_showing() ? "ja" : "nein"']
       - if:
           condition:
             or:
