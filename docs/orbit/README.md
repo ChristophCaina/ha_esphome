@@ -42,7 +42,7 @@ Board: [`esphome/boards/crowpanel_rotary_21.yaml`](../../esphome/boards/crowpane
 | **Nachtmodus** | Display zu festen Zeiten dunkler | `nachtmodus.yaml` |
 | **Luna** | Gesicht der Sprachassistenz: Zuhören, Denken, Sprechen, Fertig, Fehler, Durchsage; Nase antippen für ein „Boop“ | `luna.yaml` |
 | **Einstellungen** | Menü → Einstellungen: Helligkeit und Diagnose (Version, ESPHome, WLAN, IP, Laufzeit) | `einstellungen.yaml` |
-| **Musik** | Player-Seite: kommt bei Musik nach vorne, Titel, Interpret · Album, Album-Cover (abschaltbar), Fortschritt, zurück/Pause/weiter, Drehrad = Lautstärke; Music Assistant über Sendspin. Radio-Favoriten und Bibliothek folgen (#339, #300) | `player.yaml` |
+| **Musik** | Player-Seite: kommt bei Musik nach vorne, Titel, Interpret · Album, Album-Cover (abschaltbar), Fortschritt, zurück/Pause/weiter, Drehrad = Lautstärke; Music Assistant über Sendspin. Menü → Medien: Radio-Favoriten und Bibliothek (Alben, Künstler, Playlists) | `player.yaml`, `medien.yaml` |
 | **Sprache** | Luna ist in HA Sprachsatellit: Aufwachwort „Hey Luna“ auf dem Gerät (microWakeWord), Assist auch durch Halten, Durchsagen; I²S liegt auf den J10-Pins, ohne reSpeaker gibt der ESP den Takt selbst. Das echte Mikrofon folgt mit dem reSpeaker Flex (XVF3800) – [Sprachteil XVF3800](../audio/xvf3800.md) | `sprache.yaml` |
 
 ---
@@ -136,6 +136,8 @@ esphome/
     ├── nachtmodus.yaml           Nachtmodus
     ├── luna.yaml                 Luna, Gesicht der Sprachassistenz
     ├── einstellungen.yaml        Helligkeit und Diagnose
+    ├── player.yaml               Player-Seite (Sendspin, Cover)
+    ├── medien.yaml               Menü → Medien: Radio-Favoriten und Bibliothek (mit common/ma_bibliothek.yaml)
     └── bilder/                   Bilder der Oberfläche (z. B. das Menü-Band)
 docs/orbit/
 ├── README.md                     diese Seite
@@ -185,7 +187,6 @@ Sammel-Issue: #332 (Menü und Seiten).
 | Issue / PR | Was |
 |---|---|
 | #335 | Player-Seite, sobald Musik läuft (wie bei TWOTW und Konsole) |
-| #339, #300 | Medien-Bibliothek und Radio-Favoriten aus Music Assistant, aus dem Menü und aus dem Player |
 | #348 | Sprach-Postfach: Benachrichtigungen sammeln und auf Zuruf vorlesen |
 | Audio | reSpeaker Flex und Verstärker einbauen, danach Weckton und Timer-Ton |
 

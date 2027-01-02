@@ -32,6 +32,7 @@ def main() -> None:
     timer = yaml.load((ESPHOME / "projects/orbit/timer.yaml").read_text(), Lader)
     wecker_menue = yaml.load((ESPHOME / "projects/orbit/wecker_menue.yaml").read_text(), Lader)
     player = yaml.load((ESPHOME / "projects/orbit/player.yaml").read_text(), Lader)
+    medien = yaml.load((ESPHOME / "projects/orbit/medien.yaml").read_text(), Lader)
 
     lvgl = dict(ui["lvgl"])
     start = dict(lvgl["pages"][0])
@@ -50,8 +51,9 @@ def main() -> None:
     timer_seiten = [ohne_ausloeser(seite) for seite in timer["lvgl"]["pages"] if seite["id"] == "o_timer"]
     wecker_seiten = [ohne_ausloeser(seite) for seite in wecker_menue["lvgl"]["pages"]]
     player_seiten = [ohne_ausloeser(seite) for seite in player["lvgl"]["pages"]]
+    medien_seiten = [ohne_ausloeser(seite) for seite in medien["lvgl"]["pages"]]
     lvgl["pages"] = ([start] + luna["lvgl"]["pages"] + einst_seiten + menue_seiten + schnell_seiten + timer_seiten
-                     + wecker_seiten + player_seiten)
+                     + wecker_seiten + player_seiten + medien_seiten)
     lvgl = ohne_aktionen(lvgl)
     lvgl["displays"] = ["bild"]
     lvgl.pop("touchscreens", None)
@@ -158,6 +160,21 @@ def main() -> None:
         {"lvgl.arc.update": {"id": "o_pl_bogen", "value": 40}},
         {"delay": "500ms"},
         {"snapshot.take": {"id": "bild", "filename": "orbit_player.bmp"}},
+        {"delay": "300ms"},
+        # Medien-Auswahl und eine Liste (Radio-Favoriten) mit Beispielwerten
+        {"lvgl.page.show": "o_medien"},
+        {"lvgl.roller.update": {"id": "o_medien_rolle", "selected_index": 1, "animated": False}},
+        {"delay": "500ms"},
+        {"snapshot.take": {"id": "bild", "filename": "orbit_medien.bmp"}},
+        {"delay": "300ms"},
+        {"lvgl.page.show": "o_medien_liste"},
+        {"lvgl.label.update": {"id": "o_ml_titel", "text": "Radio"}},
+        {"lvgl.widget.hide": "o_ml_hinweis"},
+        {"lvgl.widget.show": "o_ml_rolle"},
+        {"lambda": 'lv_roller_set_options(id(o_ml_rolle)->obj, "SWR3\\nDLF Kultur\\nbigFM\\nRadio Bob!\\nWeitere ...", '
+                   'LV_ROLLER_MODE_NORMAL); lv_roller_set_selected(id(o_ml_rolle)->obj, 1, LV_ANIM_OFF);'},
+        {"delay": "500ms"},
+        {"snapshot.take": {"id": "bild", "filename": "orbit_medien_liste.bmp"}},
         {"delay": "300ms"},
         {"lambda": "exit(0);"},
     ]

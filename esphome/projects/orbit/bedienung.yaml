@@ -15,7 +15,7 @@
 #    Liste durch die Mitte, gewählter Eintrag auf einem Band über die ganze Breite
 #    blättern mit Wischen oder Drehrad, öffnen mit Tippen auf das Band oder Drücken
 #    zurück: rechts wischen oder „‹“; nach 30 s ohne Bedienung von selbst
-#  Einträge: Medien öffnet die Player-Seite (player.yaml; Radio und Bibliothek folgen mit #339/#300); Wecker öffnet die Wecker-Liste
+#  Einträge: Medien öffnet die Medien-Auswahl (medien.yaml: Läuft gerade, Radio, Bibliothek); Wecker öffnet die Wecker-Liste
 #  (projects/orbit/wecker_menue.yaml, #336), Timer den Timer (projects/orbit/timer.yaml), Einstellungen die Einstellungsseite.
 #
 #  Braucht: projects/orbit/ui.yaml (o_start, Schriften, Farben, o_lautstaerke_aendern, o_helligkeit_aendern,
@@ -183,8 +183,14 @@ script:
               - lvgl.page.is_showing: o_timer
               - lvgl.page.is_showing: o_einst
               - lvgl.page.is_showing: o_wecker
+              - lvgl.page.is_showing: o_medien
           then:
             - lvgl.page.show: o_menu
+      - if:
+          condition:
+            lvgl.page.is_showing: o_medien_liste
+          then:
+            - script.execute: o_ml_zurueck
       - if:
           condition:
             lvgl.page.is_showing: o_wecker_edit
@@ -248,6 +254,8 @@ script:
                                   - lambda: return id(luna_zustand) != 0 || id(o_musik);
                                   - not: {lvgl.page.is_showing: o_wecker}
                                   - not: {lvgl.page.is_showing: o_wecker_edit}
+                                  - not: {lvgl.page.is_showing: o_medien}          # dort blättert das Drehrad (medien.yaml)
+                                  - not: {lvgl.page.is_showing: o_medien_liste}
                               then:
                                 - script.execute: {id: o_lautstaerke_aendern, schritt: !lambda return schritt;}
                               else:
@@ -291,7 +299,7 @@ script:
           condition:
             lambda: return id(o_menu_rolle)->get_selected_index() == 0;
           then:
-            - lvgl.page.show: o_player_seite   # Radio-Favoriten und Bibliothek folgen mit #339 / #300
+            - lvgl.page.show: o_medien   # Läuft gerade, Radio, Bibliothek (medien.yaml)
 
   - id: o_menu_hinweis
     mode: restart

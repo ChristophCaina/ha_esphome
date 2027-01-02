@@ -18,6 +18,9 @@
 #    script:
 #      - id: !extend ma_bibliothek_geladen   # Liste neu: id(ma_bib_namen) usw.
 #        then: [...]
+#      - id: !extend ma_bibliothek_fehler    # Laden fehlgeschlagen
+#        then: [...]
+#  Nur Favoriten (z. B. Radio-Favoriten): vor dem Laden id(ma_bib_favoriten) = true.
 #
 #  Voraussetzung: in HA darf das Gerät Aktionen ausführen (ESPHome-Integration → Gerät → Optionen).
 #
@@ -59,6 +62,10 @@ globals:
     type: std::string
   - id: ma_bib_pfad
     type: std::vector<std::string>
+  # nur Favoriten laden (z. B. Radio-Favoriten)
+  - id: ma_bib_favoriten
+    type: bool
+    initial_value: "false"
 
 script:
   - id: ma_bibliothek_laden
@@ -77,6 +84,7 @@ script:
             player: "${ma_player}"
             sortierung: !lambda "return id(ma_bib_sortierung);"
             anzahl: "${ma_bibliothek_anzahl}"
+            nur_favoriten: !lambda 'return id(ma_bib_favoriten) ? "true" : "false";'
           capture_response: true
           on_success:
             - lambda: |-
@@ -114,6 +122,7 @@ script:
                 tag: ma_bib
                 format: "Bibliothek nicht geladen: %s"
                 args: [error.c_str()]
+            - script.execute: ma_bibliothek_fehler
 
   - id: ma_bibliothek_abspielen
     parameters:
@@ -145,6 +154,14 @@ script:
           level: DEBUG
           tag: ma_bib
           format: "Liste bereit"
+
+  # Gerät hängt hier seine Anzeige an (Laden fehlgeschlagen)
+  - id: ma_bibliothek_fehler
+    then:
+      - logger.log:
+          level: DEBUG
+          tag: ma_bib
+          format: "Liste nicht bereit"
 
   # Eine Ebene tiefer: Künstler → Alben, Album → Titel
   - id: ma_bibliothek_oeffnen
