@@ -132,13 +132,17 @@ binary_sensor:
           # (sonst entscheidet projects/orbit/bedienung.yaml, was Drücken tut)
           - if:
               condition:
-                script.is_running: o_vol_zeigen
+                and:
+                  - script.is_running: o_vol_zeigen
+                  - not: {lvgl.page.is_showing: o_player_seite}   # dort: Wiedergabe/Pause
               then:
                 - lambda: id(o_vol_fein) = !id(o_vol_fein);
                 - script.execute: o_vol_zeigen
           - if:
               condition:
-                script.is_running: o_hell_zeigen
+                and:
+                  - script.is_running: o_hell_zeigen
+                  - not: {lvgl.page.is_showing: o_player_seite}   # dort: Wiedergabe/Pause
               then:
                 - lambda: id(o_vol_fein) = !id(o_vol_fein);
                 - script.execute: o_hell_zeigen

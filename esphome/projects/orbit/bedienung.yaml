@@ -58,8 +58,12 @@ binary_sensor:
                 or:
                   - script.is_running: wecker_klingelt
                   - script.is_running: wecker_schlummern
-                  - script.is_running: o_vol_zeigen
-                  - script.is_running: o_hell_zeigen
+                  # auf der Player-Seite heißt Drücken immer Wiedergabe/Pause, auch kurz nach dem Drehen
+                  - and:
+                      - not: {lvgl.page.is_showing: o_player_seite}
+                      - or:
+                          - script.is_running: o_vol_zeigen
+                          - script.is_running: o_hell_zeigen
               then:
                 # Wecker (wecker.yaml) oder Feineinstellung (ui.yaml) haben Vorrang
                 - logger.log: {tag: orbit, level: VERBOSE, format: "Drücken geht an Wecker oder Feineinstellung"}
