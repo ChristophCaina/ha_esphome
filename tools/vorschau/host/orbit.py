@@ -6,7 +6,7 @@ projects/orbit/luna.yaml. Auf host gibt es weder Touch noch Drehrad, darum falle
 Uhr, Datum und Wecker setzt die Szene selbst. Danach wird jeder Zustand von Luna einmal gezeigt, zum Schluss die
 Einstellungsseite aus projects/orbit/einstellungen.yaml mit Beispielwerten und das Menü aus
 projects/orbit/bedienung.yaml, das Schnellfeld aus projects/orbit/schnellfeld.yaml, der Timer und die
-Wecker-Seiten aus projects/orbit/wecker_menue.yaml.
+Wecker-Seiten aus projects/orbit/wecker_menue.yaml, die Player-Seite aus projects/orbit/player.yaml.
 
 Aufruf (aus dem Repo-Stamm):  python3 tools/vorschau/host/orbit.py > esphome/vorschau_orbit.yaml
 """
@@ -31,6 +31,7 @@ def main() -> None:
     schnell = yaml.load((ESPHOME / "projects/orbit/schnellfeld.yaml").read_text(), Lader)
     timer = yaml.load((ESPHOME / "projects/orbit/timer.yaml").read_text(), Lader)
     wecker_menue = yaml.load((ESPHOME / "projects/orbit/wecker_menue.yaml").read_text(), Lader)
+    player = yaml.load((ESPHOME / "projects/orbit/player.yaml").read_text(), Lader)
 
     lvgl = dict(ui["lvgl"])
     start = dict(lvgl["pages"][0])
@@ -48,8 +49,9 @@ def main() -> None:
     schnell_seiten = [ohne_ausloeser(seite) for seite in schnell["lvgl"]["pages"] if seite["id"] == "o_schnell"]
     timer_seiten = [ohne_ausloeser(seite) for seite in timer["lvgl"]["pages"] if seite["id"] == "o_timer"]
     wecker_seiten = [ohne_ausloeser(seite) for seite in wecker_menue["lvgl"]["pages"]]
+    player_seiten = [ohne_ausloeser(seite) for seite in player["lvgl"]["pages"]]
     lvgl["pages"] = ([start] + luna["lvgl"]["pages"] + einst_seiten + menue_seiten + schnell_seiten + timer_seiten
-                     + wecker_seiten)
+                     + wecker_seiten + player_seiten)
     lvgl = ohne_aktionen(lvgl)
     lvgl["displays"] = ["bild"]
     lvgl.pop("touchscreens", None)
@@ -147,6 +149,16 @@ def main() -> None:
         {"delay": "500ms"},
         {"snapshot.take": {"id": "bild", "filename": "orbit_wecker_klingelt.bmp"}},
         {"delay": "300ms"},
+        # Player: Musik läuft (Pause-Knopf), 40 % des Titels
+        {"lvgl.page.show": "o_player_seite"},
+        {"lvgl.label.update": {"id": "o_pl_uhr_txt", "text": "07:30"}},
+        {"lvgl.label.update": {"id": "o_pl_titel_txt", "text": "Forever Autumn"}},
+        {"lvgl.label.update": {"id": "o_pl_kuenstler_txt", "text": "Jeff Wayne"}},
+        {"lvgl.label.update": {"id": "o_pl_toggle_txt", "text": "\U000F03E4"}},
+        {"lvgl.arc.update": {"id": "o_pl_bogen", "value": 40}},
+        {"delay": "500ms"},
+        {"snapshot.take": {"id": "bild", "filename": "orbit_player.bmp"}},
+        {"delay": "300ms"},
         {"lambda": "exit(0);"},
     ]
 
@@ -161,7 +173,7 @@ def main() -> None:
         "logger": {"level": "INFO"},
         "display": [{"platform": "snapshot", "id": "bild", "dimensions": "480x480",
                      "auto_clear_enabled": False, "update_interval": "never"}],
-        "font": ui["font"] + einst["font"] + bedienung["font"] + schnell["font"],
+        "font": ui["font"] + einst["font"] + bedienung["font"] + schnell["font"] + player["font"],
         "image": bedienung["image"],
         "globals": luna["globals"],
         "select": luna["select"],

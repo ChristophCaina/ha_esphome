@@ -18,8 +18,8 @@ font:
     id: o_mdi
     size: 40
     bpp: 4
-    # Sonne, Lautsprecher, Mikrofon, Mikrofon aus
-    glyphs: ["\U000F05A8", "\U000F057E", "\U000F036C", "\U000F036D"]
+    # Sonne, Lautsprecher, Mikrofon, Mikrofon aus; für den Player: zurück, Wiedergabe, Pause, weiter
+    glyphs: ["\U000F05A8", "\U000F057E", "\U000F036C", "\U000F036D", "\U000F04AE", "\U000F040A", "\U000F03E4", "\U000F04AD"]
 
 globals:
   # 0 = Helligkeit, 1 = Lautstärke
