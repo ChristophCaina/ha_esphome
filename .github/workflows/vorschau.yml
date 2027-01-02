@@ -36,6 +36,12 @@ on:
         description: "ESPHome-Version (leer = Standard aus .github/esphome-version)"
         default: ""
 
+# Ein neuer Push auf denselben PR bricht den laufenden, älteren Lauf ab: beide schreiben sonst dieselben Bilder
+# in vorschau/pr<N>/, und der ältere kann beim Einspielen scheitern oder die neueren Bilder überschreiben.
+concurrency:
+  group: vorschau-${{ github.event.pull_request.number || inputs.ziel || github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: write
   pull-requests: write
@@ -128,7 +134,8 @@ jobs:
           git add -A
           git commit -m "Vorschau ${{ inputs.ziel || (github.event.pull_request && format('pr{0}', github.event.pull_request.number)) || 'twotw' }} ${{ matrix.vorschau }} (echtes LVGL)" || exit 0
           # beide Varianten schreiben gleichzeitig: bei Konflikt neu holen und noch einmal
-          for i in 1 2 3; do git push origin HEAD:vorschau && break; git pull --rebase origin vorschau; done
+          # Bei gleichen Dateien gewinnen die eigenen, neuen Bilder (-X theirs ist beim Rebase der eigene Commit)
+          for i in 1 2 3 4 5; do git push origin HEAD:vorschau && break; git pull --rebase -X theirs origin vorschau; done
 
   # ---- Kommentar im PR mit allen Bildern (ein Kommentar, wird aktualisiert) ----------
   kommentar:
@@ -198,9 +205,9 @@ jobs:
             echo "|---|---|---|---|---|"
             echo "| ![]($basis/orbit_einstellungen.png?v=$v) | ![]($basis/orbit_menue.png?v=$v) | ![]($basis/orbit_menue_einstellungen.png?v=$v) | ![]($basis/orbit_schnellfeld.png?v=$v) | ![]($basis/orbit_timer.png?v=$v) |"
             echo
-            echo "| Timer angehalten | Wecker | Wecker bearbeiten | Wecker klingelt |"
-            echo "|---|---|---|---|"
-            echo "| ![]($basis/orbit_timer_angehalten.png?v=$v) | ![]($basis/orbit_wecker.png?v=$v) | ![]($basis/orbit_wecker_bearbeiten.png?v=$v) | ![]($basis/orbit_wecker_klingelt.png?v=$v) |"
+            echo "| Timer angehalten | Wecker | Wecker bearbeiten | Wecker klingelt | Player |"
+            echo "|---|---|---|---|---|"
+            echo "| ![]($basis/orbit_timer_angehalten.png?v=$v) | ![]($basis/orbit_wecker.png?v=$v) | ![]($basis/orbit_wecker_bearbeiten.png?v=$v) | ![]($basis/orbit_wecker_klingelt.png?v=$v) | ![]($basis/orbit_player.png?v=$v) |"
           } > kommentar.md
           id=$(gh api "repos/$REPO/issues/$PR/comments" --paginate -q '.[] | select(.body | startswith("<!-- vorschau-lvgl -->")) | .id' | head -1)
           if [ -n "$id" ]; then

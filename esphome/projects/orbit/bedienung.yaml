@@ -15,7 +15,7 @@
 #    Liste durch die Mitte, gewählter Eintrag auf einem Band über die ganze Breite
 #    blättern mit Wischen oder Drehrad, öffnen mit Tippen auf das Band oder Drücken
 #    zurück: rechts wischen oder „‹“; nach 30 s ohne Bedienung von selbst
-#  Einträge: Medien (#335/#339) zeigt vorerst einen Hinweis; Wecker öffnet die Wecker-Liste
+#  Einträge: Medien öffnet die Player-Seite (player.yaml; Radio und Bibliothek folgen mit #339/#300); Wecker öffnet die Wecker-Liste
 #  (projects/orbit/wecker_menue.yaml, #336), Timer den Timer (projects/orbit/timer.yaml), Einstellungen die Einstellungsseite.
 #
 #  Braucht: projects/orbit/ui.yaml (o_start, Schriften, Farben, o_lautstaerke_aendern, o_helligkeit_aendern,
@@ -99,6 +99,12 @@ binary_sensor:
                                                     lvgl.page.is_showing: o_wecker_edit
                                                   then:
                                                     - script.execute: o_wecker_edit_feld
+                                                  else:
+                                                    - if:
+                                                        condition:
+                                                          lvgl.page.is_showing: o_player_seite
+                                                        then:
+                                                          - script.execute: o_pl_toggle
     # Halten: auslösen, sobald die Zeit erreicht ist; Loslassen vorher bricht ab
     # Das Drehrad drückt man über das Display: der Touch meldet dabei zusätzlich einen Tipper an der Fingerstelle
     # (z. B. Timer startet und hält gleich wieder an). Beim Drücken den Touch bis zum Loslassen stummschalten,
@@ -162,6 +168,7 @@ script:
             or:
               - lvgl.page.is_showing: o_menu
               - lvgl.page.is_showing: o_schnell
+              - lvgl.page.is_showing: o_player_seite
           then:
             - lvgl.page.show: o_start
       - if:
@@ -278,9 +285,7 @@ script:
           condition:
             lambda: return id(o_menu_rolle)->get_selected_index() == 0;
           then:
-            - script.execute:
-                id: o_menu_hinweis
-                text: "Medien folgen mit #335"
+            - lvgl.page.show: o_player_seite   # Radio-Favoriten und Bibliothek folgen mit #339 / #300
 
   - id: o_menu_hinweis
     mode: restart

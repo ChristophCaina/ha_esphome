@@ -110,7 +110,26 @@ lvgl:
         - label: {id: o_d_wlan, align: CENTER, y: 70, text: "WLAN -", text_font: o_text_18, text_color: "${o_text}"}
         - label: {id: o_d_ip, align: CENTER, y: 98, text: "-", text_font: o_text_18, text_color: "${o_text}"}
         - label: {id: o_d_zeit, align: CENTER, y: 126, text: "Laufzeit -", text_font: o_text_18, text_color: "${o_text}"}
-        - label: {align: CENTER, y: 175, text: "nach rechts wischen", text_font: o_text_18, text_color: "${o_dim}"}
+        # Cover auf der Player-Seite (Schalter „Orbit Cover zeigen“, player.yaml)
+        - label: {align: CENTER, x: -40, y: 162, text: "Cover", text_font: o_text_18, text_color: "${o_text}"}
+        - switch:
+            id: o_einst_cover
+            align: CENTER
+            x: 40
+            y: 162
+            width: 60
+            height: 30
+            bg_color: 0x2A2620
+            state:
+              checked: true
+            indicator:
+              checked:
+                bg_color: ${o_amber}
+            on_change:
+              - lambda: |-
+                  if (x) id(o_cover_zeigen).turn_on(); else id(o_cover_zeigen).turn_off();
+              - lambda: id(o_einst_ruhe) = 0;
+        - label: {align: CENTER, y: 200, text: "nach rechts wischen", text_font: o_text_18, text_color: "${o_dim}"}
         # „‹“ am linken Rand: zurück (wie nach rechts wischen)
         - obj:
             id: o_einst_zurueck
