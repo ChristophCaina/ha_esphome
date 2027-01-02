@@ -115,6 +115,7 @@ vorne. Über Menü → **Medien** lässt sie sich auch von Hand öffnen.
 - Oben die Uhrzeit, in der Mitte **Titel** und darunter **Interpret · Album** (lange Namen laufen durch), der Bogen
   zeigt den **Fortschritt** des Titels.
 - **Cover:** Schickt Music Assistant ein Album-Cover, erscheint es rund oben; Text und Knöpfe rücken darunter.
+  Die Uhr ist dann ausgeblendet – ein Tipp aufs Cover zeigt sie 5 Sekunden lang über dem Cover.
   Abschalten lässt es sich in den Einstellungen („Cover“) oder in Home Assistant („Orbit Cover zeigen“).
 - Knöpfe: **zurück**, **Wiedergabe/Pause**, **weiter**.
 - **Drehen** stellt die **Lautstärke**, **Drücken** ist Wiedergabe/Pause.

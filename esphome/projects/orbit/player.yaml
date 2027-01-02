@@ -7,6 +7,7 @@
 #
 #  Seite: Uhrzeit klein oben, Titel und Interpret (lange Namen laufen durch), Bogen = Fortschritt,
 #  darunter Zurück / Wiedergabe-Pause / Weiter zum Antippen.
+#  Mit Cover ist die Uhr ausgeblendet; ein Tipp aufs Cover zeigt sie 5 s lang über dem Cover.
 #  Drehrad = Lautstärke (5 %, nach kurzem Drücken auf der Uhr 1 %), Drücken = Wiedergabe/Pause.
 #  Rechts wischen oder „‹“ → Uhr. Menü → Medien öffnet die Seite auch von Hand.
 #  Cover: Music Assistant schickt das Album-Cover über Sendspin (190 × 190 px, rund). Ob es erscheint, stellt der
@@ -219,7 +220,12 @@ script:
           const bool cover = id(o_cover_zeigen).state && id(o_pl_hat_cover) && gruppe;
           if (cover) lv_obj_clear_flag(id(o_pl_cover_rund), LV_OBJ_FLAG_HIDDEN);
           else lv_obj_add_flag(id(o_pl_cover_rund), LV_OBJ_FLAG_HIDDEN);
-          lv_obj_align(id(o_pl_uhr_txt), LV_ALIGN_CENTER, 0, cover ? -205 : -150);
+          // Mit Cover: Uhr nur nach einem Tipp aufs Cover, dann hell mitten auf dem Cover (#365)
+          if (cover) lv_obj_add_flag(id(o_pl_uhr_txt), LV_OBJ_FLAG_HIDDEN);
+          else lv_obj_clear_flag(id(o_pl_uhr_txt), LV_OBJ_FLAG_HIDDEN);
+          lv_obj_align(id(o_pl_uhr_txt), LV_ALIGN_CENTER, 0, cover ? -105 : -150);
+          lv_obj_set_style_text_color(id(o_pl_uhr_txt), lv_color_hex(cover ? 0xF2E8D8 : 0x6E665C), LV_PART_MAIN);
+          lv_obj_set_style_bg_opa(id(o_pl_uhr_txt), cover ? LV_OPA_70 : LV_OPA_TRANSP, LV_PART_MAIN);
           lv_obj_align(id(o_pl_titel_txt), LV_ALIGN_CENTER, 0, cover ? 22 : -60);
           lv_obj_align(id(o_pl_kuenstler_txt), LV_ALIGN_CENTER, 0, cover ? 56 : -18);
           const int y = cover ? 122 : 70, klein = cover ? 56 : 72, gross = cover ? 72 : 96, abstand = cover ? 96 : 110;
@@ -246,6 +252,18 @@ script:
             - media_player.toggle: o_gruppe
           else:
             - media_player.toggle: o_player
+
+  # Tipp aufs Cover: Uhr 5 s lang über dem Cover
+  - id: o_pl_uhr_kurz
+    mode: restart
+    then:
+      - lvgl.widget.show: o_pl_uhr_txt
+      - delay: 5s
+      - if:
+          condition:
+            lambda: return !lv_obj_has_flag(id(o_pl_cover_rund), LV_OBJ_FLAG_HIDDEN);
+          then:
+            - lvgl.widget.hide: o_pl_uhr_txt
 
   - id: o_pl_laut_zeigen
     mode: restart
@@ -291,7 +309,6 @@ lvgl:
               arc_rounded: true
             knob:
               bg_opa: TRANSP
-        - label: {id: o_pl_uhr_txt, align: CENTER, y: -150, text: "--:--", text_font: o_text_24, text_color: 0x6E665C}
         # Cover rund oben (nur mit Cover und Schalter „Orbit Cover zeigen“)
         - obj:
             id: o_pl_cover_rund
@@ -306,10 +323,27 @@ lvgl:
             border_color: 0x2A2620
             bg_color: 0x1A1714
             scrollable: false
-            clickable: false
             hidden: true
+            on_click:
+              - script.execute: o_pl_uhr_kurz
             widgets:
               - image: {id: o_pl_cover, align: CENTER, src: o_menu_band}   # Platzhalter bis zum ersten Cover
+        # Uhr nach dem Cover, damit sie darüber liegt
+        - label:
+            id: o_pl_uhr_txt
+            align: CENTER
+            y: -150
+            text: "--:--"
+            text_font: o_text_24
+            text_color: 0x6E665C
+            bg_color: 0x100E0C
+            bg_opa: TRANSP
+            radius: 14
+            pad_left: 12
+            pad_right: 12
+            pad_top: 4
+            pad_bottom: 4
+            clickable: false
         - label:
             id: o_pl_titel_txt
             align: CENTER

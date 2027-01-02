@@ -1,7 +1,7 @@
 # Projektversion (common/projekt.yaml): build_nr bei jeder Änderung an diesem Projekt erhöhen.
 substitutions:
   projekt: orbit
-  build_nr: "17"
+  build_nr: "19"
 
 packages:
   projekt: !include ../../common/projekt.yaml
