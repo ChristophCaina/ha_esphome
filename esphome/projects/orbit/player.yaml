@@ -45,6 +45,10 @@ globals:
   - id: o_pl_spielte
     type: bool
     initial_value: "false"
+  # Player-Seite während dieser Wiedergabe von Hand verlassen (Wischen, „‹“): dann holt die Uhr sie nicht zurück (#372)
+  - id: o_pl_weg
+    type: bool
+    initial_value: "false"
 
 image:
   # Album-Cover von Music Assistant (Sendspin, Rolle „artwork“), gleich in der passenden Größe angefordert
@@ -178,6 +182,7 @@ script:
                   const bool spielt = id(o_gruppe).state == MEDIA_PLAYER_STATE_PLAYING ||
                                       id(o_player).state == MEDIA_PLAYER_STATE_PLAYING;
                   const bool neu = spielt && !id(o_pl_spielte);
+                  if (neu) id(o_pl_weg) = false;   // neue Wiedergabe: Player-Seite darf wieder nach vorne
                   ESP_LOGD("orbit", "Player-Zustand: Gruppe %d, Player %d, spielte %d -> neu %d", (int) id(o_gruppe).state,
                            (int) id(o_player).state, (int) id(o_pl_spielte), (int) neu);
                   id(o_pl_spielte) = spielt;
@@ -271,6 +276,24 @@ script:
           else:
             - media_player.toggle: o_player
 
+  # Uhr geladen: spielt Musik (und wurde die Player-Seite nicht von Hand verlassen), gleich weiter zur Player-Seite.
+  # Kurz warten, damit der Seitenwechsel zur Uhr erst fertig ist.
+  - id: o_pl_uhr_geladen
+    mode: restart
+    then:
+      - delay: 100ms
+      - if:
+          condition:
+            and:
+              - lvgl.page.is_showing: o_start
+              - lambda: |-
+                  using namespace media_player;
+                  return !id(o_pl_weg) && (id(o_gruppe).state == MEDIA_PLAYER_STATE_PLAYING ||
+                                           id(o_player).state == MEDIA_PLAYER_STATE_PLAYING);
+          then:
+            - logger.log: {tag: orbit, format: "Uhr: Musik läuft, Player-Seite nach vorne"}
+            - lvgl.page.show: o_player_seite
+
   # Tipp aufs Cover: Uhr 5 s lang groß über dem Cover; noch ein Tipp blendet sie gleich wieder aus
   - id: o_pl_uhr_kurz
     mode: restart
@@ -292,6 +315,11 @@ script:
 
 lvgl:
   pages:
+    # Zurück auf der Uhr (z. B. aus dem Menü), während Musik spielt: gleich zur Player-Seite (#372),
+    # außer die Player-Seite wurde in dieser Wiedergabe von Hand verlassen
+    - id: !extend o_start
+      on_load:
+        - script.execute: o_pl_uhr_geladen
     - id: o_player_seite
       bg_color: 0x100E0C   # einfarbig: Verläufe zeigen auf dem 16-Bit-Display Streifen
       on_load:

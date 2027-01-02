@@ -178,6 +178,8 @@ script:
               - lvgl.page.is_showing: o_schnell
               - lvgl.page.is_showing: o_player_seite
           then:
+            # Player-Seite von Hand verlassen: die Uhr soll sie in dieser Wiedergabe nicht zurückholen (#372)
+            - lambda: if (id(o_player_seite)->is_showing()) id(o_pl_weg) = true;
             - lvgl.page.show: o_start
       - if:
           condition:

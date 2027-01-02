@@ -110,7 +110,9 @@ ohne lange zu suchen.
 </tr></table>
 
 Startet Musik (zum Beispiel über Music Assistant), während die Uhr zu sehen ist, kommt die Player-Seite nach
-vorne. Über Menü → **Medien** lässt sie sich auch von Hand öffnen.
+vorne. Startet sie, während du im Menü oder in den Einstellungen bist, kommt die Player-Seite, sobald du zur Uhr
+zurückkehrst. Verlässt du die Player-Seite selbst (nach rechts wischen oder „‹“), bleibt die Uhr stehen, bis die
+nächste Wiedergabe beginnt. Über Menü → **Medien** lässt sie sich auch von Hand öffnen.
 
 - Oben die Uhrzeit, in der Mitte **Titel** und darunter **Interpret · Album** (lange Namen laufen durch), der Bogen
   zeigt den **Fortschritt** des Titels.
