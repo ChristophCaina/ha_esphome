@@ -183,13 +183,10 @@ script:
                                       id(o_player).state == MEDIA_PLAYER_STATE_PLAYING;
                   const bool neu = spielt && !id(o_pl_spielte);
                   if (neu) id(o_pl_weg) = false;   // neue Wiedergabe: Player-Seite darf wieder nach vorne
-                  ESP_LOGD("orbit", "Player-Zustand: Gruppe %d, Player %d, spielte %d -> neu %d", (int) id(o_gruppe).state,
-                           (int) id(o_player).state, (int) id(o_pl_spielte), (int) neu);
                   id(o_pl_spielte) = spielt;
                   return neu;
               - lvgl.page.is_showing: o_start
           then:
-            - logger.log: {tag: orbit, format: "Player-Seite nach vorne (Wiedergabe beginnt)"}
             - lvgl.page.show: o_player_seite
       - if:
           condition:
@@ -291,7 +288,6 @@ script:
                   return !id(o_pl_weg) && (id(o_gruppe).state == MEDIA_PLAYER_STATE_PLAYING ||
                                            id(o_player).state == MEDIA_PLAYER_STATE_PLAYING);
           then:
-            - logger.log: {tag: orbit, format: "Uhr: Musik läuft, Player-Seite nach vorne"}
             - lvgl.page.show: o_player_seite
 
   # Tipp aufs Cover: Uhr 5 s lang groß über dem Cover; noch ein Tipp blendet sie gleich wieder aus

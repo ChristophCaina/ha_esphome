@@ -39,7 +39,7 @@ Die Seiten kehren von selbst zur Uhr zurück, wenn eine Weile niemand etwas tut.
 ```
 Uhr
 ├── Drücken, nach oben/unten wischen  →  Menü
-│     ├── Medien (Player-Seite)
+│     ├── Medien  →  Läuft gerade (Player-Seite), Radio, Alben, Künstler, Playlists
 │     ├── Wecker  →  Wecker bearbeiten
 │     ├── Timer
 │     └── Einstellungen
@@ -84,7 +84,7 @@ Die Einträge laufen im Kreis durch die Mitte. Der gewählte Eintrag liegt auf d
 
 | Eintrag | Öffnet |
 |---|---|
-| **Medien** | Player-Seite; Radio-Favoriten und Bibliothek folgen |
+| **Medien** | Läuft gerade (Player-Seite), Radio-Favoriten und Bibliothek aus Music Assistant |
 | **Wecker** | Wecker einstellen |
 | **Timer** | Eieruhr |
 | **Einstellungen** | Helligkeit und Diagnose |
@@ -103,6 +103,27 @@ ohne lange zu suchen.
 - **Linker Knopf:** Mikrofon stumm schalten (durchgestrichenes Mikrofon = stumm)
 - Zurück: nach rechts wischen, „‹“ oder 10 s warten
 
+## Medien
+
+<table class="bilder"><tr>
+<td><img src="bilder/orbit_medien.png" width="220" alt="Medien"><br>Medien</td>
+<td><img src="bilder/orbit_medien_liste.png" width="220" alt="Radio-Favoriten"><br>Radio-Favoriten</td>
+</tr></table>
+
+Menü → **Medien**: eine Liste wie das Menü.
+
+- **Läuft gerade** öffnet die Player-Seite.
+- **Radio** zeigt die Radio-Favoriten aus Music Assistant. Was du in Music Assistant als Favorit markierst,
+  erscheint hier.
+- **Alben**, **Künstler**, **Playlists**: die Bibliothek von Music Assistant. Künstler (mit „›“) öffnen erst
+  ihre Alben.
+- **Drehen** oder Wischen blättert, **Drücken** oder Tippen spielt ab, danach kommt die Player-Seite.
+  „Weitere ...“ am Ende lädt die nächsten Einträge.
+- Zurück: nach rechts wischen oder „‹“ (eine Ebene hoch, oben zurück ins Menü), nach 60 s von selbst zur Uhr.
+
+Dafür muss der Orbit in Home Assistant Aktionen ausführen dürfen (ESPHome-Integration → Orbit → Optionen), und
+das Skript „MA Bibliothek“ muss in HA angelegt sein (siehe `HomeAssistant/music_assistant/`).
+
 ## Player
 
 <table class="bilder"><tr>
@@ -112,7 +133,7 @@ ohne lange zu suchen.
 Startet Musik (zum Beispiel über Music Assistant), während die Uhr zu sehen ist, kommt die Player-Seite nach
 vorne. Startet sie, während du im Menü oder in den Einstellungen bist, kommt die Player-Seite, sobald du zur Uhr
 zurückkehrst. Verlässt du die Player-Seite selbst (nach rechts wischen oder „‹“), bleibt die Uhr stehen, bis die
-nächste Wiedergabe beginnt. Über Menü → **Medien** lässt sie sich auch von Hand öffnen.
+nächste Wiedergabe beginnt. Über Menü → **Medien** → **Läuft gerade** lässt sie sich auch von Hand öffnen.
 
 - Oben die Uhrzeit, in der Mitte **Titel** und darunter **Interpret · Album** (lange Namen laufen durch), der Bogen
   zeigt den **Fortschritt** des Titels.

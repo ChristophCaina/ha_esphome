@@ -1,0 +1,337 @@
+# ============================================================================
+#  Orbit – Medien: Radio-Favoriten und Bibliothek von Music Assistant (#339, #300, Teil von #332)
+#
+#  Menü → „Medien“: Liste wie das Menü
+#    Läuft gerade – die Player-Seite (player.yaml)
+#    Radio        – Radio-Favoriten aus Music Assistant (in MA als Favorit markieren = hier in der Liste)
+#    Alben, Künstler, Playlists – Bibliothek von Music Assistant
+#  In einer Liste: Drehrad oder Wischen blättert, Drücken oder Tippen spielt ab (danach kommt die Player-Seite);
+#  Künstler öffnen erst ihre Alben („›“), „Weitere ...“ lädt die nächsten Einträge.
+#  Zurück: nach rechts wischen oder „‹“ – eine Ebene hoch, oben zurück ins Menü; 60 s ohne Bedienung: zur Uhr.
+#
+#  Die Listen kommen über common/ma_bibliothek.yaml aus dem HA-Skript script.ma_bibliothek
+#  (HomeAssistant/music_assistant/ma_bibliothek.yaml). Voraussetzung in HA: das Gerät darf Aktionen ausführen
+#  (ESPHome-Integration → Orbit → Optionen) und ${ma_player} ist der Music-Assistant-Player des Orbit.
+#
+#  Braucht: projects/orbit/ui.yaml (Farben, o_text_24), projects/orbit/bedienung.yaml (o_text_32, o_menu_band,
+#           o_geste, o_zurueck), projects/orbit/einstellungen.yaml (o_text_18), projects/orbit/player.yaml
+#           (o_player_seite, o_titel_22, o_titel_28), common/ma_bibliothek.yaml
+# ============================================================================
+
+globals:
+  # Sekunden ohne Bedienung auf den Medien-Seiten
+  - id: o_medien_ruhe
+    type: int
+    initial_value: "0"
+  # Liste hat am Ende den Eintrag „Weitere ...“
+  - id: o_ml_weitere
+    type: bool
+    initial_value: "false"
+
+script:
+  # nach 60 s ohne Bedienung zurück zur Uhr
+  - id: o_medien_lauf
+    mode: restart
+    then:
+      - lambda: id(o_medien_ruhe) = 0;
+      - while:
+          condition:
+            lambda: return id(o_medien_ruhe) < 60;
+          then:
+            - delay: 5s
+            - lambda: id(o_medien_ruhe) += 5;
+      - lvgl.page.show: o_start
+
+  # Eintrag der Medien-Liste öffnen
+  - id: o_medien_oeffnen
+    then:
+      - lambda: |-
+          static const char *const TYPEN[] = {"", "radio", "album", "artist", "playlist"};
+          static const char *const TITEL[] = {"", "Radio", "Alben", "Künstler", "Playlists"};
+          const int i = id(o_medien_rolle)->get_selected_index();
+          if (i < 1 || i > 4) return;
+          id(ma_bib_favoriten) = i == 1;   // Radio: nur die Favoriten
+          id(ma_bib_pfad).clear();
+          lv_label_set_text(id(o_ml_titel), TITEL[i]);
+          lv_label_set_text(id(o_ml_hinweis), "Lädt ...");
+          lv_obj_clear_flag(id(o_ml_hinweis), LV_OBJ_FLAG_HIDDEN);
+          lv_obj_add_flag(id(o_ml_rolle)->obj, LV_OBJ_FLAG_HIDDEN);
+          id(ma_bib_typ) = TYPEN[i];
+      - if:
+          condition:
+            lambda: return id(o_medien_rolle)->get_selected_index() == 0;
+          then:
+            - lvgl.page.show: o_player_seite
+          else:
+            - lvgl.page.show: o_medien_liste
+            - script.execute:
+                id: ma_bibliothek_laden
+                typ: !lambda return id(ma_bib_typ);
+                start: 0
+                uri: !lambda return std::string();
+
+  # Liste aus den geladenen Einträgen füllen
+  - id: o_ml_fuellen
+    then:
+      - lambda: |-
+          std::string opt;
+          const auto &namen = id(ma_bib_namen);
+          for (size_t i = 0; i < namen.size(); i++) {
+            std::string n = namen[i];
+            for (auto &c : n) if (c == '\n') c = ' ';
+            if (i < id(ma_bib_offen).size() && id(ma_bib_offen)[i]) n += " ›";
+            if (!opt.empty()) opt += '\n';
+            opt += n;
+          }
+          id(o_ml_weitere) = id(ma_bib_mehr);
+          if (id(o_ml_weitere)) opt += "\nWeitere ...";
+          if (opt.empty()) {
+            lv_label_set_text(id(o_ml_hinweis), id(ma_bib_favoriten) ? "Keine Radio-Favoriten" : "Nichts gefunden");
+            lv_obj_clear_flag(id(o_ml_hinweis), LV_OBJ_FLAG_HIDDEN);
+            lv_obj_add_flag(id(o_ml_rolle)->obj, LV_OBJ_FLAG_HIDDEN);
+            return;
+          }
+          lv_roller_set_options(id(o_ml_rolle)->obj, opt.c_str(), LV_ROLLER_MODE_NORMAL);
+          lv_roller_set_selected(id(o_ml_rolle)->obj, 0, LV_ANIM_OFF);
+          lv_obj_add_flag(id(o_ml_hinweis), LV_OBJ_FLAG_HIDDEN);
+          lv_obj_clear_flag(id(o_ml_rolle)->obj, LV_OBJ_FLAG_HIDDEN);
+
+  # Drücken oder Tippen in der Liste: abspielen, öffnen oder weitere Einträge laden
+  - id: o_ml_waehlen
+    then:
+      - lambda: id(o_medien_ruhe) = 0;
+      - if:
+          condition:
+            lambda: return !lv_obj_has_flag(id(o_ml_rolle)->obj, LV_OBJ_FLAG_HIDDEN);
+          then:
+            - if:
+                condition:
+                  lambda: |-
+                    return id(o_ml_weitere) && lv_roller_get_selected(id(o_ml_rolle)->obj) == id(ma_bib_namen).size();
+                then:
+                  - lambda: lv_label_set_text(id(o_ml_hinweis), "Lädt ...");
+                  - lvgl.widget.show: o_ml_hinweis
+                  - script.execute:
+                      id: ma_bibliothek_laden
+                      typ: !lambda return id(ma_bib_typ);
+                      start: !lambda return id(ma_bib_start) + ${ma_bibliothek_anzahl};
+                      uri: !lambda return id(ma_bib_uri);
+                else:
+                  - if:
+                      condition:
+                        lambda: |-
+                          const size_t i = lv_roller_get_selected(id(o_ml_rolle)->obj);
+                          // Künstler (und „ALLE TITEL“) öffnen, Alben, Playlists und Sender spielen
+                          return i < id(ma_bib_offen).size() &&
+                                 (id(ma_bib_offen)[i] == 2 || (id(ma_bib_offen)[i] == 1 && id(ma_bib_uri).empty() &&
+                                                               id(ma_bib_typ) == "artist"));
+                      then:
+                        - lambda: lv_label_set_text(id(o_ml_hinweis), "Lädt ...");
+                        - lvgl.widget.show: o_ml_hinweis
+                        - script.execute:
+                            id: ma_bibliothek_oeffnen
+                            index: !lambda return (int) lv_roller_get_selected(id(o_ml_rolle)->obj);
+                      else:
+                        - script.execute:
+                            id: ma_bibliothek_abspielen
+                            index: !lambda return (int) lv_roller_get_selected(id(o_ml_rolle)->obj);
+                        - lvgl.page.show: o_player_seite
+
+  # Zurück aus der Liste: eine Ebene hoch, oben zurück zur Medien-Auswahl
+  - id: o_ml_zurueck
+    then:
+      - if:
+          condition:
+            lambda: return !id(ma_bib_pfad).empty();
+          then:
+            - lambda: lv_label_set_text(id(o_ml_hinweis), "Lädt ...");
+            - lvgl.widget.show: o_ml_hinweis
+            - script.execute: ma_bibliothek_zurueck
+          else:
+            - lvgl.page.show: o_medien
+
+  # Drehrad auf den Medien-Seiten: blättern
+  - id: o_medien_drehen
+    parameters:
+      schritt: int
+    then:
+      - lambda: |-
+          lv_obj_t *r = nullptr;
+          if (id(o_medien)->is_showing()) r = id(o_medien_rolle)->obj;
+          else if (id(o_medien_liste)->is_showing() && !lv_obj_has_flag(id(o_ml_rolle)->obj, LV_OBJ_FLAG_HIDDEN))
+            r = id(o_ml_rolle)->obj;
+          if (r == nullptr) return;
+          id(o_medien_ruhe) = 0;
+          const int n = lv_roller_get_option_count(r);
+          lv_roller_set_selected(r, std::clamp((int) lv_roller_get_selected(r) + schritt, 0, n - 1), LV_ANIM_ON);
+
+  # Liste neu geladen (common/ma_bibliothek.yaml)
+  - id: !extend ma_bibliothek_geladen
+    then:
+      - script.execute: o_ml_fuellen
+
+  # Laden fehlgeschlagen (common/ma_bibliothek.yaml)
+  - id: !extend ma_bibliothek_fehler
+    then:
+      - lambda: lv_label_set_text(id(o_ml_hinweis), "Music Assistant nicht erreichbar");
+      - lvgl.widget.show: o_ml_hinweis
+
+sensor:
+  # Drehrad: in der Medien-Auswahl und in der Liste blättern (bedienung.yaml lässt beide Seiten aus)
+  - id: !extend knob
+    on_clockwise:
+      - script.execute: {id: o_medien_drehen, schritt: 1}
+    on_anticlockwise:
+      - script.execute: {id: o_medien_drehen, schritt: -1}
+
+binary_sensor:
+  - id: !extend knob_button
+    on_click:
+      - then:
+          - if:
+              condition:
+                lvgl.page.is_showing: o_medien
+              then:
+                - script.execute: o_medien_oeffnen
+          - if:
+              condition:
+                lvgl.page.is_showing: o_medien_liste
+              then:
+                - script.execute: o_ml_waehlen
+
+lvgl:
+  pages:
+    - id: o_medien
+      bg_color: ${o_bg}
+      on_load:
+        - script.execute: o_medien_lauf
+      on_unload:
+        - script.stop: o_medien_lauf
+      on_swipe_right:
+        - script.execute: o_geste
+        - script.execute: o_zurueck
+      on_press:
+        - lambda: id(o_medien_ruhe) = 0;
+      widgets:
+        - label: {align: CENTER, y: -170, text: "Medien", text_font: o_text_24, text_color: "${o_sand}"}
+        - roller:
+            id: o_medien_rolle
+            align: CENTER
+            y: 10
+            width: 480
+            visible_row_count: 5
+            options: [Läuft gerade, Radio, Alben, Künstler, Playlists]
+            mode: NORMAL
+            selected_index: 0
+            bg_opa: TRANSP
+            border_width: 0
+            radius: 0
+            text_font: o_text_24
+            text_color: 0x8C8170
+            text_align: CENTER
+            text_line_space: 30
+            anim_time: 180ms
+            selected:
+              bg_color: 0x2E2517
+              bg_image_src: o_menu_band
+              bg_opa: COVER
+              border_width: 1
+              border_side: [TOP]
+              border_color: 0x6E5C3B
+              text_font: o_text_32
+              text_color: 0xF7E6BF
+            on_value:
+              - lambda: id(o_medien_ruhe) = 0;
+            on_click:
+              - script.execute: o_medien_oeffnen
+        - obj:
+            id: o_medien_zurueck
+            align: LEFT_MID
+            x: 30
+            width: 44
+            height: 96
+            bg_opa: TRANSP
+            border_width: 0
+            scrollable: false
+            on_click:
+              - script.execute: o_zurueck
+            widgets:
+              - line:
+                  align: CENTER
+                  points: [[12, 0], [0, 14], [12, 28]]
+                  line_width: 4
+                  line_rounded: true
+                  line_color: 0x6E665C
+
+    - id: o_medien_liste
+      bg_color: ${o_bg}
+      on_load:
+        - script.execute: o_medien_lauf
+      on_unload:
+        - script.stop: o_medien_lauf
+      on_swipe_right:
+        - script.execute: o_geste
+        - script.execute: o_zurueck
+      on_press:
+        - lambda: id(o_medien_ruhe) = 0;
+      widgets:
+        - label: {id: o_ml_titel, align: CENTER, y: -170, text: "Medien", text_font: o_text_24, text_color: "${o_sand}"}
+        - roller:
+            id: o_ml_rolle
+            align: CENTER
+            y: 10
+            width: 480
+            visible_row_count: 5
+            options: ["-"]
+            mode: NORMAL
+            selected_index: 0
+            hidden: true
+            bg_opa: TRANSP
+            border_width: 0
+            radius: 0
+            text_font: o_titel_22
+            text_color: 0x8C8170
+            text_align: CENTER
+            text_line_space: 30
+            anim_time: 180ms
+            selected:
+              bg_color: 0x2E2517
+              bg_image_src: o_menu_band
+              bg_opa: COVER
+              border_width: 1
+              border_side: [TOP]
+              border_color: 0x6E5C3B
+              text_font: o_titel_28
+              text_color: 0xF7E6BF
+            on_value:
+              - lambda: id(o_medien_ruhe) = 0;
+            on_click:
+              - script.execute: o_ml_waehlen
+        - label:
+            id: o_ml_hinweis
+            align: CENTER
+            y: 10
+            width: 360
+            long_mode: WRAP
+            text_align: CENTER
+            text: "Lädt ..."
+            text_font: o_text_24
+            text_color: 0x8C8170
+        - obj:
+            id: o_ml_zurueck_knopf
+            align: LEFT_MID
+            x: 30
+            width: 44
+            height: 96
+            bg_opa: TRANSP
+            border_width: 0
+            scrollable: false
+            on_click:
+              - script.execute: o_zurueck
+            widgets:
+              - line:
+                  align: CENTER
+                  points: [[12, 0], [0, 14], [12, 28]]
+                  line_width: 4
+                  line_rounded: true
+                  line_color: 0x6E665C

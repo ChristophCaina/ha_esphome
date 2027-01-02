@@ -11,6 +11,8 @@ substitutions:
   friendly_name: Orbit
   comment: "Orbit Stereo-Player [board: elecrow-crowpanel-2.1-rotary]"
   log_level: DEBUG
+  # Music-Assistant-Player des Orbit in HA (für Radio und Bibliothek, medien.yaml)
+  ma_player: media_player.orbit
 
 packages:
   base: !include common/base.yaml
@@ -30,3 +32,6 @@ packages:
   luna: !include projects/orbit/luna.yaml
   sprache: !include projects/orbit/sprache.yaml   # Luna als Sprachsatellit (#355), I²S auf den J10-Pins
   player: !include projects/orbit/player.yaml   # Player-Seite, Music Assistant über Sendspin (#335)
+  # Music-Assistant-Bibliothek: Liste laden und abspielen (braucht script.ma_bibliothek in HA)
+  ma_bibliothek: !include common/ma_bibliothek.yaml
+  medien: !include projects/orbit/medien.yaml   # Menü → Medien: Läuft gerade, Radio, Bibliothek (#339, #300)
