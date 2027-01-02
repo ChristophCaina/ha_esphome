@@ -14,12 +14,14 @@
 #  und kein Flashen mehr über USB – Updates nur noch per OTA, Logs über das Netzwerk. Rettung: J10 mit
 #  GPIO0 und RESET (siehe adapter-j10.md).
 #
-#  Sprechen: überall halten (bedienung.yaml, o_sprache_starten). Ohne Mikrofon hört Assist nur Stille und
-#  meldet nach einigen Sekunden „nichts verstanden“ – Luna zeigt das als Fehler.
-#  Aufwachwort folgt mit dem Mikrofon.
+#  Sprechen: „Hey Luna“ (Aufwachwort auf dem Gerät, microWakeWord) oder überall halten (bedienung.yaml,
+#  o_sprache_starten). Ohne Mikrofon hört Assist nur Stille und meldet nach einigen Sekunden „nichts verstanden“ –
+#  Luna zeigt das als Fehler; das Aufwachwort meldet sich dann gar nicht.
+#  Modell „Hey Luna“: Sammlung TaterTotterson/microWakeWords (englisch trainiert, nicht von ESPHome) – Erkennung und
+#  Fehlauslöser erst mit dem reSpeaker prüfen, ggf. probability_cutoff anpassen.
 #
 #  Braucht: luna.yaml (luna_zeigen, luna_zustand), ui.yaml (o_lautstaerke), schnellfeld.yaml (o_mikro_stumm)
-#  Liefert: o_i2s, o_mikro, o_i2s_ton, o_player (Media Player „Orbit Player“), va
+#  Liefert: o_i2s, o_mikro, o_i2s_ton, o_player (Media Player „Orbit Player“), va, mww (Aufwachwort „Hey Luna“)
 # ============================================================================
 substitutions:
   o_audio_rate: "16000"   # Mikrofon und Ton teilen sich den Bus: eine Rate, Assist braucht 16 kHz
@@ -153,11 +155,39 @@ switch:
   - id: !extend o_mikro_stumm
     on_turn_on:
       - voice_assistant.stop:
+      - micro_wake_word.stop:
+    on_turn_off:
+      - delay: 300ms
+      - micro_wake_word.start:
+
+micro_wake_word:
+  id: mww
+  microphone: o_mikro
+  # Modell und Arbeitsspeicher im PSRAM: der interne RAM des S3 ist mit Display und Audio knapp
+  prefer_internal_ram: false
+  models:
+    - model: github://TaterTotterson/microWakeWords/microWakeWords/hey_luna.json@main
+      id: ww_hey_luna
+  on_wake_word_detected:
+    - voice_assistant.start:
+        wake_word: !lambda return wake_word;
+
+esphome:
+  on_boot:
+    - priority: -200
+      then:
+        - delay: 2s
+        - if:
+            condition:
+              switch.is_off: o_mikro_stumm
+            then:
+              - micro_wake_word.start:
 
 voice_assistant:
   id: va
   microphone: o_mikro
   media_player: o_player
+  micro_wake_word: mww
   noise_suppression_level: 2
   auto_gain: 31dBFS
   on_start:
@@ -191,3 +221,9 @@ voice_assistant:
                 lambda: return id(luna_zustand) != 5;
               then:
                 - script.execute: {id: luna_zeigen, zustand: 4}
+    # danach wieder aufs Aufwachwort hören
+    - if:
+        condition:
+          switch.is_off: o_mikro_stumm
+        then:
+          - micro_wake_word.start:
